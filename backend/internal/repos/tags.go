@@ -11,6 +11,7 @@ import (
 
 	"pathos/internal/audit"
 	"pathos/internal/authz"
+	"pathos/internal/org"
 	"pathos/internal/platform/db"
 	"pathos/internal/platform/httpx"
 )
@@ -57,16 +58,20 @@ func (s *Service) listTagCategories(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, r, authz.ErrForbidden)
 		return
 	}
+	// Counts cover the repositories the caller can read.
+	scope, sargs := org.ScopeSQL(authz.FilterFor(p, authz.PermReposRead), "r.id", "r.business_unit_id", "r.country_id", 2)
+	// #nosec G202 -- the scope condition is built from placeholders
 	rows, err := s.DB.Query(r.Context(), `
 		SELECT tc.id, tc.name, tc.description, tc.is_mandatory, tc.allow_multiple,
 		       COALESCE((SELECT json_agg(json_build_object('id', t.id, 'name', t.name, 'color', t.color, 'description', t.description,
-		                   'repository_count', (SELECT count(*) FROM repository_tags rt WHERE rt.tag_id = t.id)) ORDER BY lower(t.name))
+		                   'repository_count', (SELECT count(*) FROM repository_tags rt JOIN repositories r ON r.id = rt.repository_id
+		                                         WHERE rt.tag_id = t.id AND `+scope+`)) ORDER BY lower(t.name))
 		                 FROM tags t WHERE t.category_id = tc.id), '[]'),
 		       CASE WHEN tc.is_mandatory THEN (SELECT count(*) FROM repositories r
-		            WHERE r.organization_id = tc.organization_id AND r.archived_at IS NULL
+		            WHERE r.organization_id = tc.organization_id AND r.archived_at IS NULL AND `+scope+`
 		              AND NOT EXISTS (SELECT 1 FROM repository_tags rt JOIN tags t ON t.id = rt.tag_id
 		                              WHERE rt.repository_id = r.id AND t.category_id = tc.id)) ELSE 0 END
-		FROM tag_categories tc WHERE tc.organization_id = $1 ORDER BY lower(tc.name)`, p.OrganizationID)
+		FROM tag_categories tc WHERE tc.organization_id = $1 ORDER BY lower(tc.name)`, append([]any{p.OrganizationID}, sargs...)...)
 	if err != nil {
 		s.fail(w, r, err)
 		return

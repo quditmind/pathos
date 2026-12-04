@@ -141,8 +141,22 @@ func (s *Service) buildFilter(p *authz.Principal, q url.Values, dateCol string) 
 	scope, sargs := org.ScopeSQL(af, "r.id", "r.business_unit_id", "r.country_id", 2)
 	f.args = append(f.args, sargs...)
 	f.where = append(f.where, scope)
-	if !isWorker(p) {
+	// Assessments in progress are visible only in repositories where the
+	// caller takes part in reviews (not wherever they read reviews).
+	var work []string
+	for _, perm := range workerPerms {
+		wf := authz.FilterFor(p, perm)
+		if wf.None() {
+			continue
+		}
+		c, a := org.ScopeSQL(wf, "r.id", "r.business_unit_id", "r.country_id", len(f.args)+1)
+		f.args = append(f.args, a...)
+		work = append(work, c)
+	}
+	if len(work) == 0 {
 		f.where = append(f.where, "h.status = 'completed'")
+	} else {
+		f.where = append(f.where, "(h.status = 'completed' OR "+strings.Join(work, " OR ")+")")
 	}
 	if v := slices.DeleteFunc(listParam(q, "status"), func(x string) bool { return x == "all" }); len(v) > 0 {
 		if slices.Contains(v, "open") {

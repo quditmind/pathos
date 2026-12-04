@@ -71,8 +71,12 @@ func (s *Service) suggest(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, r, err)
 		return
 	}
-	if !p.HasAnywhere(authz.PermAIReview) {
-		s.fail(w, r, authz.ErrForbidden)
+	// ai.review on the model's own scope, not anywhere.
+	if err := s.requireScope(ctx, p, authz.PermAIReview, m.ApplicationID, m.RepositoryID); err != nil {
+		if errors.Is(err, errNotFound) {
+			err = authz.ErrForbidden
+		}
+		s.fail(w, r, err)
 		return
 	}
 	if s.AI == nil {

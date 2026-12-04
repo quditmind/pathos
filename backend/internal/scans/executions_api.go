@@ -614,16 +614,56 @@ func (s *Service) upcomingSchedules(ctx context.Context, p *authz.Principal) ([]
 	if !p.HasAnywhere(authz.PermScansRead) {
 		return out, nil
 	}
-	rows, err := s.DB.Query(ctx, `SELECT id, name, next_run_at, kind FROM scan_schedules
-		WHERE organization_id = $1 AND enabled AND next_run_at IS NOT NULL ORDER BY next_run_at LIMIT 10`, p.OrganizationID)
+	orgWide := p.HasOrgWide(authz.PermScansRead)
+	limit := 10
+	if !orgWide {
+		limit = 500 // filtered below
+	}
+	rows, err := s.DB.Query(ctx, `SELECT s.id, s.name, s.next_run_at, s.kind,
+		COALESCE((SELECT array_agg(t.target_type ORDER BY t.position) FROM scan_schedule_targets t WHERE t.schedule_id = s.id), '{}'),
+		COALESCE((SELECT array_agg(COALESCE(t.target_id, $1) ORDER BY t.position) FROM scan_schedule_targets t WHERE t.schedule_id = s.id), '{}')
+		FROM scan_schedules s WHERE s.organization_id = $1 AND s.enabled AND s.next_run_at IS NOT NULL ORDER BY s.next_run_at LIMIT `+strconv.Itoa(limit), p.OrganizationID)
 	if err != nil {
 		return nil, err
 	}
-	list, err := pgx.CollectRows(rows, pgx.RowToStructByPos[Upcoming])
-	if list != nil {
-		out = list
+	defer rows.Close()
+	for rows.Next() && len(out) < 10 {
+		var u Upcoming
+		var types []string
+		var ids []uuid.UUID
+		if err := rows.Scan(&u.ScheduleID, &u.Name, &u.NextRunAt, &u.Kind, &types, &ids); err != nil {
+			return nil, err
+		}
+		// Like the schedules page: a schedule is listed to people who may
+		// read scans of at least one of its targets.
+		if orgWide || s.canReadScheduleTarget(ctx, p, types, ids) {
+			out = append(out, u)
+		}
 	}
-	return out, err
+	return out, rows.Err()
+}
+
+// canReadScheduleTarget reports whether p holds scans.read on any of a
+// schedule's targets (deleted targets need it organization-wide).
+func (s *Service) canReadScheduleTarget(ctx context.Context, p *authz.Principal, types []string, ids []uuid.UUID) bool {
+	for i, typ := range types {
+		if i >= len(ids) {
+			break
+		}
+		target := authz.Scope{Type: authz.ScopeOrganization, ID: p.OrganizationID}
+		switch typ {
+		case "region":
+			target = authz.Scope{Type: authz.ScopeRegion, ID: ids[i]}
+		case "business_unit":
+			target = authz.Scope{Type: authz.ScopeBusinessUnit, ID: ids[i]}
+		case "repository":
+			target = authz.Scope{Type: authz.ScopeRepository, ID: ids[i]}
+		}
+		if ok, err := s.Authz.Can(ctx, p, authz.PermScansRead, target); err == nil && ok {
+			return true
+		}
+	}
+	return false
 }
 
 // --- comparison ----------------------------------------------------------------

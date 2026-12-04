@@ -92,10 +92,15 @@ func (s *Service) begin(r *http.Request, perm authz.Permission) (*authz.Principa
 
 // visibilitySQL limits rows (alias e, with repository_id and
 // application_id columns) to what the principal may read: a repository
-// row when the repository is in the caller's findings.read scope; an
-// application row when every active repository of the application is.
-func visibilitySQL(p *authz.Principal, alias string, first int) (string, []any) {
-	f := authz.FilterFor(p, authz.PermFindingsRead)
+// row when the repository is in the caller's findings.read scope (perm
+// instead, when given); an application row when the application has
+// active repositories and every one of them is.
+func visibilitySQL(p *authz.Principal, alias string, first int, perm ...authz.Permission) (string, []any) {
+	pm := authz.PermFindingsRead
+	if len(perm) > 0 {
+		pm = perm[0]
+	}
+	f := authz.FilterFor(p, pm)
 	if f.All {
 		return "true", nil
 	}
@@ -105,7 +110,9 @@ func visibilitySQL(p *authz.Principal, alias string, first int) (string, []any) 
 	scope, args := org.ScopeSQL(f, "vr.id", "vr.business_unit_id", "vr.country_id", first)
 	appScope, appArgs := org.ScopeSQL(f, "ar.id", "ar.business_unit_id", "ar.country_id", first+len(args))
 	return "((" + alias + ".repository_id IS NOT NULL AND EXISTS (SELECT 1 FROM repositories vr WHERE vr.id = " + alias + ".repository_id AND " + scope + ")) OR (" +
-		alias + ".repository_id IS NULL AND " + alias + ".application_id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM repositories ar WHERE ar.application_id = " +
+		alias + ".repository_id IS NULL AND " + alias + ".application_id IS NOT NULL" +
+		" AND EXISTS (SELECT 1 FROM repositories ar WHERE ar.application_id = " + alias + ".application_id AND ar.archived_at IS NULL)" +
+		" AND NOT EXISTS (SELECT 1 FROM repositories ar WHERE ar.application_id = " +
 		alias + ".application_id AND ar.archived_at IS NULL AND NOT " + appScope + ")))", append(args, appArgs...)
 }
 
@@ -350,7 +357,7 @@ func (s *Service) events(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, r, badFilter("format must be json or csv"))
 		return
 	}
-	if csvOut && !p.HasAnywhere(authz.PermFindingsExport) {
+	if csvOut && authz.FilterFor(p, authz.PermFindingsExport).None() {
 		s.fail(w, r, httpx.ErrForbidden.WithDiag("PTH-REP-1001"))
 		return
 	}
@@ -358,6 +365,12 @@ func (s *Service) events(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		s.fail(w, r, err)
 		return
+	}
+	if csvOut {
+		// The export holds only events the caller may also export.
+		vis, vargs := visibilitySQL(p, "e", len(f.args)+1, authz.PermFindingsExport)
+		f.args = append(f.args, vargs...)
+		f.where = append(f.where, vis)
 	}
 	limit := f.limit
 	if csvOut {
