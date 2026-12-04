@@ -2,7 +2,7 @@
 
 How well does PATHOS detect what it should, and how much does it report that it should not? This page describes a reproducible harness that measures it on suites with known answers, and the results of its first run. The numbers are PATHOS's: the scanners ran in the PATHOS worker images with the manifests and arguments a scan job uses, and their reports were parsed and merged by PATHOS's own code. They are not the numbers of the tools run by hand with their best settings.
 
-Contents: [Method](#method) · [Suites and licences](#suites-and-licences) · [Results (2026-11-19)](#results-2026-11-19) · [After the fixes](#after-the-fixes-2026-11-19) · [Where PATHOS does badly](#where-pathos-does-badly) · [Limitations](#limitations) · [Reproducing](#reproducing) · [Follow-ups](#follow-ups)
+Contents: [Method](#method) · [Suites and licences](#suites-and-licences) · [Results (2026-11-19)](#results-2026-11-19) · [After the fixes](#after-the-fixes-2026-11-19) · [SAST rules (2026-12-04)](#sast-rules-2026-12-04) · [Where PATHOS does badly](#where-pathos-does-badly) · [Limitations](#limitations) · [Reproducing](#reproducing) · [Follow-ups](#follow-ups)
 
 ## Method
 
@@ -174,12 +174,79 @@ The ~17 s saved per scan is the version command's timeout. Findings are unchange
 - `backend/internal/worker`: `TestPluginVersionEnvAndTimeout`.
 - `backend/test/integration/fingerprint_v2_test.go`: a Grype finding stored by 2.0 (old fingerprint, `accepted_risk`) is re-keyed on the next scan and keeps its id and status, and Trivy's finding for the same package merges into it. The test fails without the re-keying.
 
+## SAST rules (2026-12-04)
+
+The PATHOS Opengrep rules for Java and Python were rewritten as taint rules (3.0.3): new packs `workers/rules/pathos-sast-java.yml` and `pathos-sast-python.yml`, taint versions of the database pack's DB-API and JDBC SQL rules, Java JCA crypto rules that match fully qualified names, and a Java weak-random rule that follows `java.util.Random` values to cookies, session attributes and key material ([SCANNER_CATALOG.md](SCANNER_CATALOG.md#opengrep-rule-packs)). The rules model the sources, sinks and sanitisers of the Servlet API, Spring MVC, Flask and Django, not the benchmark's file names or test-case markers. Every rule has positive and negative fixtures (`make test-rules`).
+
+Both runs on the same machine (Intel Core i7-13800H, `nproc` 20, 30.5 GiB, Linux 7.0.0-44-generic, Docker 29.1.3), OWASP suites only, same pinned archives:
+- **Before:** images `qsast-pathos-worker-{core,sast}:base` built from `main` (commit `434b3b2`). Raw results: [`benchmarks/results/2026-12-04-before-sast-rules/`](../benchmarks/results/2026-12-04-before-sast-rules/). Identical to the 2026-11-19 numbers.
+- **After:** images `qsast-pathos-worker-{core,sast}:final` built from commit `aad7d68` of this change. Raw results: [`benchmarks/results/2026-12-04-sast-rules/`](../benchmarks/results/2026-12-04-sast-rules/).
+
+```sh
+PATHOS_BENCH_IMAGE_PREFIX=qsast- PATHOS_BENCH_IMAGE_TAG=final benchmarks/run.sh owasp-java owasp-python
+```
+
+| Suite | Tool | Before: TP / FP | Before: recall / FPR | Before: score (category average) | After: TP / FP | After: recall / FPR | After: score (category average) |
+|---|---|---:|---|---|---:|---|---|
+| Java | Opengrep (PATHOS rules) | 241 / 206 | 17.0% / 15.6% | +1.5 (+0.0) | 1291 / 194 | 91.2% / 14.6% | **+76.6 (+74.6)** |
+| Java | Semgrep CE (PATHOS rules) | 241 / 206 | 17.0% / 15.6% | +1.5 (+0.0) | 1259 / 504 | 89.0% / 38.0% | +50.9 (+48.4) |
+| Java | PATHOS combined (with Bearer) | 1033 / 434 | 73.0% / 32.8% | +40.2 (+37.8) | 1312 / 585 | 92.7% / 44.1% | +48.6 (+45.6) |
+| Python | Opengrep (PATHOS rules) | 101 / 30 | 22.4% / 3.9% | +18.5 (+8.6) | 348 / 54 | 77.0% / 6.9% | **+70.0 (+59.4)** |
+| Python | Semgrep CE (PATHOS rules) | 101 / 30 | 22.4% / 3.9% | +18.5 (+8.6) | 326 / 78 | 72.1% / 10.0% | +62.1 (+49.1) |
+| Python | PATHOS combined (with Bearer, Bandit, Ruff) | 184 / 30 | 40.7% / 3.9% | +36.9 (+17.5) | 359 / 100 | 79.4% / 12.8% | +66.6 (+48.8) |
+
+
+**OWASP Benchmark for Java, Opengrep, per category.**
+
+| Category | Positive / negative | Before: TP / FP | Before: TPR / FPR | After: TP / FP | After: TPR / FPR | Score before → after | Semgrep CE after: TPR / FPR |
+|---|---:|---:|---|---:|---|---|---|
+| cmdi | 126 / 125 | 0 / 0 | 0.0% / 0.0% | 115 / 30 | 91.3% / 24.0% | +0.0 → +67.3 | 87.3% / 63.2% |
+| crypto | 130 / 116 | 0 / 0 | 0.0% / 0.0% | 130 / 0 | 100.0% / 0.0% | +0.0 → +100.0 | 100.0% / 0.0% |
+| hash | 129 / 107 | 0 / 0 | 0.0% / 0.0% | 89 / 0 | 69.0% / 0.0% | +0.0 → +69.0 | 69.0% / 0.0% |
+| ldapi | 27 / 32 | 0 / 0 | 0.0% / 0.0% | 24 / 7 | 88.9% / 21.9% | +0.0 → +67.0 | 85.2% / 56.2% |
+| pathtraver | 133 / 135 | 0 / 0 | 0.0% / 0.0% | 118 / 44 | 88.7% / 32.6% | +0.0 → +56.1 | 85.0% / 70.4% |
+| securecookie | 36 / 31 | 0 / 0 | 0.0% / 0.0% | 36 / 0 | 100.0% / 0.0% | +0.0 → +100.0 | 100.0% / 0.0% |
+| sqli | 272 / 232 | 241 / 206 | 88.6% / 88.8% | 255 / 60 | 93.8% / 25.9% | -0.2 → +67.9 | 90.8% / 65.5% |
+| trustbound | 83 / 43 | 0 / 0 | 0.0% / 0.0% | 72 / 20 | 86.7% / 46.5% | +0.0 → +40.2 | 83.1% / 69.8% |
+| weakrand | 218 / 275 | 0 / 0 | 0.0% / 0.0% | 218 / 0 | 100.0% / 0.0% | +0.0 → +100.0 | 100.0% / 0.0% |
+| xpathi | 15 / 20 | 0 / 0 | 0.0% / 0.0% | 14 / 3 | 93.3% / 15.0% | +0.0 → +78.3 | 93.3% / 65.0% |
+| xss | 246 / 209 | 0 / 0 | 0.0% / 0.0% | 220 / 30 | 89.4% / 14.4% | +0.0 → +75.1 | 85.4% / 56.0% |
+
+**OWASP Benchmark for Python, Opengrep, per category.**
+
+| Category | Positive / negative | Before: TP / FP | Before: TPR / FPR | After: TP / FP | After: TPR / FPR | Score before → after | Semgrep CE after: TPR / FPR |
+|---|---:|---:|---|---:|---|---|---|
+| cmdi | 13 / 7 | 7 / 7 | 53.8% / 100.0% | 10 / 1 | 76.9% / 14.3% | -46.2 → +62.6 | 61.5% / 14.3% |
+| codeinj | 20 / 33 | 0 / 0 | 0.0% / 0.0% | 12 / 5 | 60.0% / 15.2% | +0.0 → +44.8 | 60.0% / 21.2% |
+| deserialization | 18 / 36 | 18 / 12 | 100.0% / 33.3% | 11 / 3 | 61.1% / 8.3% | +66.7 → +52.8 | 55.6% / 11.1% |
+| hash | 71 / 80 | 71 / 0 | 100.0% / 0.0% | 71 / 0 | 100.0% / 0.0% | +100.0 → +100.0 | 100.0% / 0.0% |
+| ldapi | 16 / 13 | 0 / 0 | 0.0% / 0.0% | 12 / 1 | 75.0% / 7.7% | +0.0 → +67.3 | 68.8% / 15.4% |
+| pathtraver | 65 / 103 | 0 / 0 | 0.0% / 0.0% | 42 / 15 | 64.6% / 14.6% | +0.0 → +50.1 | 53.8% / 22.3% |
+| redirect | 13 / 21 | 0 / 0 | 0.0% / 0.0% | 10 / 5 | 76.9% / 23.8% | +0.0 → +53.1 | 69.2% / 28.6% |
+| securecookie | 24 / 15 | 0 / 0 | 0.0% / 0.0% | 24 / 0 | 100.0% / 0.0% | +0.0 → +100.0 | 100.0% / 0.0% |
+| sqli | 5 / 11 | 5 / 11 | 100.0% / 100.0% | 3 / 0 | 60.0% / 0.0% | +0.0 → +60.0 | 40.0% / 0.0% |
+| trustbound | 18 / 19 | 0 / 0 | 0.0% / 0.0% | 10 / 8 | 55.6% / 42.1% | +0.0 → +13.5 | 44.4% / 47.4% |
+| weakrand | 99 / 227 | 0 / 0 | 0.0% / 0.0% | 99 / 0 | 100.0% / 0.0% | +0.0 → +100.0 | 100.0% / 0.0% |
+| xpathi | 51 / 135 | 0 / 0 | 0.0% / 0.0% | 20 / 5 | 39.2% / 3.7% | +0.0 → +35.5 | 37.3% / 8.1% |
+| xss | 31 / 58 | 0 / 0 | 0.0% / 0.0% | 19 / 7 | 61.3% / 12.1% | +0.0 → +49.2 | 41.9% / 19.0% |
+| xxe | 8 / 20 | 0 / 0 | 0.0% / 0.0% | 5 / 4 | 62.5% / 20.0% | +0.0 → +42.5 | 62.5% / 20.0% |
+
+
+What got worse or stayed weak, stated plainly:
+- **False positives went up in absolute numbers.** Java: Opengrep reports 194 false positives (was 206) but on all categories, not only SQL; Python: 54 (was 30). The highest false positive rates are Java trust boundary (46.5%), Java path traversal (32.6%), Java command injection (24.0%) and Python trust boundary (42.1%). Almost all of them are test cases whose safe value is chosen by a list index (`list.get(1)`, `lst[1]`), a `switch`/`match` on a constant, or a configparser/map key: Opengrep does not evaluate those, so the rules report them.
+- **Python deserialisation lost recall** (100% → 61.1%; score +66.7 → +52.8). The old pattern rules reported every `pickle.loads`/`yaml.load`, whatever the data; the taint rule needs request data to reach it. Opengrep 2.0 loses taint through Python slices (`value[2:]`), which several of these cases (and some path, XPath and code injection cases) use.
+- **Python SQL injection** has 5 positive cases; 3 are found. The other two read the value through a helper in another file (`helpers/separate_request.py`); Opengrep follows taint only within a file. The same holds for Java values read through `SeparateClassRequest` and `ThingInterface` (most remaining Java false negatives).
+- **Java hash: 40 false negatives** read the algorithm from a properties file (`getProperty("hashAlg1", "SHA512")`); the default in the code is a strong hash, so no rule can tell.
+- **Semgrep CE** runs the same files but ignores `taint_intrafile` and does not fold constant conditions the way Opengrep does: on Java its false positive rate is 38.0% (Opengrep 14.6%). Semgrep CE is optional (not in the default profile); the combined Java result is pulled down by it and by Bearer (FPR 44.1%, score +48.6).
+- **"Any finding in the file"** (the comparison table in `results.md`): Java Opengrep 91.2% / 35.4% (+55.8). Safe test cases often also echo the request value into the page, which the XSS rule reports with CWE-79; those findings do not count under the OWASP rule but would be seen in a scan.
+- **Scan time**: Opengrep on the Java suite took 11.4 s (was 3.8 s), on the Python suite 4.5 s (was 5.6 s); intra-file taint analysis costs time on large files.
+
 ## Where PATHOS does badly
 
 Stated plainly. Items 3–7 were found by the first run and are fixed ([After the fixes](#after-the-fixes-2026-11-19)); they stay listed with what was wrong.
 
-1. **Java SAST depends on one optional tool.** Without Bearer (Elastic-2.0, off by default), PATHOS's Java SAST is the PATHOS Opengrep rules: category-average score 0, SQL injection only. A default PATHOS install has no Java SAST beyond that.
-2. **Python SAST misses most injection classes.** Every tool scores 0% recall on code injection, LDAP, path traversal, open redirect, insecure cookies, trust boundary, XPath, XSS and XXE. Combined recall is 40.7%.
+1. **Improved (2026-12-04): Java SAST depended on one optional tool.** Without Bearer (Elastic-2.0, off by default), PATHOS's Java SAST was the PATHOS Opengrep rules: category-average score 0, SQL injection only. The taint rules of [SAST rules](#sast-rules-2026-12-04) bring the default install (Opengrep) to a category average of +74.6, all 11 categories detected; false positives remain where the safe value depends on list indexes or constant `switch` statements.
+2. **Improved (2026-12-04): Python SAST missed most injection classes.** Every tool scored 0% recall on code injection, LDAP, path traversal, open redirect, insecure cookies, trust boundary, XPath, XSS and XXE (combined recall 40.7%). With the taint rules Opengrep detects all 14 categories (category average +59.4, combined recall 79.4% at 12.8% FPR). Weakest: XPath (39.2% recall) and trust boundary (55.6% recall at 42.1% FPR); taint is lost through slices and helpers in other files.
 3. **Fixed:** pip-audit silently reported nothing in a repository with two `requirements*.txt` files that pin the same package. The `pathos-sca` wrapper passed every requirements file to one pip-audit run. pip-audit refuses duplicate requirements and exits with status 1, which the wrapper accepted as "vulnerabilities found", so the empty report was recorded as a successful run with 0 findings. Verified by running the wrapper by hand: `ERROR:pip_audit._cli:package PyYAML has duplicate requirements`. Now: one run per file. Any run whose exit status is not "vulnerabilities found", or that writes no valid report, fails the tool with the file and the error. The same rule now applies to every `pathos-sca` tool, including cargo-audit, bundler-audit, GuardDog and govulncheck, which used to report success when only some of their runs failed.
 4. **Fixed:** npm audit (and yarn, pnpm and Composer audit) read only the repository root's lockfile. Lockfiles in subdirectories (monorepos) were not audited, and the run was recorded as successful with 0 findings. Now every lockfile is audited (outside `node_modules`, `vendor` and the other skipped directories), and each finding is located in its lockfile.
 5. **Fixed:** govulncheck findings lost their module directory. The import parser set the file to `go.mod`, not `<module dir>/go.mod`, so in a repository with several Go modules findings pointed to the wrong file. Now the wrapper records each module's directory and findings are located in that module's `go.mod`: 6 of 6 Go positives.
@@ -217,9 +284,9 @@ PATHOS_BENCH_IMAGE_PREFIX=d1- benchmarks/run.sh   # use images named d1-pathos-w
 
 ## Follow-ups
 
-Done since the first run: the fixes for items 3–7 above, and the Talisman catalog note.
+Done since the first run: the fixes for items 3–7 above, the Talisman catalog note, and the Java and Python taint rules (items 1 and 2).
 
-1. Java and Python SAST coverage: add PATHOS Opengrep rules for path traversal, XSS, LDAP, XPath, XXE, open redirect, code injection and cookies (Java and Python), each with tests. Consider shipping a FindSecBugs/SpotBugs run for Java (needs a build). Re-run the benchmark after each pack.
+1. Java and Python SAST: done for the OWASP categories ([SAST rules](#sast-rules-2026-12-04)). Open: cross-file taint (`--enable-interfile` with the rules' `interfile` option) for helpers in other files; taint through Python slices (an Opengrep limitation, to report upstream); validate precision on real-world applications, not only the synthetic suites; consider shipping a FindSecBugs/SpotBugs run for Java (needs a build).
 2. npm audit findings: take the installed version from the lockfile and the CVE from the advisory, so they merge with the other tools' findings (8 duplicates remain).
 3. Map related CWEs (for example 22/23/73, 327/328) when scoring, and report both strict and mapped scores.
 4. Find out why Talisman flags most look-alike files and tune it. detect-secrets' false positives are on high-entropy values (hashes, commit IDs, integrity values) and on UI strings that contain the word "password"; review its plugin settings.
