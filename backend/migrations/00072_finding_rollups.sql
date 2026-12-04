@@ -203,6 +203,20 @@ CREATE TRIGGER findings_rollup_upd AFTER UPDATE ON findings FOR EACH ROW
 -- half of an update (old state) without the other: the rollup tables alone
 -- are then not a valid count, only together with the log, which is what
 -- the views read.
+-- The fold stages a batch in a temporary table, run by the jobs service as
+-- pathos_app. deploy/postgres/init/00-pathos.sh revokes every database
+-- privilege from PUBLIC (TEMPORARY included), so grant it here for existing
+-- installations; the init script grants it to new ones.
+-- +goose StatementBegin
+DO $grant$
+BEGIN
+    IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'pathos_app') THEN
+        EXECUTE format('GRANT TEMPORARY ON DATABASE %I TO pathos_app', current_database());
+    END IF;
+END
+$grant$;
+-- +goose StatementEnd
+
 -- +goose StatementBegin
 CREATE FUNCTION pathos_compact_finding_rollups(batch int) RETURNS bigint LANGUAGE plpgsql AS $$
 DECLARE
