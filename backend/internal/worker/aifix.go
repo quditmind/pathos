@@ -12,9 +12,9 @@ import (
 	"strings"
 	"time"
 
-	"pathos/internal/aifix"
-	"pathos/internal/platform/logging"
-	"pathos/internal/scanners"
+	"governedcode/internal/aifix"
+	"governedcode/internal/platform/logging"
+	"governedcode/internal/scanners"
 )
 
 // AI fix verification jobs. The API leases two phases:
@@ -25,7 +25,7 @@ import (
 //     the changed files before and after the change and compare;
 //   - test (worker-fuzz only, when an administrator enabled a test runner
 //     for the repository): run the repository's tests with and without the
-//     change through the sandbox helper (pathos-fixtest: no network, CPU,
+//     change through the sandbox helper (governedcode-fixtest: no network, CPU,
 //     memory, file size and time limits).
 //
 // The worker reports evidence; the API records the verdict. The worker
@@ -88,7 +88,7 @@ type scanEvidence struct {
 // fixTestCommand is the test helper of the worker-fuzz image; it runs in
 // the sandbox runner (same image). fixTestTimeout bounds one test run.
 var (
-	fixTestCommand = "/opt/pathos/fuzz/bin/pathos-fixtest"
+	fixTestCommand = "/opt/governedcode/fuzz/bin/governedcode-fixtest"
 	fixTestTimeout = 10 * time.Minute
 )
 
@@ -105,7 +105,7 @@ func (a *Agent) tryAIFix(ctx context.Context) bool {
 	}
 	res := a.runAIFix(ctx, job)
 	if _, err := a.call(ctx, http.MethodPost, "/internal/worker/v1/ai-fix-jobs/"+job.FixID+"/result", a.token, res, nil); err != nil {
-		a.log.Error("AI fix result upload failed", "ai_fix_id", job.FixID, "err", err, "error_code", "PTH-WORK-1005")
+		a.log.Error("AI fix result upload failed", "ai_fix_id", job.FixID, "err", err, "error_code", "GC-WORK-1005")
 	}
 	return true
 }
@@ -328,7 +328,7 @@ func (a *Agent) scanFiles(ctx context.Context, tool Tool, job AIFixJob, dir stri
 // testAIFix runs the repository's tests without and with the fix. The
 // tests are repository code: they run only in the sandbox runner
 // (Sandbox.RunUntrusted: no network, another UID, no worker token, its own
-// limits), through the pathos-fixtest helper of the fuzz image. Without a
+// limits), through the governedcode-fixtest helper of the fuzz image. Without a
 // runner the step is skipped and the code is not run anywhere.
 func (a *Agent) testAIFix(ctx context.Context, job AIFixJob, src, ws string, rep aiFixReport) aiFixReport {
 	fail := func(msg string) aiFixReport {

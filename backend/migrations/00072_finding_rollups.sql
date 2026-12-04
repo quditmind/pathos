@@ -15,11 +15,11 @@
 --   * Readers sum the rollup tables and the not yet folded log rows
 --     (the *_v views), so a committed change is visible at once.
 --   * The jobs service folds the log into the rollup tables every few
---     seconds (pathos_compact_finding_rollups); readers see either the log
+--     seconds (governedcode_compact_finding_rollups); readers see either the log
 --     rows or their folded sum, never both, because the fold is one
 --     transaction.
---   * pathos_rebuild_finding_rollups() recomputes everything from the
---     findings table (pathosctl rollups rebuild); this migration runs it
+--   * governedcode_rebuild_finding_rollups() recomputes everything from the
+--     findings table (governedcodectl rollups rebuild); this migration runs it
 --     once.
 --
 -- Tables:
@@ -36,7 +36,7 @@
 -- caller's scope, the geo filters and archiving apply exactly as on the
 -- live queries. Tenant isolation follows docs/MULTI_TENANCY.md: every
 -- table has organization_id and gets the standard tenant policy from
--- pathos_apply_app_grants(); the views are security_invoker, so the
+-- governedcode_apply_app_grants(); the views are security_invoker, so the
 -- policies of the tables apply to their readers.
 
 CREATE TABLE finding_rollup_log (
@@ -104,7 +104,7 @@ CREATE TABLE finding_rollup_daily (
 --   fixed_*       on the day resolved, for fixed findings: count, seconds
 --                 from first seen to resolved, fixed by the SLA due date
 -- +goose StatementBegin
-CREATE FUNCTION pathos_rollup_daily_rows(sgn int, st text, first_seen timestamptz, resolved timestamptz, sla_due timestamptz)
+CREATE FUNCTION governedcode_rollup_daily_rows(sgn int, st text, first_seen timestamptz, resolved timestamptz, sla_due timestamptz)
 RETURNS TABLE (day date, first_seen_n int, active_plus int, active_minus int, fixed_n int, fixed_ttr numeric, fixed_in_sla int)
 LANGUAGE sql IMMUTABLE AS $$
     SELECT (first_seen AT TIME ZONE 'UTC')::date, sgn,
@@ -143,11 +143,11 @@ CREATE VIEW finding_rollup_daily_v WITH (security_invoker = true) AS
     UNION ALL
     SELECT l.organization_id, d.day, l.severity, d.first_seen_n, d.active_plus, d.active_minus, d.fixed_n, d.fixed_ttr, d.fixed_in_sla
     FROM finding_rollup_log l
-    CROSS JOIN LATERAL pathos_rollup_daily_rows(l.sign, l.status, l.first_seen_at, l.resolved_at, l.sla_due_at) d;
+    CROSS JOIN LATERAL governedcode_rollup_daily_rows(l.sign, l.status, l.first_seen_at, l.resolved_at, l.sla_due_at) d;
 
 -- Triggers: append the old and new states.
 -- +goose StatementBegin
-CREATE FUNCTION pathos_finding_rollup_log_ins() RETURNS trigger LANGUAGE plpgsql AS $$
+CREATE FUNCTION governedcode_finding_rollup_log_ins() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
     INSERT INTO finding_rollup_log (organization_id, repository_id, sign, status, severity, category, kev, risk_score,
                                     first_seen_at, resolved_at, sla_due_at)
@@ -159,7 +159,7 @@ $$;
 -- +goose StatementEnd
 
 -- +goose StatementBegin
-CREATE FUNCTION pathos_finding_rollup_log_del() RETURNS trigger LANGUAGE plpgsql AS $$
+CREATE FUNCTION governedcode_finding_rollup_log_del() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
     INSERT INTO finding_rollup_log (organization_id, repository_id, sign, status, severity, category, kev, risk_score,
                                     first_seen_at, resolved_at, sla_due_at)
@@ -171,7 +171,7 @@ $$;
 -- +goose StatementEnd
 
 -- +goose StatementBegin
-CREATE FUNCTION pathos_finding_rollup_log_upd() RETURNS trigger LANGUAGE plpgsql AS $$
+CREATE FUNCTION governedcode_finding_rollup_log_upd() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
     INSERT INTO finding_rollup_log (organization_id, repository_id, sign, status, severity, category, kev, risk_score,
                                     first_seen_at, resolved_at, sla_due_at)
@@ -185,16 +185,16 @@ $$;
 -- +goose StatementEnd
 
 CREATE TRIGGER findings_rollup_ins AFTER INSERT ON findings REFERENCING NEW TABLE AS rollup_new
-    FOR EACH STATEMENT EXECUTE FUNCTION pathos_finding_rollup_log_ins();
+    FOR EACH STATEMENT EXECUTE FUNCTION governedcode_finding_rollup_log_ins();
 CREATE TRIGGER findings_rollup_del AFTER DELETE ON findings REFERENCING OLD TABLE AS rollup_old
-    FOR EACH STATEMENT EXECUTE FUNCTION pathos_finding_rollup_log_del();
+    FOR EACH STATEMENT EXECUTE FUNCTION governedcode_finding_rollup_log_del();
 CREATE TRIGGER findings_rollup_upd AFTER UPDATE ON findings FOR EACH ROW
     WHEN (OLD.status IS DISTINCT FROM NEW.status OR OLD.severity IS DISTINCT FROM NEW.severity
        OR OLD.category IS DISTINCT FROM NEW.category OR OLD.kev IS DISTINCT FROM NEW.kev
        OR OLD.risk_score IS DISTINCT FROM NEW.risk_score OR OLD.first_seen_at IS DISTINCT FROM NEW.first_seen_at
        OR OLD.resolved_at IS DISTINCT FROM NEW.resolved_at OR OLD.sla_due_at IS DISTINCT FROM NEW.sla_due_at
        OR OLD.repository_id IS DISTINCT FROM NEW.repository_id OR OLD.organization_id IS DISTINCT FROM NEW.organization_id)
-    EXECUTE FUNCTION pathos_finding_rollup_log_upd();
+    EXECUTE FUNCTION governedcode_finding_rollup_log_upd();
 
 -- Folds up to batch log rows into the rollup tables; returns the number
 -- folded. One caller at a time (advisory lock; others return 0). Rows of
@@ -204,25 +204,25 @@ CREATE TRIGGER findings_rollup_upd AFTER UPDATE ON findings FOR EACH ROW
 -- are then not a valid count, only together with the log, which is what
 -- the views read.
 -- The fold stages a batch in a temporary table, run by the jobs service as
--- pathos_app. deploy/postgres/init/00-pathos.sh revokes every database
+-- governedcode_app. deploy/postgres/init/00-governedcode.sh revokes every database
 -- privilege from PUBLIC (TEMPORARY included), so grant it here for existing
 -- installations; the init script grants it to new ones.
 -- +goose StatementBegin
 DO $grant$
 BEGIN
-    IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'pathos_app') THEN
-        EXECUTE format('GRANT TEMPORARY ON DATABASE %I TO pathos_app', current_database());
+    IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'governedcode_app') THEN
+        EXECUTE format('GRANT TEMPORARY ON DATABASE %I TO governedcode_app', current_database());
     END IF;
 END
 $grant$;
 -- +goose StatementEnd
 
 -- +goose StatementBegin
-CREATE FUNCTION pathos_compact_finding_rollups(batch int) RETURNS bigint LANGUAGE plpgsql AS $$
+CREATE FUNCTION governedcode_compact_finding_rollups(batch int) RETURNS bigint LANGUAGE plpgsql AS $$
 DECLARE
     moved bigint;
 BEGIN
-    IF NOT pg_try_advisory_xact_lock(hashtext('pathos_compact_finding_rollups')) THEN
+    IF NOT pg_try_advisory_xact_lock(hashtext('governedcode_compact_finding_rollups')) THEN
         RETURN 0;
     END IF;
     CREATE TEMP TABLE IF NOT EXISTS pg_temp.rollup_batch (LIKE finding_rollup_log) ON COMMIT DELETE ROWS;
@@ -259,7 +259,7 @@ BEGIN
     SELECT m.organization_id, d.day, m.severity, sum(d.first_seen_n), sum(d.active_plus), sum(d.active_minus),
            sum(d.fixed_n), sum(d.fixed_ttr), sum(d.fixed_in_sla)
     FROM pg_temp.rollup_batch m
-    CROSS JOIN LATERAL pathos_rollup_daily_rows(m.sign, m.status, m.first_seen_at, m.resolved_at, m.sla_due_at) d
+    CROSS JOIN LATERAL governedcode_rollup_daily_rows(m.sign, m.status, m.first_seen_at, m.resolved_at, m.sla_due_at) d
     WHERE EXISTS (SELECT 1 FROM organizations o WHERE o.id = m.organization_id)
     GROUP BY 1, 2, 3
     ON CONFLICT (organization_id, day, severity) DO UPDATE SET
@@ -285,11 +285,11 @@ $$;
 -- 10 million findings, docs/OPERATIONS.md); reads continue and see the old
 -- rollups until then.
 -- +goose StatementBegin
-CREATE FUNCTION pathos_rebuild_finding_rollups() RETURNS bigint LANGUAGE plpgsql AS $$
+CREATE FUNCTION governedcode_rebuild_finding_rollups() RETURNS bigint LANGUAGE plpgsql AS $$
 DECLARE
     total bigint;
 BEGIN
-    PERFORM pg_advisory_xact_lock(hashtext('pathos_compact_finding_rollups'));
+    PERFORM pg_advisory_xact_lock(hashtext('governedcode_compact_finding_rollups'));
     LOCK TABLE findings IN SHARE MODE;
     DELETE FROM finding_rollup_log;
     DELETE FROM finding_rollup_repo;
@@ -307,31 +307,31 @@ BEGIN
     INSERT INTO finding_rollup_daily (organization_id, day, severity, first_seen_n, active_plus, active_minus, fixed_n, fixed_ttr, fixed_in_sla)
     SELECT f.organization_id, d.day, f.severity, sum(d.first_seen_n), sum(d.active_plus), sum(d.active_minus),
            sum(d.fixed_n), sum(d.fixed_ttr), sum(d.fixed_in_sla)
-    FROM findings f CROSS JOIN LATERAL pathos_rollup_daily_rows(1, f.status, f.first_seen_at, f.resolved_at, f.sla_due_at) d
+    FROM findings f CROSS JOIN LATERAL governedcode_rollup_daily_rows(1, f.status, f.first_seen_at, f.resolved_at, f.sla_due_at) d
     GROUP BY 1, 2, 3;
     SELECT COALESCE(sum(n), 0) INTO total FROM finding_rollup_repo;
     RETURN total;
 END;
 $$;
 -- +goose StatementEnd
-REVOKE ALL ON FUNCTION pathos_rebuild_finding_rollups() FROM PUBLIC;
+REVOKE ALL ON FUNCTION governedcode_rebuild_finding_rollups() FROM PUBLIC;
 
-SELECT pathos_rebuild_finding_rollups();
-SELECT pathos_apply_app_grants();
+SELECT governedcode_rebuild_finding_rollups();
+SELECT governedcode_apply_app_grants();
 
 -- +goose Down
 DROP TRIGGER IF EXISTS findings_rollup_upd ON findings;
 DROP TRIGGER IF EXISTS findings_rollup_del ON findings;
 DROP TRIGGER IF EXISTS findings_rollup_ins ON findings;
-DROP FUNCTION IF EXISTS pathos_rebuild_finding_rollups();
-DROP FUNCTION IF EXISTS pathos_compact_finding_rollups(int);
-DROP FUNCTION IF EXISTS pathos_finding_rollup_log_upd();
-DROP FUNCTION IF EXISTS pathos_finding_rollup_log_del();
-DROP FUNCTION IF EXISTS pathos_finding_rollup_log_ins();
+DROP FUNCTION IF EXISTS governedcode_rebuild_finding_rollups();
+DROP FUNCTION IF EXISTS governedcode_compact_finding_rollups(int);
+DROP FUNCTION IF EXISTS governedcode_finding_rollup_log_upd();
+DROP FUNCTION IF EXISTS governedcode_finding_rollup_log_del();
+DROP FUNCTION IF EXISTS governedcode_finding_rollup_log_ins();
 DROP VIEW IF EXISTS finding_rollup_daily_v;
 DROP VIEW IF EXISTS finding_rollup_sla_v;
 DROP VIEW IF EXISTS finding_rollup_repo_v;
-DROP FUNCTION IF EXISTS pathos_rollup_daily_rows(int, text, timestamptz, timestamptz, timestamptz);
+DROP FUNCTION IF EXISTS governedcode_rollup_daily_rows(int, text, timestamptz, timestamptz, timestamptz);
 DROP TABLE IF EXISTS finding_rollup_daily;
 DROP TABLE IF EXISTS finding_rollup_sla;
 DROP TABLE IF EXISTS finding_rollup_repo;

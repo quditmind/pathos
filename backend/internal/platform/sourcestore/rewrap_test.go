@@ -9,7 +9,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"pathos/internal/platform/crypto"
+	"governedcode/internal/platform/crypto"
 )
 
 // rotStores returns, per backend, a constructor that opens the same

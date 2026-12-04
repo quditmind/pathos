@@ -49,7 +49,7 @@ Computed from the [runtime context](runtime.md) of the finding. Each carries `ev
 
 | Key | Label | Weight | When |
 |---|---|---|---|
-| `deployed` | Deployed | `weights.deployment.deployed` (1.1) or `weights.deployment.not_deployed` (0.7) | The finding runs in a connected cluster, or PATHOS knows its image and no connected cluster runs it |
+| `deployed` | Deployed | `weights.deployment.deployed` (1.1) or `weights.deployment.not_deployed` (0.7) | The finding runs in a connected cluster, or Governed Code knows its image and no connected cluster runs it |
 | `runtime_exposure` | Internet-exposed in a cluster | `weights.runtime_exposed` (1.3) | A workload that runs it is internet-exposed. The declared `exposure` factor is then listed with weight 1 (replaced, not counted twice) |
 | `privileged` | Privileged workload | `weights.privileged_workload` (1.15) | Privileged container, `hostNetwork` or `hostPID` |
 | `runtime_alert` | Runtime alert seen | `weights.runtime_alert` (1.3) | An open Falco, Tetragon or Tracee alert matched the workload |
@@ -64,7 +64,7 @@ Computed from the [runtime context](runtime.md) of the finding. Each carries `ev
 | Method | Path | Permission | Description |
 |---|---|---|---|
 | `GET` | `/api/v1/risk-model` | `findings.read` | `{ model, defaults, pending_recompute }` |
-| `PUT` | `/api/v1/risk-model` | `settings.manage` (organization-wide) | `{ weights, change_note }` creates a new version and re-scores every finding in the background. Weights are validated (ranges, known keys). The runtime weights (`deployment` with `deployed` and `not_deployed`, `runtime_exposed`, `privileged_workload`, `runtime_alert`; multipliers 0.1–3) and the function-level reachability weights (`function_reachability`) take their defaults when omitted, so models saved before PATHOS 2.0 stay valid |
+| `PUT` | `/api/v1/risk-model` | `settings.manage` (organization-wide) | `{ weights, change_note }` creates a new version and re-scores every finding in the background. Weights are validated (ranges, known keys). The runtime weights (`deployment` with `deployed` and `not_deployed`, `runtime_exposed`, `privileged_workload`, `runtime_alert`; multipliers 0.1–3) and the function-level reachability weights (`function_reachability`) take their defaults when omitted, so models saved before Governed Code 2.0 stay valid |
 | `GET` | `/api/v1/risk-model/history` | `findings.read` | Versions with author and note |
 
 Scores are recomputed in the background (jobs role) whenever an input changes: ingest, status, severity, Human Eye outcome, repository or application criticality and exposure, a feed update, or a model change.
@@ -86,7 +86,7 @@ Scores are recomputed in the background (jobs role) whenever an input changes: i
 | `POST` | `/api/v1/intel/feeds/{feed}/run` | `settings.manage` (organization-wide) | Download now (`409` while a run is in progress, `502 feed_failed` on download errors) |
 | `POST` | `/api/v1/intel/feeds/{feed}/import` | `settings.manage` (organization-wide) | Offline import: multipart field `file`, at most 64 MiB (EPSS CSV or CSV.gz, KEV JSON, OSV JSON or zip, endoflife.date API v1 JSON). `422 invalid_feed` with the reason when the file cannot be parsed; `409` while a run is in progress |
 
-An unknown `{feed}` returns `404`. The jobs role downloads each enabled feed when its interval has passed, and retries an hour after a failure. Each import replaces the feed's data atomically and is recorded in `intel_feed_runs` and the audit log. With `PATHOS_OFFLINE=true` nothing is downloaded; import the files instead.
+An unknown `{feed}` returns `404`. The jobs role downloads each enabled feed when its interval has passed, and retries an hour after a failure. Each import replaces the feed's data atomically and is recorded in `intel_feed_runs` and the audit log. With `GOVERNED_CODE_OFFLINE=true` nothing is downloaded; import the files instead.
 
 ### endoflife.date feed
 

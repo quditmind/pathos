@@ -1,4 +1,4 @@
-# Pylint configuration of the PATHOS worker-sast image: the checks with a
+# Pylint configuration of the Governed Code worker-sast image: the checks with a
 # security impact only. A repository's own pylintrc is not read (it can
 # load plugins, which are Python code).
 [MAIN]

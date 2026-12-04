@@ -14,7 +14,7 @@ import (
 	"time"
 )
 
-// Reverse engineering, sandbox tier (PATHOS 3.1 M11, ADR-014). The
+// Reverse engineering, sandbox tier (Governed Code 3.1 M11, ADR-014). The
 // worker-rea-vm family image contains pathos-revm, which executes a build
 // artifact inside a throwaway KVM virtual machine (QEMU microvm, fresh from
 // the image's read-only guest image for every run, no network device by
@@ -22,13 +22,13 @@ import (
 // runs in the worker container: it runs only in the sandbox runner, the
 // container that has the /dev/kvm device (no network, its own UID,
 // read-only, no capabilities, its own limits). Without KVM it refuses
-// (PTH-REA-1013): the artifact is never executed on the host, in a
+// (GC-REA-1013): the artifact is never executed on the host, in a
 // container or under software emulation.
 
 // REVMBinary is pathos-revm in the worker-rea-vm image.
-const REVMBinary = "/opt/pathos/revm/bin/pathos-revm"
+const REVMBinary = "/opt/governedcode/revm/bin/pathos-revm"
 
-// REVMKey is the catalog key of the dynamic analysis (scanners.PathosREVM).
+// REVMKey is the catalog key of the dynamic analysis (scanners.GovernedCodeREVM).
 const REVMKey = "pathos-revm"
 
 // JobKindREADynamic marks dynamic analyses (trigger "rea_dynamic").
@@ -40,7 +40,7 @@ const FamilyREAVM = "rea-vm"
 // REVMEgressProxyEnv names the operator's proxy (host:port reachable from
 // the sandbox runner) that a VM may reach when a job opted in to egress.
 // Unset: no VM ever gets a network device.
-const REVMEgressProxyEnv = "PATHOS_REVM_EGRESS_PROXY"
+const REVMEgressProxyEnv = "GOVERNED_CODE_REVM_EGRESS_PROXY"
 
 // REVMTools are the dynamic-analysis tools pathos-revm knows.
 var REVMTools = []string{"strace", "frida", "qiling"}
@@ -105,7 +105,7 @@ type revmTool struct {
 // sandbox runner (the only container with /dev/kvm), whether KVM is usable:
 // "pathos-revm 3.1.0; kvm yes; guest 3.1.0-1; strace 6.1; frida 17.30.2;
 // qiling 1.4.6; kernel 6.12.120". The API refuses to queue a dynamic analysis
-// unless the line says "kvm yes" (PTH-REA-1013).
+// unless the line says "kvm yes" (GC-REA-1013).
 func (t revmTool) Version(ctx context.Context) (string, error) {
 	ctx, cancel := context.WithTimeout(ctx, 2*time.Minute)
 	defer cancel()
@@ -204,25 +204,25 @@ func (t revmTool) Run(ctx context.Context, in RunInput) (string, error) {
 	return "", revmOutcome(res, timeout)
 }
 
-// revmOutcome maps the sandbox result to an error the API reads the PTH
-// code from (pathos-revm prints "PTH-REA-…: reason" on stderr).
+// revmOutcome maps the sandbox result to an error the API reads the GC
+// code from (pathos-revm prints "GC-REA-…: reason" on stderr).
 func revmOutcome(res UntrustedResult, timeout time.Duration) error {
 	last := lastLogLine(res.Log)
 	switch {
 	case res.TimedOut:
-		return fmt.Errorf("PTH-REA-1004: the VM run timed out in the sandbox after %s", timeout.Round(time.Second))
+		return fmt.Errorf("GC-REA-1004: the VM run timed out in the sandbox after %s", timeout.Round(time.Second))
 	case res.Signal != "":
-		return fmt.Errorf("PTH-REA-1015: pathos-revm was killed by %s in the sandbox runner (memory limit?): %s", res.Signal, last)
+		return fmt.Errorf("GC-REA-1015: pathos-revm was killed by %s in the sandbox runner (memory limit?): %s", res.Signal, last)
 	case res.ExitCode == revmExitKVM:
-		return errors.New(ensurePTH(last, "PTH-REA-1013", "KVM is not available in the sandbox runner; the artifact was not executed"))
+		return errors.New(ensurePTH(last, "GC-REA-1013", "KVM is not available in the sandbox runner; the artifact was not executed"))
 	case res.ExitCode == revmExitImage:
-		return errors.New(ensurePTH(last, "PTH-REA-1014", "the guest image failed its integrity check"))
+		return errors.New(ensurePTH(last, "GC-REA-1014", "the guest image failed its integrity check"))
 	case res.ExitCode == revmExitVM:
-		return errors.New(ensurePTH(last, "PTH-REA-1015", "the VM produced no result"))
+		return errors.New(ensurePTH(last, "GC-REA-1015", "the VM produced no result"))
 	case res.ExitCode != 0:
-		return fmt.Errorf("PTH-REA-1015: pathos-revm exited with %d: %s", res.ExitCode, last)
+		return fmt.Errorf("GC-REA-1015: pathos-revm exited with %d: %s", res.ExitCode, last)
 	case !res.OutputWritten:
-		return errors.New("PTH-REA-1015: pathos-revm wrote no analysis document")
+		return errors.New("GC-REA-1015: pathos-revm wrote no analysis document")
 	}
 	return nil
 }

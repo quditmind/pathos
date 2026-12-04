@@ -13,13 +13,13 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"pathos/internal/audit"
-	"pathos/internal/authz"
-	"pathos/internal/identity"
-	"pathos/internal/platform/db"
-	"pathos/internal/platform/diag"
-	"pathos/internal/platform/tenant"
-	"pathos/internal/scm"
+	"governedcode/internal/audit"
+	"governedcode/internal/authz"
+	"governedcode/internal/identity"
+	"governedcode/internal/platform/db"
+	"governedcode/internal/platform/diag"
+	"governedcode/internal/platform/tenant"
+	"governedcode/internal/scm"
 )
 
 // importLease is extended by a heartbeat while an item runs.
@@ -337,7 +337,7 @@ func (s *Service) runImportItem(parent context.Context, it importItem, owner str
 		log.Warn("import item stopped", "status", status, "code", ie.Code, "msg", ie.Msg, "error_code", diag.ForLegacy("import:"+ie.Code))
 	default:
 		s.finishItem(bg, it, owner, StatusFailed, res, "internal_error", "an internal error occurred; see the server log")
-		log.Error("import item failed", "err", err, "error_code", "PTH-ONB-1005")
+		log.Error("import item failed", "err", err, "error_code", "GC-ONB-1005")
 	}
 }
 

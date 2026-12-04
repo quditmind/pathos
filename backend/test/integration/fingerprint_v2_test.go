@@ -8,11 +8,11 @@ import (
 
 	"github.com/google/uuid"
 
-	"pathos/internal/auth"
-	"pathos/internal/authz"
-	"pathos/internal/org"
-	"pathos/internal/scanners"
-	"pathos/internal/scans"
+	"governedcode/internal/auth"
+	"governedcode/internal/authz"
+	"governedcode/internal/org"
+	"governedcode/internal/scanners"
+	"governedcode/internal/scans"
 )
 
 // Fingerprint version 2 (normalized package identity) keeps stored
@@ -29,7 +29,7 @@ func TestFingerprintV2KeepsStoredFindings(t *testing.T) {
 	_, q := h.user(admin, "POST", "/api/v1/repositories/"+repo.String()+"/scan", nil)
 	job := uuid.MustParse(q["job_id"].(string))
 
-	// What PATHOS 2.0 stored for a Grype match on a Maven package: the
+	// What Governed Code 2.0 stored for a Grype match on a Maven package: the
 	// artifact name only, fingerprint version 1, triaged as accepted risk.
 	old := scanners.Finding{ScannerKey: scanners.Grype, Category: "sca", RuleID: "GHSA-jfh8-c2jp-5v3q", CVE: "CVE-2021-44228",
 		PackageName: "log4j-core", PackageVersion: "2.14.1", FilePath: "svc/pom.xml"}

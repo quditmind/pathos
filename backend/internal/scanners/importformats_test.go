@@ -209,7 +209,7 @@ func TestLocateArtifactUsesContentType(t *testing.T) {
 	}
 	g := readImport(t, "gitleaks.json")
 	fs, _ := ParseImport("import-secrets-gitleaks", "gitleaks", g)
-	if loc, err := LocateArtifact("import-secrets-gitleaks", "application/json; pathos-format=gitleaks", g, fs[1].Fingerprint); err != nil || !strings.Contains(string(loc.Raw), "generic-api-key") {
+	if loc, err := LocateArtifact("import-secrets-gitleaks", "application/json; governedcode-format=gitleaks", g, fs[1].Fingerprint); err != nil || !strings.Contains(string(loc.Raw), "generic-api-key") {
 		t.Errorf("locate: %v", err)
 	}
 }
@@ -252,7 +252,7 @@ func TestImportFormatMatchersDoNotOverlap(t *testing.T) {
 // TestImportFixturesMatchOneFormat checks that exactly one format's
 // detector accepts each fixture in testdata/imports, so detection does not
 // depend on the order formats are tried in and no format takes another's
-// reports. SARIF, Grype and PATHOS JSON (detected before the others) must
+// reports. SARIF, Grype and Governed Code JSON (detected before the others) must
 // match no other detector. The generic CSV format may also accept a tool's
 // CSV export: tool-specific formats are tried first.
 func TestImportFixturesMatchOneFormat(t *testing.T) {

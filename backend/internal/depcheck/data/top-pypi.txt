@@ -994,7 +994,7 @@ opentelemetry-instrumentation-sqlalchemy
 boltons
 pydocket
 pymupdf4llm
-pathos
+governedcode
 opentelemetry-instrumentation-aiohttp-client
 url-normalize
 pathvalidate

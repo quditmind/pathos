@@ -3,7 +3,7 @@ package featureflags
 import (
 	"testing"
 
-	"pathos/internal/platform/diag"
+	"governedcode/internal/platform/diag"
 )
 
 func TestKnownFlags(t *testing.T) {
@@ -27,7 +27,7 @@ func TestKnownFlags(t *testing.T) {
 
 func TestDisabledError(t *testing.T) {
 	e := Disabled("codegraph")
-	if e.Status != 404 || e.Code != "feature_disabled" || e.DiagCode() != "PTH-PLAT-1007" {
+	if e.Status != 404 || e.Code != "feature_disabled" || e.DiagCode() != "GC-PLAT-1007" {
 		t.Fatalf("%+v %s", e, e.DiagCode())
 	}
 	if _, ok := diag.Lookup(e.DiagCode()); !ok {

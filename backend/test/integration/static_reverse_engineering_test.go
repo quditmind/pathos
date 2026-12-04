@@ -21,10 +21,10 @@ import (
 
 	"github.com/google/uuid"
 
-	"pathos/internal/auth"
-	"pathos/internal/authz"
-	"pathos/internal/rea"
-	"pathos/internal/scans"
+	"governedcode/internal/auth"
+	"governedcode/internal/authz"
+	"governedcode/internal/rea"
+	"governedcode/internal/scans"
 )
 
 // reaHarness is the scan service (worker API), CodeGraph and reverse
@@ -74,7 +74,7 @@ func reaSourceGraph() []byte {
 	fl := func(ref, d string) []map[string]any {
 		return []map[string]any{{"kind": "file_line", "ref": ref, "detail": d}}
 	}
-	doc := map[string]any{"schema": "pathos.codegraph/v1", "generator": map[string]string{"name": "test"}, "engines": map[string]string{},
+	doc := map[string]any{"schema": "governedcode.codegraph/v1", "generator": map[string]string{"name": "test"}, "engines": map[string]string{},
 		"stats": map[string]any{},
 		"nodes": []map[string]any{
 			{"key": "repository", "type": "repository", "label": "svc"},
@@ -154,7 +154,7 @@ func TestReverseEngineering(t *testing.T) {
 
 	// Behind the flag.
 	setFlag(t, rea.Flag, false)
-	if code, b := h.user(admin, "GET", "/api/v1/rea/artifacts", nil); code != 404 || !strings.Contains(fmt.Sprint(b), "PTH-PLAT-1007") {
+	if code, b := h.user(admin, "GET", "/api/v1/rea/artifacts", nil); code != 404 || !strings.Contains(fmt.Sprint(b), "GC-PLAT-1007") {
 		t.Fatalf("flag off: %d %v", code, b)
 	}
 	setFlag(t, rea.Flag, true)
@@ -182,7 +182,7 @@ func TestReverseEngineering(t *testing.T) {
 		t.Fatalf("an unsigned artifact must be untrusted: %v", tr)
 	}
 	code, out := h.user(admin, "POST", "/api/v1/rea/analyses", map[string]any{"target_id": unknownID})
-	if code != 403 || !strings.Contains(fmt.Sprint(out), "PTH-REA-1001") {
+	if code != 403 || !strings.Contains(fmt.Sprint(out), "GC-REA-1001") {
 		t.Fatalf("an unsigned artifact must be refused by default: %d %v", code, out)
 	}
 	var queued int
@@ -211,11 +211,11 @@ func TestReverseEngineering(t *testing.T) {
 		t.Fatalf("settings: %d %v", code, out)
 	}
 	if code, out := h.user(admin, "POST", "/api/v1/rea/artifacts/"+unknownID+"/authorizations", map[string]any{"reason": "vendor tool we must review"}); code != 409 ||
-		!strings.Contains(fmt.Sprint(out), "PTH-REA-1007") {
+		!strings.Contains(fmt.Sprint(out), "GC-REA-1007") {
 		t.Errorf("own builds only refuses authorisations: %d %v", code, out)
 	}
 	st["decompiled_code_ai"] = "cloud"
-	if code, out := h.user(admin, "PUT", "/api/v1/rea/settings", st); code != 422 || !strings.Contains(fmt.Sprint(out), "PTH-REA-1010") {
+	if code, out := h.user(admin, "PUT", "/api/v1/rea/settings", st); code != 422 || !strings.Contains(fmt.Sprint(out), "GC-REA-1010") {
 		t.Errorf("cloud without the AI send-code setting: %d %v", code, out)
 	}
 	st["input_policy"], st["decompiled_code_ai"] = "own_builds_or_authorized", "none"
@@ -293,7 +293,7 @@ func TestReverseEngineering(t *testing.T) {
 	if _, err := appPool.Exec(ctx, `UPDATE workers SET last_seen_at = now() - interval '1 hour' WHERE scanners ? 'pathos-rea'`); err != nil {
 		t.Fatal(err)
 	}
-	if code, out := h.user(admin, "POST", "/api/v1/rea/analyses", map[string]any{"target_id": ownID}); code != 409 || !strings.Contains(fmt.Sprint(out), "PTH-REA-1002") {
+	if code, out := h.user(admin, "POST", "/api/v1/rea/analyses", map[string]any{"target_id": ownID}); code != 409 || !strings.Contains(fmt.Sprint(out), "GC-REA-1002") {
 		t.Fatalf("no worker: %d %v", code, out)
 	}
 	_, rreg := h.worker(bootstrap, "POST", "/internal/worker/v1/register", map[string]any{"name": "rea-" + uuid.NewString()[:6], "family": "rea",
@@ -469,7 +469,7 @@ func TestReverseEngineering(t *testing.T) {
 		t.Errorf("history: %d %v", code, hist)
 	}
 
-	// An invalid document fails the analysis with PTH-REA-1005.
+	// An invalid document fails the analysis with GC-REA-1005.
 	code, again := h.user(admin, "POST", "/api/v1/rea/analyses", map[string]any{"target_id": ownID})
 	if code != 202 {
 		t.Fatalf("second analysis: %d %v", code, again)
@@ -482,11 +482,11 @@ func TestReverseEngineering(t *testing.T) {
 		"status": "succeeded", "duration_ms": 1, "output_gzip": gzB64(reaDocument(strings.Repeat("0", 64)))})
 	h.worker(reaToken, "POST", "/internal/worker/v1/jobs/"+j2+"/complete", map[string]any{"status": "succeeded"})
 	_, a2 := h.user(admin, "GET", "/api/v1/rea/analyses/"+again["analysis"].(map[string]any)["id"].(string), nil)
-	if an2 := a2["analysis"].(map[string]any); an2["status"] != "failed" || an2["error_code"] != "PTH-REA-1005" {
+	if an2 := a2["analysis"].(map[string]any); an2["status"] != "failed" || an2["error_code"] != "GC-REA-1005" {
 		t.Errorf("a document for another artifact: %v", an2)
 	}
 	if code, out := h.user(admin, "GET", "/api/v1/rea/analyses/"+again["analysis"].(map[string]any)["id"].(string)+"/functions", nil); code != 409 ||
-		!strings.Contains(fmt.Sprint(out), "PTH-REA-1011") {
+		!strings.Contains(fmt.Sprint(out), "GC-REA-1011") {
 		t.Errorf("facts of a failed analysis: %d %v", code, out)
 	}
 	// The authorised third-party artifact keeps an authorisation row for

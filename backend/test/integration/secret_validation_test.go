@@ -11,8 +11,8 @@ import (
 
 	"github.com/google/uuid"
 
-	"pathos/internal/risk"
-	"pathos/internal/scans"
+	"governedcode/internal/risk"
+	"governedcode/internal/scans"
 )
 
 // redactedGitleaks is what "gitleaks dir --redact" reports for three

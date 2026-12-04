@@ -46,7 +46,7 @@ DROP INDEX scan_jobs_queued_uq;
 CREATE UNIQUE INDEX scan_jobs_queued_uq ON scan_jobs (repository_id, profile_version_id) WHERE status = 'queued';
 
 -- +goose StatementBegin
-CREATE FUNCTION pathos_assign_scan_key() RETURNS trigger
+CREATE FUNCTION governedcode_assign_scan_key() RETURNS trigger
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
 DECLARE
     n bigint;
@@ -58,7 +58,7 @@ END;
 $$;
 -- +goose StatementEnd
 -- +goose StatementBegin
-CREATE FUNCTION pathos_protect_scan_job() RETURNS trigger LANGUAGE plpgsql AS $$
+CREATE FUNCTION governedcode_protect_scan_job() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
     IF NEW.scan_key IS DISTINCT FROM OLD.scan_key THEN
         RAISE EXCEPTION 'scan_key is permanent and cannot be changed' USING ERRCODE = 'check_violation';
@@ -70,8 +70,8 @@ BEGIN
 END;
 $$;
 -- +goose StatementEnd
-CREATE TRIGGER scan_jobs_assign_key BEFORE INSERT ON scan_jobs FOR EACH ROW EXECUTE FUNCTION pathos_assign_scan_key();
-CREATE TRIGGER scan_jobs_protect BEFORE UPDATE OF scan_key, config_snapshot ON scan_jobs FOR EACH ROW EXECUTE FUNCTION pathos_protect_scan_job();
+CREATE TRIGGER scan_jobs_assign_key BEFORE INSERT ON scan_jobs FOR EACH ROW EXECUTE FUNCTION governedcode_assign_scan_key();
+CREATE TRIGGER scan_jobs_protect BEFORE UPDATE OF scan_key, config_snapshot ON scan_jobs FOR EACH ROW EXECUTE FUNCTION governedcode_protect_scan_job();
 
 -- Stage and engine events (platform and worker).
 CREATE TABLE scan_job_events (
@@ -184,7 +184,7 @@ SELECT DISTINCT rp.role_id, 'scans.compare' FROM role_permissions rp JOIN roles 
 WHERE rp.permission_key = 'scans.read' AND NOT r.is_system
 ON CONFLICT DO NOTHING;
 
-SELECT pathos_apply_app_grants();
+SELECT governedcode_apply_app_grants();
 
 -- +goose Down
 DELETE FROM role_permissions WHERE permission_key = 'scans.compare';
@@ -205,8 +205,8 @@ DROP TABLE IF EXISTS scan_job_logs;
 DROP TABLE IF EXISTS scan_job_events;
 DROP TRIGGER IF EXISTS scan_jobs_protect ON scan_jobs;
 DROP TRIGGER IF EXISTS scan_jobs_assign_key ON scan_jobs;
-DROP FUNCTION IF EXISTS pathos_protect_scan_job();
-DROP FUNCTION IF EXISTS pathos_assign_scan_key();
+DROP FUNCTION IF EXISTS governedcode_protect_scan_job();
+DROP FUNCTION IF EXISTS governedcode_assign_scan_key();
 DROP INDEX IF EXISTS scan_jobs_queued_uq;
 -- Keep the newest queued execution per repository (older ones are cancelled).
 UPDATE scan_jobs j SET status = 'cancelled', finished_at = now()

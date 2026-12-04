@@ -148,7 +148,7 @@ func Apply(root string, req Request) (Result, error) {
 		return Result{}, err
 	}
 	if len(r.Changes) == 0 {
-		return Result{}, notSupported("%s %s is not declared directly in a manifest PATHOS can edit (it is probably a transitive dependency; upgrade the package that depends on it, or add an override/constraint)", req.Package, req.Current)
+		return Result{}, notSupported("%s %s is not declared directly in a manifest Governed Code can edit (it is probably a transitive dependency; upgrade the package that depends on it, or add an override/constraint)", req.Package, req.Current)
 	}
 	sort.Slice(r.Changes, func(i, j int) bool { return r.Changes[i].Path < r.Changes[j].Path })
 	return r, nil
@@ -481,7 +481,7 @@ func fixNPM(root string, files []string, req Request, r *Result) error {
 	for _, rel := range files {
 		for _, l := range npmLockfiles {
 			if base(rel) == l {
-				return notSupported("%s must be regenerated with npm, yarn or pnpm (resolved versions and integrity hashes), which are not in the worker image; PATHOS does not edit lockfiles by hand", rel)
+				return notSupported("%s must be regenerated with npm, yarn or pnpm (resolved versions and integrity hashes), which are not in the worker image; Governed Code does not edit lockfiles by hand", rel)
 			}
 		}
 	}

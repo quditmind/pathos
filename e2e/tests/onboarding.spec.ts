@@ -50,7 +50,7 @@ test("local PC onboarding: upload, classify, import in the background, metadata 
   // General
   await next();
   await page.getByLabel("Description").fill("Uploaded by the end-to-end test");
-  // Application URL (metadata only; PATHOS never contacts it).
+  // Application URL (metadata only; Governed Code never contacts it).
   await page.getByRole("textbox", { name: "Production URL" }).fill("https://e2e.example.com");
   // Business ownership: required fields block the step until filled.
   await next();

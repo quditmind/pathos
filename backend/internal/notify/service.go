@@ -15,12 +15,12 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"pathos/internal/audit"
-	"pathos/internal/authz"
-	"pathos/internal/org"
-	"pathos/internal/platform/db"
-	"pathos/internal/platform/httpx"
-	"pathos/internal/secrets"
+	"governedcode/internal/audit"
+	"governedcode/internal/authz"
+	"governedcode/internal/org"
+	"governedcode/internal/platform/db"
+	"governedcode/internal/platform/httpx"
+	"governedcode/internal/secrets"
 )
 
 // Service exposes notification settings, history and the inbox.
@@ -109,7 +109,7 @@ func (s *Service) getSMTP(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, r, err)
 		return
 	}
-	v := smtpView{Port: 587, TLSMode: "starttls", FromName: "PATHOS"}
+	v := smtpView{Port: 587, TLSMode: "starttls", FromName: "Governed Code"}
 	err = s.DB.QueryRow(r.Context(), `SELECT enabled, host, port, tls_mode, username, secret_id IS NOT NULL, from_address, from_name, updated_at
 		FROM smtp_settings WHERE organization_id = $1`, p.OrganizationID).
 		Scan(&v.Enabled, &v.Host, &v.Port, &v.TLSMode, &v.Username, &v.HasPassword, &v.FromAddress, &v.FromName, &v.UpdatedAt)
@@ -135,7 +135,7 @@ func (req *smtpRequest) validate() error {
 	req.Host, req.Username, req.FromAddress = strings.TrimSpace(req.Host), strings.TrimSpace(req.Username), strings.TrimSpace(req.FromAddress)
 	req.FromName = SanitizeHeader(req.FromName, 100)
 	if req.FromName == "" {
-		req.FromName = "PATHOS"
+		req.FromName = "Governed Code"
 	}
 	if !slices.Contains([]string{"starttls", "tls", "none"}, req.TLSMode) {
 		return httpx.BadRequest("tls_mode must be starttls, tls or none")

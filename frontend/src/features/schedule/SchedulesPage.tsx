@@ -157,7 +157,7 @@ export function SchedulesPage() {
       <StatusCard />
       {error && <div className="mb-3"><ErrorPanel error={error} /></div>}
       <Card>
-        <DataTable tableId="schedules-v2" exportName="pathos-schedules" columns={columns} rows={list.data ?? []} rowKey={(s) => s.id}
+        <DataTable tableId="schedules-v2" exportName="governedcode-schedules" columns={columns} rows={list.data ?? []} rowKey={(s) => s.id}
           isPending={list.isPending} error={list.error}
           onRowClick={(s) => (s.can_manage ? setForm(formFromSchedule(s)) : setHistory(s))}
           empty={<EmptyState icon={<CalendarClock />} title="No schedules yet">Create a schedule to scan repositories regularly, e.g. nightly for production applications.</EmptyState>} />

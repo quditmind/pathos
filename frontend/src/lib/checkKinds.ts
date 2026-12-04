@@ -1,7 +1,7 @@
 import data from "./checkKinds.json";
 
 /**
- * Kinds of check (PATHOS 3.0 M6, rule 3): outside Configurations › Scan
+ * Kinds of check (Governed Code 3.0 M6, rule 3): outside Configurations › Scan
  * profiles, Configurations › Scanners & workers and Import results, the UI
  * names the kind of check and "confirmed by N engines", never a scanner
  * tool. checkKinds.json is generated from the backend registry
@@ -112,7 +112,7 @@ export function countsByKind<T extends { key: string; count: number }>(rows: T[]
  * Every spelling of a catalogued third-party tool that rule 3 hides: keys,
  * names, lower-case names, a one-word name before a parenthesis ("Trivy" of
  * "Trivy (image)") or inside it ("licensecheck"), and engine families.
- * PATHOS's own checks (first_party) have descriptive names, not tool names.
+ * Governed Code's own checks (first_party) have descriptive names, not tool names.
  */
 function toolTerms(t: { key: string; name: string; first_party?: boolean }): string[] {
   if (t.first_party) return [];

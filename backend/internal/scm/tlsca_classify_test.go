@@ -45,7 +45,7 @@ func TestUntrustedCertificateClassification(t *testing.T) {
 		if !UntrustedCertificate(err) {
 			t.Errorf("%s: not recognised: %v", name, err)
 		}
-		if got := TLSDiagCode(err, "PTH-SYNC-1005"); got != DiagCAUntrusted {
+		if got := TLSDiagCode(err, "GC-SYNC-1005"); got != DiagCAUntrusted {
 			t.Errorf("%s: code %s, want %s", name, got, DiagCAUntrusted)
 		}
 	}

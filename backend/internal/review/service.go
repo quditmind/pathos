@@ -14,15 +14,15 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"pathos/internal/ai"
-	"pathos/internal/audit"
-	"pathos/internal/authz"
-	"pathos/internal/org"
-	"pathos/internal/platform/db"
-	"pathos/internal/platform/httpx"
-	"pathos/internal/platform/objstore"
-	"pathos/internal/repos"
-	"pathos/internal/scm"
+	"governedcode/internal/ai"
+	"governedcode/internal/audit"
+	"governedcode/internal/authz"
+	"governedcode/internal/org"
+	"governedcode/internal/platform/db"
+	"governedcode/internal/platform/httpx"
+	"governedcode/internal/platform/objstore"
+	"governedcode/internal/repos"
+	"governedcode/internal/scm"
 )
 
 // SourceReader reads repository source at the scanned commit (repos.Service).

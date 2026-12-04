@@ -1,13 +1,13 @@
 import { test, expect } from "./fixtures";
 
-// PATHOS 3.0 M1 enterprise shell: brand header and version, Help menu,
+// Governed Code 3.0 M1 enterprise shell: brand header and version, Help menu,
 // help drawer, Troubleshooting centre, and every old menu URL.
 
 test("brand header shows the version from /api/v1/meta and opens About", async ({ page, request }) => {
   const r = await request.get("/api/v1/meta");
   expect(r.ok()).toBe(true);
   const meta = (await r.json()) as { product: string; vendor: string; version: string };
-  expect(meta.product).toBe("PATHOS");
+  expect(meta.product).toBe("Governed Code");
   expect(meta.vendor).toBe("Quditmind");
   await page.goto("/");
   const v = meta.version === "dev" || meta.version.startsWith("v") ? meta.version : `v${meta.version}`;
@@ -15,7 +15,7 @@ test("brand header shows the version from /api/v1/meta and opens About", async (
   await expect(chip).toHaveText(new RegExp(v.replace(/[.+]/g, "\\$&")));
   await expect(page.getByText("Quditmind", { exact: true }).first()).toBeVisible();
   await chip.click();
-  const about = page.getByRole("dialog", { name: "About PATHOS" });
+  const about = page.getByRole("dialog", { name: "About Governed Code" });
   await expect(about).toBeVisible();
   await expect(about.getByText("Apache License 2.0")).toBeVisible();
   await expect(about.getByText(v, { exact: true }).first()).toBeVisible();
@@ -47,7 +47,7 @@ test("F1 opens help for the current page", async ({ page }) => {
 test("Help menu lists every item", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Help", exact: true }).click();
-  for (const name of ["Help for this page", "Help centre", "Troubleshooting centre", "Keyboard shortcuts", /What's new in/, "API reference", "System status", "Report a problem", "About PATHOS"]) {
+  for (const name of ["Help for this page", "Help centre", "Troubleshooting centre", "Keyboard shortcuts", /What's new in/, "API reference", "System status", "Report a problem", "About Governed Code"]) {
     await expect(page.getByRole("menuitem", { name })).toBeVisible();
   }
   await page.getByRole("menuitem", { name: "System status" }).click();
@@ -60,9 +60,9 @@ test("Troubleshooting centre renders and searches", async ({ page }) => {
   await page.goto("/help/troubleshooting");
   await expect(page.getByRole("heading", { level: 1, name: "Troubleshooting centre" })).toBeVisible();
   await expect(page.getByText(/\d+ of \d+ codes?/)).toBeVisible();
-  await page.getByRole("searchbox", { name: "Search error codes" }).or(page.getByLabel("Search error codes")).fill("PTH-");
+  await page.getByRole("searchbox", { name: "Search error codes" }).or(page.getByLabel("Search error codes")).fill("GC-");
   await page.keyboard.press("Enter");
-  await expect(page).toHaveURL(/q=PTH-/);
+  await expect(page).toHaveURL(/q=GC-/);
 });
 
 // Every route of the 2.2 sidebar still resolves (prompt §1.1: URLs unchanged).

@@ -15,18 +15,18 @@ import (
 
 	"github.com/google/uuid"
 
-	"pathos/internal/auth"
-	"pathos/internal/authz"
-	"pathos/internal/dashboard"
-	"pathos/internal/inventory"
-	"pathos/internal/org"
-	"pathos/internal/platform/db"
-	"pathos/internal/platform/httpx"
-	"pathos/internal/platform/tenant"
-	"pathos/internal/posture"
-	"pathos/internal/reporting"
-	"pathos/internal/rollup"
-	"pathos/internal/scans"
+	"governedcode/internal/auth"
+	"governedcode/internal/authz"
+	"governedcode/internal/dashboard"
+	"governedcode/internal/inventory"
+	"governedcode/internal/org"
+	"governedcode/internal/platform/db"
+	"governedcode/internal/platform/httpx"
+	"governedcode/internal/platform/tenant"
+	"governedcode/internal/posture"
+	"governedcode/internal/reporting"
+	"governedcode/internal/rollup"
+	"governedcode/internal/scans"
 )
 
 // rollupFixture is a small organization slice with every case the
@@ -343,7 +343,7 @@ func TestFindingRollupsMatchLiveQueries(t *testing.T) {
 func TestFindingRollupsTenantIsolation(t *testing.T) {
 	ctx := t.Context()
 	var gaps []string
-	rows, err := ownerPool.Query(ctx, `SELECT * FROM pathos_tenant_rls_gaps()`)
+	rows, err := ownerPool.Query(ctx, `SELECT * FROM governedcode_tenant_rls_gaps()`)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -373,7 +373,7 @@ func TestFindingRollupsTenantIsolation(t *testing.T) {
 }
 
 // TestStatementTimeoutContext checks db.WithStatementTimeout: the server
-// cancels a slow statement, the error maps to PTH-PLAT-1017, and the next
+// cancels a slow statement, the error maps to GC-PLAT-1017, and the next
 // user of the connection gets the default back.
 func TestStatementTimeoutContext(t *testing.T) {
 	ctx := t.Context()
@@ -384,7 +384,7 @@ func TestStatementTimeoutContext(t *testing.T) {
 	}
 	rec := httptest.NewRecorder()
 	httpx.WriteError(rec, httptest.NewRequest("GET", "/api/v1/dashboard", nil), log, err)
-	if rec.Code != http.StatusServiceUnavailable || !strings.Contains(rec.Body.String(), "PTH-PLAT-1017") {
+	if rec.Code != http.StatusServiceUnavailable || !strings.Contains(rec.Body.String(), "GC-PLAT-1017") {
 		t.Fatalf("timeout response: %d %s", rec.Code, rec.Body.String())
 	}
 	// Every connection of the pool is back to the default afterwards.

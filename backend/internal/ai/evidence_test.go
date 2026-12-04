@@ -66,7 +66,7 @@ func scanBackend(t *testing.T) (reviews, invokes, writes []callSite) {
 				}
 				site := callSite{filepath.ToSlash(rel), name}
 				switch {
-				// Provider.Review(ctx, Request): the only way PATHOS asks a
+				// Provider.Review(ctx, Request): the only way Governed Code asks a
 				// model for an answer.
 				case sel.Sel.Name == "Review" && len(call.Args) == 2:
 					reviews = append(reviews, site)

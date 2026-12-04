@@ -123,7 +123,7 @@ func doJSON(ctx context.Context, c *http.Client, req *http.Request, out any) (*h
 	if req.Header.Get("Accept") == "" {
 		req.Header.Set("Accept", "application/json")
 	}
-	req.Header.Set("User-Agent", "PATHOS-ASPM")
+	req.Header.Set("User-Agent", "GovernedCode-ASPM")
 	host := req.URL.Host
 	resp, err := c.Do(req)
 	if err != nil {

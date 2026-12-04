@@ -108,7 +108,7 @@ CREATE TABLE finding_attribution (
 CREATE INDEX finding_attribution_introduced_idx ON finding_attribution (organization_id, lower(introduced_by), introduced_at);
 CREATE INDEX finding_attribution_fixed_idx ON finding_attribution (organization_id, lower(fixed_by), fixed_at);
 
--- Administrator-maintained links from a git author name to a PATHOS user.
+-- Administrator-maintained links from a git author name to a Governed Code user.
 CREATE TABLE developer_identities (
     id              uuid PRIMARY KEY,
     organization_id uuid NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
@@ -120,7 +120,7 @@ CREATE TABLE developer_identities (
 );
 CREATE UNIQUE INDEX developer_identities_name_uq ON developer_identities (organization_id, lower(author_name));
 
-SELECT pathos_apply_app_grants();
+SELECT governedcode_apply_app_grants();
 
 -- +goose Down
 DROP TABLE IF EXISTS developer_identities;

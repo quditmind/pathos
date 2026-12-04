@@ -5,11 +5,11 @@ group: home
 order: 3
 version: "3.0"
 updated: 2026-11-20
-summary: The Help (?) menu, help for the current page (F1), the Help Center, the Troubleshooting centre and error codes, error panels and AI troubleshooting, keyboard shortcuts, what's new, system status, reporting a problem, and About PATHOS.
+summary: The Help (?) menu, help for the current page (F1), the Help Center, the Troubleshooting centre and error codes, error panels and AI troubleshooting, keyboard shortcuts, what's new, system status, reporting a problem, and About Governed Code.
 ---
 # Help and troubleshooting
 
-All help ships with PATHOS and works without an internet connection, including on air-gapped installations.
+All help ships with Governed Code and works without an internet connection, including on air-gapped installations.
 
 ## The Help menu
 
@@ -19,19 +19,19 @@ Select **Help (?)** in the top bar to open the Help menu:
 |---|---|
 | Help for this page | Opens a panel on the right with the guide for the page you are on. Shortcut: **F1** or **?** |
 | Help centre | Opens the Help Center with every guide, grouped like the sidebar |
-| Troubleshooting centre | Opens the searchable list of every PATHOS error code |
+| Troubleshooting centre | Opens the searchable list of every Governed Code error code |
 | Keyboard shortcuts | Lists every shortcut |
 | What's new in v… | The release notes of the version you run |
 | API reference | The REST API reference |
 | System status | Health of the API, worker packs and AI providers |
 | Report a problem | Downloads a redacted diagnostic file for your support request |
-| About PATHOS | Version, build, licence and component versions |
+| About Governed Code | Version, build, licence and component versions |
 
 ## Help for this page
 
 Press **F1** (or **?** when you are not typing in a field) on any page to open its guide in a panel on the right, scrolled to the relevant section. Links inside open the Help Center; **Open in the Help Center** shows the full page. Press **Esc** to close the panel and return to where you were.
 
-Every page of PATHOS has a guide; an automated test fails the build when a new page has none.
+Every page of Governed Code has a guide; an automated test fails the build when a new page has none.
 
 ## The Help Center
 
@@ -39,7 +39,7 @@ The Help Center (`/help`) groups the user guide like the sidebar (Home, the nine
 
 ## Troubleshooting centre
 
-The Troubleshooting centre (`/help/troubleshooting`) lists every PATHOS error code, grouped by area (for example *Connections* `PTH-CONN`, *Scan execution* `PTH-SCAN`, *Workers* `PTH-WORK`). Search by code, by words from the message, or by symptom. Open a code to read:
+The Troubleshooting centre (`/help/troubleshooting`) lists every Governed Code error code, grouped by area (for example *Connections* `GC-CONN`, *Scan execution* `GC-SCAN`, *Workers* `GC-WORK`). Search by code, by words from the message, or by symptom. Open a code to read:
 
 - what it means,
 - the cause when it is confirmed, and the probable causes when it is not,
@@ -52,11 +52,11 @@ The list comes from the server's error catalogue. If the server cannot be reache
 
 ### Error codes
 
-Codes have the form `PTH-<AREA>-<NNNN>`, for example `PTH-CONN-1004`. The areas are PLAT (platform), AUTH (sign-in and authorization), CONN (connections), SYNC (source sync), ONB (onboarding), DISC (discovery), GRAPH (CodeGraph), TM (threat modelling), REA (reverse engineering), SCAN (scan execution), WORK (workers), AI (AI models), GATE (security gates), REM (remediation), REP (reports) and MON (monitoring).
+Codes have the form `GC-<AREA>-<NNNN>`, for example `GC-CONN-1004`. The areas are PLAT (platform), AUTH (sign-in and authorization), CONN (connections), SYNC (source sync), ONB (onboarding), DISC (discovery), GRAPH (CodeGraph), TM (threat modelling), REA (reverse engineering), SCAN (scan execution), WORK (workers), AI (AI models), GATE (security gates), REM (remediation), REP (reports) and MON (monitoring).
 
 ## Error panels
 
-When an action or a page fails with a catalogued error, PATHOS shows an **error panel** instead of a one-line message:
+When an action or a page fails with a catalogued error, Governed Code shows an **error panel** instead of a one-line message:
 
 - the **title** and the server's message;
 - the **code** and the **request ID**, each with a copy button (give both to your administrator or support);
@@ -66,11 +66,11 @@ When an action or a page fails with a catalogued error, PATHOS shows an **error 
 - **Verify**, which runs the failed check again;
 - **Read the docs** and **Troubleshooting centre**.
 
-Errors from older PATHOS components without a code still show their message as before.
+Errors from older Governed Code components without a code still show their message as before.
 
 ### Troubleshoot with AI
 
-**Troubleshoot with AI** asks the AI model configured for troubleshooting (the local model when one is set up) to explain the error. PATHOS sends only the error code, the request ID, the page address without identifiers, and the error message with anything secret-shaped removed. It never sends credentials, tokens, source code or finding contents, and it never asks you to paste a secret.
+**Troubleshoot with AI** asks the AI model configured for troubleshooting (the local model when one is set up) to explain the error. Governed Code sends only the error code, the request ID, the page address without identifiers, and the error message with anything secret-shaped removed. It never sends credentials, tokens, source code or finding contents, and it never asks you to paste a secret.
 
 The answer has the same structure as the panel. It is labelled **AI-inferred: check before acting**. When AI is turned off or unavailable, the answer comes from the error catalogue and is labelled **From the error catalogue (AI not used)**; troubleshooting never depends on AI.
 
@@ -95,7 +95,7 @@ The answer has the same structure as the panel. It is labelled **AI-inferred: ch
 
 **Help › System status** shows, with the time of the last check:
 
-- **API**: whether the PATHOS API answers;
+- **API**: whether the Governed Code API answers;
 - **Worker packs**: for each pack, how many workers are online and when they were last seen (needs `scans.read`);
 - **AI providers**: the result of each provider's last connection test (needs `ai.review` or `ai.configure`).
 
@@ -103,7 +103,7 @@ Database, queue, object storage and connector health have no endpoint the browse
 
 ## Report a problem
 
-**Help › Report a problem** downloads a file named `pathos-diagnostics-<time>.json` to attach to your support request. It contains:
+**Help › Report a problem** downloads a file named `governedcode-diagnostics-<time>.json` to attach to your support request. It contains:
 
 - the server and web app versions, commit and build date;
 - your browser, language, time zone and window size;
@@ -113,9 +113,9 @@ Database, queue, object storage and connector health have no endpoint the browse
 
 It never contains passwords, tokens, cookies, secrets, source code or finding contents. Anything secret-shaped is replaced with `[REDACTED]` before the file is written. The file is created in your browser; nothing is uploaded.
 
-## About PATHOS
+## About Governed Code
 
-**About PATHOS** (also the version chip) shows the product and vendor, the server version, commit and build date, the API version, the web app version, the licence (Apache License 2.0), the third-party notice (`NOTICE`), and the version of each scanner pack with its registered workers. Individual scanner versions are listed under **Configurations › Scanners & workers**.
+**About Governed Code** (also the version chip) shows the product and vendor, the server version, commit and build date, the API version, the web app version, the licence (Apache License 2.0), the third-party notice (`NOTICE`), and the version of each scanner pack with its registered workers. Individual scanner versions are listed under **Configurations › Scanners & workers**.
 
 ## Troubleshooting
 
@@ -125,4 +125,4 @@ It never contains passwords, tokens, cookies, secrets, source code or finding co
 | **?** does nothing | The cursor is in a text field, where **?** types a question mark. Click outside the field first, or press F1. |
 | The Troubleshooting centre says the live catalogue is not reachable | The server did not answer `GET /api/v1/diagnostics/codes`. The bundled codes are shown instead; check **System status**. |
 | **Troubleshoot with AI** answers "From the error catalogue" | AI is off for troubleshooting or the model did not answer. The catalogue steps apply; an administrator can configure a model under **Configurations › AI settings**. |
-| System status shows a worker pack with 0 workers online | No worker of that pack has contacted PATHOS recently; scans that need it wait. See [Security scanning](security-scanning.md) and the `PTH-WORK` codes in the Troubleshooting centre. |
+| System status shows a worker pack with 0 workers online | No worker of that pack has contacted Governed Code recently; scans that need it wait. See [Security scanning](security-scanning.md) and the `GC-WORK` codes in the Troubleshooting centre. |

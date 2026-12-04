@@ -9,9 +9,9 @@ summary: Security-material change detection between scanned commits (authenticat
 ---
 # Material changes and developer insights
 
-PATHOS gives developer context in two ways:
+Governed Code gives developer context in two ways:
 
-- **Material changes**: on every branch scan of a Git repository, PATHOS compares the scanned commit with the commit of the previous scan of the same branch and lists the changes that matter for security, with the rule that matched and why it matters.
+- **Material changes**: on every branch scan of a Git repository, Governed Code compares the scanned commit with the commit of the previous scan of the same branch and lists the changes that matter for security, with the rule that matched and why it matters.
 - **Developer insights** (opt-in, off by default): who introduced and who fixed findings, per git author, per linked user and per team.
 
 Neither needs AI. Both are computed by deterministic rules you can read below.
@@ -20,7 +20,7 @@ Neither needs AI. Both are computed by deterministic rules you can read below.
 
 ### What is compared
 
-When a worker scans a repository at a new commit, it also fetches the commit of the previous successful scan of the **same ref** and computes the diff between the two commits (only those two commits; full-history repositories use their existing clone). The rules run on the changed lines of that diff in the worker; only the matches are sent to PATHOS. The dependency rule compares the scan's SBOM (Syft) with the SBOM of the previous scan.
+When a worker scans a repository at a new commit, it also fetches the commit of the previous successful scan of the **same ref** and computes the diff between the two commits (only those two commits; full-history repositories use their existing clone). The rules run on the changed lines of that diff in the worker; only the matches are sent to Governed Code. The dependency rule compares the scan's SBOM (Syft) with the SBOM of the previous scan.
 
 Each scan records how the comparison went:
 
@@ -74,7 +74,7 @@ Developer attribution is **off** until an administrator turns it on, because dat
 - workers are not asked for commit authors, and nothing about people is stored;
 - material changes do not show authors.
 
-When it is on, workers send the **author names** of the commits between two scans (never e-mail addresses). A git author name is associated with a PATHOS user only when an administrator links them. **Turning attribution off erases** every stored author name, attribution and identity link at once.
+When it is on, workers send the **author names** of the commits between two scans (never e-mail addresses). A git author name is associated with a Governed Code user only when an administrator links them. **Turning attribution off erases** every stored author name, attribution and identity link at once.
 
 ### Turning it on
 
@@ -92,7 +92,7 @@ This is an inference from commit history, not proof of who wrote a line. Use it 
 
 ### Linking git authors to users
 
-On the same page, users with `users.manage` link an author name seen in scans to a PATHOS user (case-insensitive). Links group attribution per user and per team (the user's teams in **Administration → Users**). Linking and unlinking are audited (`insights.identity.link`, `insights.identity.unlink`).
+On the same page, users with `users.manage` link an author name seen in scans to a Governed Code user (case-insensitive). Links group attribution per user and per team (the user's teams in **Administration → Users**). Linking and unlinking are audited (`insights.identity.link`, `insights.identity.unlink`).
 
 ### Views
 

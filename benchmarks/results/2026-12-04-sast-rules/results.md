@@ -7,7 +7,7 @@ Source: https://github.com/OWASP-Benchmark/BenchmarkJava/archive/c6717ea295433de
 | opengrep | 2.0.0 | succeeded | 11.4 | 2659 | 5 | 1291 | 194 | 124 | 1131 | 86.9% | 91.2% | 14.6% | 89.0% | +76.6 |
 | semgrep-ce | 1.172.0 | succeeded | 25.7 | 2969 | 5 | 1259 | 504 | 156 | 821 | 71.4% | 89.0% | 38.0% | 79.2% | +50.9 |
 | bearer | 2.1.3 | succeeded | 49.5 | 2194 | 17 | 980 | 382 | 435 | 943 | 72.0% | 69.3% | 28.8% | 70.6% | +40.4 |
-| **PATHOS combined (merged by fingerprint)** | — | succeeded | 86.6 | 7822 | 27 | 1312 | 585 | 103 | 740 | 69.2% | 92.7% | 44.1% | 79.2% | +48.6 |
+| **Governed Code combined (merged by fingerprint)** | — | succeeded | 86.6 | 7822 | 27 | 1312 | 585 | 103 | 740 | 69.2% | 92.7% | 44.1% | 79.2% | +48.6 |
 
 Mean over the categories with positive and negative cases (the OWASP Benchmark scorecard's summary; each category weighs the same):
 
@@ -54,7 +54,7 @@ Source: https://github.com/OWASP-Benchmark/BenchmarkPython/archive/f1291485808b6
 | bearer | 2.1.3 | succeeded | 33.1 | 314 | 3 | 84 | 7 | 368 | 771 | 92.3% | 18.6% | 0.9% | 30.9% | +17.7 |
 | bandit | 1.9.4 | succeeded | 4.9 | 536 | 3 | 108 | 25 | 344 | 753 | 81.2% | 23.9% | 3.2% | 36.9% | +20.7 |
 | ruff | 0.17.5 | succeeded | 0.0 | 348 | 2 | 85 | 14 | 367 | 764 | 85.9% | 18.8% | 1.8% | 30.9% | +17.0 |
-| **PATHOS combined (merged by fingerprint)** | — | succeeded | 59.1 | 2356 | 8 | 359 | 100 | 93 | 678 | 78.2% | 79.4% | 12.8% | 78.8% | +66.6 |
+| **Governed Code combined (merged by fingerprint)** | — | succeeded | 59.1 | 2356 | 8 | 359 | 100 | 93 | 678 | 78.2% | 79.4% | 12.8% | 78.8% | +66.6 |
 
 Mean over the categories with positive and negative cases (the OWASP Benchmark scorecard's summary; each category weighs the same):
 

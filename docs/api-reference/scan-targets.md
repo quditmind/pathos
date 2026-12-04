@@ -8,7 +8,7 @@ summary: Container images, web applications (DAST), APIs (OpenAPI), build artifa
 ---
 # Scan targets
 
-A scan target is something PATHOS scans besides a repository's source code. Each target belongs to a repository, so its findings get that repository's application, owners, criticality and access scope.
+A scan target is something Governed Code scans besides a repository's source code. Each target belongs to a repository, so its findings get that repository's application, owners, criticality and access scope.
 
 | Kind | Reference | Scanner | What it finds |
 |---|---|---|---|
@@ -107,7 +107,7 @@ Each scan stores a verification record, returned as `last_verification`:
 - Before a web or API scan, the worker checks that the egress proxy lets it reach the target; otherwise the scan fails with an explanation and no findings change.
 - A mobile app is extracted on the worker like an archive artifact (the safe extraction of uploaded sources); the package file is kept beside its contents for the mobile tools. A package the extraction rejects is scanned as a file only.
 - For an LLM endpoint, the worker checks that the egress proxy lets it reach the URL, then writes the endpoint description (URL, model, credential header) to a file readable only by the worker user in the job directory; the tools read the credential from it, never from a command line.
-- An `endpoints` scan checks only the endpoints covered by the authorization statement; with `PATHOS_OFFLINE=true` queuing it returns `409`.
+- An `endpoints` scan checks only the endpoints covered by the authorization statement; with `GOVERNED_CODE_OFFLINE=true` queuing it returns `409`.
 - Findings record `scan_target_id`, `scan_target_kind` and `scan_target_name`. A target's findings are separate from the repository's (the same CVE in the image and in the manifests are two findings), and only a successful scan of the same target marks them fixed.
 - Retrying a failed target scan queues a new scan of the target.
 

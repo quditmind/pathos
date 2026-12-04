@@ -35,11 +35,11 @@ import (
 // CLONE_NEWUSER|CLONE_NEWNET (no mount, PID, IPC, UTS or cgroup namespace).
 // The host must allow unprivileged user namespaces.
 //
-// PATHOS_TOOL_NETWORK_ISOLATION:
+// GOVERNED_CODE_TOOL_NETWORK_ISOLATION:
 //
 //	required (default)  network: none tools run only in their own network
 //	                    namespace; when one cannot be created they fail
-//	                    with PTH-WORK-1008 (they never run with network)
+//	                    with GC-WORK-1008 (they never run with network)
 //	off                 network: none tools run like before 3.0.3: without
 //	                    the proxy variables, but with the worker's networks
 //
@@ -50,13 +50,13 @@ import (
 // run in the separate sandbox runner instead (sandbox.go).
 
 // NetIsolationEnv selects the isolation mode (required or off).
-const NetIsolationEnv = "PATHOS_TOOL_NETWORK_ISOLATION"
+const NetIsolationEnv = "GOVERNED_CODE_TOOL_NETWORK_ISOLATION"
 
-// NetnsExecArg and netnsInnerArg are the hidden pathos-worker subcommands
-// that start a tool in its own network namespace (cmd/pathos-worker).
+// NetnsExecArg and netnsInnerArg are the hidden governedcode-worker subcommands
+// that start a tool in its own network namespace (cmd/governedcode-worker).
 const (
-	NetnsExecArg  = "__pathos-netns-exec"
-	netnsInnerArg = "__pathos-netns-inner"
+	NetnsExecArg  = "__governedcode-netns-exec"
+	netnsInnerArg = "__governedcode-netns-inner"
 	netnsProbe    = "--probe"
 )
 
@@ -65,7 +65,7 @@ type netIsolation struct {
 	mode       string // required, off
 	available  bool
 	reason     string
-	self       string // path of the pathos-worker binary
+	self       string // path of the governedcode-worker binary
 }
 
 var (
@@ -88,7 +88,7 @@ func noNetwork(ctx context.Context) bool {
 	return v
 }
 
-// ConfigureNetIsolation reads PATHOS_TOOL_NETWORK_ISOLATION and probes
+// ConfigureNetIsolation reads GOVERNED_CODE_TOOL_NETWORK_ISOLATION and probes
 // whether network namespaces can be created. It logs the outcome; it
 // never stops the worker (tools that need isolation fail on their own).
 func ConfigureNetIsolation(ctx context.Context, log *slog.Logger) {
@@ -98,12 +98,12 @@ func ConfigureNetIsolation(ctx context.Context, log *slog.Logger) {
 		mode = "required"
 	case "off":
 	default:
-		log.Error("unknown "+NetIsolationEnv+"; using required", "value", mode, "error_code", "PTH-WORK-1008")
+		log.Error("unknown "+NetIsolationEnv+"; using required", "value", mode, "error_code", "GC-WORK-1008")
 		mode = "required"
 	}
 	iso := netIsolation{configured: true, mode: mode}
 	if self, err := os.Executable(); err != nil {
-		iso.reason = "cannot locate the pathos-worker binary: " + err.Error()
+		iso.reason = "cannot locate the governedcode-worker binary: " + err.Error()
 	} else {
 		iso.self = self
 		if err := probeNetns(ctx, self); err != nil {
@@ -119,7 +119,7 @@ func ConfigureNetIsolation(ctx context.Context, log *slog.Logger) {
 	case iso.available:
 		log.Warn("tool network isolation: off (" + NetIsolationEnv + "=off): network: none tools can reach the worker's networks")
 	case mode == "required":
-		log.Error("tool network isolation unavailable: tools that declare network: none will fail", "reason", iso.reason, "error_code", "PTH-WORK-1008")
+		log.Error("tool network isolation unavailable: tools that declare network: none will fail", "reason", iso.reason, "error_code", "GC-WORK-1008")
 	default:
 		log.Warn("tool network isolation: off ("+NetIsolationEnv+"=off) and unavailable: network: none tools can reach the worker's networks", "reason", iso.reason)
 	}
@@ -156,7 +156,7 @@ func currentNetIsolation() netIsolation {
 // errNoNetIsolation is returned for network: none tools when no network
 // namespace can be created and isolation is required.
 func errNoNetIsolation(reason string) error {
-	return fmt.Errorf("PTH-WORK-1008: this tool declares network: none, but the worker cannot run it in its own network namespace (%s); "+
+	return fmt.Errorf("GC-WORK-1008: this tool declares network: none, but the worker cannot run it in its own network namespace (%s); "+
 		"it was not run. Run the worker with deploy/security/seccomp-worker.json (docker-compose.yml does) on a host that allows "+
 		"unprivileged user namespaces, see docs/SECURITY.md", reason)
 }
@@ -213,7 +213,7 @@ func probeNetns(ctx context.Context, self string) error {
 	return nil
 }
 
-// RunNetnsHelper is the hidden pathos-worker subcommand (os.Args[1] is
+// RunNetnsHelper is the hidden governedcode-worker subcommand (os.Args[1] is
 // NetnsExecArg or the inner argument). It never returns.
 //
 // Outer stage (NetnsExecArg PATH ARGV0 ARGS...): started by the worker as

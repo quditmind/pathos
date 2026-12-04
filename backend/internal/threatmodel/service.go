@@ -14,31 +14,31 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"pathos/internal/audit"
-	"pathos/internal/authz"
-	"pathos/internal/featureflags"
-	"pathos/internal/org"
-	"pathos/internal/platform/db"
-	"pathos/internal/platform/httpx"
-	"pathos/internal/platform/tenant"
-	"pathos/internal/threatmodel/frameworks"
+	"governedcode/internal/audit"
+	"governedcode/internal/authz"
+	"governedcode/internal/featureflags"
+	"governedcode/internal/org"
+	"governedcode/internal/platform/db"
+	"governedcode/internal/platform/httpx"
+	"governedcode/internal/platform/tenant"
+	"governedcode/internal/threatmodel/frameworks"
 )
 
 // Error codes (catalogue: internal/platform/diag/catalogue_tm.go).
 const (
-	CodeState            = "PTH-TM-1001"
-	CodeNoSnapshot       = "PTH-TM-1002"
-	CodeEvidence         = "PTH-TM-1003"
-	CodeNoMitigation     = "PTH-TM-1004"
-	CodeSelfApproval     = "PTH-TM-1005"
-	CodeUnverified       = "PTH-TM-1006"
-	CodeReason           = "PTH-TM-1007"
-	CodeExists           = "PTH-TM-1008"
-	CodeGenerated        = "PTH-TM-1009"
-	CodeGenerateFailed   = "PTH-TM-1010"
-	CodeImportParse      = "PTH-TM-1101"
-	CodeImportFormat     = "PTH-TM-1102"
-	CodeImportTooLarge   = "PTH-TM-1103"
+	CodeState            = "GC-TM-1001"
+	CodeNoSnapshot       = "GC-TM-1002"
+	CodeEvidence         = "GC-TM-1003"
+	CodeNoMitigation     = "GC-TM-1004"
+	CodeSelfApproval     = "GC-TM-1005"
+	CodeUnverified       = "GC-TM-1006"
+	CodeReason           = "GC-TM-1007"
+	CodeExists           = "GC-TM-1008"
+	CodeGenerated        = "GC-TM-1009"
+	CodeGenerateFailed   = "GC-TM-1010"
+	CodeImportParse      = "GC-TM-1101"
+	CodeImportFormat     = "GC-TM-1102"
+	CodeImportTooLarge   = "GC-TM-1103"
 	flagName             = "threat_models"
 	maxImportBodyBytes   = 10 << 20
 	defaultAttackMinRisk = 50
@@ -1016,7 +1016,7 @@ func (s *Service) OnSnapshotReady(ctx context.Context, orgID, appID, snapshotID 
 }
 
 // AutoUpdate is OnSnapshotReady returning what it did per model lineage
-// (the monitoring feed records it, PATHOS 3.0 M9). Approved versions are
+// (the monitoring feed records it, Governed Code 3.0 M9). Approved versions are
 // never changed: a regenerated draft is a new version that needs review
 // and approval. Without the threat_models flag it returns nothing.
 func (s *Service) AutoUpdate(ctx context.Context, orgID, appID, snapshotID uuid.UUID) ([]AutoUpdateOutcome, error) {

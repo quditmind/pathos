@@ -60,7 +60,7 @@ CREATE TABLE smtp_settings (
     username        text NOT NULL DEFAULT '',
     secret_id       uuid REFERENCES secrets(id) ON DELETE SET NULL,
     from_address    text NOT NULL DEFAULT '',
-    from_name       text NOT NULL DEFAULT 'PATHOS',
+    from_name       text NOT NULL DEFAULT 'Governed Code',
     updated_by      uuid,
     updated_at      timestamptz NOT NULL DEFAULT now()
 );
@@ -145,7 +145,7 @@ CREATE INDEX notifications_history_idx ON notifications (organization_id, create
 -- ------------------------------------------------------- event triggers
 
 -- +goose StatementBegin
-CREATE OR REPLACE FUNCTION pathos_scan_job_events() RETURNS trigger LANGUAGE plpgsql AS $$
+CREATE OR REPLACE FUNCTION governedcode_scan_job_events() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
     IF NEW.status IS DISTINCT FROM OLD.status THEN
         IF NEW.status = 'failed' THEN
@@ -167,10 +167,10 @@ END;
 $$;
 -- +goose StatementEnd
 CREATE TRIGGER scan_jobs_events AFTER UPDATE OF status ON scan_jobs
-    FOR EACH ROW EXECUTE FUNCTION pathos_scan_job_events();
+    FOR EACH ROW EXECUTE FUNCTION governedcode_scan_job_events();
 
 -- +goose StatementBegin
-CREATE OR REPLACE FUNCTION pathos_risk_events() RETURNS trigger LANGUAGE plpgsql AS $$
+CREATE OR REPLACE FUNCTION governedcode_risk_events() RETURNS trigger LANGUAGE plpgsql AS $$
 DECLARE
     repo uuid;
     sev  text;
@@ -190,13 +190,13 @@ END;
 $$;
 -- +goose StatementEnd
 CREATE TRIGGER risk_acceptances_events AFTER INSERT OR UPDATE OF status ON risk_acceptances
-    FOR EACH ROW EXECUTE FUNCTION pathos_risk_events();
+    FOR EACH ROW EXECUTE FUNCTION governedcode_risk_events();
 
 -- Assignment by someone else notifies the new assignee.
 -- +goose StatementBegin
-CREATE OR REPLACE FUNCTION pathos_assign_events() RETURNS trigger LANGUAGE plpgsql AS $$
+CREATE OR REPLACE FUNCTION governedcode_assign_events() RETURNS trigger LANGUAGE plpgsql AS $$
 DECLARE
-    actor uuid := NULLIF(current_setting('pathos.actor', true), '')::uuid;
+    actor uuid := NULLIF(current_setting('governedcode.actor', true), '')::uuid;
 BEGIN
     IF NEW.assignee_id IS NOT NULL AND NEW.assignee_id IS DISTINCT FROM OLD.assignee_id
        AND NEW.assignee_id IS DISTINCT FROM actor THEN
@@ -209,46 +209,46 @@ END;
 $$;
 -- +goose StatementEnd
 CREATE TRIGGER findings_assign_events AFTER UPDATE OF assignee_id ON findings
-    FOR EACH ROW EXECUTE FUNCTION pathos_assign_events();
+    FOR EACH ROW EXECUTE FUNCTION governedcode_assign_events();
 
 -- notifications are delivery history: the app may update delivery state
 -- (status, attempts, read_at) but never delete it.
 -- +goose StatementBegin
-CREATE OR REPLACE FUNCTION pathos_apply_app_grants() RETURNS void LANGUAGE plpgsql AS $$
+CREATE OR REPLACE FUNCTION governedcode_apply_app_grants() RETURNS void LANGUAGE plpgsql AS $$
 DECLARE
     t text;
 BEGIN
-    IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'pathos_app') THEN
+    IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'governedcode_app') THEN
         RETURN;
     END IF;
-    GRANT USAGE ON SCHEMA public TO pathos_app;
-    GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO pathos_app;
+    GRANT USAGE ON SCHEMA public TO governedcode_app;
+    GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO governedcode_app;
     FOR t IN
         SELECT c.relname FROM pg_class c
         JOIN pg_namespace n ON n.oid = c.relnamespace AND n.nspname = 'public'
         WHERE c.relname = 'audit_logs'
            OR c.oid IN (SELECT inhrelid FROM pg_inherits WHERE inhparent = 'public.audit_logs'::regclass)
     LOOP
-        EXECUTE format('REVOKE UPDATE, DELETE, TRUNCATE ON %I FROM pathos_app', t);
+        EXECUTE format('REVOKE UPDATE, DELETE, TRUNCATE ON %I FROM governedcode_app', t);
     END LOOP;
-    REVOKE UPDATE, DELETE, TRUNCATE ON finding_status_history FROM pathos_app;
-    REVOKE DELETE, TRUNCATE ON notifications FROM pathos_app;
-    REVOKE INSERT, UPDATE, DELETE ON permissions FROM pathos_app;
-    REVOKE INSERT, UPDATE, DELETE ON scanner_catalog FROM pathos_app;
-    REVOKE INSERT, UPDATE, DELETE ON goose_db_version FROM pathos_app;
-    GRANT EXECUTE ON FUNCTION pathos_ensure_audit_partitions(int) TO pathos_app;
+    REVOKE UPDATE, DELETE, TRUNCATE ON finding_status_history FROM governedcode_app;
+    REVOKE DELETE, TRUNCATE ON notifications FROM governedcode_app;
+    REVOKE INSERT, UPDATE, DELETE ON permissions FROM governedcode_app;
+    REVOKE INSERT, UPDATE, DELETE ON scanner_catalog FROM governedcode_app;
+    REVOKE INSERT, UPDATE, DELETE ON goose_db_version FROM governedcode_app;
+    GRANT EXECUTE ON FUNCTION governedcode_ensure_audit_partitions(int) TO governedcode_app;
 END;
 $$;
 -- +goose StatementEnd
-SELECT pathos_apply_app_grants();
+SELECT governedcode_apply_app_grants();
 
 -- +goose Down
 DROP TRIGGER IF EXISTS findings_assign_events ON findings;
-DROP FUNCTION IF EXISTS pathos_assign_events();
+DROP FUNCTION IF EXISTS governedcode_assign_events();
 DROP TRIGGER IF EXISTS risk_acceptances_events ON risk_acceptances;
-DROP FUNCTION IF EXISTS pathos_risk_events();
+DROP FUNCTION IF EXISTS governedcode_risk_events();
 DROP TRIGGER IF EXISTS scan_jobs_events ON scan_jobs;
-DROP FUNCTION IF EXISTS pathos_scan_job_events();
+DROP FUNCTION IF EXISTS governedcode_scan_job_events();
 DROP TABLE IF EXISTS notifications;
 DROP TABLE IF EXISTS notification_events;
 DROP TABLE IF EXISTS notification_rules;

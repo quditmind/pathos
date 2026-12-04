@@ -6,7 +6,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"pathos/internal/scm"
+	"governedcode/internal/scm"
 )
 
 func TestFixBranchName(t *testing.T) {
@@ -30,11 +30,11 @@ func TestFixBranchName(t *testing.T) {
 
 func TestFixPRBodyEscapes(t *testing.T) {
 	body := fixPRBody("pkg`<x>", "1", "2", "npm", "main", []fixFindingLine{{ID: uuid.New(), Title: "evil\n<script>", CVE: "CVE-1", Severity: "high"}},
-		[]string{"package.json"}, nil, "https://pathos.example")
+		[]string{"package.json"}, nil, "https://governedcode.example")
 	if strings.Contains(body, "<script>") || strings.Contains(body, "pkg`") {
 		t.Errorf("unescaped body: %s", body)
 	}
-	if !strings.Contains(body, "later scan of `main`") || !strings.Contains(body, "https://pathos.example/findings?finding=") {
+	if !strings.Contains(body, "later scan of `main`") || !strings.Contains(body, "https://governedcode.example/findings?finding=") {
 		t.Errorf("body: %s", body)
 	}
 }

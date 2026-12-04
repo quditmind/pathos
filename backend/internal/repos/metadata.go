@@ -14,8 +14,8 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"pathos/internal/platform/db"
-	"pathos/internal/platform/httpx"
+	"governedcode/internal/platform/db"
+	"governedcode/internal/platform/httpx"
 )
 
 // AssetMetadata is the registration payload shared by every import method

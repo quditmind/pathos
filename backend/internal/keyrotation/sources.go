@@ -17,10 +17,10 @@ import (
 	"fmt"
 	"log/slog"
 
-	"pathos/internal/platform/crypto"
-	"pathos/internal/platform/db"
-	"pathos/internal/platform/sourcestore"
-	"pathos/internal/tenancy"
+	"governedcode/internal/platform/crypto"
+	"governedcode/internal/platform/db"
+	"governedcode/internal/platform/sourcestore"
+	"governedcode/internal/tenancy"
 )
 
 // Installation audit actions of a source store rewrap run.
@@ -33,8 +33,8 @@ const (
 
 // Error codes logged by the run (backend/internal/platform/diag).
 const (
-	CodeObjectUnreadable = "PTH-PLAT-1014"
-	CodeRunFailed        = "PTH-PLAT-1015"
+	CodeObjectUnreadable = "GC-PLAT-1014"
+	CodeRunFailed        = "GC-PLAT-1015"
 )
 
 // Store is one store to rewrap; Name identifies it in checkpoints

@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1
-# PATHOS worker-core: Gitleaks, Opengrep, Trivy, Syft, Grype, OSV-Scanner, Checkov,
+# Governed Code worker-core: Gitleaks, Opengrep, Trivy, Syft, Grype, OSV-Scanner, Checkov,
 # zizmor and actionlint (GitHub Actions), Nuclei (DAST for authorized URL/API targets)
 # and cosign (Sigstore signature and attestation verification of image and artifact targets).
 # Build context: repository root.
@@ -18,8 +18,8 @@ ARG VERSION=dev
 ARG COMMIT=unknown
 ARG BUILD_DATE=unknown
 RUN --mount=type=cache,target=/go/pkg/mod --mount=type=cache,target=/root/.cache/go-build \
-    BI=pathos/internal/platform/buildinfo; \
-    CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -X ${BI}.Version=${VERSION} -X ${BI}.Commit=${COMMIT} -X ${BI}.BuildDate=${BUILD_DATE}" -o /out/pathos-worker ./cmd/pathos-worker
+    BI=governedcode/internal/platform/buildinfo; \
+    CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -X ${BI}.Version=${VERSION} -X ${BI}.Commit=${COMMIT} -X ${BI}.BuildDate=${BUILD_DATE}" -o /out/governedcode-worker ./cmd/governedcode-worker
 
 # Gitleaks is built from its Go module (integrity: Go checksum database) with
 # the current toolchain and patched dependencies, because the upstream
@@ -143,13 +143,13 @@ COPY --from=gitleaks /out/gitleaks /usr/local/bin/gitleaks
 COPY --from=nuclei /out/nuclei /usr/local/bin/nuclei
 COPY --from=actionlint /out/actionlint /usr/local/bin/actionlint
 COPY --from=cosign /out/cosign /usr/local/bin/cosign
-COPY --from=agent /out/pathos-worker /usr/local/bin/pathos-worker
-COPY workers/rules/ /opt/pathos/rules/
-COPY --from=tools /templates/ /opt/pathos/nuclei-templates/
-RUN useradd --uid 10001 --create-home --home-dir /tmp/home --shell /usr/sbin/nologin pathos \
-    && mkdir -p /work /cache /rules && chown pathos:pathos /work /cache \
+COPY --from=agent /out/governedcode-worker /usr/local/bin/governedcode-worker
+COPY workers/rules/ /opt/governedcode/rules/
+COPY --from=tools /templates/ /opt/governedcode/nuclei-templates/
+RUN useradd --uid 10001 --create-home --home-dir /tmp/home --shell /usr/sbin/nologin governedcode \
+    && mkdir -p /work /cache /rules && chown governedcode:governedcode /work /cache \
     && for t in gitleaks trivy syft grype osv-scanner opengrep checkov git ssh zizmor nuclei actionlint cosign; do command -v "$t" >/dev/null; done
 USER 10001:10001
-ENV PATHOS_WORK_DIR=/work PATHOS_CACHE_DIR=/cache PATHOS_RULES_DIRS=/opt/pathos/rules:/rules \
+ENV GOVERNED_CODE_WORK_DIR=/work GOVERNED_CODE_CACHE_DIR=/cache GOVERNED_CODE_RULES_DIRS=/opt/governedcode/rules:/rules \
     PYTHONDONTWRITEBYTECODE=1 HOME=/tmp/home
-ENTRYPOINT ["/usr/local/bin/pathos-worker"]
+ENTRYPOINT ["/usr/local/bin/governedcode-worker"]

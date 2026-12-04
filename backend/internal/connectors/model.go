@@ -9,7 +9,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"pathos/internal/secrets"
+	"governedcode/internal/secrets"
 )
 
 // Health states of a connector (the contract of /api/v1/connectors).
@@ -105,7 +105,7 @@ type Env struct {
 	SCMCreator SCMCreator
 	// ObjectStoreMeta describes the object store (endpoint host, bucket).
 	ObjectStoreMeta map[string]string
-	// EgressProxy is the egress proxy URL (PATHOS_EGRESS_PROXY_URL); ""
+	// EgressProxy is the egress proxy URL (GOVERNED_CODE_EGRESS_PROXY_URL); ""
 	// when the installation does not use one.
 	EgressProxy string
 	// HTTP builds an outbound client applying the network policy (kinds
@@ -134,7 +134,7 @@ func (e *Env) now() time.Time {
 }
 
 // The legacy services implement these (wired in internal/server and
-// cmd/pathos). Each reuses the service's own client and credential
+// cmd/governedcode). Each reuses the service's own client and credential
 // handling; the connectors package never reads a legacy credential itself.
 type (
 	// SCMChecker is repos.Service.

@@ -1,5 +1,5 @@
 -- +goose Up
--- PATHOS 3.0 M4: CodeGraph rediscovery and retention settings per
+-- Governed Code 3.0 M4: CodeGraph rediscovery and retention settings per
 -- organization (docs/api-reference/codegraph.md, "Settings"). Without a row
 -- the defaults apply: rediscovery after each repository scan on, at most one
 -- rebuild per repository every 60 minutes, the 10 newest snapshots per
@@ -13,7 +13,7 @@ CREATE TABLE codegraph_settings (
     updated_at           timestamptz NOT NULL DEFAULT now()
 );
 
-SELECT pathos_apply_app_grants();
+SELECT governedcode_apply_app_grants();
 
 -- +goose Down
 DROP TABLE IF EXISTS codegraph_settings;

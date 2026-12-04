@@ -1,6 +1,6 @@
 /**
  * Types of the shared graph component. They follow the CodeGraph engine ↔ UI
- * contract (docs/aspm/PATHOS_API_DESIGN.md, M4) but the component itself is
+ * contract (docs/aspm/GOVERNED_CODE_API_DESIGN.md, M4) but the component itself is
  * API-agnostic: threat models, reverse engineering and the context graph can
  * feed it the same shapes.
  */

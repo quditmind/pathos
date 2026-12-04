@@ -1,8 +1,8 @@
-"""PATHOS M11 Qiling driver (guest image, /opt/pathos/qiling/run.py).
+"""Governed Code M11 Qiling driver (guest image, /opt/governedcode/qiling/run.py).
 
 Emulates a statically linked Linux ELF program of a non-native architecture
 (aarch64, arm, mips, riscv64, x86) with Qiling and prints one line
-"PATHOS_EVT {json}" per observed system call of interest. Runs inside the
+"GOVERNED_CODE_EVT {json}" per observed system call of interest. Runs inside the
 throwaway VM as the sample's unprivileged user; file system calls of the
 emulated program resolve inside an empty per-architecture root directory.
 
@@ -22,7 +22,7 @@ T0 = time.time()
 
 def emit(e):
     e["t_ms"] = int((time.time() - T0) * 1000)
-    sys.stdout.write("PATHOS_EVT " + json.dumps(e) + "\n")
+    sys.stdout.write("GOVERNED_CODE_EVT " + json.dumps(e) + "\n")
     sys.stdout.flush()
 
 

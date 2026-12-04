@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate deploy/security/seccomp-worker.json (PATHOS 3.0.3).
+"""Generate deploy/security/seccomp-worker.json (Governed Code 3.0.3).
 
 The worker profile is Docker's default seccomp profile (moby/profiles,
 pinned by commit and SHA-256 below) plus ONE rule: clone(2) is allowed when
@@ -56,7 +56,7 @@ def main() -> int:
         "names": ["clone"],
         "action": "SCMP_ACT_ALLOW",
         "args": [{"index": 0, "value": NS_MASK, "valueTwo": CLONE_NEWUSER | CLONE_NEWNET, "op": "SCMP_CMP_MASKED_EQ"}],
-        "comment": "PATHOS worker: a user and network namespace (exactly these two) for network: none tools; see backend/internal/worker/netns.go",
+        "comment": "Governed Code worker: a user and network namespace (exactly these two) for network: none tools; see backend/internal/worker/netns.go",
         "excludes": {"caps": ["CAP_SYS_ADMIN"], "arches": ["s390", "s390x"]},
     }
     i = prof["syscalls"].index(base[0])

@@ -1,6 +1,6 @@
-// Package config loads and validates PATHOS runtime configuration from the
+// Package config loads and validates Governed Code runtime configuration from the
 // environment. Any variable ending in _FILE is read from the named file
-// instead (Docker secrets convention), e.g. PATHOS_MASTER_KEY_FILE.
+// instead (Docker secrets convention), e.g. GOVERNED_CODE_MASTER_KEY_FILE.
 package config
 
 import (
@@ -14,7 +14,7 @@ import (
 	"time"
 )
 
-// Role selects which subsystems a pathos process runs.
+// Role selects which subsystems a governedcode process runs.
 type Role string
 
 const (
@@ -50,18 +50,18 @@ type Config struct {
 
 	// SCM network policy (see internal/scm/safehttp.go).
 	SCMAllowPrivate bool
-	// MultiTenantAllowPrivate (PATHOS_MULTI_TENANT_ALLOW_PRIVATE_NETWORKS):
+	// MultiTenantAllowPrivate (GOVERNED_CODE_MULTI_TENANT_ALLOW_PRIVATE_NETWORKS):
 	// with multi-tenancy, organizations may point integrations (webhooks,
 	// ticketing, Kubernetes and registries, Vault, self-hosted AI, SMTP) at
 	// private addresses only when the operator sets this.
 	MultiTenantAllowPrivate bool
-	// Offline (PATHOS_OFFLINE): air-gapped operation. Intelligence feeds are
+	// Offline (GOVERNED_CODE_OFFLINE): air-gapped operation. Intelligence feeds are
 	// imported from files only; nothing is downloaded.
 	Offline      bool
 	SCMAllowHTTP bool
 
 	// Connectors hub (M2): the egress proxy the hub checks
-	// (PATHOS_EGRESS_PROXY_URL, e.g. http://egress:3128; empty: none) and
+	// (GOVERNED_CODE_EGRESS_PROXY_URL, e.g. http://egress:3128; empty: none) and
 	// how often the jobs service checks every connector.
 	EgressProxyURL         string
 	ConnectorCheckInterval time.Duration
@@ -95,13 +95,13 @@ type Config struct {
 
 	// Aggregate pages (internal/platform/admission, docs/OPERATIONS.md):
 	// requests computed at a time per API process (0: unlimited), how long
-	// one waits for a slot before 503 PTH-PLAT-1016, and the
+	// one waits for a slot before 503 GC-PLAT-1016, and the
 	// statement_timeout of their queries (0: server default).
 	AggregateConcurrency int
 	AggregateQueueWait   time.Duration
 	AggregateTimeout     time.Duration
 	// FindingRollups: aggregate pages read the finding rollups (default);
-	// PATHOS_FINDING_ROLLUPS=off reads the findings table instead.
+	// GOVERNED_CODE_FINDING_ROLLUPS=off reads the findings table instead.
 	FindingRollups bool
 
 	// Telemetry: OTLP/HTTP endpoint (e.g. http://otel-collector:4318);
@@ -112,7 +112,7 @@ type Config struct {
 	OrgSlug             string
 	BootstrapAdminEmail string
 
-	// Multi-tenancy (enabled in the database with `pathosctl
+	// Multi-tenancy (enabled in the database with `governedcodectl
 	// multi-tenancy enable`; see docs/MULTI_TENANCY.md).
 	// InstallationAdminEmail becomes a platform administrator at its first
 	// login with a verified email (like BootstrapAdminEmail for the
@@ -120,8 +120,8 @@ type Config struct {
 	InstallationAdminEmail string
 	// OrgClaim is the ID-token claim that lists a user's organizations
 	// (default "groups"); OrgGroupPrefix selects and strips the entries
-	// that name an organization slug (default "/pathos/", matching
-	// Keycloak group paths /pathos/<slug>). An empty prefix takes every
+	// that name an organization slug (default "/governedcode/", matching
+	// Keycloak group paths /governedcode/<slug>). An empty prefix takes every
 	// entry as a slug.
 	OrgClaim       string
 	OrgGroupPrefix string
@@ -187,45 +187,45 @@ func LoadFrom(getenv func(string) string) (*Config, error) {
 	}
 
 	c := &Config{
-		Env:                     get("PATHOS_ENV", "production"),
-		Role:                    Role(get("PATHOS_ROLE", string(RoleAPI))),
-		HTTPAddr:                get("PATHOS_HTTP_ADDR", ":8080"),
-		LogLevel:                get("PATHOS_LOG_LEVEL", "info"),
-		DatabaseURL:             get("PATHOS_DATABASE_URL", ""),
-		RedisURL:                get("PATHOS_REDIS_URL", ""),
-		SessionIdleTTL:          dur("PATHOS_SESSION_IDLE_TTL", "8h"),
-		SessionAbsoluteTTL:      dur("PATHOS_SESSION_ABSOLUTE_TTL", "24h"),
-		WorkerAPIAddr:           get("PATHOS_WORKER_API_ADDR", ":8081"),
-		WorkerBootstrapToken:    get("PATHOS_WORKER_BOOTSTRAP_TOKEN", ""),
-		SCMAllowPrivate:         get("PATHOS_SCM_ALLOW_PRIVATE_NETWORKS", "false") == "true",
-		MultiTenantAllowPrivate: get("PATHOS_MULTI_TENANT_ALLOW_PRIVATE_NETWORKS", "false") == "true",
-		Offline:                 get("PATHOS_OFFLINE", "false") == "true",
-		SCMAllowHTTP:            get("PATHOS_SCM_ALLOW_HTTP", "false") == "true",
-		EgressProxyURL:          get("PATHOS_EGRESS_PROXY_URL", ""),
-		ConnectorCheckInterval:  dur("PATHOS_CONNECTOR_CHECK_INTERVAL", "1h"),
+		Env:                     get("GOVERNED_CODE_ENV", "production"),
+		Role:                    Role(get("GOVERNED_CODE_ROLE", string(RoleAPI))),
+		HTTPAddr:                get("GOVERNED_CODE_HTTP_ADDR", ":8080"),
+		LogLevel:                get("GOVERNED_CODE_LOG_LEVEL", "info"),
+		DatabaseURL:             get("GOVERNED_CODE_DATABASE_URL", ""),
+		RedisURL:                get("GOVERNED_CODE_REDIS_URL", ""),
+		SessionIdleTTL:          dur("GOVERNED_CODE_SESSION_IDLE_TTL", "8h"),
+		SessionAbsoluteTTL:      dur("GOVERNED_CODE_SESSION_ABSOLUTE_TTL", "24h"),
+		WorkerAPIAddr:           get("GOVERNED_CODE_WORKER_API_ADDR", ":8081"),
+		WorkerBootstrapToken:    get("GOVERNED_CODE_WORKER_BOOTSTRAP_TOKEN", ""),
+		SCMAllowPrivate:         get("GOVERNED_CODE_SCM_ALLOW_PRIVATE_NETWORKS", "false") == "true",
+		MultiTenantAllowPrivate: get("GOVERNED_CODE_MULTI_TENANT_ALLOW_PRIVATE_NETWORKS", "false") == "true",
+		Offline:                 get("GOVERNED_CODE_OFFLINE", "false") == "true",
+		SCMAllowHTTP:            get("GOVERNED_CODE_SCM_ALLOW_HTTP", "false") == "true",
+		EgressProxyURL:          get("GOVERNED_CODE_EGRESS_PROXY_URL", ""),
+		ConnectorCheckInterval:  dur("GOVERNED_CODE_CONNECTOR_CHECK_INTERVAL", "1h"),
 		OTLPEndpoint:            get("OTEL_EXPORTER_OTLP_ENDPOINT", ""),
-		RequireMFA:              get("PATHOS_REQUIRE_MFA", "false") == "true",
-		S3Endpoint:              get("PATHOS_S3_ENDPOINT", ""),
-		S3Region:                get("PATHOS_S3_REGION", "us-east-1"),
-		S3Bucket:                get("PATHOS_S3_BUCKET", ""),
-		S3AccessKey:             get("PATHOS_S3_ACCESS_KEY", ""),
-		S3SecretKey:             get("PATHOS_S3_SECRET_KEY", ""),
-		S3PathStyle:             get("PATHOS_S3_PATH_STYLE", "true") == "true",
-		OrgName:                 get("PATHOS_ORG_NAME", "Default Organization"),
-		OrgSlug:                 get("PATHOS_ORG_SLUG", "default"),
-		BootstrapAdminEmail:     strings.ToLower(get("PATHOS_BOOTSTRAP_ADMIN_EMAIL", "")),
-		InstallationAdminEmail:  strings.ToLower(get("PATHOS_INSTALLATION_ADMIN_EMAIL", "")),
-		OrgClaim:                get("PATHOS_OIDC_ORGANIZATION_CLAIM", "groups"),
-		OrgGroupPrefix:          get("PATHOS_OIDC_ORGANIZATION_PREFIX", "/pathos/"),
+		RequireMFA:              get("GOVERNED_CODE_REQUIRE_MFA", "false") == "true",
+		S3Endpoint:              get("GOVERNED_CODE_S3_ENDPOINT", ""),
+		S3Region:                get("GOVERNED_CODE_S3_REGION", "us-east-1"),
+		S3Bucket:                get("GOVERNED_CODE_S3_BUCKET", ""),
+		S3AccessKey:             get("GOVERNED_CODE_S3_ACCESS_KEY", ""),
+		S3SecretKey:             get("GOVERNED_CODE_S3_SECRET_KEY", ""),
+		S3PathStyle:             get("GOVERNED_CODE_S3_PATH_STYLE", "true") == "true",
+		OrgName:                 get("GOVERNED_CODE_ORG_NAME", "Default Organization"),
+		OrgSlug:                 get("GOVERNED_CODE_ORG_SLUG", "default"),
+		BootstrapAdminEmail:     strings.ToLower(get("GOVERNED_CODE_BOOTSTRAP_ADMIN_EMAIL", "")),
+		InstallationAdminEmail:  strings.ToLower(get("GOVERNED_CODE_INSTALLATION_ADMIN_EMAIL", "")),
+		OrgClaim:                get("GOVERNED_CODE_OIDC_ORGANIZATION_CLAIM", "groups"),
+		OrgGroupPrefix:          get("GOVERNED_CODE_OIDC_ORGANIZATION_PREFIX", "/governedcode/"),
 		OIDC: OIDCConfig{
-			Issuer:                  get("PATHOS_OIDC_ISSUER", ""),
-			DiscoveryURL:            get("PATHOS_OIDC_DISCOVERY_URL", ""),
-			ClientID:                get("PATHOS_OIDC_CLIENT_ID", "pathos-web"),
-			ClientSecret:            get("PATHOS_OIDC_CLIENT_SECRET", ""),
-			ProvisionerClientID:     get("PATHOS_KEYCLOAK_PROVISIONER_CLIENT_ID", ""),
-			ProvisionerClientSecret: get("PATHOS_KEYCLOAK_PROVISIONER_CLIENT_SECRET", ""),
-			AdminBaseURL:            get("PATHOS_KEYCLOAK_ADMIN_URL", ""),
-			Realm:                   get("PATHOS_KEYCLOAK_REALM", "pathos"),
+			Issuer:                  get("GOVERNED_CODE_OIDC_ISSUER", ""),
+			DiscoveryURL:            get("GOVERNED_CODE_OIDC_DISCOVERY_URL", ""),
+			ClientID:                get("GOVERNED_CODE_OIDC_CLIENT_ID", "governedcode-web"),
+			ClientSecret:            get("GOVERNED_CODE_OIDC_CLIENT_SECRET", ""),
+			ProvisionerClientID:     get("GOVERNED_CODE_KEYCLOAK_PROVISIONER_CLIENT_ID", ""),
+			ProvisionerClientSecret: get("GOVERNED_CODE_KEYCLOAK_PROVISIONER_CLIENT_SECRET", ""),
+			AdminBaseURL:            get("GOVERNED_CODE_KEYCLOAK_ADMIN_URL", ""),
+			Realm:                   get("GOVERNED_CODE_KEYCLOAK_REALM", "governedcode"),
 		},
 	}
 	if c.OIDC.DiscoveryURL == "" {
@@ -238,81 +238,81 @@ func LoadFrom(getenv func(string) string) (*Config, error) {
 		}
 		return v
 	}
-	c.SourceStoreDir = get("PATHOS_SOURCE_STORE_DIR", "/var/lib/pathos/sources")
-	c.SourceS3Prefix = get("PATHOS_SOURCE_S3_PREFIX", "sources/")
-	c.UploadMaxBytes = num("PATHOS_UPLOAD_MAX_BYTES", "2147483648", 1<<20, 64<<30)
-	c.ImportMaxFiles = int(num("PATHOS_IMPORT_MAX_FILES", "200000", 1, 10_000_000))
-	c.ImportMaxExtractedBytes = num("PATHOS_IMPORT_MAX_EXTRACTED_BYTES", "8589934592", 1<<20, 1<<40)
-	c.ImportMaxFileBytes = num("PATHOS_IMPORT_MAX_FILE_BYTES", "1073741824", 1<<10, 1<<40)
-	c.ImportConcurrency = int(num("PATHOS_IMPORT_CONCURRENCY", "2", 1, 64))
-	c.ImportTimeout = dur("PATHOS_IMPORT_TIMEOUT", "30m")
+	c.SourceStoreDir = get("GOVERNED_CODE_SOURCE_STORE_DIR", "/var/lib/governedcode/sources")
+	c.SourceS3Prefix = get("GOVERNED_CODE_SOURCE_S3_PREFIX", "sources/")
+	c.UploadMaxBytes = num("GOVERNED_CODE_UPLOAD_MAX_BYTES", "2147483648", 1<<20, 64<<30)
+	c.ImportMaxFiles = int(num("GOVERNED_CODE_IMPORT_MAX_FILES", "200000", 1, 10_000_000))
+	c.ImportMaxExtractedBytes = num("GOVERNED_CODE_IMPORT_MAX_EXTRACTED_BYTES", "8589934592", 1<<20, 1<<40)
+	c.ImportMaxFileBytes = num("GOVERNED_CODE_IMPORT_MAX_FILE_BYTES", "1073741824", 1<<10, 1<<40)
+	c.ImportConcurrency = int(num("GOVERNED_CODE_IMPORT_CONCURRENCY", "2", 1, 64))
+	c.ImportTimeout = dur("GOVERNED_CODE_IMPORT_TIMEOUT", "30m")
 	if c.ConnectorCheckInterval < 5*time.Minute || c.ConnectorCheckInterval > 7*24*time.Hour {
-		errs = append(errs, fmt.Errorf("PATHOS_CONNECTOR_CHECK_INTERVAL must be between 5m and 168h"))
+		errs = append(errs, fmt.Errorf("GOVERNED_CODE_CONNECTOR_CHECK_INTERVAL must be between 5m and 168h"))
 	}
-	c.ImportWorkDir = get("PATHOS_IMPORT_WORK_DIR", "/tmp/pathos-import")
-	c.ScanLogRetentionDays = int(num("PATHOS_SCAN_LOG_RETENTION_DAYS", "400", 360, 3650))
-	c.AggregateConcurrency = int(num("PATHOS_AGGREGATE_CONCURRENCY", "4", 0, 1000))
-	c.AggregateQueueWait = dur("PATHOS_AGGREGATE_QUEUE_WAIT", "10s")
-	c.AggregateTimeout = dur("PATHOS_AGGREGATE_TIMEOUT", "30s")
+	c.ImportWorkDir = get("GOVERNED_CODE_IMPORT_WORK_DIR", "/tmp/governedcode-import")
+	c.ScanLogRetentionDays = int(num("GOVERNED_CODE_SCAN_LOG_RETENTION_DAYS", "400", 360, 3650))
+	c.AggregateConcurrency = int(num("GOVERNED_CODE_AGGREGATE_CONCURRENCY", "4", 0, 1000))
+	c.AggregateQueueWait = dur("GOVERNED_CODE_AGGREGATE_QUEUE_WAIT", "10s")
+	c.AggregateTimeout = dur("GOVERNED_CODE_AGGREGATE_TIMEOUT", "30s")
 	if c.AggregateQueueWait < 0 || c.AggregateQueueWait > 10*time.Minute {
-		errs = append(errs, errors.New("PATHOS_AGGREGATE_QUEUE_WAIT must be between 0s and 10m"))
+		errs = append(errs, errors.New("GOVERNED_CODE_AGGREGATE_QUEUE_WAIT must be between 0s and 10m"))
 	}
 	if c.AggregateTimeout < 0 || c.AggregateTimeout > time.Hour {
-		errs = append(errs, errors.New("PATHOS_AGGREGATE_TIMEOUT must be between 0s (no limit) and 1h"))
+		errs = append(errs, errors.New("GOVERNED_CODE_AGGREGATE_TIMEOUT must be between 0s (no limit) and 1h"))
 	}
-	switch v := strings.ToLower(get("PATHOS_FINDING_ROLLUPS", "on")); v {
+	switch v := strings.ToLower(get("GOVERNED_CODE_FINDING_ROLLUPS", "on")); v {
 	case "on", "true", "1":
 		c.FindingRollups = true
 	case "off", "false", "0":
 	default:
-		errs = append(errs, fmt.Errorf("PATHOS_FINDING_ROLLUPS must be on or off, not %q", v))
+		errs = append(errs, fmt.Errorf("GOVERNED_CODE_FINDING_ROLLUPS must be on or off, not %q", v))
 	}
-	c.ClamAVAddress = get("PATHOS_CLAMAV_ADDRESS", "")
-	c.ClamAVRequired = get("PATHOS_CLAMAV_REQUIRED", "false") == "true"
+	c.ClamAVAddress = get("GOVERNED_CODE_CLAMAV_ADDRESS", "")
+	c.ClamAVRequired = get("GOVERNED_CODE_CLAMAV_REQUIRED", "false") == "true"
 	if c.ClamAVRequired && c.ClamAVAddress == "" {
-		errs = append(errs, errors.New("PATHOS_CLAMAV_REQUIRED needs PATHOS_CLAMAV_ADDRESS"))
+		errs = append(errs, errors.New("GOVERNED_CODE_CLAMAV_REQUIRED needs GOVERNED_CODE_CLAMAV_ADDRESS"))
 	}
 
 	switch c.Env {
 	case "development", "production":
 	default:
-		errs = append(errs, fmt.Errorf("PATHOS_ENV must be development or production, got %q", c.Env))
+		errs = append(errs, fmt.Errorf("GOVERNED_CODE_ENV must be development or production, got %q", c.Env))
 	}
 	switch c.Role {
 	case RoleAPI, RoleJobs, RoleScheduler:
 	default:
-		errs = append(errs, fmt.Errorf("PATHOS_ROLE must be api, jobs or scheduler, got %q", c.Role))
+		errs = append(errs, fmt.Errorf("GOVERNED_CODE_ROLE must be api, jobs or scheduler, got %q", c.Role))
 	}
 	switch c.LogLevel {
 	case "debug", "info", "warn", "error":
 	default:
-		errs = append(errs, fmt.Errorf("PATHOS_LOG_LEVEL must be debug, info, warn or error, got %q", c.LogLevel))
+		errs = append(errs, fmt.Errorf("GOVERNED_CODE_LOG_LEVEL must be debug, info, warn or error, got %q", c.LogLevel))
 	}
 	if c.DatabaseURL == "" {
-		errs = append(errs, errors.New("PATHOS_DATABASE_URL is required"))
+		errs = append(errs, errors.New("GOVERNED_CODE_DATABASE_URL is required"))
 	}
 	if c.WorkerBootstrapToken != "" && len(c.WorkerBootstrapToken) < 32 {
-		errs = append(errs, errors.New("PATHOS_WORKER_BOOTSTRAP_TOKEN must be at least 32 characters"))
+		errs = append(errs, errors.New("GOVERNED_CODE_WORKER_BOOTSTRAP_TOKEN must be at least 32 characters"))
 	}
-	if v, err := strconv.ParseFloat(get("PATHOS_RATE_LIMIT_SCALE", "1"), 64); err != nil || v < 0 || v > 1000 {
-		errs = append(errs, errors.New("PATHOS_RATE_LIMIT_SCALE must be a number between 0 (disabled) and 1000"))
+	if v, err := strconv.ParseFloat(get("GOVERNED_CODE_RATE_LIMIT_SCALE", "1"), 64); err != nil || v < 0 || v > 1000 {
+		errs = append(errs, errors.New("GOVERNED_CODE_RATE_LIMIT_SCALE must be a number between 0 (disabled) and 1000"))
 	} else {
 		c.RateLimitScale = v
 	}
 	if c.S3Bucket != "" && (c.S3AccessKey == "" || c.S3SecretKey == "") {
-		errs = append(errs, errors.New("PATHOS_S3_BUCKET requires PATHOS_S3_ACCESS_KEY and PATHOS_S3_SECRET_KEY"))
+		errs = append(errs, errors.New("GOVERNED_CODE_S3_BUCKET requires GOVERNED_CODE_S3_ACCESS_KEY and GOVERNED_CODE_S3_SECRET_KEY"))
 	}
 	if c.SCMAllowHTTP && c.IsProduction() {
-		errs = append(errs, errors.New("PATHOS_SCM_ALLOW_HTTP is only allowed in development"))
+		errs = append(errs, errors.New("GOVERNED_CODE_SCM_ALLOW_HTTP is only allowed in development"))
 	}
 	if c.SessionIdleTTL > c.SessionAbsoluteTTL {
-		errs = append(errs, errors.New("PATHOS_SESSION_IDLE_TTL must not exceed PATHOS_SESSION_ABSOLUTE_TTL"))
+		errs = append(errs, errors.New("GOVERNED_CODE_SESSION_IDLE_TTL must not exceed GOVERNED_CODE_SESSION_ABSOLUTE_TTL"))
 	}
 	if !validSlug(c.OrgSlug) {
-		errs = append(errs, fmt.Errorf("PATHOS_ORG_SLUG %q must be lowercase letters, digits and hyphens", c.OrgSlug))
+		errs = append(errs, fmt.Errorf("GOVERNED_CODE_ORG_SLUG %q must be lowercase letters, digits and hyphens", c.OrgSlug))
 	}
 
-	keys, err := parseMasterKeys(get("PATHOS_MASTER_KEY", ""), get("PATHOS_MASTER_KEYS_PREVIOUS", ""))
+	keys, err := parseMasterKeys(get("GOVERNED_CODE_MASTER_KEY", ""), get("GOVERNED_CODE_MASTER_KEYS_PREVIOUS", ""))
 	if err != nil {
 		errs = append(errs, err)
 	}
@@ -320,13 +320,13 @@ func LoadFrom(getenv func(string) string) (*Config, error) {
 
 	// The public URL is needed by the API (redirects) and the jobs role
 	// (links in notifications).
-	if pub := get("PATHOS_PUBLIC_URL", ""); pub != "" || c.Role == RoleAPI || c.Role == RoleJobs {
+	if pub := get("GOVERNED_CODE_PUBLIC_URL", ""); pub != "" || c.Role == RoleAPI || c.Role == RoleJobs {
 		u, err := url.Parse(pub)
 		if pub == "" || err != nil || u.Host == "" || (u.Scheme != "https" && u.Scheme != "http") {
-			errs = append(errs, fmt.Errorf("PATHOS_PUBLIC_URL must be an absolute http(s) URL, got %q", pub))
+			errs = append(errs, fmt.Errorf("GOVERNED_CODE_PUBLIC_URL must be an absolute http(s) URL, got %q", pub))
 		} else {
 			if c.IsProduction() && u.Scheme != "https" {
-				errs = append(errs, errors.New("PATHOS_PUBLIC_URL must use https in production"))
+				errs = append(errs, errors.New("GOVERNED_CODE_PUBLIC_URL must use https in production"))
 			}
 			u.Path = strings.TrimRight(u.Path, "/")
 			c.PublicURL = u
@@ -334,13 +334,13 @@ func LoadFrom(getenv func(string) string) (*Config, error) {
 	}
 	if c.Role == RoleAPI {
 		if c.RedisURL == "" {
-			errs = append(errs, errors.New("PATHOS_REDIS_URL is required for role api"))
+			errs = append(errs, errors.New("GOVERNED_CODE_REDIS_URL is required for role api"))
 		}
 		if c.OIDC.Issuer == "" {
-			errs = append(errs, errors.New("PATHOS_OIDC_ISSUER is required for role api"))
+			errs = append(errs, errors.New("GOVERNED_CODE_OIDC_ISSUER is required for role api"))
 		}
 		if c.OIDC.ClientSecret == "" {
-			errs = append(errs, errors.New("PATHOS_OIDC_CLIENT_SECRET is required for role api"))
+			errs = append(errs, errors.New("GOVERNED_CODE_OIDC_CLIENT_SECRET is required for role api"))
 		}
 	}
 
@@ -355,7 +355,7 @@ func LoadFrom(getenv func(string) string) (*Config, error) {
 func parseMasterKeys(current, previous string) (map[int][]byte, error) {
 	keys := map[int][]byte{}
 	if current == "" {
-		return nil, errors.New("PATHOS_MASTER_KEY is required (32 random bytes, base64; generate with: openssl rand -base64 32)")
+		return nil, errors.New("GOVERNED_CODE_MASTER_KEY is required (32 random bytes, base64; generate with: openssl rand -base64 32)")
 	}
 	parse := func(s string) (int, []byte, error) {
 		ver := 1
@@ -379,7 +379,7 @@ func parseMasterKeys(current, previous string) (map[int][]byte, error) {
 	}
 	v, k, err := parse(current)
 	if err != nil {
-		return nil, fmt.Errorf("PATHOS_MASTER_KEY: %w", err)
+		return nil, fmt.Errorf("GOVERNED_CODE_MASTER_KEY: %w", err)
 	}
 	keys[v] = k
 	for _, p := range strings.Split(previous, ",") {
@@ -388,10 +388,10 @@ func parseMasterKeys(current, previous string) (map[int][]byte, error) {
 		}
 		pv, pk, err := parse(p)
 		if err != nil {
-			return nil, fmt.Errorf("PATHOS_MASTER_KEYS_PREVIOUS: %w", err)
+			return nil, fmt.Errorf("GOVERNED_CODE_MASTER_KEYS_PREVIOUS: %w", err)
 		}
 		if pv >= v {
-			return nil, errors.New("PATHOS_MASTER_KEYS_PREVIOUS versions must be lower than the current key version")
+			return nil, errors.New("GOVERNED_CODE_MASTER_KEYS_PREVIOUS versions must be lower than the current key version")
 		}
 		keys[pv] = pk
 	}

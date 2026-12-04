@@ -15,8 +15,8 @@ type SourceStore interface {
 	Delete(ctx context.Context, keys ...string) error
 }
 
-// Limits bounds uploads and import processing (PATHOS_UPLOAD_* and
-// PATHOS_IMPORT_* settings).
+// Limits bounds uploads and import processing (GOVERNED_CODE_UPLOAD_* and
+// GOVERNED_CODE_IMPORT_* settings).
 type Limits struct {
 	UploadMaxBytes    int64
 	MaxFiles          int

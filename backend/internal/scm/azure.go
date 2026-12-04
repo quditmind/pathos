@@ -180,7 +180,7 @@ func (a *azureDevOps) CloneCredential(ctx context.Context) (Credential, error) {
 	if err != nil {
 		return Credential{}, err
 	}
-	return Credential{Username: "pathos", Token: tok, ExpiresAt: exp}, nil
+	return Credential{Username: "governedcode", Token: tok, ExpiresAt: exp}, nil
 }
 
 type adoRepo struct {

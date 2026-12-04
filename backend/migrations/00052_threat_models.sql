@@ -1,12 +1,12 @@
 -- +goose Up
--- PATHOS 3.0 M5 threat models (docs/aspm/PATHOS_THREAT_MODELLING.md, ADR-007).
+-- Governed Code 3.0 M5 threat models (docs/aspm/GOVERNED_CODE_THREAT_MODELLING.md, ADR-007).
 -- A threat model is versioned: every version is one threat_models row of the
 -- same lineage. Threats belong to one version; a new version copies them with
 -- every human edit. Every threat has evidence, a method (rule and version for
 -- generated threats), a severity, a confidence and a mitigation field (the M5
 -- "done when"); a submitted model has a mitigation on every open or accepted
--- threat (service check, PTH-TM-1004). All tables carry organization_id, so
--- pathos_apply_app_grants() gives each the standard tenant policy
+-- threat (service check, GC-TM-1004). All tables carry organization_id, so
+-- governedcode_apply_app_grants() gives each the standard tenant policy
 -- (docs/MULTI_TENANCY.md).
 
 CREATE TABLE threat_models (
@@ -39,7 +39,7 @@ CREATE TABLE threat_models (
     UNIQUE (organization_id, id),
     UNIQUE (lineage_id, version),
     -- The approver is never the author or the submitter (also checked by
-    -- the service, PTH-TM-1005).
+    -- the service, GC-TM-1005).
     CHECK (approved_by IS NULL OR (approved_by IS DISTINCT FROM created_by AND approved_by IS DISTINCT FROM submitted_by)),
     CHECK (status <> 'approved' OR approved_by IS NOT NULL),
     FOREIGN KEY (organization_id, application_id) REFERENCES applications(organization_id, id) ON DELETE CASCADE,
@@ -173,7 +173,7 @@ CREATE TABLE threat_framework_mappings (
     FOREIGN KEY (organization_id, threat_id) REFERENCES threats(organization_id, id) ON DELETE CASCADE
 );
 
-SELECT pathos_apply_app_grants();
+SELECT governedcode_apply_app_grants();
 
 -- +goose Down
 DROP TABLE IF EXISTS threat_framework_mappings;

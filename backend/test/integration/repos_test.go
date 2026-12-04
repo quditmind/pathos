@@ -17,13 +17,13 @@ import (
 
 	"github.com/google/uuid"
 
-	"pathos/internal/auth"
-	"pathos/internal/authz"
-	"pathos/internal/org"
-	"pathos/internal/platform/crypto"
-	"pathos/internal/repos"
-	"pathos/internal/scm"
-	"pathos/internal/secrets"
+	"governedcode/internal/auth"
+	"governedcode/internal/authz"
+	"governedcode/internal/org"
+	"governedcode/internal/platform/crypto"
+	"governedcode/internal/repos"
+	"governedcode/internal/scm"
+	"governedcode/internal/secrets"
 )
 
 type fakeSCM struct {
@@ -114,7 +114,7 @@ func newHarness(t *testing.T) *harness {
 	}}
 	svc := &repos.Service{
 		DB: appPool, Authz: &authz.Authorizer{H: &org.Hierarchy{DB: appPool, OrgID: orgID}},
-		Secrets: &secrets.Store{Keys: kr}, Log: log, Principal: auth.PrincipalFrom, PublicURL: "https://pathos.test",
+		Secrets: &secrets.Store{Keys: kr}, Log: log, Principal: auth.PrincipalFrom, PublicURL: "https://governedcode.test",
 		NewClient: func(scm.Config) (scm.FullClient, error) { return fake, nil },
 		OnEvent:   func(_ context.Context, _, _ uuid.UUID, ev scm.WebhookEvent) { h.events = append(h.events, ev) },
 	}

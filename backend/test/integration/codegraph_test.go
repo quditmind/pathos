@@ -18,12 +18,12 @@ import (
 
 	"github.com/google/uuid"
 
-	"pathos/internal/auth"
-	"pathos/internal/authz"
-	"pathos/internal/codegraph"
-	"pathos/internal/platform/crypto"
-	"pathos/internal/platform/tenant"
-	"pathos/internal/secrets"
+	"governedcode/internal/auth"
+	"governedcode/internal/authz"
+	"governedcode/internal/codegraph"
+	"governedcode/internal/platform/crypto"
+	"governedcode/internal/platform/tenant"
+	"governedcode/internal/secrets"
 )
 
 // graphHarness is the scan service (worker API) and the CodeGraph service
@@ -111,27 +111,27 @@ func TestCodeGraph(t *testing.T) {
 	}
 	base := "/api/v1/codegraph/applications/" + appID.String()
 
-	// Behind the flag: 404 PTH-PLAT-1007 while off.
+	// Behind the flag: 404 GC-PLAT-1007 while off.
 	setFlag(t, "codegraph", false)
-	if code, b := h.user(admin, "GET", base+"/snapshots", nil); code != 404 || !strings.Contains(fmt.Sprint(b), "PTH-PLAT-1007") {
+	if code, b := h.user(admin, "GET", base+"/snapshots", nil); code != 404 || !strings.Contains(fmt.Sprint(b), "GC-PLAT-1007") {
 		t.Fatalf("flag off: %d %v", code, b)
 	}
 	setFlag(t, "codegraph", true)
 	t.Cleanup(func() { setFlag(t, "codegraph", false) })
 
-	// No graph worker online: refused with PTH-DISC-1001.
+	// No graph worker online: refused with GC-DISC-1001.
 	if _, err := appPool.Exec(ctx, `UPDATE workers SET last_seen_at = now() - interval '1 hour' WHERE scanners ? 'pathos-graph'`); err != nil {
 		t.Fatal(err)
 	}
-	if code, b := h.user(admin, "POST", base+"/build", map[string]any{}); code != 409 || !strings.Contains(fmt.Sprint(b), "PTH-DISC-1001") {
+	if code, b := h.user(admin, "POST", base+"/build", map[string]any{}); code != 409 || !strings.Contains(fmt.Sprint(b), "GC-DISC-1001") {
 		t.Fatalf("no worker: %d %v", code, b)
 	}
 	_, reg := h.worker(bootstrap, "POST", "/internal/worker/v1/register", map[string]any{"name": "graph-" + uuid.NewString()[:6], "family": "graph",
 		"scanners": map[string]string{"gitleaks": "8.30.1", "pathos-graph": "test"}})
 	token := reg["token"].(string)
 
-	// Other application's repository: PTH-DISC-1005.
-	if code, b := h.user(admin, "POST", base+"/build", map[string]any{"repository_id": uuid.New()}); code != 422 || !strings.Contains(fmt.Sprint(b), "PTH-DISC-1005") {
+	// Other application's repository: GC-DISC-1005.
+	if code, b := h.user(admin, "POST", base+"/build", map[string]any{"repository_id": uuid.New()}); code != 422 || !strings.Contains(fmt.Sprint(b), "GC-DISC-1005") {
 		t.Errorf("foreign repository: %d %v", code, b)
 	}
 
@@ -302,9 +302,9 @@ func TestCodeGraph(t *testing.T) {
 	if code != 200 || len(ex["nodes"].([]any))+len(ex["aggregated"].([]any)) == 0 {
 		t.Errorf("expand %s: %d %v", aggID, code, ex)
 	}
-	// Bad parameters: PTH-GRAPH-1003.
+	// Bad parameters: GC-GRAPH-1003.
 	for _, q := range []string{"view=nope", "limit=2001", "depth=9", "filters=color:red"} {
-		if code, b := h.user(admin, "GET", snapURL+"/graph?"+q, nil); code != 400 || !strings.Contains(fmt.Sprint(b), "PTH-GRAPH-1003") {
+		if code, b := h.user(admin, "GET", snapURL+"/graph?"+q, nil); code != 400 || !strings.Contains(fmt.Sprint(b), "GC-GRAPH-1003") {
 			t.Errorf("%s: %d %v", q, code, b)
 		}
 	}
@@ -421,12 +421,12 @@ func TestCodeGraph(t *testing.T) {
 		t.Error("rediscovery queued twice while a build is queued")
 	}
 	// The queued rediscovery fails without a graph when its execution is
-	// cancelled (PTH-DISC-1003).
+	// cancelled (GC-DISC-1003).
 	if _, err := appPool.Exec(ctx, `UPDATE scan_jobs SET status = 'cancelled', finished_at = now() WHERE repository_id = $1 AND trigger = 'codegraph' AND status = 'queued'`, repo); err != nil {
 		t.Fatal(err)
 	}
 	_, list := h.user(admin, "GET", base+"/snapshots?status=failed", nil)
-	if l := list["snapshots"].([]any); len(l) != 1 || l[0].(map[string]any)["error_code"] != "PTH-DISC-1003" {
+	if l := list["snapshots"].([]any); len(l) != 1 || l[0].(map[string]any)["error_code"] != "GC-DISC-1003" {
 		t.Errorf("reconcile: %v", list)
 	}
 
@@ -435,7 +435,7 @@ func TestCodeGraph(t *testing.T) {
 	if err != nil || n < 1 {
 		t.Fatalf("retain: %d %v", n, err)
 	}
-	if code, b := h.user(admin, "GET", snapURL+"/graph?view=architecture", nil); code != 409 || !strings.Contains(fmt.Sprint(b), "PTH-GRAPH-1005") {
+	if code, b := h.user(admin, "GET", snapURL+"/graph?view=architecture", nil); code != 409 || !strings.Contains(fmt.Sprint(b), "GC-GRAPH-1005") {
 		t.Errorf("archived snapshot: %d %v", code, b)
 	}
 	if code, b := h.user(admin, "GET", base+"/snapshots/"+sid2+"/graph?view=architecture", nil); code != 200 {
@@ -503,12 +503,12 @@ func TestCodeGraphViewLatency(t *testing.T) {
 }
 
 // TestCodeGraphRealGraphLatency measures views and paths on a real
-// discovery document (the worker-graph run on the PATHOS repository), when
-// PATHOS_CODEGRAPH_REAL_GRAPH names its gzip file. Skipped otherwise.
+// discovery document (the worker-graph run on the Governed Code repository), when
+// GOVERNED_CODE_CODEGRAPH_REAL_GRAPH names its gzip file. Skipped otherwise.
 func TestCodeGraphRealGraphLatency(t *testing.T) {
-	path := os.Getenv("PATHOS_CODEGRAPH_REAL_GRAPH")
+	path := os.Getenv("GOVERNED_CODE_CODEGRAPH_REAL_GRAPH")
 	if path == "" {
-		t.Skip("PATHOS_CODEGRAPH_REAL_GRAPH not set")
+		t.Skip("GOVERNED_CODE_CODEGRAPH_REAL_GRAPH not set")
 	}
 	f, err := os.Open(path) // #nosec G304 -- test input named by the operator
 	if err != nil {

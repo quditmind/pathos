@@ -120,7 +120,7 @@ func TestImportInspector2(t *testing.T) {
 		t.Errorf("network: %+v", n)
 	}
 	// The list-findings envelope parses with the format named. Detection of
-	// {"findings": [...]} is taken by PATHOS findings JSON, which is checked
+	// {"findings": [...]} is taken by Governed Code findings JSON, which is checked
 	// first (see the report to the lead).
 	env := []byte(`{"findings":` + string(readImportFixture(t, "inspector2.json")) + `}`)
 	if e, err := ParseImport("import-other-inspector", "inspector2", env); err != nil || len(e) != 3 {

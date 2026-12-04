@@ -4,7 +4,7 @@ import type { EvidenceRef, GraphData, NodeDetail } from "@/components/graph";
 import { normaliseDetail, normaliseGraph } from "@/features/codegraph/api";
 
 /**
- * Typed client for the reverse-engineering API (static tier, PATHOS 3.0 M10;
+ * Typed client for the reverse-engineering API (static tier, Governed Code 3.0 M10;
  * docs/api-reference/reverse-engineering.md; every route behind the
  * `reverse_engineering` flag). Base: /api/v1/rea.
  */

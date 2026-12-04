@@ -1,5 +1,5 @@
 ---
-title: "The PATHOS shell: brand header, version and navigation"
+title: "The Governed Code shell: brand header, version and navigation"
 section: user-guide
 group: home
 order: 2
@@ -7,23 +7,23 @@ version: "3.0"
 updated: 2026-11-20
 summary: The top bar (brand, version, search, notifications, Help, theme, user menu), the sidebar grouped by the nine lifecycle phases, feature flags, and the shared page states.
 ---
-# The PATHOS shell: brand header, version and navigation
+# The Governed Code shell: brand header, version and navigation
 
-Every page of PATHOS shares one frame: a **sidebar** on the left and a **top bar** above the page. This page explains both, and the states every page uses for loading, empty, partial, denied and failed data.
+Every page of Governed Code shares one frame: a **sidebar** on the left and a **top bar** above the page. This page explains both, and the states every page uses for loading, empty, partial, denied and failed data.
 
 ## Brand header and version
 
-The top left of every page reads **Quditmind | PATHOS** with the version chip beside it, for example **v2.2.0 ▾**.
+The top left of every page reads **Quditmind | Governed Code** with the version chip beside it, for example **v2.2.0 ▾**.
 
-- The version is the version of the **PATHOS server** you are connected to, read from `GET /api/v1/meta`. It is never hard-coded in the web app.
-- Select the chip to open **About PATHOS** (see [Help and troubleshooting](help-and-troubleshooting.md#about-pathos)).
+- The version is the version of the **Governed Code server** you are connected to, read from `GET /api/v1/meta`. It is never hard-coded in the web app.
+- Select the chip to open **About Governed Code** (see [Help and troubleshooting](help-and-troubleshooting.md#about-governedcode)).
 - Development builds and release candidates show their real version (`dev`, `3.0.0-rc.1`) and a small **Pre-release** tag at the start of the top bar.
 - When the sidebar is collapsed, only the logo shows; hover over it (or focus it) to see the version, and select it to open About.
 - The sign-in page shows the same brand and the server version.
 
-### "A newer PATHOS version is available"
+### "A newer Governed Code version is available"
 
-The web app in your browser carries its own version. When an administrator upgrades the server while you have PATHOS open, the two differ and a banner appears at the top: **A newer PATHOS version is available. Reload to update.** Select **Reload** to load the new web app. The banner never blocks your work; you can dismiss it and reload later. Development builds (`dev`) are not compared.
+The web app in your browser carries its own version. When an administrator upgrades the server while you have Governed Code open, the two differ and a banner appears at the top: **A newer Governed Code version is available. Reload to update.** Select **Reload** to load the new web app. The banner never blocks your work; you can dismiss it and reload later. Development builds (`dev`) are not compared.
 
 ## Top bar
 
@@ -76,13 +76,13 @@ All pages use the same building blocks, so a state always looks the same:
 
 ## Accessibility
 
-The shell can be used with the keyboard alone: Tab moves through the sidebar and top bar, menus open with Enter or Space and close with Esc, and focus is always visible. Menus, dialogs and the help drawer carry ARIA roles and names. Animations are turned off when your system asks for reduced motion. Both themes meet WCAG 2.2 AA contrast with the PATHOS colour tokens.
+The shell can be used with the keyboard alone: Tab moves through the sidebar and top bar, menus open with Enter or Space and close with Esc, and focus is always visible. Menus, dialogs and the help drawer carry ARIA roles and names. Animations are turned off when your system asks for reduced motion. Both themes meet WCAG 2.2 AA contrast with the Governed Code colour tokens.
 
 ## Troubleshooting
 
 | Symptom | Cause and fix |
 |---|---|
 | The version chip shows `v?` | The web app could not read `GET /api/v1/meta`. Reload; if it persists, check **Help › System status** and the error code in the error panel of the failing page. |
-| The banner "A newer PATHOS version is available" keeps coming back | Your browser or a proxy caches the old web app. Reload with the cache bypassed (Ctrl+Shift+R), or ask your administrator to check the cache headers of the proxy in front of PATHOS. |
+| The banner "A newer Governed Code version is available" keeps coming back | Your browser or a proxy caches the old web app. Reload with the cache bypassed (Ctrl+Shift+R), or ask your administrator to check the cache headers of the proxy in front of Governed Code. |
 | A menu item I used to have is gone | Pages only moved between groups. Search for it with Ctrl+K; if it is still missing, your role lacks the permission the page needs. |
 | A menu item is disabled and shows **Off** | Its module's feature flag is off for your organization. An administrator turns it on under **Administration › Feature flags**. |

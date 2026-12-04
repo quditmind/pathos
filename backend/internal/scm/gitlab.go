@@ -103,7 +103,7 @@ func (g *gitLab) CloneCredential(ctx context.Context) (Credential, error) {
 	if err != nil {
 		return Credential{}, err
 	}
-	user := "pathos"
+	user := "governedcode"
 	if g.auth.kind() == AuthOAuth {
 		user = "oauth2"
 	}

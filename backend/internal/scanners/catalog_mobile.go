@@ -6,7 +6,7 @@ import "slices"
 // Android (APK, AAB) and iOS (IPA) packages uploaded as mobile app targets.
 // The tools are defined by manifests in workers/mobile/tools.d.
 
-// MobileAppChecks are the PATHOS mobile package checks of the worker-mobile
+// MobileAppChecks are the Governed Code mobile package checks of the worker-mobile
 // image (an androguard-based helper): Android manifest and signing, iOS
 // Info.plist and entitlements.
 const MobileAppChecks = "mobile-app-checks"
@@ -27,9 +27,9 @@ func init() {
 		s("apkleaks", "APKLeaks", "mobile", "Apache-2.0", "use", "mobile", mobile, format("json"), home("https://github.com/dwisiswant0/apkleaks"),
 			note("worker-mobile image (tool manifest): secrets, URLs and endpoints in an APK (decompiled with jadx); JSON parsed with the apkleaks import parser, secret values redacted")),
 		s("quark-engine", "Quark-Engine", "malware", "GPL-3.0-only", "use", "mobile", mobile, format("json"), home("https://github.com/quark-engine/quark-engine"),
-			note("worker-mobile image (tool manifest): Android malware behaviour (API call sequences). Ships PATHOS' own Apache-2.0 rules; the community quark-rules set has no licence and is not bundled (an operator can mount it)")),
+			note("worker-mobile image (tool manifest): Android malware behaviour (API call sequences). Ships Governed Code' own Apache-2.0 rules; the community quark-rules set has no licence and is not bundled (an operator can mount it)")),
 		s(MobileAppChecks, "Mobile app configuration checks", "mobile", "Apache-2.0", "use", "mobile", mobile, format("json"), home("https://github.com/quditmind/pathos"),
-			note("worker-mobile image (PATHOS helper using androguard, Apache-2.0): Android manifest (debuggable, allowBackup, cleartext traffic, exported components without permission, minSdk) and signing schemes; iOS Info.plist (ATS exceptions, URL schemes) and entitlements")),
+			note("worker-mobile image (Governed Code helper using androguard, Apache-2.0): Android manifest (debuggable, allowBackup, cleartext traffic, exported components without permission, minSdk) and signing schemes; iOS Info.plist (ATS exceptions, URL schemes) and entitlements")),
 	)
 	TargetScanners["mobile-app"] = []string{BinaryHardening, Cosign}
 	mbafAddScanTypeTools("mobile", "apkleaks", "quark-engine", MobileAppChecks)

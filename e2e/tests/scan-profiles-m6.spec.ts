@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 import { test, expect } from "./fixtures";
 
-// PATHOS 3.0 M6: Quick / Standard / Comprehensive profiles beside Default,
+// Governed Code 3.0 M6: Quick / Standard / Comprehensive profiles beside Default,
 // kinds of check per profile ("N of 10 tools"), kinds of check on Scan
 // coverage, and no catalogued tool name on the Findings and Scans pages.
 

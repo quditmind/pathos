@@ -15,8 +15,8 @@ export function LogoMark({ className = "size-7" }: { className?: string }) {
 }
 
 /**
- * Brand wordmark: "Quditmind | PATHOS". Vendor in the muted tone, product in
- * the existing PATHOS lettering; `mark={false}` renders the text only.
+ * Brand wordmark: "Quditmind | Governed Code". Vendor in the muted tone, product in
+ * the existing Governed Code lettering; `mark={false}` renders the text only.
  */
 export function Wordmark({ mark = true, size = "md" }: { mark?: boolean; size?: "md" | "lg" }) {
   const lg = size === "lg";
@@ -28,7 +28,7 @@ export function Wordmark({ mark = true, size = "md" }: { mark?: boolean; size?: 
         <span className="text-border" aria-hidden>
           |
         </span>
-        <span className={lg ? "font-semibold tracking-[0.14em]" : "text-[14px] font-semibold tracking-[0.12em]"}>PATHOS</span>
+        <span className={lg ? "font-semibold tracking-[0.14em]" : "text-[14px] font-semibold tracking-[0.12em]"}>Governed Code</span>
       </span>
     </span>
   );

@@ -1,12 +1,12 @@
 #!/bin/bash
-# Idempotent configuration of the PATHOS realm that the realm import does not
+# Idempotent configuration of the Governed Code realm that the realm import does not
 # cover (the import runs only when the realm does not exist yet, so existing
 # installations get these settings here too). Runs once after Keycloak is
-# healthy, with the bootstrap administrator; PATHOS's own service account
+# healthy, with the bootstrap administrator; Governed Code's own service account
 # keeps only user-management rights.
 set -euo pipefail
 KCADM=/opt/keycloak/bin/kcadm.sh
-REALM=pathos
+REALM=governedcode
 SERVER=${KEYCLOAK_URL:-http://keycloak:8080/auth}
 
 for i in $(seq 1 30); do
@@ -54,22 +54,22 @@ if [ "$ra" != "CONFIGURE_RECOVERY_AUTHN_CODES,CONFIGURE_RECOVERY_AUTHN_CODES,tru
     "enable 'Recovery Authentication Codes' in the realm's Required actions" >&2
 fi
 # Multi-tenancy: the ID token carries the user's group paths in "groups";
-# PATHOS maps /pathos/<slug> to organization memberships
+# Governed Code maps /governedcode/<slug> to organization memberships
 # (docs/MULTI_TENANCY.md). Ignored by single-organization installs.
-cid=$("$KCADM" get clients -r "$REALM" -q clientId=pathos-web --fields id --format csv --noquotes 2>/dev/null || true)
+cid=$("$KCADM" get clients -r "$REALM" -q clientId=governedcode-web --fields id --format csv --noquotes 2>/dev/null || true)
 if [ -n "$cid" ]; then
   if "$KCADM" get "clients/$cid/protocol-mappers/models" -r "$REALM" --fields name --format csv --noquotes 2>/dev/null | grep -qx groups; then
     echo "keycloak-setup: groups claim mapper present"
   elif "$KCADM" create "clients/$cid/protocol-mappers/models" -r "$REALM" -s name=groups -s protocol=openid-connect \
       -s protocolMapper=oidc-group-membership-mapper -s 'config."claim.name"=groups' -s 'config."full.path"=true' \
       -s 'config."id.token.claim"=true' -s 'config."access.token.claim"=false' -s 'config."userinfo.token.claim"=false' >/dev/null; then
-    echo "keycloak-setup: groups claim mapper added to pathos-web"
+    echo "keycloak-setup: groups claim mapper added to governedcode-web"
   else
-    echo "keycloak-setup: WARNING: could not add the groups claim mapper; add it to the pathos-web client (docs/MULTI_TENANCY.md)" >&2
+    echo "keycloak-setup: WARNING: could not add the groups claim mapper; add it to the governedcode-web client (docs/MULTI_TENANCY.md)" >&2
   fi
 fi
-# Least-privilege tokens: PATHOS's clients do not get "Full scope allowed",
-# so their tokens carry only the roles mapped to them. PATHOS authorizes with
+# Least-privilege tokens: Governed Code's clients do not get "Full scope allowed",
+# so their tokens carry only the roles mapped to them. Governed Code authorizes with
 # its own roles (in PostgreSQL) and reads only the user's identity from the ID
 # token (sub, email, email_verified, name, preferred_username, groups), which
 # does not depend on role scope. The provisioner's service account needs its
@@ -93,7 +93,7 @@ map_client_roles() {
     rid=$("$KCADM" get "clients/$role_client/roles/$role" -r "$REALM" --fields id --format csv --noquotes 2>/dev/null) || return 1
     "$KCADM" create "clients/$client/scope-mappings/clients/$role_client" -r "$REALM" \
       -b "[{\"id\":\"$rid\",\"name\":\"$role\"}]" >/dev/null || return 1
-    echo "keycloak-setup: scope mapping realm-management/$role added to pathos-provisioner"
+    echo "keycloak-setup: scope mapping realm-management/$role added to governedcode-provisioner"
   done
 }
 
@@ -110,18 +110,18 @@ restrict_scope() {
   fi
 }
 
-web=$(client_uuid pathos-web)
-[ -n "$web" ] && restrict_scope "$web" pathos-web
+web=$(client_uuid governedcode-web)
+[ -n "$web" ] && restrict_scope "$web" governedcode-web
 
-prov=$(client_uuid pathos-provisioner)
+prov=$(client_uuid governedcode-provisioner)
 rm_client=$(client_uuid realm-management)
 if [ -n "$prov" ] && [ -n "$rm_client" ]; then
   if map_client_roles "$prov" "$rm_client" manage-users view-users query-users; then
-    restrict_scope "$prov" pathos-provisioner
+    restrict_scope "$prov" governedcode-provisioner
   else
     # Without the mappings the provisioner's token would lose its
     # user-management roles: keep full scope rather than break invitations.
-    echo "keycloak-setup: WARNING: could not map the realm-management roles to pathos-provisioner;" \
+    echo "keycloak-setup: WARNING: could not map the realm-management roles to governedcode-provisioner;" \
       "'Full scope allowed' left on (docs/OPERATIONS.md#keycloak-client-scopes)" >&2
   fi
 fi

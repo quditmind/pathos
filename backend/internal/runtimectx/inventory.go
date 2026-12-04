@@ -231,7 +231,7 @@ type ContainerImage struct {
 	Ref       ImageRef `json:"ref"`
 }
 
-// Workload is a controller (or a bare pod) with what PATHOS needs to know.
+// Workload is a controller (or a bare pod) with what Governed Code needs to know.
 type Workload struct {
 	Namespace       string            `json:"namespace"`
 	Kind            string            `json:"kind"`
@@ -480,7 +480,7 @@ func Build(raw Raw) Inventory {
 		e, ok := byKey[m.Namespace+"/"+kind+"/"+name]
 		if !ok {
 			// Bare pods, static pods (owner Node) and pods of controllers
-			// PATHOS does not model.
+			// Governed Code does not model.
 			w := &Workload{Namespace: m.Namespace, Kind: "Pod", Name: m.Name, Labels: limitLabels(m.Labels)}
 			ready := 0
 			if p.Status.Phase == "Running" {

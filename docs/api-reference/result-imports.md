@@ -19,7 +19,7 @@ Custom Opengrep detection rules are described in [Scanners, scan profiles and cu
 | `file` | yes | The report, at most 64 MiB; gzip is detected automatically |
 | `repository_id` | yes | Target repository |
 | `format` | no | One of the format IDs [below](#supported-formats). Omitted: detected from the content. When given, the content must agree (`422` *the file is X, not Y*); an empty report (for example `[]`) is only accepted with a named format |
-| `tool` | for generic formats | Tool name, e.g. `Snyk Code`. Results are stored under the scanner key `import-<category>-<tool>` (here `import-sast-snyk-code`). Tool-specific formats default to their tool (`Trivy`, `OWASP ZAP`, ...), and so do SARIF logs of a known tool ([named SARIF formats](#named-sarif-formats)); other SARIF logs, PATHOS findings JSON and CSV need it |
+| `tool` | for generic formats | Tool name, e.g. `Snyk Code`. Results are stored under the scanner key `import-<category>-<tool>` (here `import-sast-snyk-code`). Tool-specific formats default to their tool (`Trivy`, `OWASP ZAP`, ...), and so do SARIF logs of a known tool ([named SARIF formats](#named-sarif-formats)); other SARIF logs, Governed Code findings JSON and CSV need it |
 | `category` | no | Any finding category except `eol`: `sast`, `sca`, `secrets`, `iac`, `container`, `license`, `dast`, `api`, `iast`, `mobile`, `fuzz`, `malware`, `misconfiguration`, `binary`, `crypto`, `cicd`, `ai`, `runtime`, `compliance`, `database`, `code-quality`, `supply-chain`, `other`. Default: the format's category, else `other`. With `other`, each finding keeps its natural category (Trivy vulnerabilities `sca`, misconfigurations `iac`, secrets `secrets`) |
 | `commit_sha`, `branch` | no | The commit and branch the tool analysed |
 | `resolve_missing` | no | `true` when the file is the tool's complete result for the repository: findings from this tool that are no longer reported are marked fixed. Default `false` (partial imports never resolve anything) |
@@ -28,7 +28,7 @@ Each import becomes a scan execution with trigger `import` (it appears under **S
 
 - the profile's severity threshold and exclusions are applied
 - findings are de-duplicated (cross-tool for dependency findings), risk-scored, queued for AI and Human Eye review per configuration, and kept with the raw report; the tool's own record of each finding (redacted) becomes the finding's original output
-- nothing is dropped: records the tool marks as false positives or not exploitable (ZAP confidence 0, Checkmarx *FalsePositive*, OpenVAS false positives, SonarQube resolutions other than *closed*) are imported with `low` confidence and the tool's verdict in the description, for triage in PATHOS
+- nothing is dropped: records the tool marks as false positives or not exploitable (ZAP confidence 0, Checkmarx *FalsePositive*, OpenVAS false positives, SonarQube resolutions other than *closed*) are imported with `low` confidence and the tool's verdict in the description, for triage in Governed Code
 
 Responses:
 
@@ -46,7 +46,7 @@ Responses:
 | `sarif` | SARIF 2.1 from any tool (a log of a known tool is detected as its [named SARIF format](#named-sarif-formats)) | `runs` | `other` |
 | `snyk-code` | Snyk Code (`snyk code test --sarif`), and Snyk Open Source SARIF (`snyk test --sarif`, import with category `sca`) | SARIF (`runs`) | `sast` |
 | `grype` | Grype JSON (`grype -o json`) | `matches` | `sca` |
-| `pathos` | [PATHOS findings JSON](#pathos-findings-json) | `findings` | `other` |
+| `governedcode` | [Governed Code findings JSON](#governedcode-findings-json) | `findings` | `other` |
 | `semgrep` | Semgrep or Opengrep JSON (`semgrep scan --json`) | `results[].check_id` | `sast` |
 | `snyk` | Snyk Open Source JSON (`snyk test --json`, also `--all-projects`) | `vulnerabilities` with `packageManager` | `sca` |
 | `sonarqube` | SonarQube issues API JSON (`/api/issues/search`, also `/api/hotspots/search`) | `issues[].rule` and `component` | `sast` |
@@ -145,7 +145,7 @@ What is mapped, where the tool reports it: severity (each tool's scale mapped to
 - **Nessus** severity 0 items are imported as `info`.
 - **Burp** and **ZAP**: the request and response bodies are never kept (they can contain credentials); only their presence is recorded.
 
-**Secrets in reports.** Gitleaks, TruffleHog and Trivy report the secrets they find in plain text. PATHOS removes these values (`Secret`, `Match`, `Line`; `Raw`, `RawV2`, `Redacted`, `SecretParts`; Trivy's secret `Match` and `Code`) **before** the report is parsed or stored. Finding identity never depends on them. The import's `sha256` is that of the uploaded file.
+**Secrets in reports.** Gitleaks, TruffleHog and Trivy report the secrets they find in plain text. Governed Code removes these values (`Secret`, `Match`, `Line`; `Raw`, `RawV2`, `Redacted`, `SecretParts`; Trivy's secret `Match` and `Code`) **before** the report is parsed or stored. Finding identity never depends on them. The import's `sha256` is that of the uploaded file.
 
 **XML.** XML reports are parsed without DTD processing: external entities and external DTDs are never resolved, only the five predefined XML entities are known (documents using other entities are rejected), nesting depth is bounded, and only UTF-8, US-ASCII and ISO-8859-1 / Windows-1252 encodings are accepted.
 
@@ -169,7 +169,7 @@ Severity and verdicts:
 - **No severity in the report**: Safety's free database, Composer advisories with `severity: null` and cargo-audit vulnerabilities (which have only a CVSS vector, kept) are `medium`, and the description says so. cargo-audit warnings (unmaintained, unsound, yanked) are `low`. **Nexus IQ** threat level 8–10 critical, 4–7 high, 2–3 medium, 1 low, 0 info; licence violations are `license`.
 - **No installed version**: Composer audit and Dependabot report the affected range; `dotnet list package` gives no CVE, CWE or fixed version, only the advisory URL. **yarn 1** repeats of an advisory on several dependency paths are one finding listing the paths.
 - **Tool verdicts kept for triage** (`low` confidence, verdict in the description): Dependency-Track false positive, not affected or suppressed; Mend ignored; Black Duck ignored, mitigated, not affected or patched; Nexus waived or grandfathered; dep-scan false positive, not affected or resolved; Safety ignored; Dependabot dismissed (fixed alerts are not imported); tfsec ignored (`tfsec:ignore`); Terrascan skipped violations; Kubescape exceptions; Conftest exceptions (`info`).
-- **GitLab reports**: severity `Unknown` (coverage fuzzing always) is imported as `medium` with a note; analyzer confidence maps to PATHOS confidence; a vulnerability flagged as a likely false positive has `low` confidence. The fixed version of dependency and container findings is read from the solution text. DAST findings are located at their URL; request and response headers and bodies are not kept in the finding's original output.
+- **GitLab reports**: severity `Unknown` (coverage fuzzing always) is imported as `medium` with a note; analyzer confidence maps to Governed Code confidence; a vulnerability flagged as a likely false positive has `low` confidence. The fixed version of dependency and container findings is read from the solution text. DAST findings are located at their URL; request and response headers and bodies are not kept in the finding's original output.
 - **KubeLinter** has no severity or line numbers: checks granting host or root access (privileged containers, host namespaces, docker.sock, sensitive host mounts, ...) are `high`, others `medium`. **Polaris** danger is `high`, warning `medium`; Security checks are `iac`, Efficiency and Reliability checks `code-quality`; the audit has no file names. **Kubescape** uses the control's severity (or its scoreFactor); the file is relative to the scanned directory. **kube-score**: every comment of a check graded below 10 is a finding (grade 1 `high`, 5 `medium`, 7 `low`), at the first line of the object; security checks (security context, image tag and pull policy, resources, network policies, NodePort services, seccomp, duplicated environment variables) are `iac`, reliability checks `code-quality`. **kube-bench** has no severity: FAIL is `medium`, WARN (manual check) `low` with `low` confidence; PASS and INFO are not findings. **cfn_nag** FAIL is `high`, WARN `medium`. **cfn-lint** E rules `high`, W `medium`, I `info`. **Hadolint** style is `info`. **TFLint** notice is `low`.
 - **CI/CD and posture tools**: poutine and Legitify findings are `cicd`, OpenSSF Scorecard `supply-chain`, kube-bench `compliance`. **Scorecard**: every check below 10 is a finding with the check's documented risk level (one level lower when the score is 5 or more); `-1` (inconclusive) is not a finding; the warnings with their files and lines are in the description. **Legitify** FAILED violations are findings, located at the GitHub or GitLab entity's link; only the default flattened output scheme can be imported.
 - **DeepSource** is not supported: it has no documented report export.
@@ -384,7 +384,7 @@ One finding per row; the first row names the columns (case-insensitive, spaces o
 
 Other columns are kept in the finding's original output.
 
-### PATHOS findings JSON
+### Governed Code findings JSON
 
 For tools without SARIF output (IAST, fuzzers, custom scripts):
 
@@ -428,4 +428,4 @@ For tools without SARIF output (IAST, fuzzers, custom scripts):
 
 `GET /api/v1/imports/history?repository_id=&kind=results|sbom` (`scans.read`) lists the 200 latest imports in the caller's scope.
 
-To import from a pipeline, use the [`pathos` CLI and the CI templates](../user-guide/ci-cd-integration.md).
+To import from a pipeline, use the [`governedcode` CLI and the CI templates](../user-guide/ci-cd-integration.md).

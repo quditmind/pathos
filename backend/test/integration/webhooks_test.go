@@ -14,12 +14,12 @@ import (
 
 	"github.com/google/uuid"
 
-	"pathos/internal/auth"
-	"pathos/internal/authz"
-	"pathos/internal/notify"
-	"pathos/internal/org"
-	"pathos/internal/platform/crypto"
-	"pathos/internal/secrets"
+	"governedcode/internal/auth"
+	"governedcode/internal/authz"
+	"governedcode/internal/notify"
+	"governedcode/internal/org"
+	"governedcode/internal/platform/crypto"
+	"governedcode/internal/secrets"
 )
 
 type hookReceiver struct {
@@ -43,7 +43,7 @@ func TestOutboundWebhooks(t *testing.T) {
 	az := &authz.Authorizer{H: &org.Hierarchy{DB: appPool, OrgID: orgID}}
 	kr, _ := crypto.NewKeyring(map[int][]byte{1: testKey})
 	store := &secrets.Store{Keys: kr}
-	mux := newMux((&notify.Service{DB: appPool, Authz: az, Secrets: store, Log: log, Principal: auth.PrincipalFrom, BaseURL: "https://pathos.test"}).Register)
+	mux := newMux((&notify.Service{DB: appPool, Authz: az, Secrets: store, Log: log, Principal: auth.PrincipalFrom, BaseURL: "https://governedcode.test"}).Register)
 	call := func(p *authz.Principal, method, path string, body any) (int, map[string]any) {
 		raw, _ := json.Marshal(body)
 		req := httptest.NewRequest(method, path, bytes.NewReader(raw)).WithContext(auth.WithPrincipal(ctx, p))
@@ -117,7 +117,7 @@ func TestOutboundWebhooks(t *testing.T) {
 		orgID, repo, jobID); err != nil {
 		t.Fatal(err)
 	}
-	disp := &notify.Dispatcher{Pool: appPool, Secrets: store, BaseURL: "https://pathos.test", Log: log}
+	disp := &notify.Dispatcher{Pool: appPool, Secrets: store, BaseURL: "https://governedcode.test", Log: log}
 	if _, err := disp.DispatchEvents(ctx); err != nil {
 		t.Fatal(err)
 	}
@@ -140,10 +140,10 @@ func TestOutboundWebhooks(t *testing.T) {
 	if jsonBody == nil || slackBody == nil {
 		t.Fatalf("both formats delivered: %d bodies", len(recv.bodies))
 	}
-	if got := jsonHdr.Get("X-PATHOS-Signature"); got != notify.Signature(signing, jsonHdr.Get("X-PATHOS-Timestamp"), jsonBody) {
+	if got := jsonHdr.Get("X-GovernedCode-Signature"); got != notify.Signature(signing, jsonHdr.Get("X-GovernedCode-Timestamp"), jsonBody) {
 		t.Errorf("signature does not verify: %s", got)
 	}
-	if jsonHdr.Get("X-PATHOS-Event") != "scan.failed" || jsonHdr.Get("X-PATHOS-Delivery") == "" {
+	if jsonHdr.Get("X-GovernedCode-Event") != "scan.failed" || jsonHdr.Get("X-GovernedCode-Delivery") == "" {
 		t.Errorf("headers: %v", jsonHdr)
 	}
 

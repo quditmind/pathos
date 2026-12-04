@@ -12,8 +12,8 @@ import (
 	"slices"
 	"strings"
 
-	"pathos/internal/platform/crypto"
-	"pathos/internal/platform/objstore"
+	"governedcode/internal/platform/crypto"
+	"governedcode/internal/platform/objstore"
 )
 
 // Master key rotation for stored objects.
@@ -29,7 +29,7 @@ import (
 
 var (
 	// ErrKeyUnavailable means the object was sealed with a master key
-	// version that is not configured (PATHOS_MASTER_KEYS_PREVIOUS).
+	// version that is not configured (GOVERNED_CODE_MASTER_KEYS_PREVIOUS).
 	ErrKeyUnavailable = errors.New("sourcestore: object sealed with a master key version that is not configured")
 	// ErrForeignObject means the key holds something that is not a
 	// store object (no PSRC1 header), e.g. a scan artifact in a shared
@@ -42,7 +42,7 @@ type RewrapResult struct {
 	From    int  // key version found in the header
 	To      int  // key version after the call (From when unchanged)
 	Changed bool // the object was (dry run: would be) re-sealed
-	// Replaced means the object was rewritten by PATHOS while it was
+	// Replaced means the object was rewritten by Governed Code while it was
 	// being rewrapped; the new copy is sealed with the current key and
 	// was left as it is.
 	Replaced bool
@@ -234,7 +234,7 @@ func (s *S3) Rewrap(ctx context.Context, key string, dryRun bool) (RewrapResult,
 		}
 	}()
 	res, err := rewrapObject(key, body, s.keys, dryRun, func() (io.Writer, error) {
-		t, err := os.CreateTemp(s.TempDir, "pathos-rewrap-*") // mode 0600
+		t, err := os.CreateTemp(s.TempDir, "governedcode-rewrap-*") // mode 0600
 		tmp = t
 		return t, err
 	})

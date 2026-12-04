@@ -15,12 +15,12 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"pathos/internal/authz"
-	"pathos/internal/platform/buildinfo"
-	"pathos/internal/platform/db"
-	"pathos/internal/platform/httpx"
-	"pathos/internal/platform/objstore"
-	"pathos/internal/platform/tenant"
+	"governedcode/internal/authz"
+	"governedcode/internal/platform/buildinfo"
+	"governedcode/internal/platform/db"
+	"governedcode/internal/platform/httpx"
+	"governedcode/internal/platform/objstore"
+	"governedcode/internal/platform/tenant"
 )
 
 func (s *Service) export(w http.ResponseWriter, r *http.Request) {
@@ -52,7 +52,7 @@ func (s *Service) export(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		httpx.Download(w, "application/json", name)
-		// #nosec G110 -- the archive was written by PATHOS itself (bounded by the store limits)
+		// #nosec G110 -- the archive was written by Governed Code itself (bounded by the store limits)
 		_, _ = io.Copy(w, zr)
 		return
 	case sn.Storage != "rows":
@@ -73,11 +73,11 @@ func (s *Service) export(w http.ResponseWriter, r *http.Request) {
 }
 
 // writeExport streams a snapshot as version-stamped JSON
-// (pathos.codegraph.export/v1): the snapshot summary, every node and every
+// (governedcode.codegraph.export/v1): the snapshot summary, every node and every
 // edge with all of its evidence references.
 func writeExport(ctx context.Context, q db.Querier, sn Snapshot, w io.Writer) error {
 	now := time.Now().UTC()
-	head, _ := json.Marshal(map[string]any{"schema": ExportSchema, "pathos_version": buildinfo.Version, "pathos_build": buildinfo.Commit,
+	head, _ := json.Marshal(map[string]any{"schema": ExportSchema, "governedcode_version": buildinfo.Version, "governedcode_build": buildinfo.Commit,
 		"generated_by": buildinfo.Stamp(now), "exported_at": now, "snapshot": sn})
 	if _, err := w.Write(head[:len(head)-1]); err != nil {
 		return err

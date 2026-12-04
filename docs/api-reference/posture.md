@@ -63,7 +63,7 @@ Each cell also gives `last_at` and the `scanners` that succeeded. Target scans c
 
 `counts` gives the number per issue, plus `shadow`.
 
-`shadow[]` lists repositories an SCM connection sees that are not archived, that were pushed to within `active_days` (or have no push date), and that are not in PATHOS. The inventory refreshes daily per connection (at most 20,000 repositories per connection). A truncated listing never removes entries.
+`shadow[]` lists repositories an SCM connection sees that are not archived, that were pushed to within `active_days` (or have no push date), and that are not in Governed Code. The inventory refreshes daily per connection (at most 20,000 repositories per connection). A truncated listing never removes entries.
 
 ## Dependency data
 
@@ -84,7 +84,7 @@ Node `type` is one of:
 - `owner`, `team`, `business_unit`
 - `target`, `component`, `finding`
 
-Nodes carry `label`, `sub`, `risk`, `severity` and `link` (a PATHOS page). Edge `kind` is one of `owns`, `contains`, `scans`, `depends_on` or `affects`.
+Nodes carry `label`, `sub`, `risk`, `severity` and `link` (a Governed Code page). Edge `kind` is one of `owns`, `contains`, `scans`, `depends_on` or `affects`.
 
 The graph includes up to 50 repositories, 100 targets, and the 8 riskiest open findings per repository.
 
@@ -92,7 +92,7 @@ The graph includes up to 50 repositories, 100 targets, and the 8 riskiest open f
 
 A path leads from the internet through a tested web application or API (DAST target), or through an internet-exposed repository (and its container image), to a finding. Dependency findings count only when they are reachable. Paths are ranked by the finding's risk.
 
-`min_risk` is 0–100 (default 50), `limit` 1–500 (default 100), `application_id` (optional, PATHOS 3.0) narrows the paths to one application's repositories. The response has `min_risk`, `items`, `counts` (paths per entry) and `truncated`.
+`min_risk` is 0–100 (default 50), `limit` 1–500 (default 100), `application_id` (optional, Governed Code 3.0) narrows the paths to one application's repositories. The response has `min_risk`, `items`, `counts` (paths per entry) and `truncated`.
 
 Items contain:
 
@@ -100,4 +100,4 @@ Items contain:
 - `entry` (`dast_target` or `exposed_repository`)
 - `steps[]{type,label,sub,link}`, where type is `internet`, `target`, `application`, `repository`, `component`, `image` or `finding`
 - `reasons[]`
-- `title`, `category`, `cve`, `cwe[]`, `repository_id`, `application_id`, `file_path`, `line` (the finding; added in PATHOS 3.0 for threat modelling, which turns each path into a threat)
+- `title`, `category`, `cve`, `cwe[]`, `repository_id`, `application_id`, `file_path`, `line` (the finding; added in Governed Code 3.0 for threat modelling, which turns each path into a threat)

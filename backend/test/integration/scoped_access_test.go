@@ -18,15 +18,15 @@ import (
 
 	"github.com/google/uuid"
 
-	"pathos/internal/auth"
-	"pathos/internal/authz"
-	"pathos/internal/compliance"
-	"pathos/internal/gates"
-	"pathos/internal/identity"
-	"pathos/internal/monitoring"
-	"pathos/internal/org"
-	"pathos/internal/reporting"
-	"pathos/internal/review"
+	"governedcode/internal/auth"
+	"governedcode/internal/authz"
+	"governedcode/internal/compliance"
+	"governedcode/internal/gates"
+	"governedcode/internal/identity"
+	"governedcode/internal/monitoring"
+	"governedcode/internal/org"
+	"governedcode/internal/reporting"
+	"governedcode/internal/review"
 )
 
 // mixedPrincipal is a real user holding orgWide permissions on the

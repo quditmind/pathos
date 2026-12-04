@@ -24,7 +24,7 @@
 # semgrep 1.172.0 pins wcmatch~=8.3; wcmatch < 11.2 has a ReDoS when matching
 # file names against multi-star patterns (CVE-2026-132276), and scanned
 # repositories control the file names. wcmatch is installed at 11.2 instead
-# (pip --no-deps); `semgrep scan` over workers/rules-tests with the PATHOS
+# (pip --no-deps); `semgrep scan` over workers/rules-tests with the Governed Code
 # rules gives the same 231 results and no errors with 8.5.2 and 11.2.
 annotated-types==0.8.0 \
     --hash=sha256:f072f4d804ea359e4eaf198b1af7a8b0943881a87f31bb764f8bf219bb9419e0

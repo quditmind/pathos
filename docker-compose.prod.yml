@@ -3,7 +3,7 @@
 #   docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --wait
 #
 # (deploy/scripts/upgrade.sh and backup.sh pick this file up automatically
-# when PATHOS_COMPOSE_PROD=1 is set in .env.)
+# when GOVERNED_CODE_COMPOSE_PROD=1 is set in .env.)
 #
 # What changes compared to the base file:
 #   - bounded log files for every service (no unbounded json logs on disk)
@@ -35,14 +35,14 @@ services:
   migrate:
     <<: *logging
     environment:
-      PATHOS_ENV: production
+      GOVERNED_CODE_ENV: production
 
   api:
     <<: *logging
     environment:
-      PATHOS_ENV: production
-      PATHOS_LOG_LEVEL: ${PATHOS_LOG_LEVEL:-info}
-      PATHOS_SCM_ALLOW_HTTP: "false"
+      GOVERNED_CODE_ENV: production
+      GOVERNED_CODE_LOG_LEVEL: ${GOVERNED_CODE_LOG_LEVEL:-info}
+      GOVERNED_CODE_SCM_ALLOW_HTTP: "false"
     deploy:
       resources:
         limits: { memory: 1G, cpus: "2.0" }
@@ -50,7 +50,7 @@ services:
   jobs:
     <<: *logging
     environment:
-      PATHOS_ENV: production
+      GOVERNED_CODE_ENV: production
     deploy:
       resources:
         limits: { memory: 768M, cpus: "1.0" }
@@ -58,7 +58,7 @@ services:
   scheduler:
     <<: *logging
     environment:
-      PATHOS_ENV: production
+      GOVERNED_CODE_ENV: production
     # One leader, one hot standby.
     scale: 2
     deploy:
@@ -108,6 +108,6 @@ services:
 
   worker-core:
     <<: *logging
-    # Memory is capped by PATHOS_WORKER_MEMORY in the base file (default 4g;
+    # Memory is capped by GOVERNED_CODE_WORKER_MEMORY in the base file (default 4g;
     # each scan needs 1-4 GB, Opengrep and Trivy at the high end).
     cpus: 4.0

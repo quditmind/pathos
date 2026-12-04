@@ -11,12 +11,12 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"pathos/internal/platform/db"
-	"pathos/internal/scans"
+	"governedcode/internal/platform/db"
+	"governedcode/internal/scans"
 )
 
 // lockKey is the pg advisory lock that elects the scheduler leader.
-const lockKey int64 = 0x5041_5448_4f53_0001 // "PATHOS" + 1
+const lockKey int64 = 0x5041_5448_4f53_0001 // "Governed Code" + 1
 
 // Scheduler runs Tick on the elected leader. Any number of replicas may run;
 // standbys poll for the lock and take over when the leader's connection dies.

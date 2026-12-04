@@ -5,14 +5,14 @@
  *
  * - `safeHttpUrl` accepts only absolute `http:`/`https:` URLs. Relative
  *   values are rejected on purpose: a value that came from the API or a
- *   user is meant to point outside PATHOS, and a relative or
- *   protocol-relative value ("//host") would be resolved against PATHOS's
+ *   user is meant to point outside Governed Code, and a relative or
+ *   protocol-relative value ("//host") would be resolved against Governed Code's
  *   own origin.
  * - `safeAppPath` accepts in-app paths ("/findings?x=1") that the backend
  *   builds for drill-down links; it rejects protocol-relative ("//host")
  *   and backslash ("/\host") forms that browsers treat as another origin.
  *
- * Links PATHOS builds itself from constants and encoded IDs (API download
+ * Links Governed Code builds itself from constants and encoded IDs (API download
  * paths, NVD/CWE links) do not need these guards.
  */
 

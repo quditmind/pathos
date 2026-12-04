@@ -7,8 +7,8 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"pathos/internal/platform/db"
-	"pathos/internal/platform/objstore"
+	"governedcode/internal/platform/db"
+	"governedcode/internal/platform/objstore"
 )
 
 // artifactKey is the object key of an artifact, prefixed by organization so

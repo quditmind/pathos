@@ -14,7 +14,7 @@ const T1 = "0190c000-0000-7000-8000-000000000001";
 const T2 = "0190c000-0000-7000-8000-000000000002";
 const AN = "0190c000-0000-7000-8000-0000000000a1";
 const APP = "0190c000-0000-7000-8000-0000000000b1";
-const meta = (on: boolean) => () => ({ product: "PATHOS", vendor: "Quditmind", version: "3.0.0-test", feature_flags: { reverse_engineering: on } });
+const meta = (on: boolean) => () => ({ product: "Governed Code", vendor: "Quditmind", version: "3.0.0-test", feature_flags: { reverse_engineering: on } });
 
 const artifact = (over: Partial<Artifact> = {}): Artifact => ({
   target_id: T1,

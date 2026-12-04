@@ -13,7 +13,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"pathos/internal/auth"
+	"governedcode/internal/auth"
 )
 
 // TestConcurrentExecutionsPerRepository: a target scan and a result import

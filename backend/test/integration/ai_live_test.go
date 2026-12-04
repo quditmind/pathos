@@ -14,12 +14,12 @@ import (
 
 	"github.com/google/uuid"
 
-	"pathos/internal/ai"
-	"pathos/internal/auth"
-	"pathos/internal/authz"
-	"pathos/internal/org"
-	"pathos/internal/platform/crypto"
-	"pathos/internal/secrets"
+	"governedcode/internal/ai"
+	"governedcode/internal/auth"
+	"governedcode/internal/authz"
+	"governedcode/internal/org"
+	"governedcode/internal/platform/crypto"
+	"governedcode/internal/secrets"
 )
 
 // TestLiveAIService runs AI triage through the API, the review worker and
@@ -28,9 +28,9 @@ import (
 // configuration, a review request, the worker step, the stored review and
 // its evidence record. scripts/test-live-ai.sh runs it (make test-live-ai).
 func TestLiveAIService(t *testing.T) {
-	base, model := os.Getenv("PATHOS_LIVE_AI_URL"), os.Getenv("PATHOS_LIVE_AI_MODEL")
+	base, model := os.Getenv("GOVERNED_CODE_LIVE_AI_URL"), os.Getenv("GOVERNED_CODE_LIVE_AI_MODEL")
 	if base == "" || model == "" {
-		t.Skip("set PATHOS_LIVE_AI_URL and PATHOS_LIVE_AI_MODEL (scripts/test-live-ai.sh)")
+		t.Skip("set GOVERNED_CODE_LIVE_AI_URL and GOVERNED_CODE_LIVE_AI_MODEL (scripts/test-live-ai.sh)")
 	}
 	ctx := t.Context()
 	kr, _ := crypto.NewKeyring(map[int][]byte{1: testKey})
@@ -90,7 +90,7 @@ func TestLiveAIService(t *testing.T) {
 	f := uuid.Must(uuid.NewV7())
 	if _, err := appPool.Exec(ctx, `INSERT INTO findings (id, organization_id, repository_id, fingerprint, category, scanner_keys, rule_id,
 		title, description, severity, file_path, start_line, snippet, snippet_start_line)
-		VALUES ($1, $2, $3, $4, 'sast', '{opengrep}', 'pathos.python.subprocess-shell-true', 'subprocess call with shell=True',
+		VALUES ($1, $2, $3, $4, 'sast', '{opengrep}', 'governedcode.python.subprocess-shell-true', 'subprocess call with shell=True',
 		'A subprocess is started through the shell with a command built from request data.', 'high', 'app/views.py', 11, $5, 9)`,
 		f, orgID, repo, uuid.NewString(), snippet); err != nil {
 		t.Fatal(err)

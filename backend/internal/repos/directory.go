@@ -8,8 +8,8 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"pathos/internal/authz"
-	"pathos/internal/platform/httpx"
+	"governedcode/internal/authz"
+	"governedcode/internal/platform/httpx"
 )
 
 func (s *Service) registerDirectory(mux *http.ServeMux) {

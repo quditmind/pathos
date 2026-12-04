@@ -10,7 +10,7 @@ summary: Import repositories from a local PC, from GitHub, GitLab or Bitbucket, 
 
 # Importing repositories
 
-PATHOS offers three import methods. All of them lead into the same [registration wizard](asset-registration.md) and create a background **import job** that you can follow in [Import history](import-history.md).
+Governed Code offers three import methods. All of them lead into the same [registration wizard](asset-registration.md) and create a background **import job** that you can follow in [Import history](import-history.md).
 
 Open **Assets → Repositories → Import repositories** (or go to `/repositories/import`).
 
@@ -36,10 +36,10 @@ Each archive, folder or repository you select becomes **one repository**. All it
 | Rule | Value |
 |---|---|
 | Formats | `.zip`, `.tar`, `.tar.gz`, `.tgz`, or a folder (packed into a tar archive in your browser before upload) |
-| Maximum archive size | Shown in the drop zone. Default **2 GiB** per archive (server setting `PATHOS_UPLOAD_MAX_BYTES`) |
-| Maximum entries | Default 200,000 files (`PATHOS_IMPORT_MAX_FILES`) |
-| Maximum uncompressed size | Default 8 GiB (`PATHOS_IMPORT_MAX_EXTRACTED_BYTES`) |
-| Maximum single file | Default 1 GiB (`PATHOS_IMPORT_MAX_FILE_BYTES`) |
+| Maximum archive size | Shown in the drop zone. Default **2 GiB** per archive (server setting `GOVERNED_CODE_UPLOAD_MAX_BYTES`) |
+| Maximum entries | Default 200,000 files (`GOVERNED_CODE_IMPORT_MAX_FILES`) |
+| Maximum uncompressed size | Default 8 GiB (`GOVERNED_CODE_IMPORT_MAX_EXTRACTED_BYTES`) |
+| Maximum single file | Default 1 GiB (`GOVERNED_CODE_IMPORT_MAX_FILE_BYTES`) |
 | Open uploads per user | At most 50 unfinished upload sessions |
 | Upload expiry | Uploads that are not imported are deleted after 24 hours |
 
@@ -84,7 +84,7 @@ The import job, not your browser, validates and processes the archive:
 3. Wait until the item shows **Uploaded**. Check **Display name** (`payments-api`) and **Asset name** (`payments-api`; lower-case letters, digits and hyphens, unique).
    ![Source step with an uploaded archive](images/wizard-source.png "Source: the archive is uploaded in parts and checked against its SHA-256")
 4. Select **Next** and complete the metadata steps: **General**, **Business ownership**, **Geography**, **Classification**, **Tags & colour**, **Lifecycle**. Every field is described in [Asset registration](asset-registration.md).
-5. On the last metadata step select **Check and review**. PATHOS validates everything on the server.
+5. On the last metadata step select **Check and review**. Governed Code validates everything on the server.
 6. On **Review**, check the summary and select **Start import (1)**.
    ![Review step](images/wizard-review.png "Review: items, validation results and the shared metadata")
 7. The **Import progress** page opens and refreshes every 2 seconds.
@@ -159,7 +159,7 @@ Repositories that are already imported through the same connection are greyed ou
 7. Select **Next** and complete the metadata steps (see [Asset registration](asset-registration.md)), then **Check and review**.
 8. Review any problems (for example *already imported; it will be skipped*) and select **Start import (n)**.
 
-**Expected result.** One import job with one item per repository. During **Validating** PATHOS confirms the connection can read the repository and that the branch exists; during **Importing** it reads the latest commit, languages and size. Completed items link to the new repository. The source code itself is cloned only later, by the scan workers.
+**Expected result.** One import job with one item per repository. During **Validating** Governed Code confirms the connection can read the repository and that the branch exists; during **Importing** it reads the latest commit, languages and size. Completed items link to the new repository. The source code itself is cloned only later, by the scan workers.
 
 **Troubleshooting.**
 
@@ -172,7 +172,7 @@ Repositories that are already imported through the same connection are greyed ou
 | Item fails with `invalid_branch` | The branch does not exist (any more) |
 | Item **Needs attention** with `duplicate` | The same clone URL is already registered through another connection; retry with **Import anyway** if you really want two records |
 | Item **Needs attention** with `token_expired` | The OAuth authorization expired; reconnect the connection, then **Retry** |
-| Items retry by themselves (*Retrying after a temporary error*) | Provider rate limit, timeout or 5xx error; PATHOS retries up to 3 attempts with exponential backoff |
+| Items retry by themselves (*Retrying after a temporary error*) | Provider rate limit, timeout or 5xx error; Governed Code retries up to 3 attempts with exponential backoff |
 
 **Related APIs.** [Integrations API](../api-reference/integrations.md), [Imports API](../api-reference/imports.md).
 
@@ -224,8 +224,8 @@ Details: [Authentication methods](authentication.md#azure-devops).
 | Organization listed but no projects | The identity has no access to any project in it; add it to the project with Reader permissions |
 | `authentication_failed` or connection status **Error** with *scm: authentication failed (check the token and its scopes)* | Wrong or expired PAT, wrong tenant / client ID, expired client secret or certificate |
 | `permission_denied` | The identity lacks Code (Read) on the repository |
-| Service principal works in the portal but not in PATHOS | It was not added to the Azure DevOps **organization** (Organization settings → Users) with Basic access |
-| Azure DevOps Server not reachable | The base URL must be the collection URL and reachable from the PATHOS server; private addresses may be blocked by the outbound address policy (`blocked_address`) |
+| Service principal works in the portal but not in Governed Code | It was not added to the Azure DevOps **organization** (Organization settings → Users) with Basic access |
+| Azure DevOps Server not reachable | The base URL must be the collection URL and reachable from the Governed Code server; private addresses may be blocked by the outbound address policy (`blocked_address`) |
 
 **Related APIs.** [Integrations API](../api-reference/integrations.md), [Imports API](../api-reference/imports.md).
 
@@ -241,10 +241,10 @@ For **public** repositories you do not need an SCM connection. On **Repositories
 - `https://dev.azure.com/organization/project/_git/repository` (public Azure DevOps projects)
 - any other `https://` git URL (a self-hosted server that serves the repository without a login)
 
-1. Paste the URL and select **Check**. PATHOS asks the provider anonymously whether the repository is public and shows its name and default branch.
+1. Paste the URL and select **Check**. Governed Code asks the provider anonymously whether the repository is public and shows its name and default branch.
 2. Select **Import and scan**. The repository is registered and its first scan is queued.
 
-The repository is listed with an **anonymous** badge. It is cloned read-only, without credentials. A private, internal or missing repository is refused (*PTH-ONB-1102*): import it through an SCM connection with a token instead. If the repository later becomes private, **Sync** marks it and no further scan runs. Pull request checks, fix pull requests, AI fixes and the source view need an SCM connection and are not available for anonymous repositories. Hosts other than GitHub, Azure DevOps, GitLab.com and Bitbucket Cloud must be on the workers' egress allowlist (ask your administrator). API: [import a public repository by URL](../api-reference/repositories.md#import-a-public-repository-by-url).
+The repository is listed with an **anonymous** badge. It is cloned read-only, without credentials. A private, internal or missing repository is refused (*GC-ONB-1102*): import it through an SCM connection with a token instead. If the repository later becomes private, **Sync** marks it and no further scan runs. Pull request checks, fix pull requests, AI fixes and the source view need an SCM connection and are not available for anonymous repositories. Hosts other than GitHub, Azure DevOps, GitLab.com and Bitbucket Cloud must be on the workers' egress allowlist (ask your administrator). API: [import a public repository by URL](../api-reference/repositories.md#import-a-public-repository-by-url).
 
 ## What happens to duplicates
 

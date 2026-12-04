@@ -4,7 +4,7 @@ import { useMeta } from "./meta";
 
 /**
  * Print-only footer on every page (window.print on Executive overview,
- * Reports, Review reports and others): which PATHOS release and build
+ * Reports, Review reports and others): which Governed Code release and build
  * produced the printout, and when. Hidden on screen.
  */
 export function PrintStamp() {

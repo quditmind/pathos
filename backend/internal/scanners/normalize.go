@@ -12,7 +12,7 @@ import (
 	"strconv"
 	"strings"
 
-	"pathos/internal/platform/logging"
+	"governedcode/internal/platform/logging"
 )
 
 // Finding is a normalized finding produced from one tool's output.
@@ -144,7 +144,7 @@ var (
 // Fingerprint computes the stable identity of a finding. Line numbers are
 // deliberately excluded so findings survive code moving around.
 //
-// Fingerprint version 2 (PATHOS 2.1) normalizes the package identity of
+// Fingerprint version 2 (Governed Code 2.1) normalizes the package identity of
 // dependency findings so that tools naming the same package or version
 // differently merge into one finding: names are lower-cased with runs of
 // "-", "_" and "." folded to "-" (PEP 503 for PyPI, and npm scopes'
@@ -318,9 +318,9 @@ func ParseSARIF(key string, raw []byte) ([]Finding, error) {
 					snippet = strings.Join(strings.Fields(loc.Region.Snippet.Text), " ")
 				}
 			}
-			if ctx, ok := res.Properties["pathos_context"].(string); ok && f.Category != "secrets" {
+			if ctx, ok := res.Properties["governedcode_context"].(string); ok && f.Category != "secrets" {
 				f.Snippet = truncate(logging.RedactString(ctx), 16000)
-				if st, ok := res.Properties["pathos_context_start"].(float64); ok && st > 0 {
+				if st, ok := res.Properties["governedcode_context_start"].(float64); ok && st > 0 {
 					n := int(st)
 					f.SnippetStart = &n
 				}
@@ -516,23 +516,23 @@ func packageOf(key string, res sarifResult) (name, version, fixed string) {
 }
 
 // misconfigurationRule reports whether an Opengrep rule is a framework
-// configuration check: the PATHOS rules "pathos.misconfig.*" and any rule
+// configuration check: the Governed Code rules "governedcode.misconfig.*" and any rule
 // whose metadata category (a SARIF tag) is "misconfiguration".
 func misconfigurationRule(ruleID string, props map[string]any) bool {
 	return ruleCategory(ruleID, props) == "misconfiguration"
 }
 
-// rulePackCategories maps the PATHOS rule packs (rule ids pathos.<pack>.*)
+// rulePackCategories maps the Governed Code rule packs (rule ids governedcode.<pack>.*)
 // to their finding categories; a rule whose metadata category (a SARIF
 // tag) is one of these categories is recorded under it as well.
 var rulePackCategories = map[string]string{"misconfig": "misconfiguration", "crypto": "crypto", "database": "database",
 	"ai": "ai", "cicd": "cicd"}
 
 // ruleCategory returns the finding category of an Opengrep or Semgrep rule
-// that belongs to a PATHOS rule pack or declares such a category, else "".
+// that belongs to a Governed Code rule pack or declares such a category, else "".
 func ruleCategory(ruleID string, props map[string]any) string {
 	id := opengrepPrefix.ReplaceAllString(ruleID, "")
-	if rest, ok := strings.CutPrefix(id, "pathos."); ok {
+	if rest, ok := strings.CutPrefix(id, "governedcode."); ok {
 		if pack, _, ok := strings.Cut(rest, "."); ok && rulePackCategories[pack] != "" {
 			return rulePackCategories[pack]
 		}

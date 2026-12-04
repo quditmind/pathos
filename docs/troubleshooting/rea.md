@@ -4,40 +4,40 @@ section: troubleshooting
 order: 109
 version: "1.0"
 updated: 2026-11-20
-summary: Binary and artifact reverse engineering (17 codes, PTH-REA-*)
+summary: Binary and artifact reverse engineering (17 codes, GC-REA-*)
 ---
 
 # Troubleshooting: Reverse engineering
 
-Quditmind PATHOS · status: Production-ready
+Quditmind Governed Code · status: Production-ready
 
-> Generated from the PATHOS error catalogue (`backend/internal/platform/diag`) by `make docs-errors`. Do not edit by hand; change the catalogue and regenerate.
+> Generated from the Governed Code error catalogue (`backend/internal/platform/diag`) by `make docs-errors`. Do not edit by hand; change the catalogue and regenerate.
 
 Binary and artifact reverse engineering.
 
 | Code | Title | Severity |
 |---|---|---|
-| [PTH-REA-1001](#PTH-REA-1001) | Artifact refused: not from your own builds | warning |
-| [PTH-REA-1002](#PTH-REA-1002) | No reverse-engineering worker online | warning |
-| [PTH-REA-1003](#PTH-REA-1003) | The analysis failed in the sandbox | error |
-| [PTH-REA-1004](#PTH-REA-1004) | The analysis timed out | warning |
-| [PTH-REA-1005](#PTH-REA-1005) | Invalid analysis document | error |
-| [PTH-REA-1006](#PTH-REA-1006) | Not an analysable artifact | warning |
-| [PTH-REA-1007](#PTH-REA-1007) | Authorisations are disabled by the input policy | warning |
-| [PTH-REA-1008](#PTH-REA-1008) | No source snapshot for the artifact's commit | info |
-| [PTH-REA-1009](#PTH-REA-1009) | The analysis could not be stored | error |
-| [PTH-REA-1010](#PTH-REA-1010) | Decompiled code is withheld from this AI model | warning |
-| [PTH-REA-1011](#PTH-REA-1011) | The analysis is not ready | info |
-| [PTH-REA-1012](#PTH-REA-1012) | The artifact does not match its verification or authorisation | error |
-| [PTH-REA-1013](#PTH-REA-1013) | KVM is not available for the dynamic-analysis sandbox | error |
-| [PTH-REA-1014](#PTH-REA-1014) | The sandbox guest image failed its integrity check | error |
-| [PTH-REA-1015](#PTH-REA-1015) | The analysis VM failed or produced no result | error |
-| [PTH-REA-1016](#PTH-REA-1016) | Network egress for the dynamic analysis was refused | warning |
-| [PTH-REA-1017](#PTH-REA-1017) | No dynamic-analysis (sandbox) worker online | warning |
+| [GC-REA-1001](#GC-REA-1001) | Artifact refused: not from your own builds | warning |
+| [GC-REA-1002](#GC-REA-1002) | No reverse-engineering worker online | warning |
+| [GC-REA-1003](#GC-REA-1003) | The analysis failed in the sandbox | error |
+| [GC-REA-1004](#GC-REA-1004) | The analysis timed out | warning |
+| [GC-REA-1005](#GC-REA-1005) | Invalid analysis document | error |
+| [GC-REA-1006](#GC-REA-1006) | Not an analysable artifact | warning |
+| [GC-REA-1007](#GC-REA-1007) | Authorisations are disabled by the input policy | warning |
+| [GC-REA-1008](#GC-REA-1008) | No source snapshot for the artifact's commit | info |
+| [GC-REA-1009](#GC-REA-1009) | The analysis could not be stored | error |
+| [GC-REA-1010](#GC-REA-1010) | Decompiled code is withheld from this AI model | warning |
+| [GC-REA-1011](#GC-REA-1011) | The analysis is not ready | info |
+| [GC-REA-1012](#GC-REA-1012) | The artifact does not match its verification or authorisation | error |
+| [GC-REA-1013](#GC-REA-1013) | KVM is not available for the dynamic-analysis sandbox | error |
+| [GC-REA-1014](#GC-REA-1014) | The sandbox guest image failed its integrity check | error |
+| [GC-REA-1015](#GC-REA-1015) | The analysis VM failed or produced no result | error |
+| [GC-REA-1016](#GC-REA-1016) | Network egress for the dynamic analysis was refused | warning |
+| [GC-REA-1017](#GC-REA-1017) | No dynamic-analysis (sandbox) worker online | warning |
 
-<a id="PTH-REA-1001"></a>
+<a id="GC-REA-1001"></a>
 
-## PTH-REA-1001: Artifact refused: not from your own builds
+## GC-REA-1001: Artifact refused: not from your own builds
 
 | | |
 |---|---|
@@ -48,7 +48,7 @@ Binary and artifact reverse engineering.
 | Short codes | `rea_untrusted_artifact` |
 | Raised in | internal/rea/service.go |
 
-**What it means.** By default PATHOS analyses only artifacts it can tie to the organization's own builds: a verified signature or a verified SLSA provenance attestation (cosign). This artifact has neither and no active "analyse untrusted artifact" authorisation.
+**What it means.** By default Governed Code analyses only artifacts it can tie to the organization's own builds: a verified signature or a verified SLSA provenance attestation (cosign). This artifact has neither and no active "analyse untrusted artifact" authorisation.
 
 **Confirmed cause.** The newest signature verification of the artifact is not verified, its provenance attestation is not verified, and no active authorisation exists for this artifact's SHA-256. Confirmed automatically when this code is raised.
 
@@ -72,9 +72,9 @@ Binary and artifact reverse engineering.
 1. Binary analysis shows the artifact as Trusted or Authorised, and Analyse queues an analysis.
 
 
-<a id="PTH-REA-1002"></a>
+<a id="GC-REA-1002"></a>
 
-## PTH-REA-1002: No reverse-engineering worker online
+## GC-REA-1002: No reverse-engineering worker online
 
 | | |
 |---|---|
@@ -100,7 +100,7 @@ Binary and artifact reverse engineering.
 **How to fix**
 
 1. Start the reverse-engineering workers: COMPOSE_PROFILES=rea docker compose up -d worker-rea worker-rea-sandbox.
-2. Check docker compose logs worker-rea for registration errors (PTH-WORK codes).
+2. Check docker compose logs worker-rea for registration errors (GC-WORK codes).
 3. Open Configurations → Reverse engineering tools: the installed tools appear once the worker is online.
 
 **Verify**
@@ -108,9 +108,9 @@ Binary and artifact reverse engineering.
 1. GET /api/v1/rea/tools answers worker_online: true and Analyse queues an analysis.
 
 
-<a id="PTH-REA-1003"></a>
+<a id="GC-REA-1003"></a>
 
-## PTH-REA-1003: The analysis failed in the sandbox
+## GC-REA-1003: The analysis failed in the sandbox
 
 | | |
 |---|---|
@@ -126,7 +126,7 @@ Binary and artifact reverse engineering.
 
 **Probable causes**
 
-1. worker-rea runs without its sandbox runner (PATHOS_SANDBOX_DIR not shared with worker-rea-sandbox)
+1. worker-rea runs without its sandbox runner (GOVERNED_CODE_SANDBOX_DIR not shared with worker-rea-sandbox)
 2. The runner hit its memory limit (killed by SIGKILL) on a large artifact
 3. A parser crashed on a malformed artifact
 
@@ -135,7 +135,7 @@ Binary and artifact reverse engineering.
 **How to fix**
 
 1. Check that worker-rea-sandbox is running and shares the rea_sandbox volume with worker-rea.
-2. For memory kills raise PATHOS_REA_MEMORY (container limit) and the memory limit in Configurations → Reverse engineering tools, or disable the decompiler for this run.
+2. For memory kills raise GOVERNED_CODE_REA_MEMORY (container limit) and the memory limit in Configurations → Reverse engineering tools, or disable the decompiler for this run.
 3. Re-run the analysis; if it fails again, open the execution log from History.
 
 **Verify**
@@ -143,9 +143,9 @@ Binary and artifact reverse engineering.
 1. A new analysis reaches status ready or partial.
 
 
-<a id="PTH-REA-1004"></a>
+<a id="GC-REA-1004"></a>
 
-## PTH-REA-1004: The analysis timed out
+## GC-REA-1004: The analysis timed out
 
 | | |
 |---|---|
@@ -171,16 +171,16 @@ Binary and artifact reverse engineering.
 
 1. Raise the time limit in Configurations → Reverse engineering tools (at most 230 minutes; an execution is limited to 4 hours).
 2. Disable the decompiler for very large artifacts (triage still lists functions, imports and strings).
-3. Raise PATHOS_REA_CPUS for the sandbox runner.
+3. Raise GOVERNED_CODE_REA_CPUS for the sandbox runner.
 
 **Verify**
 
 1. The next analysis finishes as ready or partial.
 
 
-<a id="PTH-REA-1005"></a>
+<a id="GC-REA-1005"></a>
 
-## PTH-REA-1005: Invalid analysis document
+## GC-REA-1005: Invalid analysis document
 
 | | |
 |---|---|
@@ -190,20 +190,20 @@ Binary and artifact reverse engineering.
 | AI help | not offered |
 | Raised in | internal/rea/service.go |
 
-**What it means.** The worker uploaded a document that is not a valid pathos.rea/v1 document (schema, limits, duplicate or dangling references).
+**What it means.** The worker uploaded a document that is not a valid governedcode.rea/v1 document (schema, limits, duplicate or dangling references).
 
 **Confirmed cause.** Validation of the uploaded document failed (the analysis error names the first problem). Confirmed automatically when this code is raised.
 
 **Probable causes**
 
-1. The worker-rea image and the API are different PATHOS versions
+1. The worker-rea image and the API are different Governed Code versions
 2. The document was truncated or corrupted
 
 **Impact.** Nothing was stored for this analysis.
 
 **How to fix**
 
-1. Run the worker-rea image of the same PATHOS version as the API.
+1. Run the worker-rea image of the same Governed Code version as the API.
 2. Re-run the analysis.
 
 **Verify**
@@ -211,9 +211,9 @@ Binary and artifact reverse engineering.
 1. A new analysis reaches ready.
 
 
-<a id="PTH-REA-1006"></a>
+<a id="GC-REA-1006"></a>
 
-## PTH-REA-1006: Not an analysable artifact
+## GC-REA-1006: Not an analysable artifact
 
 | | |
 |---|---|
@@ -245,9 +245,9 @@ Binary and artifact reverse engineering.
 1. The artifact appears in Binary analysis.
 
 
-<a id="PTH-REA-1007"></a>
+<a id="GC-REA-1007"></a>
 
-## PTH-REA-1007: Authorisations are disabled by the input policy
+## GC-REA-1007: Authorisations are disabled by the input policy
 
 | | |
 |---|---|
@@ -278,9 +278,9 @@ Binary and artifact reverse engineering.
 1. The Authorise action is available and records the authorisation.
 
 
-<a id="PTH-REA-1008"></a>
+<a id="GC-REA-1008"></a>
 
-## PTH-REA-1008: No source snapshot for the artifact's commit
+## GC-REA-1008: No source snapshot for the artifact's commit
 
 | | |
 |---|---|
@@ -313,9 +313,9 @@ Binary and artifact reverse engineering.
 1. Source ↔ binary shows matched, binary-only and source-only items.
 
 
-<a id="PTH-REA-1009"></a>
+<a id="GC-REA-1009"></a>
 
-## PTH-REA-1009: The analysis could not be stored
+## GC-REA-1009: The analysis could not be stored
 
 | | |
 |---|---|
@@ -338,7 +338,7 @@ Binary and artifact reverse engineering.
 
 **How to fix**
 
-1. Check the API log lines with error_code PTH-REA-1009.
+1. Check the API log lines with error_code GC-REA-1009.
 2. Check database health and free space, then re-run the analysis.
 
 **Verify**
@@ -346,9 +346,9 @@ Binary and artifact reverse engineering.
 1. A new analysis reaches ready.
 
 
-<a id="PTH-REA-1010"></a>
+<a id="GC-REA-1010"></a>
 
-## PTH-REA-1010: Decompiled code is withheld from this AI model
+## GC-REA-1010: Decompiled code is withheld from this AI model
 
 | | |
 |---|---|
@@ -382,9 +382,9 @@ Binary and artifact reverse engineering.
 1. Configurations → Reverse engineering tools saves the chosen policy.
 
 
-<a id="PTH-REA-1011"></a>
+<a id="GC-REA-1011"></a>
 
-## PTH-REA-1011: The analysis is not ready
+## GC-REA-1011: The analysis is not ready
 
 | | |
 |---|---|
@@ -416,9 +416,9 @@ Binary and artifact reverse engineering.
 1. The analysis shows ready or partial.
 
 
-<a id="PTH-REA-1012"></a>
+<a id="GC-REA-1012"></a>
 
-## PTH-REA-1012: The artifact does not match its verification or authorisation
+## GC-REA-1012: The artifact does not match its verification or authorisation
 
 | | |
 |---|---|
@@ -450,9 +450,9 @@ Binary and artifact reverse engineering.
 1. The artifact shows as Trusted or Authorised.
 
 
-<a id="PTH-REA-1013"></a>
+<a id="GC-REA-1013"></a>
 
-## PTH-REA-1013: KVM is not available for the dynamic-analysis sandbox
+## GC-REA-1013: KVM is not available for the dynamic-analysis sandbox
 
 | | |
 |---|---|
@@ -463,7 +463,7 @@ Binary and artifact reverse engineering.
 | Short codes | `rea_no_kvm` |
 | Raised in | internal/worker/readynamic.go |
 
-**What it means.** Dynamic analyses (sandbox tier) execute an artifact only inside a throwaway KVM virtual machine. The sandbox runner has no usable /dev/kvm, so nothing was executed. PATHOS never falls back to running the artifact on the host, in a plain container or under software emulation.
+**What it means.** Dynamic analyses (sandbox tier) execute an artifact only inside a throwaway KVM virtual machine. The sandbox runner has no usable /dev/kvm, so nothing was executed. Governed Code never falls back to running the artifact on the host, in a plain container or under software emulation.
 
 **Confirmed cause.** The sandbox runner's KVM check (pathos-revm kvm-check: open /dev/kvm and KVM_GET_API_VERSION) failed, or the worker reported kvm no / no-runner. Confirmed automatically when this code is raised.
 
@@ -471,14 +471,14 @@ Binary and artifact reverse engineering.
 
 1. The host has no hardware virtualisation (VT-x/AMD-V disabled in the firmware, or a cloud VM without nested virtualisation)
 2. worker-rea-vm-sandbox was started without the /dev/kvm device
-3. The runner's user is not in the host's kvm group (PATHOS_KVM_GID does not match the group of /dev/kvm)
+3. The runner's user is not in the host's kvm group (GOVERNED_CODE_KVM_GID does not match the group of /dev/kvm)
 4. worker-rea-vm runs without its sandbox runner
 
 **Impact.** No dynamic analysis can run; static analyses are not affected.
 
 **How to fix**
 
-1. Check the host: ls -l /dev/kvm (it must exist) and getent group kvm; set PATHOS_KVM_GID to that group id.
+1. Check the host: ls -l /dev/kvm (it must exist) and getent group kvm; set GOVERNED_CODE_KVM_GID to that group id.
 2. Start the runner with the device: COMPOSE_PROFILES=rea-vm docker compose up -d worker-rea-vm worker-rea-vm-sandbox (docker-compose.yml passes /dev/kvm).
 3. On a cloud VM enable nested virtualisation or use a bare-metal or KVM-capable instance type.
 4. Restart worker-rea-vm after fixing the runner: it re-checks KVM when it registers.
@@ -488,9 +488,9 @@ Binary and artifact reverse engineering.
 1. Configurations → Reverse engineering tools → Sandbox health shows KVM: available, and GET /api/v1/rea/sandbox/health answers kvm_available: true.
 
 
-<a id="PTH-REA-1014"></a>
+<a id="GC-REA-1014"></a>
 
-## PTH-REA-1014: The sandbox guest image failed its integrity check
+## GC-REA-1014: The sandbox guest image failed its integrity check
 
 | | |
 |---|---|
@@ -507,23 +507,23 @@ Binary and artifact reverse engineering.
 **Probable causes**
 
 1. The worker-rea-vm image was modified or only partly pulled
-2. A volume or bind mount replaced /opt/pathos/revm/guest
+2. A volume or bind mount replaced /opt/governedcode/revm/guest
 
 **Impact.** No dynamic analysis runs on this worker until the image is replaced.
 
 **How to fix**
 
 1. Pull the signed worker-rea-vm image of your release again and recreate worker-rea-vm and worker-rea-vm-sandbox.
-2. Do not mount anything over /opt/pathos/revm.
+2. Do not mount anything over /opt/governedcode/revm.
 
 **Verify**
 
 1. A new dynamic analysis reaches ready or partial.
 
 
-<a id="PTH-REA-1015"></a>
+<a id="GC-REA-1015"></a>
 
-## PTH-REA-1015: The analysis VM failed or produced no result
+## GC-REA-1015: The analysis VM failed or produced no result
 
 | | |
 |---|---|
@@ -540,7 +540,7 @@ Binary and artifact reverse engineering.
 **Probable causes**
 
 1. The sample exhausted the VM's memory or kept it busy until the deadline
-2. The memory set for dynamic analyses is above the runner container's limit (PATHOS_REVM_MEMORY)
+2. The memory set for dynamic analyses is above the runner container's limit (GOVERNED_CODE_REVM_MEMORY)
 3. QEMU could not start (see the execution log)
 
 **Impact.** No trace was stored for this run; earlier runs are unchanged.
@@ -548,7 +548,7 @@ Binary and artifact reverse engineering.
 **How to fix**
 
 1. Open the run's execution log from History: the console tail shows how far the guest got.
-2. Raise the VM memory in Configurations → Reverse engineering tools (and PATHOS_REVM_MEMORY at least 1 GiB above it).
+2. Raise the VM memory in Configurations → Reverse engineering tools (and GOVERNED_CODE_REVM_MEMORY at least 1 GiB above it).
 3. Lower the per-tool time limit for samples that never exit, or disable a tool that does not apply.
 
 **Verify**
@@ -556,9 +556,9 @@ Binary and artifact reverse engineering.
 1. A new dynamic analysis reaches ready or partial.
 
 
-<a id="PTH-REA-1016"></a>
+<a id="GC-REA-1016"></a>
 
-## PTH-REA-1016: Network egress for the dynamic analysis was refused
+## GC-REA-1016: Network egress for the dynamic analysis was refused
 
 | | |
 |---|---|
@@ -584,16 +584,16 @@ Binary and artifact reverse engineering.
 **How to fix**
 
 1. Start the run without egress (recommended), or ask an administrator to allow egress and a user with rea.authorize to start it with a reason.
-2. The operator must also set PATHOS_REVM_EGRESS_PROXY and connect worker-rea-vm-sandbox to the egress network; otherwise the VM still gets no network device.
+2. The operator must also set GOVERNED_CODE_REVM_EGRESS_PROXY and connect worker-rea-vm-sandbox to the egress network; otherwise the VM still gets no network device.
 
 **Verify**
 
 1. The run starts; with egress its details show Network: egress proxy.
 
 
-<a id="PTH-REA-1017"></a>
+<a id="GC-REA-1017"></a>
 
-## PTH-REA-1017: No dynamic-analysis (sandbox) worker online
+## GC-REA-1017: No dynamic-analysis (sandbox) worker online
 
 | | |
 |---|---|
@@ -619,7 +619,7 @@ Binary and artifact reverse engineering.
 **How to fix**
 
 1. Start the sandbox workers: COMPOSE_PROFILES=rea-vm docker compose up -d worker-rea-vm worker-rea-vm-sandbox.
-2. Check docker compose logs worker-rea-vm for registration errors (PTH-WORK codes).
+2. Check docker compose logs worker-rea-vm for registration errors (GC-WORK codes).
 
 **Verify**
 

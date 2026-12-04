@@ -2,10 +2,10 @@
 // (dashboard, executive report, posture, lifecycle overview, SBOM
 // inventory, saved and preview reports): at most Concurrency of them run at
 // a time per API process, a request that cannot get a slot within
-// QueueWait is turned away with 503 PTH-PLAT-1016 and Retry-After, and the
+// QueueWait is turned away with 503 GC-PLAT-1016 and Retry-After, and the
 // database statements of an admitted request run with PostgreSQL's
 // statement_timeout set to Timeout (a cancelled statement is answered with
-// 503 PTH-PLAT-1017 by httpx.WriteError). Cheap requests (lists, details,
+// 503 GC-PLAT-1017 by httpx.WriteError). Cheap requests (lists, details,
 // scans, the worker API) never wait for these slots, so a burst of
 // dashboards cannot occupy every database connection.
 package admission
@@ -18,8 +18,8 @@ import (
 	"sync/atomic"
 	"time"
 
-	"pathos/internal/platform/db"
-	"pathos/internal/platform/httpx"
+	"governedcode/internal/platform/db"
+	"governedcode/internal/platform/httpx"
 )
 
 // Config is the admission policy.
@@ -81,7 +81,7 @@ func Expensive(r *http.Request) bool {
 
 // ErrBusy is the response of a shed request.
 var ErrBusy = httpx.E(http.StatusServiceUnavailable, "aggregate_busy",
-	"too many dashboards and reports are being computed; retry in a few seconds").WithDiag("PTH-PLAT-1016")
+	"too many dashboards and reports are being computed; retry in a few seconds").WithDiag("GC-PLAT-1016")
 
 // Middleware admits the aggregate requests to next; other requests pass
 // through untouched.

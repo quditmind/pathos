@@ -10,10 +10,10 @@ import (
 	"strings"
 	"time"
 
-	"pathos/internal/aifix"
+	"governedcode/internal/aifix"
 )
 
-// Fix verification jobs (remediation workspace, PATHOS 3.0 M8): a targeted
+// Fix verification jobs (remediation workspace, Governed Code 3.0 M8): a targeted
 // rescan of the files a remediation item affects, with the scanners that
 // reported its findings. The worker clones the repository twice — at the
 // commit where the findings were last reported (before) and at the head of
@@ -66,7 +66,7 @@ func (a *Agent) tryRemediation(ctx context.Context) bool {
 	}
 	res := a.runRemediation(ctx, job)
 	if _, err := a.call(ctx, http.MethodPost, "/internal/worker/v1/remediation-jobs/"+job.VerificationID+"/result", a.token, res, nil); err != nil {
-		a.log.Error("fix verification result upload failed", "verification_id", job.VerificationID, "err", err, "error_code", "PTH-WORK-1005")
+		a.log.Error("fix verification result upload failed", "verification_id", job.VerificationID, "err", err, "error_code", "GC-WORK-1005")
 	}
 	return true
 }

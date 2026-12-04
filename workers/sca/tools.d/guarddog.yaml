@@ -12,7 +12,7 @@ license_spdx: Apache-2.0
 homepage: https://github.com/DataDog/guarddog
 family: sca
 targets: [repository]
-command: /opt/pathos/sca/bin/pathos-sca
+command: /opt/governedcode/sca/bin/governedcode-sca
 version_args: ["guarddog", "--version"]
 args: ["guarddog", "{source}", "{output}", "{cache}"]
 timeout: 2h

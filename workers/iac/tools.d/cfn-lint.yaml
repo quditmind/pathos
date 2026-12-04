@@ -9,7 +9,7 @@ license_spdx: MIT-0
 homepage: https://github.com/aws-cloudformation/cfn-lint
 family: iac
 targets: [repository]
-command: /opt/pathos/iac/bin/cfn-lint-tree
+command: /opt/governedcode/iac/bin/cfn-lint-tree
 version_args: ["--version"]
 args: ["{source}"]
 ok_exit_codes: [0]

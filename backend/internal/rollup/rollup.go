@@ -4,7 +4,7 @@
 // deltas, fixed). The triggers on findings keep them exact in the same
 // transaction as every change (the not yet folded part is in
 // finding_rollup_log, which the *_v views add); the jobs service folds the
-// log (Compact) and pathosctl rollups rebuild recomputes them.
+// log (Compact) and governedcodectl rollups rebuild recomputes them.
 //
 // Readers join the per-repository rollups to repositories with the same
 // scope and filter conditions as the live queries, so the numbers are
@@ -22,13 +22,13 @@ import (
 	"sync/atomic"
 	"time"
 
-	"pathos/internal/platform/db"
+	"governedcode/internal/platform/db"
 )
 
 var disabled atomic.Bool
 
 // Enabled reports whether the aggregate pages read the rollups (default)
-// rather than the findings table (PATHOS_FINDING_ROLLUPS=off; the
+// rather than the findings table (GOVERNED_CODE_FINDING_ROLLUPS=off; the
 // equivalence tests compare both).
 func Enabled() bool { return !disabled.Load() }
 
@@ -44,7 +44,7 @@ var utcCache sync.Map
 // UTCSession reports whether q's sessions run with a UTC time zone. The
 // per-day rollup is bucketed by UTC day while the live trend queries bucket
 // by the session's day, so the per-day rollup is only used when they agree
-// (the PATHOS PostgreSQL image runs in UTC).
+// (the Governed Code PostgreSQL image runs in UTC).
 func UTCSession(ctx context.Context, q db.Querier) bool {
 	if v, ok := utcCache.Load(q); ok {
 		return v.(bool)
@@ -74,7 +74,7 @@ func DailySource(org string) string {
 		UNION ALL
 		SELECT d.day, f.severity, d.first_seen_n, d.active_plus, d.active_minus, d.fixed_n, d.fixed_ttr, d.fixed_in_sla
 		FROM repositories ar JOIN findings f ON f.repository_id = ar.id
-		CROSS JOIN LATERAL pathos_rollup_daily_rows(-1, f.status, f.first_seen_at, f.resolved_at, f.sla_due_at) d
+		CROSS JOIN LATERAL governedcode_rollup_daily_rows(-1, f.status, f.first_seen_at, f.resolved_at, f.sla_due_at) d
 		WHERE ar.organization_id = ` + org + ` AND ar.archived_at IS NOT NULL AND f.organization_id = ` + org + `)`
 }
 
@@ -132,7 +132,7 @@ func SLABreached(org, fromExtra, repoCond string) string {
 // how many were folded (0 when another caller is folding).
 func Compact(ctx context.Context, q db.Querier, batch int) (int64, error) {
 	var n int64
-	err := q.QueryRow(ctx, `SELECT pathos_compact_finding_rollups($1)`, batch).Scan(&n)
+	err := q.QueryRow(ctx, `SELECT governedcode_compact_finding_rollups($1)`, batch).Scan(&n)
 	return n, err
 }
 
@@ -154,7 +154,7 @@ func CompactAll(ctx context.Context, q db.Querier, batch int) (int64, error) {
 // findings counted.
 func Rebuild(ctx context.Context, q db.Querier) (int64, error) {
 	var n int64
-	err := q.QueryRow(ctx, `SELECT pathos_rebuild_finding_rollups()`).Scan(&n)
+	err := q.QueryRow(ctx, `SELECT governedcode_rebuild_finding_rollups()`).Scan(&n)
 	return n, err
 }
 
@@ -220,7 +220,7 @@ var verifyQueries = []struct{ name, sql string }{
 		f AS (
 		  SELECT f.organization_id, d.day, f.severity, sum(d.first_seen_n), sum(d.active_plus), sum(d.active_minus),
 		         sum(d.fixed_n), sum(d.fixed_ttr), sum(d.fixed_in_sla)
-		  FROM findings f CROSS JOIN LATERAL pathos_rollup_daily_rows(1, f.status, f.first_seen_at, f.resolved_at, f.sla_due_at) d
+		  FROM findings f CROSS JOIN LATERAL governedcode_rollup_daily_rows(1, f.status, f.first_seen_at, f.resolved_at, f.sla_due_at) d
 		  GROUP BY 1, 2, 3
 		  HAVING sum(d.first_seen_n) <> 0 OR sum(d.active_plus) <> 0 OR sum(d.active_minus) <> 0 OR sum(d.fixed_n) <> 0
 		      OR sum(d.fixed_ttr) <> 0 OR sum(d.fixed_in_sla) <> 0)

@@ -13,7 +13,7 @@ import (
 	"testing"
 	"time"
 
-	"pathos/internal/scm"
+	"governedcode/internal/scm"
 )
 
 // A registry behind a private CA (VALIDATION_REPORT O3: registry:2 with a
@@ -35,7 +35,7 @@ func TestRegistryPrivateCA(t *testing.T) {
 	}
 	base, _ := url.Parse(srv.URL)
 	rc := &RegistryClient{Base: base, HTTP: loop(s.client(false, nil)), Auth: "none"}
-	if _, _, err := rc.Tags(context.Background(), "team/app", 10); err == nil || !strings.Contains(scm.WithCAHint(err).Error(), "PTH-CONN-1702") {
+	if _, _, err := rc.Tags(context.Background(), "team/app", 10); err == nil || !strings.Contains(scm.WithCAHint(err).Error(), "GC-CONN-1702") {
 		t.Fatalf("untrusted private CA: %v", err)
 	}
 	cfg, err := registryTLS(caPEM)
@@ -56,7 +56,7 @@ func TestRegistryPrivateCA(t *testing.T) {
 }
 
 // The connector check of a registry uses its private CA bundle, and an
-// untrusted certificate is reported as PTH-CONN-1702 (not the generic TLS
+// untrusted certificate is reported as GC-CONN-1702 (not the generic TLS
 // code).
 func TestCheckRegistryClientPrivateCA(t *testing.T) {
 	srv := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

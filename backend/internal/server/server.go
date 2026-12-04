@@ -11,55 +11,55 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/redis/go-redis/v9"
 
-	"pathos/internal/ai"
-	"pathos/internal/analyst"
-	"pathos/internal/auth"
-	"pathos/internal/authz"
-	"pathos/internal/codegraph"
-	"pathos/internal/compliance"
-	"pathos/internal/connectors"
-	"pathos/internal/correlation"
-	"pathos/internal/dashboard"
-	"pathos/internal/diagnostics"
-	"pathos/internal/eol"
-	"pathos/internal/featureflags"
-	"pathos/internal/feedback"
-	"pathos/internal/gates"
-	"pathos/internal/identity"
-	"pathos/internal/insights"
-	"pathos/internal/intel"
-	"pathos/internal/inventory"
-	"pathos/internal/mcp"
-	"pathos/internal/monitoring"
-	"pathos/internal/notify"
-	"pathos/internal/org"
-	"pathos/internal/platform/admission"
-	"pathos/internal/platform/buildinfo"
-	"pathos/internal/platform/db"
-	"pathos/internal/platform/httpx"
-	"pathos/internal/platform/objstore"
-	"pathos/internal/platform/ratelimit"
-	"pathos/internal/platform/telemetry"
-	"pathos/internal/policy"
-	"pathos/internal/posture"
-	"pathos/internal/pushprotect"
-	"pathos/internal/rea"
-	"pathos/internal/releases"
-	"pathos/internal/remediation"
-	"pathos/internal/reporting"
-	"pathos/internal/repos"
-	"pathos/internal/review"
-	"pathos/internal/risk"
-	"pathos/internal/runtimectx"
-	"pathos/internal/scans"
-	"pathos/internal/schedule"
-	"pathos/internal/scm"
-	"pathos/internal/search"
-	"pathos/internal/secrets"
-	"pathos/internal/tenancy"
-	"pathos/internal/threatmodel"
-	"pathos/internal/tickets"
-	"pathos/internal/vuln"
+	"governedcode/internal/ai"
+	"governedcode/internal/analyst"
+	"governedcode/internal/auth"
+	"governedcode/internal/authz"
+	"governedcode/internal/codegraph"
+	"governedcode/internal/compliance"
+	"governedcode/internal/connectors"
+	"governedcode/internal/correlation"
+	"governedcode/internal/dashboard"
+	"governedcode/internal/diagnostics"
+	"governedcode/internal/eol"
+	"governedcode/internal/featureflags"
+	"governedcode/internal/feedback"
+	"governedcode/internal/gates"
+	"governedcode/internal/identity"
+	"governedcode/internal/insights"
+	"governedcode/internal/intel"
+	"governedcode/internal/inventory"
+	"governedcode/internal/mcp"
+	"governedcode/internal/monitoring"
+	"governedcode/internal/notify"
+	"governedcode/internal/org"
+	"governedcode/internal/platform/admission"
+	"governedcode/internal/platform/buildinfo"
+	"governedcode/internal/platform/db"
+	"governedcode/internal/platform/httpx"
+	"governedcode/internal/platform/objstore"
+	"governedcode/internal/platform/ratelimit"
+	"governedcode/internal/platform/telemetry"
+	"governedcode/internal/policy"
+	"governedcode/internal/posture"
+	"governedcode/internal/pushprotect"
+	"governedcode/internal/rea"
+	"governedcode/internal/releases"
+	"governedcode/internal/remediation"
+	"governedcode/internal/reporting"
+	"governedcode/internal/repos"
+	"governedcode/internal/review"
+	"governedcode/internal/risk"
+	"governedcode/internal/runtimectx"
+	"governedcode/internal/scans"
+	"governedcode/internal/schedule"
+	"governedcode/internal/scm"
+	"governedcode/internal/search"
+	"governedcode/internal/secrets"
+	"governedcode/internal/tenancy"
+	"governedcode/internal/threatmodel"
+	"governedcode/internal/tickets"
+	"governedcode/internal/vuln"
 )
 
 type Deps struct {
@@ -67,7 +67,7 @@ type Deps struct {
 	Redis       redis.UniversalClient
 	Auth        *auth.Service
 	Provisioner identity.Provisioner
-	// OrgID is the default organization (PATHOS_ORG_SLUG).
+	// OrgID is the default organization (GOVERNED_CODE_ORG_SLUG).
 	OrgID uuid.UUID
 	// MultiTenant is set when multi-tenancy is enabled
 	// (docs/MULTI_TENANCY.md).
@@ -181,7 +181,7 @@ func Build(d Deps) Handlers {
 	// decided by the threat-model module.
 	aiSvc.SubjectAccess = map[string]ai.SubjectAccess{"threat_model": threatSvc.EvidenceAccess, "threat": threatSvc.EvidenceAccess}
 	aiSvc.SubjectReviewers = map[string]ai.SubjectReviewer{"threat_suggestion_item": threatSvc.ReviewSuggestion}
-	// Feedback loops across modules (PATHOS 3.0 M9): after a snapshot the
+	// Feedback loops across modules (Governed Code 3.0 M9): after a snapshot the
 	// threat models update (M5 behaviour) and, with continuous_monitoring,
 	// dependency reassessment and drift alerts run and the feed records it.
 	loops := &feedback.Loops{DB: d.DB, Log: d.Log, Threats: threatSvc}
@@ -202,7 +202,7 @@ func Build(d Deps) Handlers {
 		graphSvc.OnScanFinished(ctx, orgID, jobID)
 	}
 	// Remediation workspace and security gates (flag "remediation_workspace",
-	// PATHOS 3.0 M8). Fix verification reuses the AI fix machinery: the
+	// Governed Code 3.0 M8). Fix verification reuses the AI fix machinery: the
 	// scanner configuration of the scan profile and the worker API.
 	remSvc := NewRemediationService(d, az, scanSvc, repoSvc)
 	scanSvc.WorkerRoutes = append(scanSvc.WorkerRoutes, remSvc.RegisterWorker)
@@ -318,8 +318,8 @@ func Build(d Deps) Handlers {
 			}}).Wrap(publicHandler)
 	}
 	return Handlers{
-		Public: telemetry.HTTP(httpx.Middleware(d.Log, d.Auth.Authenticate(publicHandler)), "pathos-api"),
-		Worker: telemetry.HTTP(httpx.Middleware(d.Log, scanSvc.InternalHandler()), "pathos-worker-api"),
+		Public: telemetry.HTTP(httpx.Middleware(d.Log, d.Auth.Authenticate(publicHandler)), "governedcode-api"),
+		Worker: telemetry.HTTP(httpx.Middleware(d.Log, scanSvc.InternalHandler()), "governedcode-worker-api"),
 	}
 }
 

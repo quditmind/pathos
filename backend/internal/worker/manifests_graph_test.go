@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"pathos/internal/scanners"
+	"governedcode/internal/scanners"
 )
 
 // The worker-graph manifest (workers/graph/tools.d/pathos-graph.yaml): a
@@ -17,7 +17,7 @@ import (
 // (backend/internal/codegraph/testdata/fixture-graph.json).
 func TestGraphManifest(t *testing.T) {
 	d := loadFamilySpec(t, "graph", "pathos-graph.yaml")
-	if d.Key() != scanners.PathosGraph || d.Family != "graph" || !d.FirstParty || d.Category != "other" {
+	if d.Key() != scanners.GovernedCodeGraph || d.Family != "graph" || !d.FirstParty || d.Category != "other" {
 		t.Fatalf("manifest: key %s family %s category %s", d.Key(), d.Family, d.Category)
 	}
 	if !slices.Equal(d.Targets, []string{"repository"}) || d.Network != "none" || d.Intrusive || d.Sandbox || d.DefaultEnabled {
@@ -29,7 +29,7 @@ func TestGraphManifest(t *testing.T) {
 	if !strings.Contains(strings.Join(d.Args, " "), "{source} {output}") || d.Output != "file" {
 		t.Errorf("args %v output %s", d.Args, d.Output)
 	}
-	sc, ok := scanners.Lookup(scanners.PathosGraph)
+	sc, ok := scanners.Lookup(scanners.GovernedCodeGraph)
 	if !ok || sc.Family != "graph" || !scanners.ManifestRouted(sc.Key) || !scanners.IsGraphTool(sc.Key) || sc.License != d.LicenseSPDX {
 		t.Errorf("catalog entry: %+v", sc)
 	}
@@ -41,7 +41,7 @@ func TestGraphManifest(t *testing.T) {
 		Schema string            `json:"schema"`
 		Nodes  []json.RawMessage `json:"nodes"`
 	}
-	if err := json.Unmarshal(raw, &doc); err != nil || doc.Schema != "pathos.codegraph/v1" || len(doc.Nodes) == 0 {
+	if err := json.Unmarshal(raw, &doc); err != nil || doc.Schema != "governedcode.codegraph/v1" || len(doc.Nodes) == 0 {
 		t.Fatalf("fixture graph: %v %q", err, doc.Schema)
 	}
 	// Should the API ever parse it as findings, the result is empty.

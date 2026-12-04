@@ -1,5 +1,5 @@
 -- +goose Up
--- PATHOS 2.0 worker-mobile, -binary, -ai and -fuzz: mobile app targets
+-- Governed Code 2.0 worker-mobile, -binary, -ai and -fuzz: mobile app targets
 -- (uploaded APK, AAB or IPA packages, stored like build artifacts), LLM
 -- endpoint targets (red-teaming of an authorized chat completions API) and
 -- AI-BOM entries in the component inventory.
@@ -7,7 +7,7 @@
 -- Allowed values of a CHECK (col IN (...)) constraint are extended in
 -- place: whatever values other migrations added are kept.
 -- +goose StatementBegin
-CREATE FUNCTION pathos_tmp_set_check_values(p_table regclass, p_con text, p_col text, p_add text[], p_remove text[]) RETURNS void
+CREATE FUNCTION governedcode_tmp_set_check_values(p_table regclass, p_con text, p_col text, p_add text[], p_remove text[]) RETURNS void
 LANGUAGE plpgsql AS $$
 DECLARE
     def  text;
@@ -29,8 +29,8 @@ $$;
 -- +goose StatementEnd
 
 -- ------------------------------------------------- scan targets
-SELECT pathos_tmp_set_check_values('scan_targets', 'scan_targets_kind_check', 'kind', ARRAY['mobile-app', 'llm-endpoint'], '{}');
-SELECT pathos_tmp_set_check_values('scan_jobs', 'scan_jobs_target_kind_check', 'target_kind', ARRAY['mobile-app', 'llm-endpoint'], '{}');
+SELECT governedcode_tmp_set_check_values('scan_targets', 'scan_targets_kind_check', 'kind', ARRAY['mobile-app', 'llm-endpoint'], '{}');
+SELECT governedcode_tmp_set_check_values('scan_jobs', 'scan_jobs_target_kind_check', 'target_kind', ARRAY['mobile-app', 'llm-endpoint'], '{}');
 -- A mobile app is an uploaded file, like a build artifact.
 ALTER TABLE scan_targets ADD CONSTRAINT scan_targets_mobile_app_check
     CHECK (kind <> 'mobile-app' OR artifact_key IS NOT NULL OR artifact_gzip IS NOT NULL);
@@ -51,15 +51,15 @@ ALTER TABLE scanner_catalog ADD CONSTRAINT scanner_catalog_targets_check
 -- ------------------------------------------------- component inventory
 -- AI-BOM entries (scanner ai-bom): AI frameworks, models and LLM APIs. They
 -- are replaced by the next AI-BOM, not by SBOM scans or imports.
-SELECT pathos_tmp_set_check_values('sbom_components', 'sbom_components_source_check', 'source', ARRAY['aibom'], '{}');
+SELECT governedcode_tmp_set_check_values('sbom_components', 'sbom_components_source_check', 'source', ARRAY['aibom'], '{}');
 
-DROP FUNCTION pathos_tmp_set_check_values(regclass, text, text, text[], text[]);
+DROP FUNCTION governedcode_tmp_set_check_values(regclass, text, text, text[], text[]);
 
-SELECT pathos_apply_app_grants();
+SELECT governedcode_apply_app_grants();
 
 -- +goose Down
 -- +goose StatementBegin
-CREATE FUNCTION pathos_tmp_set_check_values(p_table regclass, p_con text, p_col text, p_add text[], p_remove text[]) RETURNS void
+CREATE FUNCTION governedcode_tmp_set_check_values(p_table regclass, p_con text, p_col text, p_add text[], p_remove text[]) RETURNS void
 LANGUAGE plpgsql AS $$
 DECLARE
     def  text;
@@ -79,7 +79,7 @@ END;
 $$;
 -- +goose StatementEnd
 DELETE FROM sbom_components WHERE source = 'aibom';
-SELECT pathos_tmp_set_check_values('sbom_components', 'sbom_components_source_check', 'source', '{}', ARRAY['aibom']);
+SELECT governedcode_tmp_set_check_values('sbom_components', 'sbom_components_source_check', 'source', '{}', ARRAY['aibom']);
 UPDATE scanner_catalog SET targets = array_remove(targets, 'llm-endpoint') WHERE 'llm-endpoint' = ANY (targets);
 ALTER TABLE scanner_catalog DROP CONSTRAINT scanner_catalog_targets_check;
 ALTER TABLE scanner_catalog ADD CONSTRAINT scanner_catalog_targets_check
@@ -96,6 +96,6 @@ ALTER TABLE scan_targets ADD CONSTRAINT scan_targets_intrusive_authorized_check
     CHECK (intrusive_authorized_at IS NULL OR (kind IN ('url', 'api') AND authorized_at IS NOT NULL));
 ALTER TABLE scan_targets DROP CONSTRAINT IF EXISTS scan_targets_llm_endpoint_authorized_check;
 ALTER TABLE scan_targets DROP CONSTRAINT IF EXISTS scan_targets_mobile_app_check;
-SELECT pathos_tmp_set_check_values('scan_jobs', 'scan_jobs_target_kind_check', 'target_kind', '{}', ARRAY['mobile-app', 'llm-endpoint']);
-SELECT pathos_tmp_set_check_values('scan_targets', 'scan_targets_kind_check', 'kind', '{}', ARRAY['mobile-app', 'llm-endpoint']);
-DROP FUNCTION pathos_tmp_set_check_values(regclass, text, text, text[], text[]);
+SELECT governedcode_tmp_set_check_values('scan_jobs', 'scan_jobs_target_kind_check', 'target_kind', '{}', ARRAY['mobile-app', 'llm-endpoint']);
+SELECT governedcode_tmp_set_check_values('scan_targets', 'scan_targets_kind_check', 'kind', '{}', ARRAY['mobile-app', 'llm-endpoint']);
+DROP FUNCTION governedcode_tmp_set_check_values(regclass, text, text, text[], text[]);

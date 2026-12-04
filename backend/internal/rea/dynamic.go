@@ -14,19 +14,19 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"pathos/internal/audit"
-	"pathos/internal/authz"
-	"pathos/internal/featureflags"
-	"pathos/internal/platform/db"
-	"pathos/internal/platform/httpx"
-	"pathos/internal/platform/logging"
-	"pathos/internal/platform/tenant"
-	"pathos/internal/scanners"
-	"pathos/internal/scans"
+	"governedcode/internal/audit"
+	"governedcode/internal/authz"
+	"governedcode/internal/featureflags"
+	"governedcode/internal/platform/db"
+	"governedcode/internal/platform/httpx"
+	"governedcode/internal/platform/logging"
+	"governedcode/internal/platform/tenant"
+	"governedcode/internal/scanners"
+	"governedcode/internal/scans"
 )
 
-// Reverse engineering, sandbox tier (PATHOS 3.1 M11, ADR-014,
-// docs/aspm/PATHOS_REVERSE_ENGINEERING_SANDBOX.md): dynamic analysis of a
+// Reverse engineering, sandbox tier (Governed Code 3.1 M11, ADR-014,
+// docs/aspm/GOVERNED_CODE_REVERSE_ENGINEERING_SANDBOX.md): dynamic analysis of a
 // build artifact in a throwaway KVM virtual machine. The input policy of
 // the static tier applies unchanged (own builds, or an audited per-artifact
 // authorisation); starting a run also needs rea.execute and a worker whose
@@ -223,7 +223,7 @@ func sandboxHealth(ctx context.Context, q db.Querier, orgID uuid.UUID) (SandboxH
 	var seen time.Time
 	err := q.QueryRow(ctx, `SELECT name, COALESCE(scanners->>$3, ''), last_seen_at FROM workers WHERE organization_id = $1 AND revoked_at IS NULL
 		AND last_seen_at > now() - $2::interval AND scanners ? $3 ORDER BY last_seen_at DESC LIMIT 1`,
-		orgID, scans.WorkerOnlineWindow.String(), scanners.PathosREVM).Scan(&h.WorkerName, &line, &seen)
+		orgID, scans.WorkerOnlineWindow.String(), scanners.GovernedCodeREVM).Scan(&h.WorkerName, &line, &seen)
 	switch {
 	case errors.Is(err, pgx.ErrNoRows):
 		h.Problem, h.ProblemCode = "no sandbox worker is online (worker-rea-vm with its KVM sandbox runner, Compose profile rea-vm)", CodeNoSandboxWorker
@@ -763,7 +763,7 @@ func (s *Service) createDynamicFinding(w http.ResponseWriter, r *http.Request) {
 	var findingID uuid.UUID
 	err = db.InTx(ctx, s.DB, func(tx pgx.Tx) error {
 		desc := b.Description + "\n\nEvidence (observed at run time in the analysis VM; verified where the static analysis explains it):\n" + evidenceText(b.Evidence)
-		f := scanners.Finding{ScannerKey: scanners.PathosREVM, Category: "binary", RuleID: b.RuleID, Title: b.Title, Severity: b.Severity,
+		f := scanners.Finding{ScannerKey: scanners.GovernedCodeREVM, Category: "binary", RuleID: b.RuleID, Title: b.Title, Severity: b.Severity,
 			Description: text(desc, 8000), FilePath: firstNonEmpty(artifact, sha), Confidence: "medium", CWE: b.CWE}
 		var err error
 		findingID, err = scans.InsertReviewFinding(ctx, tx, p.OrganizationID, repoID, *jobID, targetID, f, "revm:"+sha+":"+b.RuleID)
@@ -831,7 +831,7 @@ func (s *Service) dismissBehaviour(w http.ResponseWriter, r *http.Request) {
 
 // --- ingest -----------------------------------------------------------------------------
 
-var pthCodeRe = regexp.MustCompile(`PTH-REA-1(00[34]|01[3-7])`)
+var pthCodeRe = regexp.MustCompile(`GC-REA-1(00[34]|01[3-7])`)
 
 // onDynamicResult stores the document of a dynamic analysis (called from
 // OnREAResult for pathos-revm). Errors are recorded on the run.
@@ -1029,7 +1029,7 @@ func reconcileDynamic(ctx context.Context, q db.Querier, orgID uuid.UUID) error 
 		return err
 	}
 	_, err := q.Exec(ctx, `UPDATE rea_dynamic_runs r SET status = 'failed',
-		error_code = COALESCE(substring(j.error from 'PTH-REA-1(?:00[34]|01[3-7])'), $2), finished_at = COALESCE(j.finished_at, now()),
+		error_code = COALESCE(substring(j.error from 'GC-REA-1(?:00[34]|01[3-7])'), $2), finished_at = COALESCE(j.finished_at, now()),
 		error = left(CASE WHEN j.error <> '' THEN j.error WHEN j.status = 'cancelled' THEN 'the dynamic analysis was cancelled'
 		                  ELSE 'the dynamic analysis ended without a result' END, 2000)
 		FROM scan_jobs j WHERE j.id = r.scan_job_id AND r.organization_id = $1 AND r.status IN ('queued', 'running')

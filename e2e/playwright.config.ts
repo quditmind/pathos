@@ -11,7 +11,7 @@ export default defineConfig({
   reporter: [["list"], ["html", { open: "never", outputFolder: "playwright-report" }]],
   globalSetup: "./global-setup.ts",
   use: {
-    baseURL: process.env.PATHOS_URL ?? "https://localhost",
+    baseURL: process.env.GOVERNED_CODE_URL ?? "https://localhost",
     ignoreHTTPSErrors: true,
     viewport: { width: 1440, height: 900 },
     storageState: ".auth/admin.json",

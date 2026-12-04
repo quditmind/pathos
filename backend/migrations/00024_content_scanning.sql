@@ -1,5 +1,5 @@
 -- +goose Up
--- PATHOS 1.1: malware scanning of repository content (ClamAV), licence
+-- Governed Code 1.1: malware scanning of repository content (ClamAV), licence
 -- policy violations as findings with file-level licence detection, binary
 -- hardening checks and framework configuration rules. New finding
 -- categories: malware, misconfiguration, binary.
@@ -37,7 +37,7 @@ CREATE INDEX repository_file_licenses_org_spdx_idx ON repository_file_licenses (
 -- entry for "GPL-3.0-only" or "GPL-3.0-or-later" also matches a detected
 -- licence text "GPL-3.0" (a licence text does not say which variant).
 -- +goose StatementBegin
-CREATE FUNCTION pathos_license_decision(p_org uuid, p_spdx text) RETURNS text
+CREATE FUNCTION governedcode_license_decision(p_org uuid, p_spdx text) RETURNS text
 LANGUAGE sql STABLE AS $$
     SELECT min(lp.decision) FROM license_policies lp
     WHERE lp.organization_id = p_org
@@ -46,11 +46,11 @@ LANGUAGE sql STABLE AS $$
 $$;
 -- +goose StatementEnd
 
-SELECT pathos_apply_app_grants();
-GRANT EXECUTE ON FUNCTION pathos_license_decision(uuid, text) TO pathos_app;
+SELECT governedcode_apply_app_grants();
+GRANT EXECUTE ON FUNCTION governedcode_license_decision(uuid, text) TO governedcode_app;
 
 -- +goose Down
-DROP FUNCTION IF EXISTS pathos_license_decision(uuid, text);
+DROP FUNCTION IF EXISTS governedcode_license_decision(uuid, text);
 DROP TABLE IF EXISTS repository_file_licenses;
 UPDATE findings SET category = 'other' WHERE category IN ('malware', 'misconfiguration', 'binary');
 UPDATE human_review_settings SET auto_categories = array_remove(array_remove(array_remove(auto_categories, 'malware'), 'misconfiguration'), 'binary');

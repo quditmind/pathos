@@ -189,13 +189,13 @@ func TestImportG2EmptyAndMalformed(t *testing.T) {
 			t.Errorf("%s: malformed record accepted", f)
 		}
 	}
-	// PATHOS findings JSON keeps its detection; reports of other tools
+	// Governed Code findings JSON keeps its detection; reports of other tools
 	// with a "findings" field are not taken for it.
 	if got := DetectImportFormat([]byte(`{"tool":"x","findings":[]}`)); got != "pathos" {
-		t.Errorf("pathos detected as %q", got)
+		t.Errorf("governedcode detected as %q", got)
 	}
 	if got := DetectImportFormat([]byte(`{"findings":[]}`)); got != "pathos" {
-		t.Errorf("pathos detected as %q", got)
+		t.Errorf("governedcode detected as %q", got)
 	}
 }
 

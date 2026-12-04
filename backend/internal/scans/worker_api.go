@@ -22,17 +22,17 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"pathos/internal/audit"
-	"pathos/internal/authz"
-	"pathos/internal/insights"
-	"pathos/internal/platform/db"
-	"pathos/internal/platform/httpx"
-	"pathos/internal/platform/logging"
-	"pathos/internal/platform/objstore"
-	"pathos/internal/platform/tenant"
-	"pathos/internal/reach"
-	"pathos/internal/scanners"
-	"pathos/internal/scm"
+	"governedcode/internal/audit"
+	"governedcode/internal/authz"
+	"governedcode/internal/insights"
+	"governedcode/internal/platform/db"
+	"governedcode/internal/platform/httpx"
+	"governedcode/internal/platform/logging"
+	"governedcode/internal/platform/objstore"
+	"governedcode/internal/platform/tenant"
+	"governedcode/internal/reach"
+	"governedcode/internal/scanners"
+	"governedcode/internal/scm"
 )
 
 // Worker is a registered scan worker.
@@ -135,8 +135,8 @@ type registerRequest struct {
 	Version  string            `json:"version"`
 	Scanners map[string]string `json:"scanners"`
 	// Organization is the slug of the organization the worker serves
-	// (PATHOS_WORKER_ORGANIZATION); empty: the default organization
-	// (PATHOS_ORG_SLUG). A worker serves exactly one organization.
+	// (GOVERNED_CODE_WORKER_ORGANIZATION); empty: the default organization
+	// (GOVERNED_CODE_ORG_SLUG). A worker serves exactly one organization.
 	Organization string `json:"organization"`
 	// Plugins describes the declarative adapters among Scanners (v1
 	// workers).
@@ -230,8 +230,8 @@ type pluginMeta struct {
 // Two kinds of registration token are accepted:
 //   - an organization registration token (worker_registration_tokens): the
 //     worker serves that token's organization and no other;
-//   - the installation bootstrap token (PATHOS_WORKER_BOOTSTRAP_TOKEN): the
-//     worker serves the default organization (PATHOS_ORG_SLUG) only.
+//   - the installation bootstrap token (GOVERNED_CODE_WORKER_BOOTSTRAP_TOKEN): the
+//     worker serves the default organization (GOVERNED_CODE_ORG_SLUG) only.
 //
 // The per-worker credential is bound to that organization: every request
 // it authenticates runs in the organization's scope (workerAuth).
@@ -240,7 +240,7 @@ func (s *Service) register(w http.ResponseWriter, r *http.Request) {
 	var req registerRequest
 	tok := bearer(r)
 	if len(tok) < 32 {
-		httpx.WriteError(w, r, s.Log, httpx.ErrUnauthenticated.WithDiag("PTH-WORK-1003"))
+		httpx.WriteError(w, r, s.Log, httpx.ErrUnauthenticated.WithDiag("GC-WORK-1003"))
 		return
 	}
 	grant, err := s.registrationGrant(ctx, tok)
@@ -253,7 +253,7 @@ func (s *Service) register(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if !workerNameRe.MatchString(req.Name) || req.Family == "" || len(req.Family) > 40 || len(req.Version) > 100 || len(req.Scanners) > 700 || len(req.Organization) > 63 {
-		httpx.WriteError(w, r, s.Log, httpx.BadRequest("invalid worker registration").WithDiag("PTH-WORK-1003"))
+		httpx.WriteError(w, r, s.Log, httpx.BadRequest("invalid worker registration").WithDiag("GC-WORK-1003"))
 		return
 	}
 	orgID := grant.orgID
@@ -264,7 +264,7 @@ func (s *Service) register(w http.ResponseWriter, r *http.Request) {
 		var status string
 		err := s.DB.QueryRow(tenant.WithSystem(ctx), `SELECT id, status FROM organizations WHERE slug = $1`, req.Organization).Scan(&named, &status)
 		if err != nil || status != "active" {
-			httpx.WriteError(w, r, s.Log, httpx.BadRequest("unknown or suspended organization").WithDiag("PTH-WORK-1003"))
+			httpx.WriteError(w, r, s.Log, httpx.BadRequest("unknown or suspended organization").WithDiag("GC-WORK-1003"))
 			return
 		}
 		if named != orgID {
@@ -339,7 +339,7 @@ func (s *Service) register(w http.ResponseWriter, r *http.Request) {
 			if m.Parser != "" && m.Parser != "sarif" {
 				format = m.Parser
 			}
-			if _, err := tx.Exec(ctx, `SELECT pathos_register_tool_manifest($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`, k, name, sc.Category,
+			if _, err := tx.Exec(ctx, `SELECT governedcode_register_tool_manifest($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`, k, name, sc.Category,
 				meta.Homepage, firstNonEmpty(m.LicenseSPDX, "NOASSERTION"), m.ScanTypes, m.Targets, m.Network, m.Intrusive, format); err != nil {
 				return err
 			}
@@ -435,7 +435,7 @@ const routingCondition = `(
 // is no fallback to other workers: an artifact is never parsed outside the
 // sandbox. They also neither wait for nor block the repository's scans.
 //
-// Dynamic analyses (trigger rea_dynamic, PATHOS 3.1 M11) have a lane of
+// Dynamic analyses (trigger rea_dynamic, Governed Code 3.1 M11) have a lane of
 // their own the same way: only a worker that advertises pathos-revm
 // (worker-rea-vm, whose sandbox runner boots the throwaway KVM VM) leases
 // them, and it leases nothing else. An artifact is never executed by any
@@ -587,7 +587,7 @@ func (s *Service) lease(w http.ResponseWriter, r *http.Request) {
 	if s.CloneCredential != nil && connID != nil && job.Source == nil {
 		cred, err := s.CloneCredential(ctx, wk.orgID, *connID, job.FullName)
 		if err != nil {
-			s.Log.Warn("scan failed: no clone credential", "job_id", job.JobID, "request_id", httpx.RequestID(r), "error_code", "PTH-SCAN-1001", "err", err)
+			s.Log.Warn("scan failed: no clone credential", "job_id", job.JobID, "request_id", httpx.RequestID(r), "error_code", "GC-SCAN-1001", "err", err)
 			s.failJob(ctx, job.JobID, "could not obtain clone credential: "+safeErr(err))
 			w.WriteHeader(http.StatusNoContent)
 			return
@@ -759,8 +759,8 @@ func (s *Service) uploadResult(w http.ResponseWriter, r *http.Request) {
 		var he *httpx.Error
 		if !errors.As(err, &he) {
 			s.Log.Error("result ingestion failed", "job_id", id, "scanner", up.Scanner, "err", err,
-				"request_id", httpx.RequestID(r), "error_code", "PTH-SCAN-1003")
-			err = httpx.E(http.StatusInternalServerError, "internal", "internal server error").WithDiag("PTH-SCAN-1003")
+				"request_id", httpx.RequestID(r), "error_code", "GC-SCAN-1003")
+			err = httpx.E(http.StatusInternalServerError, "internal", "internal server error").WithDiag("GC-SCAN-1003")
 		}
 		httpx.WriteError(w, r, s.Log, err)
 		return

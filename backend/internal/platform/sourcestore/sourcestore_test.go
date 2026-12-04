@@ -14,8 +14,8 @@ import (
 	"strings"
 	"testing"
 
-	"pathos/internal/platform/crypto"
-	"pathos/internal/platform/objstore"
+	"governedcode/internal/platform/crypto"
+	"governedcode/internal/platform/objstore"
 )
 
 func keyring(t *testing.T, versions ...int) *crypto.Keyring {

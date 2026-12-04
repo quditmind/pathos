@@ -1,0 +1,68 @@
+# Governed Code runtime inventory: read-only access for one cluster.
+#
+# Grants get, list and watch on the resources Governed Code reads, and nothing
+# else: no Secrets, no ConfigMaps, no pods/log, no pods/exec, no write verb.
+# Governed Code itself only issues GET list requests.
+#
+#   kubectl apply -f governedcode-reader-clusterrole.yaml
+#   kubectl -n governedcode-reader get secret governedcode-reader-token -o jsonpath='{.data.token}' | base64 -d
+#   kubectl -n governedcode-reader get secret governedcode-reader-token -o jsonpath='{.data.ca\.crt}' | base64 -d
+#
+# Paste the token and the CA certificate into Governed Code (Runtime → Clusters →
+# Add cluster, "Service-account token"). To read only some namespaces,
+# replace the ClusterRoleBinding with one RoleBinding per namespace (same
+# ClusterRole) and list those namespaces in Governed Code.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: governedcode-reader
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: governedcode-reader
+  namespace: governedcode-reader
+automountServiceAccountToken: false
+---
+# A long-lived token for the service account (Kubernetes 1.24+ creates
+# none by default). Rotate it by deleting and re-creating this Secret, then
+# paste the new token into Governed Code.
+apiVersion: v1
+kind: Secret
+metadata:
+  name: governedcode-reader-token
+  namespace: governedcode-reader
+  annotations:
+    kubernetes.io/service-account.name: governedcode-reader
+type: kubernetes.io/service-account-token
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: governedcode-reader
+rules:
+  - apiGroups: [""]
+    resources: ["namespaces", "pods", "services"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["apps"]
+    resources: ["deployments", "replicasets", "statefulsets", "daemonsets"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["batch"]
+    resources: ["jobs", "cronjobs"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["networking.k8s.io"]
+    resources: ["ingresses", "networkpolicies"]
+    verbs: ["get", "list", "watch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: governedcode-reader
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: governedcode-reader
+subjects:
+  - kind: ServiceAccount
+    name: governedcode-reader
+    namespace: governedcode-reader

@@ -187,7 +187,7 @@ export function FindingsPage() {
           tableId="findings-v2"
           selection={can("findings.triage") || can("reviews.assign") ? selected : undefined}
           onSelectionChange={can("findings.triage") || can("reviews.assign") ? setSelected : undefined}
-          exportName="pathos-findings"
+          exportName="governedcode-findings"
           columns={columns}
           rows={rows}
           rowKey={(f) => f.id}

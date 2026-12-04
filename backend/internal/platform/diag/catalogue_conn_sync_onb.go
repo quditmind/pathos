@@ -2,13 +2,13 @@ package diag
 
 // Connections (SCM providers, ticketing, e-mail, webhooks), synchronisation
 // and onboarding. CONN and SYNC numbers follow the ranges reserved in
-// docs/aspm/PATHOS_INTEGRATION_TECHNICAL_SPEC.md (1001–1099 shared).
+// docs/aspm/GOVERNED_CODE_INTEGRATION_TECHNICAL_SPEC.md (1001–1099 shared).
 
 var connEntries = []Entry{
 	{
-		Code: "PTH-CONN-1001", Area: "CONN", Category: "connectivity", Severity: SevError, HTTPStatus: 502,
+		Code: "GC-CONN-1001", Area: "CONN", Category: "connectivity", Severity: SevError, HTTPStatus: 502,
 		Title:          "Provider host not reachable",
-		Description:    "PATHOS could not connect to the provider (DNS failure, connection refused or reset).",
+		Description:    "Governed Code could not connect to the provider (DNS failure, connection refused or reset).",
 		ConfirmedCause: "The connection to the provider host failed before any HTTP response.",
 		ProbableCauses: []string{"Wrong base URL or host name", "A firewall or the egress proxy blocks the host", "The provider is down"},
 		Impact:         "Listing, importing, re-syncing and status updates for this connection fail; queued work is retried.",
@@ -22,7 +22,7 @@ var connEntries = []Entry{
 		Source: "internal/scm/http.go (transportError), internal/repos/import_worker.go",
 	},
 	{
-		Code: "PTH-CONN-1002", Area: "CONN", Category: "connectivity", Severity: SevWarning, HTTPStatus: 504,
+		Code: "GC-CONN-1002", Area: "CONN", Category: "connectivity", Severity: SevWarning, HTTPStatus: 504,
 		Title:          "Provider request timed out",
 		Description:    "The provider did not answer within the client timeout.",
 		ConfirmedCause: "The request to the provider exceeded its timeout.",
@@ -34,7 +34,7 @@ var connEntries = []Entry{
 		Source: "internal/scm/http.go (IsTransient), internal/repos/import_worker.go",
 	},
 	{
-		Code: "PTH-CONN-1003", Area: "CONN", Category: "configuration", Severity: SevWarning, HTTPStatus: 502,
+		Code: "GC-CONN-1003", Area: "CONN", Category: "configuration", Severity: SevWarning, HTTPStatus: 502,
 		Title:          "Destination address not allowed",
 		Description:    "The provider URL resolves to a private, loopback, link-local or metadata address, which outbound requests refuse unless the connection allows private networks.",
 		ConfirmedCause: "The destination address is blocked by the outbound network policy.",
@@ -47,7 +47,7 @@ var connEntries = []Entry{
 		Source:         "internal/scm/safehttp.go (ErrBlockedAddress)",
 	},
 	{
-		Code: "PTH-CONN-1004", Area: "CONN", Category: "connectivity", Severity: SevError, HTTPStatus: 502,
+		Code: "GC-CONN-1004", Area: "CONN", Category: "connectivity", Severity: SevError, HTTPStatus: 502,
 		Title:          "Connection uses an untrusted certificate",
 		Description:    "TLS verification failed: the server certificate is signed by an authority the API does not trust, or its name or validity does not match.",
 		ConfirmedCause: "The provider's TLS certificate could not be verified.",
@@ -55,13 +55,13 @@ var connEntries = []Entry{
 		ProbableCauses: []string{"A server certificate issued by a private certificate authority that is neither in the connection's CA bundle nor in the trust store of the api and jobs images", "A TLS-inspecting proxy", "An expired certificate or a host name mismatch"},
 		Impact:         "No request reaches the provider.",
 		Actions: []string{"For an SCM connection (GitHub Enterprise Server, GitLab self-managed, Bitbucket Data Center, Azure DevOps Server, Generic Git), add the private CA certificate(s) as the connection's CA bundle (PEM): the connection's card on SCM connections (also inside Connectors) → Private CA bundle → Add or Replace CA bundle. It applies to that connection and its clones only.",
-			"For a registry connection, an outbound webhook or a Jira/ServiceNow connection, add the CA as that connection's Private CA bundle (Runtime, Notifications › Webhooks, Integrations); such connections report PTH-CONN-1702.", "For other connectors, install the private CA in the trust store of the api and jobs containers.", "Renew the provider's certificate if it expired.", "Use the provider's exact host name in the base URL."},
+			"For a registry connection, an outbound webhook or a Jira/ServiceNow connection, add the CA as that connection's Private CA bundle (Runtime, Notifications › Webhooks, Integrations); such connections report GC-CONN-1702.", "For other connectors, install the private CA in the trust store of the api and jobs containers.", "Renew the provider's certificate if it expired.", "Use the provider's exact host name in the base URL."},
 		Verify: []string{"Test connection succeeds.", "The connection shows the CA certificate's subject, expiry and SHA-256 fingerprint."},
 		AIHelp: true,
 		Source: "internal/scm/http.go (transportError: x509)",
 	},
 	{
-		Code: "PTH-CONN-1007", Area: "CONN", Category: "authentication", Severity: SevError, HTTPStatus: 502,
+		Code: "GC-CONN-1007", Area: "CONN", Category: "authentication", Severity: SevError, HTTPStatus: 502,
 		Title:          "Provider rejected the credential",
 		Description:    "The provider answered HTTP 401: the token, app credential or password is wrong or was revoked.",
 		ConfirmedCause: "The provider rejected the connection's credential (HTTP 401).",
@@ -74,7 +74,7 @@ var connEntries = []Entry{
 		Source: "internal/scm/http.go (statusError → ErrAuth), internal/repos/service.go",
 	},
 	{
-		Code: "PTH-CONN-1008", Area: "CONN", Category: "authentication", Severity: SevError, HTTPStatus: 502,
+		Code: "GC-CONN-1008", Area: "CONN", Category: "authentication", Severity: SevError, HTTPStatus: 502,
 		Title:          "Provider authorization expired",
 		Description:    "The OAuth authorization or token of the connection expired or was revoked, and could not be refreshed.",
 		ConfirmedCause: "The connection's authorization expired or was revoked.",
@@ -87,7 +87,7 @@ var connEntries = []Entry{
 		Source:         "internal/scm/contract.go (ErrTokenExpired), internal/repos/import_worker.go",
 	},
 	{
-		Code: "PTH-CONN-1009", Area: "CONN", Category: "authorization", Severity: SevError, HTTPStatus: 502,
+		Code: "GC-CONN-1009", Area: "CONN", Category: "authorization", Severity: SevError, HTTPStatus: 502,
 		Title:          "Credential lacks a permission or scope",
 		Description:    "The provider answered HTTP 403 without rate-limit headers: the credential is valid but not allowed to do this.",
 		ConfirmedCause: "The provider refused the operation for this credential (HTTP 403).",
@@ -100,19 +100,19 @@ var connEntries = []Entry{
 		Source:         "internal/scm/http.go (statusError → ErrForbidden), internal/repos/service.go",
 	},
 	{
-		Code: "PTH-CONN-1010", Area: "CONN", Category: "capacity", Severity: SevWarning, HTTPStatus: 502,
+		Code: "GC-CONN-1010", Area: "CONN", Category: "capacity", Severity: SevWarning, HTTPStatus: 502,
 		Title:          "Rate limited by the provider",
 		Description:    "The provider answered 429, or 403 with rate-limit headers.",
 		ConfirmedCause: "The provider's API rate limit for this credential is exhausted.",
 		Proven:         true,
 		ProbableCauses: []string{"Large imports or re-syncs at the same time", "Other tools share the same token"},
 		Impact:         "Requests are refused until the provider's window resets; background work is retried.",
-		Actions:        []string{"Wait for the limit to reset.", "Use a dedicated token or a GitHub App for PATHOS."},
+		Actions:        []string{"Wait for the limit to reset.", "Use a dedicated token or a GitHub App for Governed Code."},
 		Verify:         []string{"Test connection succeeds after the reset."},
 		Source:         "internal/scm/http.go (rateLimited, ErrRateLimited)",
 	},
 	{
-		Code: "PTH-CONN-1011", Area: "CONN", Category: "not-found", Severity: SevWarning, HTTPStatus: 502,
+		Code: "GC-CONN-1011", Area: "CONN", Category: "not-found", Severity: SevWarning, HTTPStatus: 502,
 		Title:          "Not found at the provider",
 		Description:    "The provider answered 404: the repository, branch or base URL does not exist or is not visible to the credential.",
 		ConfirmedCause: "The provider reports the item as not found for this credential.",
@@ -123,7 +123,7 @@ var connEntries = []Entry{
 		Source:         "internal/scm/http.go (statusError → ErrNotFound), internal/repos/service.go",
 	},
 	{
-		Code: "PTH-CONN-1012", Area: "CONN", Category: "provider", Severity: SevError, HTTPStatus: 502,
+		Code: "GC-CONN-1012", Area: "CONN", Category: "provider", Severity: SevError, HTTPStatus: 502,
 		Title:          "Provider error",
 		Description:    "The provider answered with a server error (5xx) or an unexpected response.",
 		ConfirmedCause: "The provider returned an error response.",
@@ -135,23 +135,23 @@ var connEntries = []Entry{
 		Source: "internal/repos/service.go, internal/repos/resync.go, internal/scm/http.go",
 	},
 	{
-		Code: "PTH-CONN-1017", Area: "CONN", Category: "authentication", Severity: SevWarning, HTTPStatus: 401,
+		Code: "GC-CONN-1017", Area: "CONN", Category: "authentication", Severity: SevWarning, HTTPStatus: 401,
 		Title:          "Inbound webhook signature invalid",
 		Description:    "A webhook delivery's signature or token did not match the connection's webhook secret.",
 		ConfirmedCause: "The webhook signature does not match the stored secret.",
 		Proven:         true,
-		ProbableCauses: []string{"The webhook secret was changed at the provider or in PATHOS", "A delivery for another installation", "A forged request"},
+		ProbableCauses: []string{"The webhook secret was changed at the provider or in Governed Code", "A delivery for another installation", "A forged request"},
 		Impact:         "The delivery was ignored; push-triggered scans do not start.",
-		Actions:        []string{"Re-register the webhook from the repository page (PATHOS sets a new secret).", "Remove stale webhooks that point at PATHOS."},
-		Verify:         []string{"Redeliver a push from the provider; PATHOS answers 2xx and a scan is queued."},
+		Actions:        []string{"Re-register the webhook from the repository page (Governed Code sets a new secret).", "Remove stale webhooks that point at Governed Code."},
+		Verify:         []string{"Redeliver a push from the provider; Governed Code answers 2xx and a scan is queued."},
 		Legacy:         []string{"invalid_signature"},
 		Source:         "internal/repos/webhooks.go, internal/scm/webhook.go (ErrSignature)",
 	},
 	{
-		Code: "PTH-CONN-1020", Area: "CONN", Category: "configuration", Severity: SevInfo, HTTPStatus: 400,
+		Code: "GC-CONN-1020", Area: "CONN", Category: "configuration", Severity: SevInfo, HTTPStatus: 400,
 		Title:          "Not supported by this provider",
 		Description:    "The provider adapter does not implement the requested operation.",
-		ConfirmedCause: "The provider does not support this operation in PATHOS.",
+		ConfirmedCause: "The provider does not support this operation in Governed Code.",
 		Proven:         true,
 		ProbableCauses: []string{"The feature exists only for some providers"},
 		Impact:         "The operation is unavailable for this connection.",
@@ -160,11 +160,11 @@ var connEntries = []Entry{
 		Source:         "internal/scm/contract.go (ErrNotSupported), internal/repos/service.go",
 	},
 	{
-		Code: "PTH-CONN-1250", Area: "CONN", Category: "provider", Severity: SevError, HTTPStatus: 502,
+		Code: "GC-CONN-1250", Area: "CONN", Category: "provider", Severity: SevError, HTTPStatus: 502,
 		Title:          "Ticket could not be created",
 		Description:    "The ticketing system (Jira, Azure Boards, GitHub or GitLab issues) refused or failed the issue creation.",
 		ConfirmedCause: "The ticketing system returned an error for the new issue.",
-		ProbableCauses: []string{"The project or issue type does not exist", "A required field is not sent by PATHOS", "The token expired or lacks permission"},
+		ProbableCauses: []string{"The project or issue type does not exist", "A required field is not sent by Governed Code", "The token expired or lacks permission"},
 		Impact:         "No ticket was created; the finding is unchanged.",
 		Actions:        []string{"Test the ticket connection.", "Check project key and issue type.", "Read the redacted provider message in the error."},
 		Verify:         []string{"Create the ticket again; the issue link appears on the finding."},
@@ -172,7 +172,7 @@ var connEntries = []Entry{
 		Source: "internal/tickets/service.go",
 	},
 	{
-		Code: "PTH-CONN-1325", Area: "CONN", Category: "connectivity", Severity: SevError,
+		Code: "GC-CONN-1325", Area: "CONN", Category: "connectivity", Severity: SevError,
 		Title:          "E-mail delivery failed",
 		Description:    "Sending a notification e-mail through the configured SMTP server failed.",
 		ConfirmedCause: "The SMTP server refused or failed the message.",
@@ -187,18 +187,18 @@ var connEntries = []Entry{
 
 var syncEntries = []Entry{
 	{
-		Code: "PTH-SYNC-1002", Area: "SYNC", Category: "data", Severity: SevWarning, HTTPStatus: 502,
+		Code: "GC-SYNC-1002", Area: "SYNC", Category: "data", Severity: SevWarning, HTTPStatus: 502,
 		Title:          "Repository no longer visible to the connection",
 		Description:    "During re-sync the provider no longer shows the repository: it was deleted, moved, archived or the credential lost access.",
 		ConfirmedCause: "The provider no longer returns this repository for the connection's credential.",
 		ProbableCauses: []string{"The repository was deleted or transferred", "Access was removed from the token or app"},
 		Impact:         "The repository is not re-synced or scanned from the provider; existing findings remain.",
-		Actions:        []string{"Check the repository at the provider.", "Restore access, or archive the repository in PATHOS."},
+		Actions:        []string{"Check the repository at the provider.", "Restore access, or archive the repository in Governed Code."},
 		Verify:         []string{"Re-sync the repository; its metadata updates."},
 		Source:         "internal/repos/resync.go",
 	},
 	{
-		Code: "PTH-SYNC-1003", Area: "SYNC", Category: "validation", Severity: SevInfo, HTTPStatus: 400,
+		Code: "GC-SYNC-1003", Area: "SYNC", Category: "validation", Severity: SevInfo, HTTPStatus: 400,
 		Title:          "Page token invalid or expired",
 		Description:    "A paginated listing was continued with a page token that is invalid or expired.",
 		ConfirmedCause: "The page token could not be decoded or is expired.",
@@ -210,7 +210,7 @@ var syncEntries = []Entry{
 		Source:         "internal/scm/pagetoken.go (ErrInvalidPageToken)",
 	},
 	{
-		Code: "PTH-SYNC-1005", Area: "SYNC", Category: "connectivity", Severity: SevError,
+		Code: "GC-SYNC-1005", Area: "SYNC", Category: "connectivity", Severity: SevError,
 		Title:          "Outbound delivery failed after all retries",
 		Description:    "An outbound webhook (JSON, Slack or Teams) delivery failed on every retry.",
 		ConfirmedCause: "The receiving endpoint did not accept the delivery after the last retry.",
@@ -222,11 +222,11 @@ var syncEntries = []Entry{
 		Source:         "internal/notify/webhooks.go, internal/notify/dispatch.go",
 	},
 	{
-		Code: "PTH-SYNC-1011", Area: "SYNC", Category: "provider", Severity: SevError, HTTPStatus: 502,
+		Code: "GC-SYNC-1011", Area: "SYNC", Category: "provider", Severity: SevError, HTTPStatus: 502,
 		Title:          "Repository inventory refresh failed",
 		Description:    "Listing the connection's repositories for the inventory failed.",
 		ConfirmedCause: "The inventory run ended with an error (see the run's message).",
-		ProbableCauses: []string{"The connection's credential failed (see PTH-CONN-1007 to 1010)", "The provider is unreachable"},
+		ProbableCauses: []string{"The connection's credential failed (see GC-CONN-1007 to 1010)", "The provider is unreachable"},
 		Impact:         "The inventory shows the previous state; new repositories do not appear.",
 		Actions:        []string{"Test the connection and fix the reported problem.", "Refresh the inventory again."},
 		Verify:         []string{"The inventory run succeeds and lists new repositories."},
@@ -234,7 +234,7 @@ var syncEntries = []Entry{
 		Source: "internal/repos/inventory.go",
 	},
 	{
-		Code: "PTH-SYNC-1020", Area: "SYNC", Category: "connectivity", Severity: SevWarning, HTTPStatus: 502,
+		Code: "GC-SYNC-1020", Area: "SYNC", Category: "connectivity", Severity: SevWarning, HTTPStatus: 502,
 		Title:          "Intelligence feed download failed",
 		Description:    "Downloading a vulnerability intelligence feed (EPSS, CISA KEV) failed; the run is recorded as failed.",
 		ConfirmedCause: "The feed download failed (see the run's error).",
@@ -246,7 +246,7 @@ var syncEntries = []Entry{
 		Source: "internal/intel/service.go (recordFailure)",
 	},
 	{
-		Code: "PTH-SYNC-1021", Area: "SYNC", Category: "validation", Severity: SevWarning, HTTPStatus: 422,
+		Code: "GC-SYNC-1021", Area: "SYNC", Category: "validation", Severity: SevWarning, HTTPStatus: 422,
 		Title:          "Feed file format not recognised",
 		Description:    "An imported intelligence feed file could not be parsed as the expected format.",
 		ConfirmedCause: "The uploaded file is not a valid file of this feed.",
@@ -262,10 +262,10 @@ var syncEntries = []Entry{
 
 var onbEntries = []Entry{
 	{
-		Code: "PTH-ONB-1001", Area: "ONB", Category: "integrity", Severity: SevError,
+		Code: "GC-ONB-1001", Area: "ONB", Category: "integrity", Severity: SevError,
 		Title:          "Uploaded archive rejected",
 		Description:    "The source archive failed safety checks (path traversal, links, size or file count limits) during import.",
-		ConfirmedCause: "The archive contains entries PATHOS refuses (see the item's message).",
+		ConfirmedCause: "The archive contains entries Governed Code refuses (see the item's message).",
 		Proven:         true,
 		ProbableCauses: []string{"Absolute paths or \"..\" entries", "Symbolic links pointing outside the archive", "Too many files or too large when extracted"},
 		Impact:         "The item was not imported.",
@@ -275,7 +275,7 @@ var onbEntries = []Entry{
 		Source:         "internal/repos/import_worker.go, internal/repos/uploads.go",
 	},
 	{
-		Code: "PTH-ONB-1002", Area: "ONB", Category: "not-found", Severity: SevWarning,
+		Code: "GC-ONB-1002", Area: "ONB", Category: "not-found", Severity: SevWarning,
 		Title:          "Repository not found for import",
 		Description:    "The repository to import does not exist or the connection cannot see it.",
 		ConfirmedCause: "The provider does not return the repository for this connection.",
@@ -287,7 +287,7 @@ var onbEntries = []Entry{
 		Source:         "internal/repos/import_worker.go",
 	},
 	{
-		Code: "PTH-ONB-1003", Area: "ONB", Category: "authorization", Severity: SevWarning,
+		Code: "GC-ONB-1003", Area: "ONB", Category: "authorization", Severity: SevWarning,
 		Title:          "Import not permitted",
 		Description:    "Either the connection's credential lacks read permission on the repository, or the requesting user no longer holds repos.manage for the selected placement.",
 		ConfirmedCause: "A permission needed for the import is missing (see the item's message).",
@@ -300,7 +300,7 @@ var onbEntries = []Entry{
 		Source:         "internal/repos/import_worker.go",
 	},
 	{
-		Code: "PTH-ONB-1004", Area: "ONB", Category: "conflict", Severity: SevInfo,
+		Code: "GC-ONB-1004", Area: "ONB", Category: "conflict", Severity: SevInfo,
 		Title:          "Repository already registered",
 		Description:    "The repository is already registered (through this or another connection), or the asset name is taken.",
 		ConfirmedCause: "A registered asset already matches this repository or name.",
@@ -313,7 +313,7 @@ var onbEntries = []Entry{
 		Source:         "internal/repos/import_worker.go, internal/repos/imports.go",
 	},
 	{
-		Code: "PTH-ONB-1005", Area: "ONB", Category: "availability", Severity: SevWarning,
+		Code: "GC-ONB-1005", Area: "ONB", Category: "availability", Severity: SevWarning,
 		Title:          "Import worker stopped during the item",
 		Description:    "The API instance working on the import item stopped (restart or crash) and the item used all its attempts.",
 		ConfirmedCause: "The import lease expired on the last attempt.",
@@ -325,7 +325,7 @@ var onbEntries = []Entry{
 		Source: "internal/repos/import_worker.go",
 	},
 	{
-		Code: "PTH-ONB-1006", Area: "ONB", Category: "validation", Severity: SevWarning, HTTPStatus: 422,
+		Code: "GC-ONB-1006", Area: "ONB", Category: "validation", Severity: SevWarning, HTTPStatus: 422,
 		Title:          "Mandatory tags missing",
 		Description:    "The organization requires tags of some categories on every asset, and the registration lacks them.",
 		ConfirmedCause: "Tags of mandatory categories are missing (listed in the message).",
@@ -338,7 +338,7 @@ var onbEntries = []Entry{
 		Source:         "internal/repos/repositories.go",
 	},
 	{
-		Code: "PTH-ONB-1007", Area: "ONB", Category: "validation", Severity: SevWarning,
+		Code: "GC-ONB-1007", Area: "ONB", Category: "validation", Severity: SevWarning,
 		Title:          "Import item metadata no longer valid",
 		Description:    "Between validation and import, a referenced owner, team, business unit, region or tag was deleted, or the item has no connection or upload.",
 		ConfirmedCause: "The item's metadata references something that no longer exists.",
@@ -351,7 +351,7 @@ var onbEntries = []Entry{
 		Source:         "internal/repos/import_worker.go",
 	},
 	{
-		Code: "PTH-ONB-1008", Area: "ONB", Category: "conflict", Severity: SevInfo, HTTPStatus: 409,
+		Code: "GC-ONB-1008", Area: "ONB", Category: "conflict", Severity: SevInfo, HTTPStatus: 409,
 		Title:          "Repository already being onboarded",
 		Description:    "The onboarding flow found that the repository is already being onboarded or was onboarded into an application. Each repository is onboarded once; the database refuses a second onboarding, also when two people start it at the same time.",
 		ConfirmedCause: "An onboarding record for the same repository (same connection and external ID, or the same normalised URL) already exists.",
@@ -367,7 +367,7 @@ var onbEntries = []Entry{
 		Source: "internal/inventory/onboarding.go (register)",
 	},
 	{
-		Code: "PTH-ONB-1009", Area: "ONB", Category: "validation", Severity: SevWarning, HTTPStatus: 422,
+		Code: "GC-ONB-1009", Area: "ONB", Category: "validation", Severity: SevWarning, HTTPStatus: 422,
 		Title:          "Mandatory application fields missing",
 		Description:    "Save to inventory requires every mandatory application field (Configurations › Asset settings › Application fields). Drafts can be saved incomplete; completing them cannot.",
 		ConfirmedCause: "Mandatory fields are empty (listed in the message and next to the fields).",
@@ -380,7 +380,7 @@ var onbEntries = []Entry{
 		Source:         "internal/inventory/onboarding.go (completeOnboarding, startDiscovery)",
 	},
 	{
-		Code: "PTH-ONB-1010", Area: "ONB", Category: "validation", Severity: SevWarning, HTTPStatus: 422,
+		Code: "GC-ONB-1010", Area: "ONB", Category: "validation", Severity: SevWarning, HTTPStatus: 422,
 		Title:          "Mandatory application tags missing",
 		Description:    "Tag categories can be mandatory for some application types (Inventory › Tags). The application lacks a tag in such a category.",
 		ConfirmedCause: "Tags of categories mandatory for this application type are missing (listed in the message).",
@@ -392,7 +392,7 @@ var onbEntries = []Entry{
 		Source:         "internal/inventory/onboarding.go (completeOnboarding)",
 	},
 	{
-		Code: "PTH-ONB-1011", Area: "ONB", Category: "conflict", Severity: SevInfo, HTTPStatus: 409,
+		Code: "GC-ONB-1011", Area: "ONB", Category: "conflict", Severity: SevInfo, HTTPStatus: 409,
 		Title:          "Application name already exists",
 		Description:    "Register as new was chosen with the name of an existing application. Application names are unique within an organization.",
 		ConfirmedCause: "An active application with the same name (ignoring case) exists.",
@@ -405,9 +405,9 @@ var onbEntries = []Entry{
 		Source:         "internal/inventory/onboarding.go (register)",
 	},
 	{
-		Code: "PTH-ONB-1012", Area: "ONB", Category: "conflict", Severity: SevInfo, HTTPStatus: 409,
+		Code: "GC-ONB-1012", Area: "ONB", Category: "conflict", Severity: SevInfo, HTTPStatus: 409,
 		Title:          "Repository belongs to another application",
-		Description:    "Save to inventory found repositories of the onboarding that already belong to another application. PATHOS never moves a repository between applications silently: each one must be listed explicitly as moved or kept.",
+		Description:    "Save to inventory found repositories of the onboarding that already belong to another application. Governed Code never moves a repository between applications silently: each one must be listed explicitly as moved or kept.",
 		ConfirmedCause: "A repository being onboarded is linked to another application (listed in the message and in error.details.conflicts).",
 		Proven:         true,
 		ProbableCauses: []string{"The repository was linked to another application before onboarding started", "Someone linked it to another application while the draft was open"},

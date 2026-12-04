@@ -1,15 +1,15 @@
 # Benchmarks
 
-How well does PATHOS detect what it should, and how much does it report that it should not? This page describes a reproducible harness that measures it on suites with known answers, and the results of its first run. The numbers are PATHOS's: the scanners ran in the PATHOS worker images with the manifests and arguments a scan job uses, and their reports were parsed and merged by PATHOS's own code. They are not the numbers of the tools run by hand with their best settings.
+How well does Governed Code detect what it should, and how much does it report that it should not? This page describes a reproducible harness that measures it on suites with known answers, and the results of its first run. The numbers are Governed Code's: the scanners ran in the Governed Code worker images with the manifests and arguments a scan job uses, and their reports were parsed and merged by Governed Code's own code. They are not the numbers of the tools run by hand with their best settings.
 
-Contents: [Method](#method) · [Suites and licences](#suites-and-licences) · [Results (2026-11-19)](#results-2026-11-19) · [After the fixes](#after-the-fixes-2026-11-19) · [SAST rules (2026-12-04)](#sast-rules-2026-12-04) · [Where PATHOS does badly](#where-pathos-does-badly) · [Limitations](#limitations) · [Reproducing](#reproducing) · [Follow-ups](#follow-ups)
+Contents: [Method](#method) · [Suites and licences](#suites-and-licences) · [Results (2026-11-19)](#results-2026-11-19) · [After the fixes](#after-the-fixes-2026-11-19) · [SAST rules (2026-12-04)](#sast-rules-2026-12-04) · [Where Governed Code does badly](#where-governedcode-does-badly) · [Limitations](#limitations) · [Reproducing](#reproducing) · [Follow-ups](#follow-ups)
 
 ## Method
 
-1. **Run.** `benchmarks/run.sh` copies a suite's code into a scan directory and starts the worker images (`pathos-worker-core`, `-sast`, `-sca`) with `pathos-worker run-local -src … -out … -scanners …`. `run-local` builds the same tool table as the worker agent (built-in tools and the first-party manifests in `/opt/pathos/tools.d`) and runs each tool exactly as a job would. The difference is that it writes each report and a `results.json` (version, status, duration, manifest parser) to a directory instead of uploading them. Containers run with `--read-only`, `--cap-drop ALL`, `no-new-privileges` and `--network none`. The SCA suite is the exception: its vulnerability databases and registry lookups need the network.
-2. **Parse.** `pathos-bench score` (`backend/cmd/pathos-bench`, package `internal/bench`) parses each report the way the API parses a worker upload (`scans.Ingest`): with the manifest's parser (`import:<format>`, `jsonmap`), or by scanner key for built-in tools. The default profile threshold is `info`, so no finding is filtered by severity.
+1. **Run.** `benchmarks/run.sh` copies a suite's code into a scan directory and starts the worker images (`governedcode-worker-core`, `-sast`, `-sca`) with `governedcode-worker run-local -src … -out … -scanners …`. `run-local` builds the same tool table as the worker agent (built-in tools and the first-party manifests in `/opt/governedcode/tools.d`) and runs each tool exactly as a job would. The difference is that it writes each report and a `results.json` (version, status, duration, manifest parser) to a directory instead of uploading them. Containers run with `--read-only`, `--cap-drop ALL`, `no-new-privileges` and `--network none`. The SCA suite is the exception: its vulnerability databases and registry lookups need the network.
+2. **Parse.** `governedcode-bench score` (`backend/cmd/governedcode-bench`, package `internal/bench`) parses each report the way the API parses a worker upload (`scans.Ingest`): with the manifest's parser (`import:<format>`, `jsonmap`), or by scanner key for built-in tools. The default profile threshold is `info`, so no finding is filtered by severity.
 3. **Merge.** Findings of all tools are merged by fingerprint, as the findings table merges them (one row per repository and fingerprint). Non-dependency fingerprints include the tool, so for SAST and secrets the merged result is the union of the tools' findings. Dependency findings of the same package, version and vulnerability merge across tools.
-4. **Score.** Every tool and the merged result ("PATHOS combined") are scored against the suite's labelled cases. For each case, the tool detects it or it does not:
+4. **Score.** Every tool and the merged result ("Governed Code combined") are scored against the suite's labelled cases. For each case, the tool detects it or it does not:
 
    | Case | Detected | Not detected |
    |---|---|---|
@@ -30,7 +30,7 @@ Contents: [Method](#method) · [Suites and licences](#suites-and-licences) · [R
 |---|---|---|---|---|---|
 | owasp-java | OWASP Benchmark for Java, SAST mode | 2,740 test cases (1,415 vulnerable) in 11 CWE categories | [OWASP-Benchmark/BenchmarkJava](https://github.com/OWASP-Benchmark/BenchmarkJava) commit `c6717ea2`, `expectedresults-1.2.csv` | GPL-2.0 | No: downloaded by `run.sh`, SHA-256 pinned in `benchmarks/suites.lock` |
 | owasp-python | OWASP Benchmark for Python 0.1, SAST mode | 1,230 test cases (452 vulnerable) in 14 categories | [OWASP-Benchmark/BenchmarkPython](https://github.com/OWASP-Benchmark/BenchmarkPython) commit `f1291485`, `expectedresults-0.1.csv` | GPL-3.0 | No (as above) |
-| secrets-selfmade | **Self-made**: generated files, one labelled item each | 103 files: 64 credentials in 16 formats, 39 look-alikes in 12 kinds | `pathos-bench gen-secrets`, seed 20261119 (`internal/bench/secrets.go`) | Apache-2.0 | The generator only; the files are generated at run time, so no secret-shaped string is committed |
+| secrets-selfmade | **Self-made**: generated files, one labelled item each | 103 files: 64 credentials in 16 formats, 39 look-alikes in 12 kinds | `governedcode-bench gen-secrets`, seed 20261119 (`internal/bench/secrets.go`) | Apache-2.0 | The generator only; the files are generated at run time, so no secret-shaped string is committed |
 | sca-pinned-versions | **Self-made**: 8 projects (npm lockfile, `requirements.txt`, `pom.xml`, `go.mod`), each in a vulnerable and a fixed version | 7 packages; 70 cases (57 vulnerable, 13 fixed) | `benchmarks/suites/sca`; answer key from api.osv.dev on 2026-11-19 (`osv-labels.py`) | Apache-2.0 | Yes |
 | reach | Function-level reachability benchmark of wave C | 12 cases, 4 languages | `backend/internal/reach/bench_test.go` | Apache-2.0 | Yes |
 
@@ -47,28 +47,28 @@ Suites considered and **not** done in this round:
 
 These are the results of the first run, before the defects it found were fixed. The [next section](#after-the-fixes-2026-11-19) has the run after the fixes.
 
-Machine: Intel Core i7-13800H, `nproc` 20, 31,933,004 KiB memory (30.5 GiB), Linux 7.0.0-42-generic, Docker 29.9.3. Images: `d1-pathos-worker-{core,sast,sca}:dev`, built from this branch (commit `c40af82`; the worker code has not changed since). Harness commit `87b40d1`. Command:
+Machine: Intel Core i7-13800H, `nproc` 20, 31,933,004 KiB memory (30.5 GiB), Linux 7.0.0-42-generic, Docker 29.9.3. Images: `d1-governedcode-worker-{core,sast,sca}:dev`, built from this branch (commit `c40af82`; the worker code has not changed since). Harness commit `87b40d1`. Command:
 
 ```sh
-PATHOS_BENCH_IMAGE_PREFIX=d1- benchmarks/run.sh
+GOVERNED_CODE_BENCH_IMAGE_PREFIX=d1- benchmarks/run.sh
 ```
 
 Run time: 167 s for all suites (owasp-java 73 s, owasp-python 62 s, secrets 11 s, sca 19 s, reach 1 s), with the suite archives and vulnerability databases already downloaded. The first run, which downloaded the Trivy and Grype databases, took 273 s (sca 119 s). Image builds are not included. Vulnerability databases: Trivy DB updated 2026-11-19T07:06Z; Grype DB v6.1.10 built 2026-11-19T00:22Z; OSV-Scanner, pip-audit, npm audit and govulncheck queried their services during the run.
 
 Raw results: [`benchmarks/results/2026-11-19/`](../benchmarks/results/2026-11-19/). [`results.md`](../benchmarks/results/2026-11-19/results.md) has every per-category table, the `*.json` files every count, and `env.json` the environment.
 
-Tool versions (as recorded by the worker): Opengrep 2.0.0, Semgrep CE 1.172.0*, Bearer 2.1.3, Bandit 1.9.4, Ruff 0.17.5, Gitleaks 8.30.1, TruffleHog 3.99.9, Kingfisher 2.19.1, detect-secrets 1.5.0, Talisman 1.37.0, Trivy 0.76.2, Grype 0.121.3, OSV-Scanner 2.7.1, pip-audit 2.10.1, npm 12.2.3, govulncheck 1.10.0. *In this first run the worker recorded an empty version for Semgrep CE (item 7 [below](#where-pathos-does-badly)); 1.172.0 is the version pinned in the image, and the version the worker records after the fix.
+Tool versions (as recorded by the worker): Opengrep 2.0.0, Semgrep CE 1.172.0*, Bearer 2.1.3, Bandit 1.9.4, Ruff 0.17.5, Gitleaks 8.30.1, TruffleHog 3.99.9, Kingfisher 2.19.1, detect-secrets 1.5.0, Talisman 1.37.0, Trivy 0.76.2, Grype 0.121.3, OSV-Scanner 2.7.1, pip-audit 2.10.1, npm 12.2.3, govulncheck 1.10.0. *In this first run the worker recorded an empty version for Semgrep CE (item 7 [below](#where-governedcode-does-badly)); 1.172.0 is the version pinned in the image, and the version the worker records after the fix.
 
 ### OWASP Benchmark for Java (SAST)
 
 | Tool | Findings | TP | FP | FN | TN | Precision | Recall | FPR | Score | Category average score |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| Opengrep (PATHOS rules) | 449 | 241 | 206 | 1174 | 1119 | 53.9% | 17.0% | 15.6% | +1.5 | +0.0 |
-| Semgrep CE (PATHOS rules) | 449 | 241 | 206 | 1174 | 1119 | 53.9% | 17.0% | 15.6% | +1.5 | +0.0 |
+| Opengrep (Governed Code rules) | 449 | 241 | 206 | 1174 | 1119 | 53.9% | 17.0% | 15.6% | +1.5 | +0.0 |
+| Semgrep CE (Governed Code rules) | 449 | 241 | 206 | 1174 | 1119 | 53.9% | 17.0% | 15.6% | +1.5 | +0.0 |
 | Bearer | 2194 | 980 | 382 | 435 | 943 | 72.0% | 69.3% | 28.8% | +40.4 | +38.1 |
-| **PATHOS combined** | 3092 | 1033 | 434 | 382 | 891 | 70.4% | 73.0% | 32.8% | +40.2 | +37.8 |
+| **Governed Code combined** | 3092 | 1033 | 434 | 382 | 891 | 70.4% | 73.0% | 32.8% | +40.2 | +37.8 |
 
-- Opengrep and Semgrep CE run the same PATHOS rule files and give identical results. For Java those rules cover only SQL injection: 88.6% recall at 88.8% FPR. In the other ten categories they find nothing.
+- Opengrep and Semgrep CE run the same Governed Code rule files and give identical results. For Java those rules cover only SQL injection: 88.6% recall at 88.8% FPR. In the other ten categories they find nothing.
 - Bearer carries the result. It does well on weak randomness, cookies and cryptography (100% recall; 0% FPR for weakrand and securecookie, 23.3% for crypto) and on weak hashes (69.0% recall, 0% FPR). Trust boundary is at 94.0% / 90.7% and SQL injection at 78.7% / 73.7%. It finds no path traversal with CWE-22.
 - Combining tools adds little in Java (score +40.2 against Bearer's +40.4). The opengrep SQL findings add true positives and almost as many false positives.
 
@@ -76,12 +76,12 @@ Tool versions (as recorded by the worker): Opengrep 2.0.0, Semgrep CE 1.172.0*, 
 
 | Tool | Findings | TP | FP | FN | TN | Precision | Recall | FPR | Score | Category average score |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| Opengrep (PATHOS rules) | 184 | 101 | 30 | 351 | 748 | 77.1% | 22.4% | 3.9% | +18.5 | +8.6 |
-| Semgrep CE (PATHOS rules) | 184 | 101 | 30 | 351 | 748 | 77.1% | 22.4% | 3.9% | +18.5 | +8.6 |
+| Opengrep (Governed Code rules) | 184 | 101 | 30 | 351 | 748 | 77.1% | 22.4% | 3.9% | +18.5 | +8.6 |
+| Semgrep CE (Governed Code rules) | 184 | 101 | 30 | 351 | 748 | 77.1% | 22.4% | 3.9% | +18.5 | +8.6 |
 | Bearer | 314 | 84 | 7 | 368 | 771 | 92.3% | 18.6% | 0.9% | +17.7 | +10.9 |
 | Bandit | 536 | 108 | 25 | 344 | 753 | 81.2% | 23.9% | 3.2% | +20.7 | +9.3 |
 | Ruff (S rules) | 348 | 85 | 14 | 367 | 764 | 85.9% | 18.8% | 1.8% | +17.0 | +14.8 |
-| **PATHOS combined** | 1566 | 184 | 30 | 268 | 748 | 86.0% | 40.7% | 3.9% | +36.9 | +17.5 |
+| **Governed Code combined** | 1566 | 184 | 30 | 268 | 748 | 86.0% | 40.7% | 3.9% | +36.9 | +17.5 |
 
 - Combining helps in Python: recall goes from at most 23.9% for one tool to 40.7%, with no more false positives than Opengrep alone (3.9% FPR).
 - Detected categories: weak hashing (100% recall, 0% FPR, Opengrep and Bearer), weak randomness (77.8%, 0%, Bandit), deserialization (100% recall at 33.3% FPR), command injection (100% recall at 100% FPR) and SQL injection (5 positive cases, 100% recall at 100% FPR).
@@ -97,13 +97,13 @@ Tool versions (as recorded by the worker): Opengrep 2.0.0, Semgrep CE 1.172.0*, 
 | Kingfisher (no validation) | 44 | 44 | 0 | 20 | 39 | 100.0% | 68.8% | 0.0% | +68.8 |
 | detect-secrets | 89 | 64 | 12 | 0 | 27 | 84.2% | 100.0% | 30.8% | +69.2 |
 | Talisman | 406 | 52 | 33 | 12 | 6 | 61.2% | 81.2% | 84.6% | −3.4 |
-| **PATHOS combined** | 639 | 64 | 33 | 0 | 6 | 66.0% | 100.0% | 84.6% | +15.4 |
-| **PATHOS combined without Talisman** | 233 | 64 | 12 | 0 | 27 | 84.2% | 100.0% | 30.8% | +69.2 |
+| **Governed Code combined** | 639 | 64 | 33 | 0 | 6 | 66.0% | 100.0% | 84.6% | +15.4 |
+| **Governed Code combined without Talisman** | 233 | 64 | 12 | 0 | 27 | 84.2% | 100.0% | 30.8% | +69.2 |
 
 - Gitleaks, the default secrets tool, has no false positives here. It misses the generic password assignments (0 of 4) and the Postgres URLs with a password (0 of 4).
 - TruffleHog misses the generic passwords, private keys, Google API keys, JWTs and Twilio keys in this corpus. Kingfisher misses the generic passwords, private keys, Postgres URLs and Twilio keys. With verification or validation off, both still report unverified matches; the misses come from their detectors.
 - detect-secrets finds everything, but also flags hashes, commit IDs, lockfile integrity values, the AWS documentation key and UI strings (12 of 39 look-alikes).
-- Talisman flags 33 of 39 look-alike files (406 findings in total; the causes were not analysed). With all secrets tools enabled, it alone moves PATHOS's merged FPR from 30.8% to 84.6%.
+- Talisman flags 33 of 39 look-alike files (406 findings in total; the causes were not analysed). With all secrets tools enabled, it alone moves Governed Code's merged FPR from 30.8% to 84.6%.
 
 ### SCA (pinned versions)
 
@@ -115,7 +115,7 @@ Tool versions (as recorded by the worker): Opengrep 2.0.0, Semgrep CE 1.172.0*, 
 | pip-audit | 0 | 0 | 0 | 57 | 13 | 0.0% | 0.0% |
 | npm audit | 0 | 0 | 0 | 57 | 13 | 0.0% | 0.0% |
 | govulncheck | 6 | 0 | 0 | 57 | 13 | 0.0% | 0.0% |
-| **PATHOS combined** | 84 | 57 | 0 | 0 | 13 | 100.0% | 0.0% |
+| **Governed Code combined** | 84 | 57 | 0 | 0 | 13 | 100.0% | 0.0% |
 
 (Recall and FPR here are over all 70 cases. pip-audit, npm audit and govulncheck only read Python, npm and Go projects respectively, so their per-ecosystem rows in `results.md` are the fairer view; they are 0% there too, for the reasons below.)
 
@@ -129,7 +129,7 @@ All 12 cases are answered as expected: reachable 4/4, not reachable 4/4, unknown
 
 ## After the fixes (2026-11-19)
 
-The first run exposed five defects (numbered 3–7 under [Where PATHOS does badly](#where-pathos-does-badly)). Each now has a fix and a regression test, and the whole harness was run again on the same machine with images rebuilt from the fixed code (`d1-pathos-worker-{core,sast,sca}:dev`, commit `93d80ca`) and the **same vulnerability databases** (Trivy DB updated 2026-11-19T07:06Z, Grype DB built 2026-11-19T00:22Z). Raw results: [`benchmarks/results/2026-11-19-after-fixes/`](../benchmarks/results/2026-11-19-after-fixes/). The three images pass the Trivy gate of `scripts/security-scan.sh` (0 fixable HIGH/CRITICAL: core 119, sast 129 and sca 129 unfixable).
+The first run exposed five defects (numbered 3–7 under [Where Governed Code does badly](#where-governedcode-does-badly)). Each now has a fix and a regression test, and the whole harness was run again on the same machine with images rebuilt from the fixed code (`d1-governedcode-worker-{core,sast,sca}:dev`, commit `93d80ca`) and the **same vulnerability databases** (Trivy DB updated 2026-11-19T07:06Z, Grype DB built 2026-11-19T00:22Z). Raw results: [`benchmarks/results/2026-11-19-after-fixes/`](../benchmarks/results/2026-11-19-after-fixes/). The three images pass the Trivy gate of `scripts/security-scan.sh` (0 fixable HIGH/CRITICAL: core 119, sast 129 and sca 129 unfixable).
 
 **SCA, per ecosystem.** pip-audit, npm audit and govulncheck read one ecosystem each, so their recall is given over that ecosystem's cases. Over all 70 cases it is 31/57, 8/57 and 6/57.
 
@@ -139,7 +139,7 @@ The first run exposed five defects (numbered 3–7 under [Where PATHOS does badl
 | npm audit | npm (8 positive, 4 negative) | 0 / 8 / 0, recorded as **succeeded** | 8 / 0 / 0 | recall 0% → 100% |
 | govulncheck | Go (6 positive, 2 negative) | 0 / 6 / 0 (findings in `go.mod`, no module) | 6 / 0 / 0 (in `go-vulnerable/go.mod`, `go-fixed/go.mod`) | recall 0% → 100% |
 | Trivy, Grype, OSV-Scanner | all | 57 / 0 / 0 each | 57 / 0 / 0 each | unchanged |
-| **PATHOS combined** | all (57 positive, 13 negative) | 57 / 0 / 0 | 57 / 0 / 0 | unchanged |
+| **Governed Code combined** | all (57 positive, 13 negative) | 57 / 0 / 0 | 57 / 0 / 0 | unchanged |
 
 **Merged SCA findings.**
 
@@ -164,9 +164,9 @@ The ~17 s saved per scan is the version command's timeout. Findings are unchange
 **Unchanged.** The OWASP Java and Python, secrets and reachability results are identical to the first run, as expected, because the fixes do not touch those tools' detection. The SCA suite took 260 s this time because the database cache volume had been removed and the databases were downloaded again; the whole run took 379 s.
 
 **Regression tests:**
-- `workers/sca/test/test_pathos_sca.py` (run in CI's backend job): per-file pip-audit with a package pinned in two files; a pip-audit or npm audit error fails the tool and names the file; every lockfile is audited except under `node_modules` and `vendor`; govulncheck module directories. All but the "nothing to audit" test fail on the old wrapper.
+- `workers/sca/test/test_governedcode_sca.py` (run in CI's backend job): per-file pip-audit with a package pinned in two files; a pip-audit or npm audit error fails the tool and names the file; every lockfile is audited except under `node_modules` and `vendor`; govulncheck module directories. All but the "nothing to audit" test fail on the old wrapper.
 - `backend/internal/scanners`:
-  - `TestPathosEnvelope`: per-lockfile reports for npm, yarn, pnpm and Composer audit and pip-audit; findings in their files; evidence located; the report stored unchanged.
+  - `TestGovernedCodeEnvelope`: per-lockfile reports for npm, yarn, pnpm and Composer audit and pip-audit; findings in their files; evidence located; the report stored unchanged.
   - `TestGovulncheckModuleDirectories`
   - `TestLegacyPathFingerprints`
   - `TestFingerprintV2PackageIdentity`
@@ -176,24 +176,24 @@ The ~17 s saved per scan is the version command's timeout. Findings are unchange
 
 ## SAST rules (2026-12-04)
 
-The PATHOS Opengrep rules for Java and Python were rewritten as taint rules (3.0.3): new packs `workers/rules/pathos-sast-java.yml` and `pathos-sast-python.yml`, taint versions of the database pack's DB-API and JDBC SQL rules, Java JCA crypto rules that match fully qualified names, and a Java weak-random rule that follows `java.util.Random` values to cookies, session attributes and key material ([SCANNER_CATALOG.md](SCANNER_CATALOG.md#opengrep-rule-packs)). The rules model the sources, sinks and sanitisers of the Servlet API, Spring MVC, Flask and Django, not the benchmark's file names or test-case markers. Every rule has positive and negative fixtures (`make test-rules`).
+The Governed Code Opengrep rules for Java and Python were rewritten as taint rules (3.0.3): new packs `workers/rules/governedcode-sast-java.yml` and `governedcode-sast-python.yml`, taint versions of the database pack's DB-API and JDBC SQL rules, Java JCA crypto rules that match fully qualified names, and a Java weak-random rule that follows `java.util.Random` values to cookies, session attributes and key material ([SCANNER_CATALOG.md](SCANNER_CATALOG.md#opengrep-rule-packs)). The rules model the sources, sinks and sanitisers of the Servlet API, Spring MVC, Flask and Django, not the benchmark's file names or test-case markers. Every rule has positive and negative fixtures (`make test-rules`).
 
 Both runs on the same machine (Intel Core i7-13800H, `nproc` 20, 30.5 GiB, Linux 7.0.0-44-generic, Docker 29.1.3), OWASP suites only, same pinned archives:
-- **Before:** images `qsast-pathos-worker-{core,sast}:base` built from `main` (commit `434b3b2`). Raw results: [`benchmarks/results/2026-12-04-before-sast-rules/`](../benchmarks/results/2026-12-04-before-sast-rules/). Identical to the 2026-11-19 numbers.
-- **After:** images `qsast-pathos-worker-{core,sast}:final` built from commit `aad7d68` of this change. Raw results: [`benchmarks/results/2026-12-04-sast-rules/`](../benchmarks/results/2026-12-04-sast-rules/).
+- **Before:** images `qsast-governedcode-worker-{core,sast}:base` built from `main` (commit `434b3b2`). Raw results: [`benchmarks/results/2026-12-04-before-sast-rules/`](../benchmarks/results/2026-12-04-before-sast-rules/). Identical to the 2026-11-19 numbers.
+- **After:** images `qsast-governedcode-worker-{core,sast}:final` built from commit `aad7d68` of this change. Raw results: [`benchmarks/results/2026-12-04-sast-rules/`](../benchmarks/results/2026-12-04-sast-rules/).
 
 ```sh
-PATHOS_BENCH_IMAGE_PREFIX=qsast- PATHOS_BENCH_IMAGE_TAG=final benchmarks/run.sh owasp-java owasp-python
+GOVERNED_CODE_BENCH_IMAGE_PREFIX=qsast- GOVERNED_CODE_BENCH_IMAGE_TAG=final benchmarks/run.sh owasp-java owasp-python
 ```
 
 | Suite | Tool | Before: TP / FP | Before: recall / FPR | Before: score (category average) | After: TP / FP | After: recall / FPR | After: score (category average) |
 |---|---|---:|---|---|---:|---|---|
-| Java | Opengrep (PATHOS rules) | 241 / 206 | 17.0% / 15.6% | +1.5 (+0.0) | 1291 / 194 | 91.2% / 14.6% | **+76.6 (+74.6)** |
-| Java | Semgrep CE (PATHOS rules) | 241 / 206 | 17.0% / 15.6% | +1.5 (+0.0) | 1259 / 504 | 89.0% / 38.0% | +50.9 (+48.4) |
-| Java | PATHOS combined (with Bearer) | 1033 / 434 | 73.0% / 32.8% | +40.2 (+37.8) | 1312 / 585 | 92.7% / 44.1% | +48.6 (+45.6) |
-| Python | Opengrep (PATHOS rules) | 101 / 30 | 22.4% / 3.9% | +18.5 (+8.6) | 348 / 54 | 77.0% / 6.9% | **+70.0 (+59.4)** |
-| Python | Semgrep CE (PATHOS rules) | 101 / 30 | 22.4% / 3.9% | +18.5 (+8.6) | 326 / 78 | 72.1% / 10.0% | +62.1 (+49.1) |
-| Python | PATHOS combined (with Bearer, Bandit, Ruff) | 184 / 30 | 40.7% / 3.9% | +36.9 (+17.5) | 359 / 100 | 79.4% / 12.8% | +66.6 (+48.8) |
+| Java | Opengrep (Governed Code rules) | 241 / 206 | 17.0% / 15.6% | +1.5 (+0.0) | 1291 / 194 | 91.2% / 14.6% | **+76.6 (+74.6)** |
+| Java | Semgrep CE (Governed Code rules) | 241 / 206 | 17.0% / 15.6% | +1.5 (+0.0) | 1259 / 504 | 89.0% / 38.0% | +50.9 (+48.4) |
+| Java | Governed Code combined (with Bearer) | 1033 / 434 | 73.0% / 32.8% | +40.2 (+37.8) | 1312 / 585 | 92.7% / 44.1% | +48.6 (+45.6) |
+| Python | Opengrep (Governed Code rules) | 101 / 30 | 22.4% / 3.9% | +18.5 (+8.6) | 348 / 54 | 77.0% / 6.9% | **+70.0 (+59.4)** |
+| Python | Semgrep CE (Governed Code rules) | 101 / 30 | 22.4% / 3.9% | +18.5 (+8.6) | 326 / 78 | 72.1% / 10.0% | +62.1 (+49.1) |
+| Python | Governed Code combined (with Bearer, Bandit, Ruff) | 184 / 30 | 40.7% / 3.9% | +36.9 (+17.5) | 359 / 100 | 79.4% / 12.8% | +66.6 (+48.8) |
 
 
 **OWASP Benchmark for Java, Opengrep, per category.**
@@ -241,27 +241,27 @@ What got worse or stayed weak, stated plainly:
 - **"Any finding in the file"** (the comparison table in `results.md`): Java Opengrep 91.2% / 35.4% (+55.8). Safe test cases often also echo the request value into the page, which the XSS rule reports with CWE-79; those findings do not count under the OWASP rule but would be seen in a scan.
 - **Scan time**: Opengrep on the Java suite took 11.4 s (was 3.8 s), on the Python suite 4.5 s (was 5.6 s); intra-file taint analysis costs time on large files.
 
-## Where PATHOS does badly
+## Where Governed Code does badly
 
 Stated plainly. Items 3–7 were found by the first run and are fixed ([After the fixes](#after-the-fixes-2026-11-19)); they stay listed with what was wrong.
 
-1. **Improved (2026-12-04): Java SAST depended on one optional tool.** Without Bearer (Elastic-2.0, off by default), PATHOS's Java SAST was the PATHOS Opengrep rules: category-average score 0, SQL injection only. The taint rules of [SAST rules](#sast-rules-2026-12-04) bring the default install (Opengrep) to a category average of +74.6, all 11 categories detected; false positives remain where the safe value depends on list indexes or constant `switch` statements.
+1. **Improved (2026-12-04): Java SAST depended on one optional tool.** Without Bearer (Elastic-2.0, off by default), Governed Code's Java SAST was the Governed Code Opengrep rules: category-average score 0, SQL injection only. The taint rules of [SAST rules](#sast-rules-2026-12-04) bring the default install (Opengrep) to a category average of +74.6, all 11 categories detected; false positives remain where the safe value depends on list indexes or constant `switch` statements.
 2. **Improved (2026-12-04): Python SAST missed most injection classes.** Every tool scored 0% recall on code injection, LDAP, path traversal, open redirect, insecure cookies, trust boundary, XPath, XSS and XXE (combined recall 40.7%). With the taint rules Opengrep detects all 14 categories (category average +59.4, combined recall 79.4% at 12.8% FPR). Weakest: XPath (39.2% recall) and trust boundary (55.6% recall at 42.1% FPR); taint is lost through slices and helpers in other files.
-3. **Fixed:** pip-audit silently reported nothing in a repository with two `requirements*.txt` files that pin the same package. The `pathos-sca` wrapper passed every requirements file to one pip-audit run. pip-audit refuses duplicate requirements and exits with status 1, which the wrapper accepted as "vulnerabilities found", so the empty report was recorded as a successful run with 0 findings. Verified by running the wrapper by hand: `ERROR:pip_audit._cli:package PyYAML has duplicate requirements`. Now: one run per file. Any run whose exit status is not "vulnerabilities found", or that writes no valid report, fails the tool with the file and the error. The same rule now applies to every `pathos-sca` tool, including cargo-audit, bundler-audit, GuardDog and govulncheck, which used to report success when only some of their runs failed.
+3. **Fixed:** pip-audit silently reported nothing in a repository with two `requirements*.txt` files that pin the same package. The `governedcode-sca` wrapper passed every requirements file to one pip-audit run. pip-audit refuses duplicate requirements and exits with status 1, which the wrapper accepted as "vulnerabilities found", so the empty report was recorded as a successful run with 0 findings. Verified by running the wrapper by hand: `ERROR:pip_audit._cli:package PyYAML has duplicate requirements`. Now: one run per file. Any run whose exit status is not "vulnerabilities found", or that writes no valid report, fails the tool with the file and the error. The same rule now applies to every `governedcode-sca` tool, including cargo-audit, bundler-audit, GuardDog and govulncheck, which used to report success when only some of their runs failed.
 4. **Fixed:** npm audit (and yarn, pnpm and Composer audit) read only the repository root's lockfile. Lockfiles in subdirectories (monorepos) were not audited, and the run was recorded as successful with 0 findings. Now every lockfile is audited (outside `node_modules`, `vendor` and the other skipped directories), and each finding is located in its lockfile.
 5. **Fixed:** govulncheck findings lost their module directory. The import parser set the file to `go.mod`, not `<module dir>/go.mod`, so in a repository with several Go modules findings pointed to the wrong file. Now the wrapper records each module's directory and findings are located in that module's `go.mod`: 6 of 6 Go positives.
 6. **Fixed:** cross-tool deduplication of dependency findings failed on naming differences (Maven group ID, Go `v` prefix): 18 of 84 merged SCA findings were duplicates. Fingerprint version 2 normalizes package identity, and stored findings are re-keyed rather than replaced ([DATABASE.md](DATABASE.md#fingerprinting)). 0 of those 18 remain; npm audit's 8 findings still do not merge (see above).
 7. **Fixed:** Semgrep CE's version was never recorded offline. `semgrep --version` takes about 99 s without network (it waits for the version check; `--metrics off` alone does not change that). The worker's 20 s version timeout gave up, so every scan with Semgrep CE lost 20 s and stored an empty version. The manifest's `SEMGREP_ENABLE_VERSION_CHECK=0` applied to the scan, not to the version command. Now version commands run with the manifest's env (and a new `version_timeout`), and Semgrep CE's version takes about 3 s.
-8. **Talisman is too noisy for the merged result** on this corpus (84.6% FPR). It is not in the default profile (no family tool is), and its catalog note now says it is high-noise. There are no other recommended profiles in PATHOS.
+8. **Talisman is too noisy for the merged result** on this corpus (84.6% FPR). It is not in the default profile (no family tool is), and its catalog note now says it is high-noise. There are no other recommended profiles in Governed Code.
 
 ## Limitations
 
 - OWASP Benchmark is synthetic: small servlet and Flask test cases, one weakness each, with simple data flow. Scores on it do not predict results on real code. BenchmarkPython 0.1 is young and some categories have few cases (SQL injection: 5 positive, 11 negative).
-- The strict CWE match penalizes tools that report a related CWE (for example CWE-73 or CWE-23 for path traversal). The "any finding in the file" table shows the other extreme. PATHOS does not map CWEs between tools.
+- The strict CWE match penalizes tools that report a related CWE (for example CWE-73 or CWE-23 for path traversal). The "any finding in the file" table shows the other extreme. Governed Code does not map CWEs between tools.
 - The secrets corpus and the SCA projects are self-made. The secret formats were chosen knowing which tools look for them, so recall on the corpus is an upper bound for real repositories. Real leaks are also in history, in binary files and in formats not covered. The SCA answer key is OSV's view on 2026-11-19. Database updates change the expected and the reported vulnerabilities, and tools that use OSV (OSV-Scanner) have an advantage.
 - Each file holds one labelled item, and a detection is "any secrets finding in the file". The location within the file and the secret type are not checked.
 - The SCA suite needs the network. Its results depend on the day's databases and registries.
-- Tools that are not off by default are included. The merged result is "every applicable tool enabled", not PATHOS's default profile, which has only the core tools.
+- Tools that are not off by default are included. The merged result is "every applicable tool enabled", not Governed Code's default profile, which has only the core tools.
 - Not measured: IaC, DAST, container, mobile, binary, AI and fuzzing detection; results on real-world repositories; triage features (risk scores, AI triage, Human Eye); scan performance on large repositories; variance between runs (one run; the SAST and secrets tools are deterministic on fixed input, the SCA results are not).
 
 ## Reproducing
@@ -272,10 +272,10 @@ Requirements: Docker, `curl`, `sha256sum`, network access for the downloads and 
 benchmarks/run.sh --build              # build core, sast and sca images, then run every suite
 benchmarks/run.sh owasp-python secrets # selected suites, with images already built
 benchmarks/run.sh --smoke              # CI subset: secrets suite with Gitleaks, reachability; no downloads
-PATHOS_BENCH_IMAGE_PREFIX=d1- benchmarks/run.sh   # use images named d1-pathos-worker-*:dev
+GOVERNED_CODE_BENCH_IMAGE_PREFIX=d1- benchmarks/run.sh   # use images named d1-governedcode-worker-*:dev
 ```
 
-- Downloads, scan copies and results go to `~/.cache/pathos-benchmarks` (`PATHOS_BENCH_DIR`). Each run writes `results/<UTC time>/` with `results.md`, one JSON and one text summary per suite, `env.json` and `sca-databases.txt`.
+- Downloads, scan copies and results go to `~/.cache/governedcode-benchmarks` (`GOVERNED_CODE_BENCH_DIR`). Each run writes `results/<UTC time>/` with `results.md`, one JSON and one text summary per suite, `env.json` and `sca-databases.txt`.
 - The OWASP archives are downloaded once and checked against `benchmarks/suites.lock` before every use. A changed archive stops the run.
 - `benchmarks/suites/sca/osv-labels.py` regenerates the SCA answer key from api.osv.dev (run by hand; commit the result with the date it records).
 - Adding a suite: write a labels file (`internal/bench` `Labels`: a match mode and cases), add a `run_suite` branch in `run.sh` that prepares `src/`, runs the tools with `scan` and calls `score`.

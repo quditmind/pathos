@@ -11,14 +11,14 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"pathos/internal/authz"
-	"pathos/internal/featureflags"
-	"pathos/internal/platform/db"
-	"pathos/internal/platform/httpx"
-	"pathos/internal/scanners"
+	"governedcode/internal/authz"
+	"governedcode/internal/featureflags"
+	"governedcode/internal/platform/db"
+	"governedcode/internal/platform/httpx"
+	"governedcode/internal/scanners"
 )
 
-// Scan profile tiers (PATHOS 3.0 M6, decision C9): Quick, Standard and
+// Scan profile tiers (Governed Code 3.0 M6, decision C9): Quick, Standard and
 // Comprehensive are seeded per organization beside the existing Default
 // profile, which stays. Custom is the existing profile editor. The tiers
 // are behind the scan_profile_tiers feature flag: they are seeded either
@@ -43,9 +43,9 @@ var Tiers = []Tier{
 	{ID: "quick", Name: "Quick", PerKind: 2, CoreOnly: true,
 		Description: "Fast checks with the tools bundled in the core worker: up to 2 per kind of check"},
 	{ID: "standard", Name: "Standard", PerKind: 6,
-		Description: "Up to 6 tools per kind of check, from the tools a PATHOS worker image runs"},
+		Description: "Up to 6 tools per kind of check, from the tools a Governed Code worker image runs"},
 	{ID: "comprehensive", Name: "Comprehensive",
-		Description: "Every tool a PATHOS worker image runs in repository scans"},
+		Description: "Every tool a Governed Code worker image runs in repository scans"},
 }
 
 // optInTools need an opt-in service and are seeded only in Comprehensive
@@ -80,7 +80,7 @@ func TierSettings(t Tier) ProfileSettings {
 		}
 	}
 	for _, k := range append(append([]scanners.CheckKind{}, scanners.CheckKinds...), scanners.OutsideKinds...) {
-		// Kinds scheduled after PATHOS 2.0 (fuzz testing) run long; only
+		// Kinds scheduled after Governed Code 2.0 (fuzz testing) run long; only
 		// Comprehensive seeds them.
 		if k.AfterV2 && t.PerKind > 0 {
 			continue
@@ -114,7 +114,7 @@ func TierSettings(t Tier) ProfileSettings {
 // of an organization. It is idempotent: a template is seeded once (the
 // template column records it), and an administrator's rename, edit or
 // archive is never undone. A custom profile that already uses a tier's
-// name keeps it; the tier is then named "<name> (PATHOS)".
+// name keeps it; the tier is then named "<name> (Governed Code)".
 func EnsureTierProfiles(ctx context.Context, pool *pgxpool.Pool, orgID uuid.UUID) error {
 	return db.InTx(ctx, pool, func(tx pgx.Tx) error {
 		for _, t := range Tiers {
@@ -133,7 +133,7 @@ func EnsureTierProfiles(ctx context.Context, pool *pgxpool.Pool, orgID uuid.UUID
 				return err
 			}
 			if taken {
-				name += " (PATHOS)"
+				name += " (Governed Code)"
 			}
 			pid := uuid.Must(uuid.NewV7())
 			// A concurrent seed of the same template inserts nothing.

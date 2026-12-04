@@ -1,6 +1,6 @@
 // Package objstore stores scan artifacts (raw reports, SBOMs) in an
 // S3-compatible object store (SeaweedFS by default; AWS S3, Garage, Ceph RGW
-// and others work too). Without configuration PATHOS keeps artifacts in
+// and others work too). Without configuration Governed Code keeps artifacts in
 // PostgreSQL instead.
 package objstore
 
@@ -24,7 +24,7 @@ const MaxObjectSize = 64 << 20
 // ErrNotFound means the object does not exist.
 var ErrNotFound = errors.New("object not found")
 
-// Store is the subset of object storage PATHOS needs.
+// Store is the subset of object storage Governed Code needs.
 type Store interface {
 	Put(ctx context.Context, key string, body []byte, contentType string) error
 	Get(ctx context.Context, key string) ([]byte, error)
@@ -55,7 +55,7 @@ func NewS3(cfg Config) (*S3, error) {
 	if cfg.Region == "" {
 		cfg.Region = "us-east-1"
 	}
-	creds := aws.Credentials{AccessKeyID: cfg.AccessKey, SecretAccessKey: cfg.SecretKey, Source: "pathos"}
+	creds := aws.Credentials{AccessKeyID: cfg.AccessKey, SecretAccessKey: cfg.SecretKey, Source: "governedcode"}
 	o := s3.Options{
 		Region:       cfg.Region,
 		UsePathStyle: cfg.PathStyle,

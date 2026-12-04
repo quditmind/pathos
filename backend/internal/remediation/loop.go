@@ -8,12 +8,12 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"pathos/internal/authz"
-	"pathos/internal/monitoring"
-	"pathos/internal/platform/httpx"
+	"governedcode/internal/authz"
+	"governedcode/internal/monitoring"
+	"governedcode/internal/platform/httpx"
 )
 
-// Feedback loop 5 (PATHOS 3.0 M9, flag continuous_monitoring): a fix pull
+// Feedback loop 5 (Governed Code 3.0 M9, flag continuous_monitoring): a fix pull
 // request merged (QueueMergedFixPRs, M8) or an item marked fix submitted
 // (here) queues the targeted verification rescan; both, and every
 // verification result, appear in the monitoring feed.
@@ -44,7 +44,7 @@ func (s *Service) verifySubmitted(ctx context.Context, tx pgx.Tx, p *authz.Princ
 	}
 	_, err = s.Queue(ctx, tx, p.OrganizationID, it, nil, "fix_submitted", fixPR, &p.UserID, p.Email)
 	var he *httpx.Error
-	if errors.As(err, &he) && he.DiagCode() == "PTH-REM-1102" {
+	if errors.As(err, &he) && he.DiagCode() == "GC-REM-1102" {
 		_, err = tx.Exec(ctx, `INSERT INTO remediation_verifications (id, organization_id, item_id, repository_id, trigger, status,
 			failure_reason, fix_pull_request_id, requested_by, finished_at) VALUES ($1, $2, $3, $4, 'fix_submitted', 'failed', $5, $6, $7, now())`,
 			uuid.Must(uuid.NewV7()), p.OrganizationID, it.ID, it.RepositoryID, truncate(he.Message, 2000), fixPR, p.UserID)

@@ -12,9 +12,9 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"pathos/internal/authz"
-	"pathos/internal/platform/db"
-	"pathos/internal/platform/httpx"
+	"governedcode/internal/authz"
+	"governedcode/internal/platform/db"
+	"governedcode/internal/platform/httpx"
 )
 
 type decisionRequest struct {
@@ -23,7 +23,7 @@ type decisionRequest struct {
 	// Duplicate: the primary finding.
 	DuplicateOf *uuid.UUID `json:"duplicate_of"`
 	// DuplicateReferenceUnavailable allows a duplicate without a reference
-	// (e.g. the primary finding is tracked outside PATHOS).
+	// (e.g. the primary finding is tracked outside Governed Code).
 	DuplicateReferenceUnavailable bool `json:"duplicate_reference_unavailable"`
 	// Accepted risk.
 	RiskOwnerID   *uuid.UUID `json:"risk_owner_id"`

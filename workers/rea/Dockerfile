@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
-# PATHOS worker-rea: reverse engineering, static tier (PATHOS 3.0 M10,
+# Governed Code worker-rea: reverse engineering, static tier (Governed Code 3.0 M10,
 # ADR-009). pathos-rea (workers/rea/analyse) analyses an uploaded build
-# artifact and writes normalised facts (pathos.rea/v1: sections, functions,
+# artifact and writes normalised facts (governedcode.rea/v1: sections, functions,
 # imports, strings with secrets redacted, the call graph): radare2 for
 # triage, references and disassembly, binwalk for firmware extraction,
 # ILSpy (ilspycmd) for .NET assemblies, and, when built with WITH_GHIDRA or
@@ -10,14 +10,14 @@
 #
 # The artifact is never executed. pathos-rea never runs in the worker
 # container either: the same image also runs as the sandbox runner
-# (`pathos-worker sandbox-runner`, compose service worker-rea-sandbox:
+# (`governedcode-worker sandbox-runner`, compose service worker-rea-sandbox:
 # network_mode none, UID 10002, no worker token, read-only root filesystem,
 # no capabilities, its own CPU, memory and pids limits), which runs
 # pathos-rea for the worker through a shared volume. The worker itself is
 # only on the internal worker-api network.
 #
 # Unlike the other family images this one does not extend worker-core (no
-# scanners are needed): it is Debian trixie with the pathos-worker agent
+# scanners are needed): it is Debian trixie with the governedcode-worker agent
 # built from this repository with the same build metadata as worker-core.
 # Every download is pinned: images by digest, radare2, Ghidra, Jadx and
 # ilspycmd by version and SHA-256, binwalk by crate version, SHA-256 and Cargo.lock
@@ -33,8 +33,8 @@ ARG VERSION=dev
 ARG COMMIT=unknown
 ARG BUILD_DATE=unknown
 RUN --mount=type=cache,target=/go/pkg/mod --mount=type=cache,target=/root/.cache/go-build \
-    BI=pathos/internal/platform/buildinfo; \
-    CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -X ${BI}.Version=${VERSION} -X ${BI}.Commit=${COMMIT} -X ${BI}.BuildDate=${BUILD_DATE}" -o /out/pathos-worker ./cmd/pathos-worker
+    BI=governedcode/internal/platform/buildinfo; \
+    CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -X ${BI}.Version=${VERSION} -X ${BI}.Commit=${COMMIT} -X ${BI}.BuildDate=${BUILD_DATE}" -o /out/governedcode-worker ./cmd/governedcode-worker
 
 # pathos-rea: pure Go, no cgo.
 FROM golang:1.27.4-trixie@sha256:f18c3d73a184fb0582828510722e723b63a93f7188d11dd223d9be6f6880e65d AS build
@@ -141,21 +141,21 @@ RUN --mount=type=bind,from=downloads,source=/out/deb,target=/deb set -eux; \
     dpkg -i /deb/radare2.deb; \
     rm -rf /var/lib/apt/lists/* /usr/share/doc/radare2/examples; \
     r2 -v | grep -q 'radare2 6.2.6'; \
-    groupadd -g 10001 pathos; useradd -u 10001 -g 10001 -M -d /tmp/home -s /usr/sbin/nologin pathos
-COPY --from=agent /out/pathos-worker /usr/local/bin/pathos-worker
-COPY --from=downloads /out/rea/ /opt/pathos/rea/
+    groupadd -g 10001 governedcode; useradd -u 10001 -g 10001 -M -d /tmp/home -s /usr/sbin/nologin governedcode
+COPY --from=agent /out/governedcode-worker /usr/local/bin/governedcode-worker
+COPY --from=downloads /out/rea/ /opt/governedcode/rea/
 COPY --from=binwalk /out/bin/binwalk /usr/local/bin/binwalk
-COPY --from=binwalk /out/licenses/ /opt/pathos/rea/licenses/
-COPY --from=build /out/pathos-rea /opt/pathos/rea/bin/pathos-rea
+COPY --from=binwalk /out/licenses/ /opt/governedcode/rea/licenses/
+COPY --from=build /out/pathos-rea /opt/governedcode/rea/bin/pathos-rea
 RUN set -eux; \
-    cp /usr/share/doc/radare2/copyright /opt/pathos/rea/licenses/radare2-copyright 2>/dev/null || true; \
-    if [ -d /opt/pathos/rea/ghidra ]; then ln -s /opt/pathos/rea/jdk/bin/java /opt/pathos/rea/bin/java; fi; \
-    chown -R root:root /opt/pathos; chmod -R go-w /opt/pathos; \
-    /opt/pathos/rea/bin/pathos-rea version | tee /dev/stderr | grep -q '^pathos-rea .*; radare2 6.2.6; binwalk 3.1.0;'; \
-    /usr/local/bin/pathos-worker --help >/dev/null 2>&1 || test -x /usr/local/bin/pathos-worker
+    cp /usr/share/doc/radare2/copyright /opt/governedcode/rea/licenses/radare2-copyright 2>/dev/null || true; \
+    if [ -d /opt/governedcode/rea/ghidra ]; then ln -s /opt/governedcode/rea/jdk/bin/java /opt/governedcode/rea/bin/java; fi; \
+    chown -R root:root /opt/governedcode; chmod -R go-w /opt/governedcode; \
+    /opt/governedcode/rea/bin/pathos-rea version | tee /dev/stderr | grep -q '^pathos-rea .*; radare2 6.2.6; binwalk 3.1.0;'; \
+    /usr/local/bin/governedcode-worker --help >/dev/null 2>&1 || test -x /usr/local/bin/governedcode-worker
 USER 10001:10001
-ENV PATHOS_WORKER_FAMILY=rea \
-    PATH=/opt/pathos/rea/bin:/opt/pathos/rea/jdk/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
-    JAVA_HOME=/opt/pathos/rea/jdk \
+ENV GOVERNED_CODE_WORKER_FAMILY=rea \
+    PATH=/opt/governedcode/rea/bin:/opt/governedcode/rea/jdk/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
+    JAVA_HOME=/opt/governedcode/rea/jdk \
     DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=1
-ENTRYPOINT ["/usr/local/bin/pathos-worker"]
+ENTRYPOINT ["/usr/local/bin/governedcode-worker"]

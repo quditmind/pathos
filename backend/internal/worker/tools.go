@@ -269,7 +269,7 @@ func Tools(cfg Config) map[string]Tool {
 					n++
 				}
 			}
-			// Custom rule files managed in PATHOS (validated server-side).
+			// Custom rule files managed in Governed Code (validated server-side).
 			if dir, err := writeCustomRules(in.Config); err != nil {
 				return "", err
 			} else if dir != "" {
@@ -510,7 +510,7 @@ func anonymousCloneError(err error) error {
 	for _, m := range []string{"could not read username", "authentication failed", "terminal prompts disabled",
 		"returned error: 401", "returned error: 403", "repository not found", "access denied"} {
 		if strings.Contains(msg, m) {
-			return fmt.Errorf("PTH-ONB-1102: the server refused an anonymous clone; the repository is private or no longer exists. "+
+			return fmt.Errorf("GC-ONB-1102: the server refused an anonymous clone; the repository is private or no longer exists. "+
 				"Anonymous scans work only for public repositories; import it through an SCM connection with a token (%w)", err)
 		}
 	}
@@ -545,7 +545,7 @@ func writeCustomRules(raw json.RawMessage) (string, error) {
 	if len(raw) == 0 || json.Unmarshal(raw, &cfg) != nil || len(cfg.CustomRules) == 0 {
 		return "", nil
 	}
-	dir, err := os.MkdirTemp("", "pathos-rules-")
+	dir, err := os.MkdirTemp("", "governedcode-rules-")
 	if err != nil {
 		return "", err
 	}

@@ -8,7 +8,7 @@ import (
 	"github.com/google/uuid"
 )
 
-// Hooks for the remediation module (internal/remediation, PATHOS 3.0 M8),
+// Hooks for the remediation module (internal/remediation, Governed Code 3.0 M8),
 // which reuses the verified-AI-fix machinery: the same choice of scanner,
 // the same scanner configuration and the same authenticated worker API.
 

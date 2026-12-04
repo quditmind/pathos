@@ -19,7 +19,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"pathos/internal/scm"
+	"governedcode/internal/scm"
 )
 
 // SMTPConfig is a resolved SMTP configuration (password revealed).
@@ -90,7 +90,7 @@ func Build(cfg SMTPConfig, m Message, now time.Time) ([]byte, error) {
 		{"Content-Transfer-Encoding", "quoted-printable"},
 		{"Auto-Submitted", "auto-generated"},
 		{"X-Auto-Response-Suppress", "All"},
-		{"X-PATHOS-Event", SanitizeHeader(m.Event, 60)},
+		{"X-GovernedCode-Event", SanitizeHeader(m.Event, 60)},
 	}
 	for _, h := range hdr {
 		b.WriteString(h[0] + ": " + h[1] + "\r\n")
@@ -176,7 +176,7 @@ func (s SMTPSender) session(ctx context.Context, cfg SMTPConfig) (*smtp.Client, 
 		_ = conn.Close()
 		return nil, &SMTPError{"greeting", fmt.Errorf("smtp greeting: %w", err)}
 	}
-	if err := c.Hello("pathos.local"); err != nil {
+	if err := c.Hello("governedcode.local"); err != nil {
 		_ = c.Close()
 		return nil, &SMTPError{"hello", fmt.Errorf("smtp hello: %w", err)}
 	}

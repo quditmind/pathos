@@ -1,8 +1,8 @@
-package pathos.terraform_test
+package governedcode.terraform_test
 
 import rego.v1
 
-import data.pathos.terraform
+import data.governedcode.terraform
 
 ids(set) := {r.id | some r in set}
 
@@ -12,8 +12,8 @@ test_insecure_resources if {
 		"aws_s3_bucket_acl": {"data": [{"acl": "public-read"}]},
 		"aws_db_instance": {"db": [{"publicly_accessible": true}]},
 	}}
-	ids(terraform.deny) with input as tf == {"PATHOS-TF-001", "PATHOS-TF-002", "PATHOS-TF-003"}
-	ids(terraform.warn) with input as tf == {"PATHOS-TF-004"}
+	ids(terraform.deny) with input as tf == {"GOVERNEDCODE-TF-001", "GOVERNEDCODE-TF-002", "GOVERNEDCODE-TF-003"}
+	ids(terraform.warn) with input as tf == {"GOVERNEDCODE-TF-004"}
 }
 
 test_restricted_resources if {

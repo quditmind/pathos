@@ -12,8 +12,8 @@ import (
 
 	"github.com/google/uuid"
 
-	"pathos/internal/platform/logging"
-	"pathos/internal/scm"
+	"governedcode/internal/platform/logging"
+	"governedcode/internal/scm"
 )
 
 // loopbackOnly lets a policy client reach an httptest server (the policy
@@ -34,10 +34,10 @@ func TestWebhookPrivateCA(t *testing.T) {
 	defer srv.Close()
 	caPEM := string(pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: srv.Certificate().Raw}))
 	ep := endpoint{id: uuid.New(), format: "slack", url: srv.URL}
-	d := &Data{BaseURL: "https://pathos.test", Event: "webhook.test"}
+	d := &Data{BaseURL: "https://governedcode.test", Event: "webhook.test"}
 
 	_, err := sendWebhook(context.Background(), loopbackOnly(endpointClient(ep)), ep, uuid.New(), "webhook.test", time.Now(), d)
-	if err == nil || !strings.Contains(err.Error(), "PTH-CONN-1702") || !strings.Contains(err.Error(), "ca_bundle_pem") {
+	if err == nil || !strings.Contains(err.Error(), "GC-CONN-1702") || !strings.Contains(err.Error(), "ca_bundle_pem") {
 		t.Fatalf("untrusted private CA: %v", err)
 	}
 	ep.caBundle = caPEM
@@ -64,21 +64,21 @@ func TestSigningWarning(t *testing.T) {
 }
 
 // A webhook delivery that fails on a private CA is recorded and listed
-// with PTH-CONN-1702 (not the generic delivery failure).
+// with GC-CONN-1702 (not the generic delivery failure).
 func TestWebhookDeliveryErrorCodePrivateCA(t *testing.T) {
 	srv := httptest.NewTLSServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {}))
 	defer srv.Close()
 	ep := endpoint{id: uuid.New(), format: "json", url: srv.URL}
-	d := &Data{BaseURL: "https://pathos.test", Event: "webhook.test"}
+	d := &Data{BaseURL: "https://governedcode.test", Event: "webhook.test"}
 	status, err := sendWebhook(context.Background(), loopbackOnly(endpointClient(ep)), ep, uuid.New(), "webhook.test", time.Now(), d)
 	if err == nil || status != 0 {
 		t.Fatalf("untrusted private CA: %d %v", status, err)
 	}
-	if got := scm.TLSDiagCode(err, "PTH-SYNC-1005"); got != "PTH-CONN-1702" {
+	if got := scm.TLSDiagCode(err, "GC-SYNC-1005"); got != "GC-CONN-1702" {
 		t.Errorf("log code %s", got)
 	}
 	// What the dispatcher stores (redacted) maps back to 1702 when listed.
-	if got := deliveryErrorCode(status, logging.RedactString(err.Error())); got != "PTH-CONN-1702" {
+	if got := deliveryErrorCode(status, logging.RedactString(err.Error())); got != "GC-CONN-1702" {
 		t.Errorf("stored delivery code %s", got)
 	}
 	for _, c := range []struct {
@@ -86,8 +86,8 @@ func TestWebhookDeliveryErrorCodePrivateCA(t *testing.T) {
 		msg    string
 		want   string
 	}{
-		{500, "HTTP 500", "PTH-SYNC-1005"},
-		{0, "dial tcp: connection refused", "PTH-SYNC-1005"},
+		{500, "HTTP 500", "GC-SYNC-1005"},
+		{0, "dial tcp: connection refused", "GC-SYNC-1005"},
 		{0, "", ""},
 	} {
 		if got := deliveryErrorCode(c.status, c.msg); got != c.want {

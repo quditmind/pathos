@@ -43,7 +43,7 @@ type dtrackFinding struct {
 	} `json:"analysis"`
 }
 
-// isDependencyTrackFPF tells an FPF document from PATHOS findings JSON
+// isDependencyTrackFPF tells an FPF document from Governed Code findings JSON
 // (both have a top-level "findings").
 func isDependencyTrackFPF(p *importProbe) bool {
 	if p.kind != "object" || !p.has("findings", "meta", "project") {

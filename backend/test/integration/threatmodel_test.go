@@ -11,10 +11,10 @@ import (
 
 	"github.com/google/uuid"
 
-	"pathos/internal/auth"
-	"pathos/internal/authz"
-	"pathos/internal/identity"
-	"pathos/internal/threatmodel"
+	"governedcode/internal/auth"
+	"governedcode/internal/authz"
+	"governedcode/internal/identity"
+	"governedcode/internal/threatmodel"
 )
 
 // tmUser creates a real user (threat models reference users) with a
@@ -90,14 +90,14 @@ func TestThreatModels(t *testing.T) {
 	setFlag(t, "codegraph", true)
 	t.Cleanup(func() { setFlag(t, "codegraph", false) })
 	setFlag(t, "threat_models", false)
-	if code, b := h.user(author, "GET", "/api/v1/threat-models", nil); code != 404 || errCode(b) != "PTH-PLAT-1007" {
+	if code, b := h.user(author, "GET", "/api/v1/threat-models", nil); code != 404 || errCode(b) != "GC-PLAT-1007" {
 		t.Fatalf("flag off: %d %v", code, b)
 	}
 	setFlag(t, "threat_models", true)
 	t.Cleanup(func() { setFlag(t, "threat_models", false) })
 
-	// No snapshot yet: PTH-TM-1002.
-	if code, b := h.user(author, "POST", "/api/v1/threat-models", map[string]any{"application_id": appID, "title": "Shop", "generate": true}); code != 409 || errCode(b) != "PTH-TM-1002" {
+	// No snapshot yet: GC-TM-1002.
+	if code, b := h.user(author, "POST", "/api/v1/threat-models", map[string]any{"application_id": appID, "title": "Shop", "generate": true}); code != 409 || errCode(b) != "GC-TM-1002" {
 		t.Fatalf("no snapshot: %d %v", code, b)
 	}
 	_, reg := h.worker(bootstrap, "POST", "/internal/worker/v1/register", map[string]any{"name": "graph-tm-" + uuid.NewString()[:6], "family": "graph",
@@ -121,7 +121,7 @@ func TestThreatModels(t *testing.T) {
 	if ids := model["codegraph_snapshot_ids"].([]any); len(ids) != 1 || ids[0] != sid1 {
 		t.Errorf("snapshots %v", ids)
 	}
-	if code, b := h.user(author, "POST", "/api/v1/threat-models", map[string]any{"application_id": appID, "title": "Again"}); code != 409 || errCode(b) != "PTH-TM-1008" {
+	if code, b := h.user(author, "POST", "/api/v1/threat-models", map[string]any{"application_id": appID, "title": "Again"}); code != 409 || errCode(b) != "GC-TM-1008" {
 		t.Errorf("duplicate: %d %v", code, b)
 	}
 
@@ -213,7 +213,7 @@ func TestThreatModels(t *testing.T) {
 
 	// Edits: a reason is required for severity and status.
 	tid := routeThreat["id"].(string)
-	if code, b := h.user(author, "PATCH", "/api/v1/threats/"+tid, map[string]any{"severity": "low"}); code != 422 || errCode(b) != "PTH-TM-1007" {
+	if code, b := h.user(author, "PATCH", "/api/v1/threats/"+tid, map[string]any{"severity": "low"}); code != 422 || errCode(b) != "GC-TM-1007" {
 		t.Errorf("no reason: %d %v", code, b)
 	}
 	if code, _ := h.user(viewer, "PATCH", "/api/v1/threats/"+tid, map[string]any{"mitigation": "x"}); code != 403 && code != 404 {
@@ -228,7 +228,7 @@ func TestThreatModels(t *testing.T) {
 	if code, b := h.user(author, "PATCH", "/api/v1/threats/"+sqlID, map[string]any{"status": "accepted", "reason": "risk accepted until Q3"}); code != 200 || b["status"] != "accepted" {
 		t.Errorf("status: %d %v", code, b)
 	}
-	if code, b := h.user(author, "DELETE", "/api/v1/threats/"+sqlID, nil); code != 409 || errCode(b) != "PTH-TM-1009" {
+	if code, b := h.user(author, "DELETE", "/api/v1/threats/"+sqlID, nil); code != 409 || errCode(b) != "GC-TM-1009" {
 		t.Errorf("delete generated: %d %v", code, b)
 	}
 	if code, b := h.user(author, "PATCH", "/api/v1/threats/"+sqlID, map[string]any{"mappings_add": []map[string]string{{"framework": "attack", "id": "T0000"}}}); code != 422 {
@@ -242,16 +242,16 @@ func TestThreatModels(t *testing.T) {
 		t.Fatalf("manual threat: %d %v", code, b)
 	}
 	manualID := b["id"].(string)
-	if code, b := h.user(author, "POST", "/api/v1/threat-models/"+modelID+"/submit", map[string]any{}); code != 422 || errCode(b) != "PTH-TM-1004" {
+	if code, b := h.user(author, "POST", "/api/v1/threat-models/"+modelID+"/submit", map[string]any{}); code != 422 || errCode(b) != "GC-TM-1004" {
 		t.Errorf("submit without mitigation: %d %v", code, b)
 	}
 	if code, _ := h.user(author, "PATCH", "/api/v1/threats/"+manualID, map[string]any{"mitigation": "Pseudonymise customer ids per order"}); code != 200 {
 		t.Fatal("mitigation")
 	}
-	if code, b := h.user(author, "POST", "/api/v1/threat-models/"+modelID+"/submit", map[string]any{}); code != 422 || errCode(b) != "PTH-TM-1006" {
+	if code, b := h.user(author, "POST", "/api/v1/threat-models/"+modelID+"/submit", map[string]any{}); code != 422 || errCode(b) != "GC-TM-1006" {
 		t.Errorf("submit unverified: %d %v", code, b)
 	}
-	if code, b := h.user(author, "PATCH", "/api/v1/threats/"+manualID, map[string]any{"link": map[string]any{"element_keys": []map[string]string{{"key": "no-such-key"}}}}); code != 422 || errCode(b) != "PTH-TM-1003" {
+	if code, b := h.user(author, "PATCH", "/api/v1/threats/"+manualID, map[string]any{"link": map[string]any{"element_keys": []map[string]string{{"key": "no-such-key"}}}}); code != 422 || errCode(b) != "GC-TM-1003" {
 		t.Errorf("bad link: %d %v", code, b)
 	}
 	code, b = h.user(author, "PATCH", "/api/v1/threats/"+manualID, map[string]any{"link": map[string]any{"element_keys": []map[string]string{{"key": "ds:postgresql"}},
@@ -264,7 +264,7 @@ func TestThreatModels(t *testing.T) {
 	if code, b := h.user(author, "POST", "/api/v1/threat-models/"+modelID+"/submit", map[string]any{"note": "ready"}); code != 200 || b["status"] != "in_review" {
 		t.Fatalf("submit: %d %v", code, b)
 	}
-	if code, b := h.user(author, "PATCH", "/api/v1/threats/"+manualID, map[string]any{"mitigation": "x"}); code != 409 || errCode(b) != "PTH-TM-1001" {
+	if code, b := h.user(author, "PATCH", "/api/v1/threats/"+manualID, map[string]any{"mitigation": "x"}); code != 409 || errCode(b) != "GC-TM-1001" {
 		t.Errorf("edit in review: %d %v", code, b)
 	}
 	if code, _ := h.user(author, "POST", "/api/v1/threat-models/"+modelID+"/approve", map[string]any{}); code != 403 {
@@ -272,7 +272,7 @@ func TestThreatModels(t *testing.T) {
 	}
 	selfApprover := tmUser(t, "security_manager")
 	_, _ = appPool.Exec(ctx, `UPDATE threat_models SET submitted_by = $2 WHERE id = $1`, modelID, selfApprover.UserID)
-	if code, b := h.user(selfApprover, "POST", "/api/v1/threat-models/"+modelID+"/approve", map[string]any{}); code != 409 || errCode(b) != "PTH-TM-1005" {
+	if code, b := h.user(selfApprover, "POST", "/api/v1/threat-models/"+modelID+"/approve", map[string]any{}); code != 409 || errCode(b) != "GC-TM-1005" {
 		t.Errorf("self approval: %d %v", code, b)
 	}
 	if _, err := appPool.Exec(ctx, `UPDATE threat_models SET approved_by = created_by, status = 'approved' WHERE id = $1`, modelID); err == nil {
@@ -348,7 +348,7 @@ func TestThreatModels(t *testing.T) {
 		}
 	}
 	// Generating an approved, superseded version is refused; the draft regenerates in place.
-	if code, b := h.user(author, "POST", "/api/v1/threat-models/"+modelID+"/generate", map[string]any{}); code != 409 || errCode(b) != "PTH-TM-1001" {
+	if code, b := h.user(author, "POST", "/api/v1/threat-models/"+modelID+"/generate", map[string]any{}); code != 409 || errCode(b) != "GC-TM-1001" {
 		t.Errorf("generate old version: %d %v", code, b)
 	}
 	code, b = h.user(author, "POST", "/api/v1/threat-models/"+v2+"/generate", map[string]any{"engines": []string{"stride"}})
@@ -364,9 +364,9 @@ func TestThreatModels(t *testing.T) {
 		}
 	}
 	_, _, tdBody := h.rawBody(viewer, "GET", "/api/v1/threat-models/"+modelID+"/export?format=threat_dragon")
-	_, _, pathosBody := h.rawBody(viewer, "GET", "/api/v1/threat-models/"+modelID+"/export?format=pathos")
-	if !strings.Contains(string(pathosBody), "The MITRE Corporation") || !strings.Contains(string(pathosBody), "PATHOS v") {
-		t.Error("PATHOS export lacks the MITRE notice or the version stamp")
+	_, _, governedCodeBody := h.rawBody(viewer, "GET", "/api/v1/threat-models/"+modelID+"/export?format=governedcode")
+	if !strings.Contains(string(governedCodeBody), "The MITRE Corporation") || !strings.Contains(string(governedCodeBody), "Governed Code v") {
+		t.Error("Governed Code export lacks the MITRE notice or the version stamp")
 	}
 
 	// Import the Threat Dragon export into another application: imported, unverified.
@@ -375,10 +375,10 @@ func TestThreatModels(t *testing.T) {
 		"Imported app "+uuid.NewString()[:6]); err != nil {
 		t.Fatal(err)
 	}
-	if code, b := h.user(author, "POST", "/api/v1/threat-models/import", map[string]any{"application_id": app2, "format": "pytm", "document": map[string]any{}}); code != 415 || errCode(b) != "PTH-TM-1102" {
+	if code, b := h.user(author, "POST", "/api/v1/threat-models/import", map[string]any{"application_id": app2, "format": "pytm", "document": map[string]any{}}); code != 415 || errCode(b) != "GC-TM-1102" {
 		t.Errorf("pytm import: %d %v", code, b)
 	}
-	if code, b := h.user(author, "POST", "/api/v1/threat-models/import", map[string]any{"application_id": app2, "format": "threat_dragon", "document": map[string]any{"detail": map[string]any{}}}); code != 422 || errCode(b) != "PTH-TM-1101" {
+	if code, b := h.user(author, "POST", "/api/v1/threat-models/import", map[string]any{"application_id": app2, "format": "threat_dragon", "document": map[string]any{"detail": map[string]any{}}}); code != 422 || errCode(b) != "GC-TM-1101" {
 		t.Errorf("bad import: %d %v", code, b)
 	}
 	code, b = h.user(author, "POST", "/api/v1/threat-models/import", map[string]any{"application_id": app2, "format": "threat_dragon", "document": json.RawMessage(tdBody)})
@@ -400,15 +400,15 @@ func TestThreatModels(t *testing.T) {
 			break
 		}
 	}
-	if code, b := h.user(author, "POST", "/api/v1/threat-models/"+imp["id"].(string)+"/submit", map[string]any{}); code != 422 || errCode(b) != "PTH-TM-1006" {
+	if code, b := h.user(author, "POST", "/api/v1/threat-models/"+imp["id"].(string)+"/submit", map[string]any{}); code != 422 || errCode(b) != "GC-TM-1006" {
 		t.Errorf("submit imported unverified: %d %v", code, b)
 	}
-	// A PATHOS export imported for the same application (repository scope)
+	// A Governed Code export imported for the same application (repository scope)
 	// links threats whose CodeGraph elements exist.
 	code, b = h.user(author, "POST", "/api/v1/threat-models/import", map[string]any{"application_id": appID, "repository_id": repo, "format": "pathos",
-		"document": json.RawMessage(pathosBody)})
+		"document": json.RawMessage(governedCodeBody)})
 	if code != 201 || b["result"].(map[string]any)["linked"].(float64) == 0 {
-		t.Errorf("pathos import: %d %v", code, b)
+		t.Errorf("governedcode import: %d %v", code, b)
 	}
 
 	// Framework catalogue.

@@ -10,11 +10,11 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"pathos/internal/audit"
-	"pathos/internal/identity"
-	"pathos/internal/platform/db"
-	"pathos/internal/platform/httpx"
-	"pathos/internal/platform/tenant"
+	"governedcode/internal/audit"
+	"governedcode/internal/identity"
+	"governedcode/internal/platform/db"
+	"governedcode/internal/platform/httpx"
+	"governedcode/internal/platform/tenant"
 )
 
 // Caller identifies the signed-in person of a browser session.
@@ -40,7 +40,7 @@ type Handlers struct {
 	// deleted organization (nil: nothing stored outside PostgreSQL).
 	DeleteArtifacts func(ctx context.Context, keys []string) error
 	DeleteSources   func(ctx context.Context, keys []string) error
-	// DefaultOrgID is the organization named by PATHOS_ORG_SLUG; it
+	// DefaultOrgID is the organization named by GOVERNED_CODE_ORG_SLUG; it
 	// cannot be suspended or deleted.
 	DefaultOrgID uuid.UUID
 }
@@ -200,7 +200,7 @@ func (h *Handlers) suspend(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if o.ID == h.DefaultOrgID {
-		h.fail(w, r, httpx.E(http.StatusConflict, "default_organization", "the default organization (PATHOS_ORG_SLUG) cannot be suspended"))
+		h.fail(w, r, httpx.E(http.StatusConflict, "default_organization", "the default organization (GOVERNED_CODE_ORG_SLUG) cannot be suspended"))
 		return
 	}
 	o, err := SetStatus(r.Context(), h.DB, o.ID, StatusSuspended, strings.TrimSpace(req.Reason))
@@ -242,7 +242,7 @@ func (h *Handlers) delete(w http.ResponseWriter, r *http.Request) {
 	}
 	switch {
 	case o.ID == h.DefaultOrgID:
-		h.fail(w, r, httpx.E(http.StatusConflict, "default_organization", "the default organization (PATHOS_ORG_SLUG) cannot be deleted"))
+		h.fail(w, r, httpx.E(http.StatusConflict, "default_organization", "the default organization (GOVERNED_CODE_ORG_SLUG) cannot be deleted"))
 		return
 	case o.Status != StatusSuspended:
 		h.fail(w, r, httpx.E(http.StatusConflict, "not_suspended", "suspend the organization before deleting it"))

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # End-to-end test of the worker-fuzz sandbox in the built image.
 #
-#   workers/fuzz/test/sandbox-e2e.sh [image]   (default pathos-worker-fuzz:dev)
+#   workers/fuzz/test/sandbox-e2e.sh [image]   (default governedcode-worker-fuzz:dev)
 #
 # Sets up what docker-compose.yml does for worker-fuzz, on throw-away
 # networks and a throw-away volume:
@@ -25,8 +25,8 @@
 #   DOCKER_HOST=unix://$XDG_RUNTIME_DIR/docker.sock workers/fuzz/test/sandbox-e2e.sh IMAGE
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/../../.." && pwd)"
-IMAGE="${1:-pathos-worker-fuzz:dev}"
-P="${SANDBOX_E2E_PREFIX:-pathos-sbx-e2e}-$$"
+IMAGE="${1:-governedcode-worker-fuzz:dev}"
+P="${SANDBOX_E2E_PREFIX:-governedcode-sbx-e2e}-$$"
 # The test binary is built by scripts/go.sh, which sees only the repository.
 WORK="$ROOT/.sandbox-e2e-$$"
 mkdir -p "$WORK"
@@ -47,7 +47,7 @@ echo "== networks, services, volume"
 docker network create --internal "$P-scan" >/dev/null
 docker network create --internal "$P-api" >/dev/null
 docker create --name "$P-services" --network "$P-scan" --network-alias egress --read-only --cap-drop ALL \
-  --entrypoint /opt/pathos/fuzz/bin/python "$IMAGE" -c '
+  --entrypoint /opt/governedcode/fuzz/bin/python "$IMAGE" -c '
 import http.server, threading
 for port in (3128, 8081):
     s = http.server.ThreadingHTTPServer(("0.0.0.0", port), http.server.SimpleHTTPRequestHandler)
@@ -58,7 +58,7 @@ docker start "$P-services" >/dev/null
 # Wait until both listeners accept connections: the test's control step
 # fails if it dials them before the server threads are up.
 for i in $(seq 1 60); do
-  docker exec "$P-services" /opt/pathos/fuzz/bin/python -c 'import socket
+  docker exec "$P-services" /opt/governedcode/fuzz/bin/python -c 'import socket
 for p in (3128, 8081): socket.create_connection(("127.0.0.1", p), 1).close()' 2>/dev/null && break
   [ "$i" -eq 60 ] && { echo "FAIL: services did not start listening"; docker logs "$P-services"; exit 1; }
   sleep 0.5
@@ -69,14 +69,14 @@ docker volume create --driver local --opt type=tmpfs --opt device=tmpfs \
 echo "== sandbox runner"
 docker run -d --name "$P-runner" --network none --ipc none --read-only --cap-drop ALL \
   --security-opt no-new-privileges:true --user 10002:10001 --pids-limit 256 --memory 4g --memory-swap 4g --cpus 2 \
-  -e PATHOS_SANDBOX_DIR=/sandbox -v "$P-sandbox:/sandbox" "$IMAGE" sandbox-runner >/dev/null
+  -e GOVERNED_CODE_SANDBOX_DIR=/sandbox -v "$P-sandbox:/sandbox" "$IMAGE" sandbox-runner >/dev/null
 
 echo "== worker (runs TestSandboxE2E)"
 docker create --name "$P-worker" --network "$P-scan" --read-only --cap-drop ALL --security-opt no-new-privileges:true \
   --user 10001:10001 --pids-limit 1024 --memory 4g \
   --tmpfs /work:size=2g,mode=0700,uid=10001,gid=10001 --tmpfs /tmp:size=1g,mode=1777 \
-  -e PATHOS_WORKER_BOOTSTRAP_TOKEN="sandbox-e2e-marker-$$-not-a-real-token" -e PATHOS_API_URL=http://api:8081 \
-  -e HTTPS_PROXY=http://egress:3128 -e HTTP_PROXY=http://egress:3128 -e PATHOS_SANDBOX_DIR=/sandbox \
+  -e GOVERNED_CODE_WORKER_BOOTSTRAP_TOKEN="sandbox-e2e-marker-$$-not-a-real-token" -e GOVERNED_CODE_API_URL=http://api:8081 \
+  -e HTTPS_PROXY=http://egress:3128 -e HTTP_PROXY=http://egress:3128 -e GOVERNED_CODE_SANDBOX_DIR=/sandbox \
   -e E2E_TEST_DIR=/e2e/test -e TMPDIR=/work -e HOME=/tmp \
   -v "$P-sandbox:/sandbox" -v "$WORK/worker.test:/e2e/worker.test:ro" -v "$ROOT/workers/fuzz/test:/e2e/test:ro" \
   --entrypoint /e2e/worker.test "$IMAGE" -test.run "${SANDBOX_E2E_RUN:-^TestSandboxE2E\$}" -test.v -test.timeout 30m >/dev/null

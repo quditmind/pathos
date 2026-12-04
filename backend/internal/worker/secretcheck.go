@@ -23,7 +23,7 @@ import (
 	"time"
 	"unicode"
 
-	"pathos/internal/scanners"
+	"governedcode/internal/scanners"
 )
 
 // Live secret validation (off by default). When an administrator enables
@@ -545,7 +545,7 @@ func (c *secretChecker) check(ctx context.Context, cand secretCandidate) SecretV
 		v.Detail = providerName(cand.Provider) + " validation is not enabled (Administration → Secret validation)"
 		return v
 	case c.offline:
-		v.Detail = "offline mode (PATHOS_OFFLINE=true): no provider is contacted"
+		v.Detail = "offline mode (GOVERNED_CODE_OFFLINE=true): no provider is contacted"
 		return v
 	case c.clientEr != nil:
 		v.Status, v.Detail = "error", c.clientEr.Error()
@@ -662,7 +662,7 @@ func (c *secretChecker) send(ctx context.Context, provider string, req *http.Req
 		return nil, fmt.Errorf("refused: %s is not a %s host", host, providerName(provider))
 	}
 	req = req.WithContext(ctx)
-	req.Header.Set("User-Agent", "PATHOS-secret-validation/1")
+	req.Header.Set("User-Agent", "GovernedCode-secret-validation/1")
 	resp, err := c.client.Do(req)
 	if err != nil {
 		msg := err.Error()

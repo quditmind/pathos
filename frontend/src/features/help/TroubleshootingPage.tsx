@@ -102,7 +102,7 @@ export function TroubleshootingPage() {
       </nav>
       <PageHeader
         title="Troubleshooting centre"
-        description="Every PATHOS error code with its causes, fixes and how to verify the fix. Search by code, message or symptom."
+        description="Every Governed Code error code with its causes, fixes and how to verify the fix. Search by code, message or symptom."
         actions={
           <form
             role="search"
@@ -113,7 +113,7 @@ export function TroubleshootingPage() {
             }}
           >
             <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
-            <Input aria-label="Search error codes" placeholder="PTH-CONN-1004, certificate, webhook…" className="pl-8" value={text} onChange={(e) => setText(e.target.value)} />
+            <Input aria-label="Search error codes" placeholder="GC-CONN-1004, certificate, webhook…" className="pl-8" value={text} onChange={(e) => setText(e.target.value)} />
           </form>
         }
       />
@@ -134,7 +134,7 @@ export function TroubleshootingPage() {
             <Card>
               <EmptyState icon={<FileQuestion />} title={all.length ? "No code matches" : "No error codes are available"}>
                 {all.length
-                  ? "Try a shorter search, the code itself (for example PTH-SCAN), or words from the message."
+                  ? "Try a shorter search, the code itself (for example GC-SCAN), or words from the message."
                   : "The error catalogue was not found in this build and the server did not return it."}
               </EmptyState>
             </Card>
@@ -145,7 +145,7 @@ export function TroubleshootingPage() {
                 <Card key={area}>
                   <div className="flex items-center gap-2 border-b border-border px-4 py-2.5">
                     <h2 className="flex-1 text-[14px] font-semibold">
-                      {areaNames[area] ?? area} <span className="font-normal text-muted-foreground">· PTH-{area}</span>
+                      {areaNames[area] ?? area} <span className="font-normal text-muted-foreground">· GC-{area}</span>
                     </h2>
                     {doc && (
                       <Link to="/help/$section/$slug" params={{ section: "troubleshooting", slug: doc.slug }} className="text-[12px] text-primary hover:underline">

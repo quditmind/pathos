@@ -1052,7 +1052,7 @@
 					"op": "SCMP_CMP_MASKED_EQ"
 				}
 			],
-			"comment": "PATHOS worker: a user and network namespace (exactly these two) for network: none tools; see backend/internal/worker/netns.go",
+			"comment": "Governed Code worker: a user and network namespace (exactly these two) for network: none tools; see backend/internal/worker/netns.go",
 			"excludes": {
 				"caps": [
 					"CAP_SYS_ADMIN"

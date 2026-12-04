@@ -1,11 +1,11 @@
-"""Tests of the PATHOS mobile app checks (workers/mobile/bin/pathos_mobile_checks.py).
+"""Tests of the Governed Code mobile app checks (workers/mobile/bin/governedcode_mobile_checks.py).
 
 Run in the worker-mobile image (androguard installed):
 
-    docker run --rm --network none --entrypoint /opt/pathos/mobile/bin/python \
-      -v $PWD/workers/mobile:/m:ro pathos-worker-mobile:dev -m unittest discover -s /m/test -v
+    docker run --rm --network none --entrypoint /opt/governedcode/mobile/bin/python \
+      -v $PWD/workers/mobile:/m:ro governedcode-worker-mobile:dev -m unittest discover -s /m/test -v
 
-The APK is test/apk/pathos-test.apk, built from test/apk (build.sh); the IPA
+The APK is test/apk/governedcode-test.apk, built from test/apk (build.sh); the IPA
 is generated here with a synthetic Mach-O whose code signature carries
 entitlements.
 """
@@ -21,7 +21,7 @@ import zipfile
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "bin"))
 
-import pathos_mobile_checks as mc  # noqa: E402
+import governedcode_mobile_checks as mc  # noqa: E402
 
 
 def macho_with_entitlements(ent):
@@ -60,9 +60,9 @@ class AndroidChecks(unittest.TestCase):
     def test_test_apk(self):
         with tempfile.TemporaryDirectory() as d:
             out = os.path.join(d, "out.json")
-            self.assertEqual(mc.main(["x", os.path.join(HERE, "apk", "pathos-test.apk"), out]), 0)
+            self.assertEqual(mc.main(["x", os.path.join(HERE, "apk", "governedcode-test.apk"), out]), 0)
             rep = load(out)
-        self.assertEqual(rep["packages"], [{"file": "pathos-test.apk", "id": "org.pathos.testapp"}])
+        self.assertEqual(rep["packages"], [{"file": "governedcode-test.apk", "id": "org.governedcode.testapp"}])
         got = ids(rep)
         for want in ("ANDROID-DEBUGGABLE", "ANDROID-ALLOW-BACKUP", "ANDROID-CLEARTEXT-TRAFFIC", "ANDROID-MIN-SDK",
                      "ANDROID-EXPORTED-ACTIVITY", "ANDROID-EXPORTED-SERVICE", "ANDROID-EXPORTED-PROVIDER", "ANDROID-SIGNING-V1-ONLY"):
@@ -76,7 +76,7 @@ class AndroidChecks(unittest.TestCase):
         self.assertEqual(sev["ANDROID-SIGNING-V1-ONLY"], "high")  # minSdk 19 < 24: Janus
         self.assertEqual(sev["ANDROID-EXPORTED-PROVIDER"], "high")
         for f in rep["findings"]:
-            self.assertTrue(f["file"].startswith("pathos-test.apk!/"))
+            self.assertTrue(f["file"].startswith("governedcode-test.apk!/"))
             self.assertTrue(f["cwe"].startswith("CWE-"))
 
     def test_exported_rules(self):

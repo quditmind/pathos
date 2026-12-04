@@ -6,7 +6,7 @@
 #
 # Runs the test binary in the worker-core image (CA certificates, UID
 # 10001, read-only, no capabilities) behind a real Squid egress proxy with
-# PATHOS's squid.conf, whose allowlist holds only the providers' check
+# Governed Code's squid.conf, whose allowlist holds only the providers' check
 # hosts (the operator adds these hosts to deploy/egress/allowlist.txt when
 # enabling secret validation):
 #   - invalid path: one random, never-valid credential per provider, in
@@ -19,9 +19,9 @@
 # live credentials). Needs outbound HTTPS from the Squid container.
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-IMAGE="${1:-pathos-worker-core:dev}"
+IMAGE="${1:-governedcode-worker-core:dev}"
 SQUID_IMAGE="ubuntu/squid:7.2-26.04_edge@sha256:385450caa9d4d97cb6f98736964884918445241e1489a8eefbbc7c48086db2e3"
-P="pathos-live-secrets-$$"
+P="governedcode-live-secrets-$$"
 WORK="$ROOT/.live-secrets-$$"
 mkdir -p "$WORK"
 cleanup() {
@@ -71,7 +71,7 @@ done
 echo "== live secret validation tests (worker on the internal scan network only)"
 rc=0
 docker run --rm --network "$P-scan" --read-only --cap-drop ALL --security-opt no-new-privileges:true --user 10001:10001 \
-  --tmpfs /tmp:size=64m,mode=1777 -e HOME=/tmp -e TMPDIR=/tmp -e PATHOS_LIVE_SECRETS=true \
+  --tmpfs /tmp:size=64m,mode=1777 -e HOME=/tmp -e TMPDIR=/tmp -e GOVERNED_CODE_LIVE_SECRETS=true \
   -e HTTPS_PROXY=http://egress:3128 -e HTTP_PROXY=http://egress:3128 \
   -v "$WORK/worker.test:/e2e/worker.test:ro" --entrypoint /e2e/worker.test "$IMAGE" \
   -test.run '^TestLiveSecretValidation' -test.v -test.timeout 10m || rc=$?

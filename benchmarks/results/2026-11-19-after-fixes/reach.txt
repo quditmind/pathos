@@ -21,4 +21,4 @@ bench_test.go:170:
 === RUN   TestReachabilityBenchmarkPaths
 --- PASS: TestReachabilityBenchmarkPaths (0.00s)
 PASS
-ok  	pathos/internal/reach	0.012s
+ok  	governedcode/internal/reach	0.012s

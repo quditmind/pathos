@@ -8,9 +8,9 @@ summary: Build code graphs of an application's repositories, list snapshots, rea
 ---
 # CodeGraph
 
-CodeGraph stores a graph of an application's code, APIs, data stores, deployment and dependencies, one **snapshot** per repository and commit. The [user guide](../user-guide/codegraph.md) explains builds, views and evidence; the design is in [PATHOS_CODEGRAPH_ARCHITECTURE.md](../aspm/PATHOS_CODEGRAPH_ARCHITECTURE.md).
+CodeGraph stores a graph of an application's code, APIs, data stores, deployment and dependencies, one **snapshot** per repository and commit. The [user guide](../user-guide/codegraph.md) explains builds, views and evidence; the design is in [GOVERNED_CODE_CODEGRAPH_ARCHITECTURE.md](../aspm/GOVERNED_CODE_CODEGRAPH_ARCHITECTURE.md).
 
-Every endpoint answers `404` with `PTH-PLAT-1007` (`feature_disabled`) while the organization's `codegraph` feature flag is off (Administration → Feature flags).
+Every endpoint answers `404` with `GC-PLAT-1007` (`feature_disabled`) while the organization's `codegraph` feature flag is off (Administration → Feature flags).
 
 ## Permissions
 
@@ -54,7 +54,7 @@ Every endpoint answers `404` with `PTH-PLAT-1007` (`feature_disabled`) while the
 |---|---|
 | `type` | `calls`, `imports`, `defines`, `exposes`, `reads`, `writes`, `publishes`, `consumes`, `depends_on`, `deployed_as`, `crosses_boundary`, `owns` |
 | `evidence` | `verified` (static: a file and line, an SBOM record, a rule match, an inventory record), `observed` (runtime context) or `ai_inferred` (an AI evidence record). The strongest evidence the edge holds |
-| `evidence_refs` | At least one, always. `kind`: `file_line` (`<path>:<line>`), `sbom` (bom-ref or purl), `scan` (rule or scan reference), `registry` (a PATHOS inventory record: ownership), `runtime` (an observed workload), `ai_record` |
+| `evidence_refs` | At least one, always. `kind`: `file_line` (`<path>:<line>`), `sbom` (bom-ref or purl), `scan` (rule or scan reference), `registry` (a Governed Code inventory record: ownership), `runtime` (an observed workload), `ai_record` |
 | `count` | 1 for a stored edge. Greater than 1 for a **lifted** or **aggregated** edge (several stored edges between the members of two shown nodes or aggregates); its `id` then starts with `e:` and its `evidence_refs` are samples of the stored edges |
 
 An edge without evidence cannot exist: the database refuses it (deferred constraint trigger), and the API never returns one.
@@ -69,7 +69,7 @@ An edge without evidence cannot exist: the database refuses it (deferred constra
   "error_code": "", "error": "", "created_at": "…", "started_at": "…", "finished_at": "…", "archived_at": null }
 ```
 
-`status`: `queued` → `building` → `ready`, `partial` (discovery hit its size limits, `PTH-DISC-1007`) or `failed` (`error_code` says why); `archived` beyond the retention setting. `trigger`: `manual` (API) or `scan` (rediscovery). `storage`: `rows`, `object` (archived; only the export remains in object storage) or `none` (archived without object storage; summary only). `engines` records each discovery engine's version.
+`status`: `queued` → `building` → `ready`, `partial` (discovery hit its size limits, `GC-DISC-1007`) or `failed` (`error_code` says why); `archived` beyond the retention setting. `trigger`: `manual` (API) or `scan` (rediscovery). `storage`: `rows`, `object` (archived; only the export remains in object storage) or `none` (archived without object storage; summary only). `engines` records each discovery engine's version.
 
 ## Build
 
@@ -85,16 +85,16 @@ Response `202`:
 
 ```json
 { "snapshots": [ { "snapshot_id": "…", "repository_id": "…", "scan_job_id": "…", "status": "queued", "coalesced": false } ],
-  "errors": [ { "repository_id": "…", "code": "PTH-DISC-1006", "message": "…" } ] }
+  "errors": [ { "repository_id": "…", "code": "GC-DISC-1006", "message": "…" } ] }
 ```
 
 A build of a repository whose discovery is already queued joins it (`coalesced: true`, same snapshot).
 
 | Status | Code | When |
 |---|---|---|
-| `409` | `PTH-DISC-1001` (`no_graph_worker`) | No worker that provides `pathos-graph` was seen in the last two minutes |
-| `422` | `PTH-DISC-1005` (`no_repositories`) | The application has no active repository, or `repository_id` is not one of them |
-| `409` | `PTH-DISC-1006` (`not_buildable`) | The repository cannot be scanned (archived, scanning disabled, no branch, upload without snapshot) |
+| `409` | `GC-DISC-1001` (`no_graph_worker`) | No worker that provides `pathos-graph` was seen in the last two minutes |
+| `422` | `GC-DISC-1005` (`no_repositories`) | The application has no active repository, or `repository_id` is not one of them |
+| `409` | `GC-DISC-1006` (`not_buildable`) | The repository cannot be scanned (archived, scanning disabled, no branch, upload without snapshot) |
 | `403` | — | The caller lacks `scans.run` on every repository |
 
 ## Snapshots
@@ -108,7 +108,7 @@ A build of a repository whose discovery is already queued joins it (`coalesced: 
   "edge_types": { "calls": 30111 }, "evidence_types": { "verified": 40190, "observed": 21 }, "open_findings": { "high": 4 } }
 ```
 
-Snapshot reads first settle builds whose execution ended without a graph (`failed`, `PTH-DISC-1003`).
+Snapshot reads first settle builds whose execution ended without a graph (`failed`, `GC-DISC-1003`).
 
 ## Views
 
@@ -144,10 +144,10 @@ Response:
 
 | Status | Code | When |
 |---|---|---|
-| `400` | `PTH-GRAPH-1003` | Unknown view, layer, filter, or a value out of range |
-| `409` | `PTH-GRAPH-1001` (`snapshot_not_ready`) | The snapshot is queued, building or failed |
-| `409` | `PTH-GRAPH-1005` (`snapshot_archived`) | The snapshot is archived |
-| `422` | `PTH-GRAPH-1004` (`different_repositories`) | `compare` is a snapshot of another repository |
+| `400` | `GC-GRAPH-1003` | Unknown view, layer, filter, or a value out of range |
+| `409` | `GC-GRAPH-1001` (`snapshot_not_ready`) | The snapshot is queued, building or failed |
+| `409` | `GC-GRAPH-1005` (`snapshot_archived`) | The snapshot is archived |
+| `422` | `GC-GRAPH-1004` (`different_repositories`) | `compare` is a snapshot of another repository |
 
 ## Node inspector
 
@@ -176,7 +176,7 @@ A bounded breadth-first search from `from` along edges `out` (default: source �
   "truncated": false, "budget_exceeded": false }
 ```
 
-`truncated` means more paths or nodes lie beyond `limit` or `max`; `budget_exceeded` means the search visited its budget of 200,000 nodes. Errors: `400` `PTH-GRAPH-1003`, `404` (unknown node), `409` as for views.
+`truncated` means more paths or nodes lie beyond `limit` or `max`; `budget_exceeded` means the search visited its budget of 200,000 nodes. Errors: `400` `GC-GRAPH-1003`, `404` (unknown node), `409` as for views.
 
 ## Diff
 
@@ -194,13 +194,13 @@ Compares two snapshots of the same repository by stable keys. A node is **change
   "truncated": false }
 ```
 
-At most 2,000 items per list. Errors: `400` (`from`/`to` not ids), `404`, `409` (`PTH-GRAPH-1001`, `PTH-GRAPH-1005`), `422` `PTH-GRAPH-1004`.
+At most 2,000 items per list. Errors: `400` (`from`/`to` not ids), `404`, `409` (`GC-GRAPH-1001`, `GC-GRAPH-1005`), `422` `GC-GRAPH-1004`.
 
 ## Export
 
 `GET /api/v1/codegraph/applications/{id}/snapshots/{sid}/export?format=json`
 
-Downloads the whole snapshot (`application/json`, attachment): `{ "schema": "pathos.codegraph.export/v1", "pathos_version", "exported_at", "snapshot", "nodes": [Node], "edges": [Edge with every evidence reference and its "key"] }`. PNG and SVG exports are rendered in the browser. Archived snapshots are served from object storage when they were archived there; otherwise `409` `PTH-GRAPH-1005`.
+Downloads the whole snapshot (`application/json`, attachment): `{ "schema": "governedcode.codegraph.export/v1", "governedcode_version", "exported_at", "snapshot", "nodes": [Node], "edges": [Edge with every evidence reference and its "key"] }`. PNG and SVG exports are rendered in the browser. Archived snapshots are served from object storage when they were archived there; otherwise `409` `GC-GRAPH-1005`.
 
 ## Settings
 
@@ -222,17 +222,17 @@ Rediscovery is also skipped while a build is queued or running and when the newe
 
 | Code | Meaning | Fix |
 |---|---|---|
-| `PTH-DISC-1001` | No CodeGraph worker online | Start `worker-graph` (`COMPOSE_PROFILES=graph`) |
-| `PTH-DISC-1002` | The discovery tool failed, timed out or was skipped | Read the execution's `pathos-graph` log; start `worker-graph`; raise memory or time |
-| `PTH-DISC-1003` | The execution ended without a graph | Read the execution's events (clone, cancellation, lease) |
-| `PTH-DISC-1004` | The discovery output was refused | Run worker images of the API's version |
-| `PTH-DISC-1005` | No repository to build | Assign repositories to the application |
-| `PTH-DISC-1006` | The repository cannot be built | Fix the repository settings named in the message |
-| `PTH-DISC-1007` | The graph is incomplete (limits) | See `stats.skipped`; exclude generated code |
-| `PTH-GRAPH-1001` | Snapshot not ready | Wait, or open a ready snapshot |
-| `PTH-GRAPH-1002` | The graph could not be stored | Check the API log; build again |
-| `PTH-GRAPH-1003` | Invalid graph query | Use `GET /api/v1/codegraph/views` for valid values |
-| `PTH-GRAPH-1004` | Snapshots of different repositories | Compare snapshots of one repository |
-| `PTH-GRAPH-1005` | Snapshot archived | Use the export, or raise `keep_snapshots` |
+| `GC-DISC-1001` | No CodeGraph worker online | Start `worker-graph` (`COMPOSE_PROFILES=graph`) |
+| `GC-DISC-1002` | The discovery tool failed, timed out or was skipped | Read the execution's `pathos-graph` log; start `worker-graph`; raise memory or time |
+| `GC-DISC-1003` | The execution ended without a graph | Read the execution's events (clone, cancellation, lease) |
+| `GC-DISC-1004` | The discovery output was refused | Run worker images of the API's version |
+| `GC-DISC-1005` | No repository to build | Assign repositories to the application |
+| `GC-DISC-1006` | The repository cannot be built | Fix the repository settings named in the message |
+| `GC-DISC-1007` | The graph is incomplete (limits) | See `stats.skipped`; exclude generated code |
+| `GC-GRAPH-1001` | Snapshot not ready | Wait, or open a ready snapshot |
+| `GC-GRAPH-1002` | The graph could not be stored | Check the API log; build again |
+| `GC-GRAPH-1003` | Invalid graph query | Use `GET /api/v1/codegraph/views` for valid values |
+| `GC-GRAPH-1004` | Snapshots of different repositories | Compare snapshots of one repository |
+| `GC-GRAPH-1005` | Snapshot archived | Use the export, or raise `keep_snapshots` |
 
 Full entries: [Discovery](../troubleshooting/disc.md), [CodeGraph](../troubleshooting/graph.md).

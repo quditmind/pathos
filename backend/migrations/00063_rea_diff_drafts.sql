@@ -1,5 +1,5 @@
 -- +goose Up
--- PATHOS 3.0 M10: source ↔ binary diff and finding drafts. The diff
+-- Governed Code 3.0 M10: source ↔ binary diff and finding drafts. The diff
 -- compares a binary graph with the CodeGraph source snapshot of the commit
 -- the artifact was built from: functions, packages, routes and strings that
 -- are only in the binary, only in the source, or matched, each with its
@@ -61,7 +61,7 @@ CREATE TABLE rea_finding_drafts (
 );
 CREATE INDEX rea_finding_drafts_analysis_idx ON rea_finding_drafts (analysis_id, status);
 
-SELECT pathos_apply_app_grants();
+SELECT governedcode_apply_app_grants();
 
 -- +goose Down
 DROP TABLE IF EXISTS rea_finding_drafts;

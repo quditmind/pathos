@@ -310,7 +310,7 @@ const remStatusLabel: Record<string, string> = {
 };
 
 /**
- * Remediation items addressing the threat (PATHOS 3.0 M9), and "Create
+ * Remediation items addressing the threat (Governed Code 3.0 M9), and "Create
  * remediation item" for remediation.manage; shown while the
  * remediation_workspace flag is on and the caller has remediation.read.
  */
@@ -549,7 +549,7 @@ export function ThreatDetail({ threatId, model, onClose }: { threatId?: string; 
               <ol className="space-y-1 text-[12px]">
                 {q.data.events.map((e) => (
                   <li key={e.id}>
-                    <span className="text-muted-foreground">{formatDateTime(e.at)}</span> {e.actor?.name ?? "PATHOS"} — {e.action.replaceAll("_", " ")}
+                    <span className="text-muted-foreground">{formatDateTime(e.at)}</span> {e.actor?.name ?? "Governed Code"} — {e.action.replaceAll("_", " ")}
                     {e.from || e.to ? ` (${e.from ?? ""} → ${e.to ?? ""})` : ""}
                     {e.reason && <span className="text-muted-foreground">: {e.reason}</span>}
                   </li>

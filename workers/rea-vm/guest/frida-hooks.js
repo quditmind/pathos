@@ -1,6 +1,6 @@
-// PATHOS M11 Frida hooks (guest image, /opt/pathos/frida/hooks.js).
+// Governed Code M11 Frida hooks (guest image, /opt/governedcode/frida/hooks.js).
 // frida-inject spawns the sample with this script; each hooked library call
-// is printed as one line "PATHOS_EVT {json}" (pathos-guest reads stdout).
+// is printed as one line "GOVERNED_CODE_EVT {json}" (governedcode-guest reads stdout).
 // Only C library entry points are hooked: statically linked programs and
 // programs that make system calls directly are covered by strace.
 'use strict';
@@ -10,7 +10,7 @@ const t0 = Date.now();
 function emit(e) {
   e.t_ms = Date.now() - t0;
   e.pid = Process.id;
-  console.log('PATHOS_EVT ' + JSON.stringify(e));
+  console.log('GOVERNED_CODE_EVT ' + JSON.stringify(e));
 }
 
 function str(p) {

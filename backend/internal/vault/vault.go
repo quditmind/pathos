@@ -1,5 +1,5 @@
 // Package vault resolves secret references against HashiCorp Vault or
-// OpenBao (PATHOS 3.0, M2). A connector credential may be stored as a
+// OpenBao (Governed Code 3.0, M2). A connector credential may be stored as a
 // reference
 //
 //	vault:<mount>/<path>#<key>
@@ -17,7 +17,7 @@
 //   - Health: https://developer.hashicorp.com/vault/api-docs/system/health
 //   - Namespaces (X-Vault-Namespace): https://developer.hashicorp.com/vault/docs/enterprise/namespaces
 //
-// OpenBao (https://openbao.org/) implements the same HTTP API; PATHOS
+// OpenBao (https://openbao.org/) implements the same HTTP API; Governed Code
 // bundles neither and speaks plain HTTP.
 package vault
 
@@ -40,8 +40,8 @@ import (
 
 	"github.com/google/uuid"
 
-	"pathos/internal/scm"
-	"pathos/internal/secrets"
+	"governedcode/internal/scm"
+	"governedcode/internal/secrets"
 )
 
 // Auth methods.
@@ -57,25 +57,25 @@ const DefaultKubernetesTokenPath = "/var/run/secrets/kubernetes.io/serviceaccoun
 // Errors, mapped to catalogue codes by DiagCode.
 var (
 	// ErrSecretIDInvalid: AppRole login refused (secret ID expired, used up,
-	// bound to other CIDRs, or wrong role ID). PTH-CONN-1601.
+	// bound to other CIDRs, or wrong role ID). GC-CONN-1601.
 	ErrSecretIDInvalid = errors.New("vault: AppRole login refused (secret ID expired, used up or wrong)")
-	// ErrPermissionDenied: the policy does not allow reading the path. PTH-CONN-1602.
+	// ErrPermissionDenied: the policy does not allow reading the path. GC-CONN-1602.
 	ErrPermissionDenied = errors.New("vault: the policy denies reading this path")
-	// ErrNamespace: the namespace does not exist. PTH-CONN-1603.
+	// ErrNamespace: the namespace does not exist. GC-CONN-1603.
 	ErrNamespace = errors.New("vault: namespace not found")
-	// ErrSealed: Vault is sealed or not initialized. PTH-CONN-1604.
+	// ErrSealed: Vault is sealed or not initialized. GC-CONN-1604.
 	ErrSealed = errors.New("vault: Vault is sealed or not initialized")
 	// ErrKubernetesRole: Kubernetes login refused (role does not match the
-	// service account or namespace). PTH-CONN-1605.
+	// service account or namespace). GC-CONN-1605.
 	ErrKubernetesRole = errors.New("vault: Kubernetes auth role does not match this service account")
-	// ErrSecretNotFound: no secret or no such key at the path. PTH-CONN-1606.
+	// ErrSecretNotFound: no secret or no such key at the path. GC-CONN-1606.
 	ErrSecretNotFound = errors.New("vault: secret or key not found")
 	// ErrRefOutsidePrefix: the reference is outside the connection's
-	// allowed path prefix. PTH-CONN-1607.
+	// allowed path prefix. GC-CONN-1607.
 	ErrRefOutsidePrefix = errors.New("vault: the reference is outside the allowed path prefix")
 	// ErrInvalidRef: malformed reference.
 	ErrInvalidRef = errors.New("vault: a reference must look like vault:<mount>/<path>#<key>")
-	// ErrNotConfigured: the organization has no Vault connection. PTH-CONN-1608.
+	// ErrNotConfigured: the organization has no Vault connection. GC-CONN-1608.
 	ErrNotConfigured = errors.New("vault: no Vault/OpenBao connection is configured for this organization")
 )
 
@@ -85,21 +85,21 @@ func DiagCode(err error) string {
 	case err == nil:
 		return ""
 	case errors.Is(err, ErrSecretIDInvalid):
-		return "PTH-CONN-1601"
+		return "GC-CONN-1601"
 	case errors.Is(err, ErrPermissionDenied):
-		return "PTH-CONN-1602"
+		return "GC-CONN-1602"
 	case errors.Is(err, ErrNamespace):
-		return "PTH-CONN-1603"
+		return "GC-CONN-1603"
 	case errors.Is(err, ErrSealed):
-		return "PTH-CONN-1604"
+		return "GC-CONN-1604"
 	case errors.Is(err, ErrKubernetesRole):
-		return "PTH-CONN-1605"
+		return "GC-CONN-1605"
 	case errors.Is(err, ErrSecretNotFound):
-		return "PTH-CONN-1606"
+		return "GC-CONN-1606"
 	case errors.Is(err, ErrRefOutsidePrefix):
-		return "PTH-CONN-1607"
+		return "GC-CONN-1607"
 	case errors.Is(err, ErrNotConfigured), errors.Is(err, secrets.ErrRefUnavailable):
-		return "PTH-CONN-1608"
+		return "GC-CONN-1608"
 	}
 	return scm.DiagCode(err) // transport, certificate, blocked address, timeout
 }
@@ -145,7 +145,7 @@ type Config struct {
 	AuthMethod string `json:"auth_method"`
 	AuthMount  string `json:"auth_mount,omitempty"`
 	// AppRole: role ID (not secret; it identifies the role) and secret ID
-	// (secret, stored encrypted by PATHOS).
+	// (secret, stored encrypted by Governed Code).
 	RoleID   string `json:"role_id,omitempty"`
 	SecretID string `json:"-"`
 	// Kubernetes: the Vault role and the service account token file.
@@ -363,7 +363,7 @@ func (c *Client) login(ctx context.Context) (string, error) {
 		}
 		jwt, err := c.readFile(p)
 		if err != nil {
-			return "", fmt.Errorf("%w (service account token not readable: PATHOS is not running in Kubernetes or the token is not mounted)", ErrKubernetesRole)
+			return "", fmt.Errorf("%w (service account token not readable: Governed Code is not running in Kubernetes or the token is not mounted)", ErrKubernetesRole)
 		}
 		body = map[string]string{"role": c.cfg.KubernetesRole, "jwt": strings.TrimSpace(string(jwt))}
 	default:
@@ -507,7 +507,7 @@ func (c *Client) Check(ctx context.Context) (CheckResult, error) {
 // provides it.
 type Source func(ctx context.Context, orgID uuid.UUID) (Config, error)
 
-// Default is the process-wide resolver (cmd/pathos); the connectors wiring
+// Default is the process-wide resolver (cmd/governedcode); the connectors wiring
 // sets its Source.
 var Default = &Resolver{}
 

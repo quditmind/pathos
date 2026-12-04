@@ -13,11 +13,11 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"pathos/internal/audit"
-	"pathos/internal/authz"
-	"pathos/internal/org"
-	"pathos/internal/platform/db"
-	"pathos/internal/platform/httpx"
+	"governedcode/internal/audit"
+	"governedcode/internal/authz"
+	"governedcode/internal/org"
+	"governedcode/internal/platform/db"
+	"governedcode/internal/platform/httpx"
 )
 
 // target is an asset whose tags change.
@@ -118,7 +118,7 @@ func changeTags(ctx context.Context, tx pgx.Tx, p *authz.Principal, t target, ne
 			ti := info[id]
 			if ti.RepoMandatory && perCat[ti.CategoryID] == 0 {
 				return false, httpx.E(http.StatusUnprocessableEntity, "mandatory_tags_missing",
-					"a tag is required in: "+ti.CategoryName).WithDiag("PTH-ONB-1006")
+					"a tag is required in: "+ti.CategoryName).WithDiag("GC-ONB-1006")
 			}
 		}
 	}

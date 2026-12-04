@@ -1,5 +1,5 @@
 -- +goose Up
--- PATHOS 2.0 verified AI fixes: an AI-proposed code change for a SAST,
+-- Governed Code 2.0 verified AI fixes: an AI-proposed code change for a SAST,
 -- secrets or IaC finding, verified by a worker before anyone can open a
 -- pull request from it (apply to a fresh checkout, re-run the scanner on
 -- the changed file, optionally run the repository's tests in the sandboxed
@@ -73,7 +73,7 @@ ALTER TABLE fix_pull_requests ADD COLUMN kind text NOT NULL DEFAULT 'dependency'
 ALTER TABLE fix_pull_requests ADD COLUMN ai_fix_id uuid REFERENCES ai_fix_proposals(id) ON DELETE SET NULL;
 CREATE UNIQUE INDEX fix_pull_requests_ai_fix_uq ON fix_pull_requests (ai_fix_id) WHERE ai_fix_id IS NOT NULL;
 
-SELECT pathos_apply_app_grants();
+SELECT governedcode_apply_app_grants();
 
 -- +goose Down
 DROP INDEX IF EXISTS fix_pull_requests_ai_fix_uq;

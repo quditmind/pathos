@@ -13,7 +13,7 @@ license_spdx: MIT
 homepage: https://github.com/schemathesis/schemathesis
 family: dast
 targets: [api]
-command: /opt/pathos/dast/bin/dast-run
+command: /opt/governedcode/dast/bin/dast-run
 version_args: ["schemathesis", "--version"]
 args: ["schemathesis", "{target_url}", "{output}", "{tmp}", "{openapi}"]
 ok_exit_codes: [0]

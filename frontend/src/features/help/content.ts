@@ -163,7 +163,7 @@ export function renderDoc(doc: Pick<HelpDoc, "section" | "body" | "headings">): 
   md.use({
     renderer: {
       html(t: Tokens.HTML | Tokens.Tag) {
-        // Generated troubleshooting docs mark each code with <a id="PTH-…"></a>;
+        // Generated troubleshooting docs mark each code with <a id="GC-…"></a>;
         // keep the anchor (as a span), escape everything else.
         const anchor = /^\s*<div data-help-anchor="([\w-]{1,64})"><\/div>\s*$/.exec(t.text);
         if (anchor) return `<span id="${escapeHtml(anchor[1]!)}"></span>`;
@@ -244,7 +244,7 @@ export function searchDocs(query: string, docs: HelpDoc[] = helpDocs, limit = 30
 /**
  * Finds the heading id for a URL fragment: exact id, slugified id, or the
  * first heading whose id starts with it (docs_url anchors carry the error
- * code, e.g. #PTH-CONN-1004, and headings read "PTH-CONN-1004 Title").
+ * code, e.g. #GC-CONN-1004, and headings read "GC-CONN-1004 Title").
  */
 export function resolveAnchor(headings: HelpHeading[], hash: string): string | undefined {
   if (!hash) return undefined;

@@ -182,7 +182,7 @@ export function ScansPage() {
       <Card>
         <DataTable
           tableId="scans-v3"
-          exportName="pathos-scans"
+          exportName="governedcode-scans"
           columns={scanColumns(actions)}
           rows={rows}
           rowKey={(j) => j.id}

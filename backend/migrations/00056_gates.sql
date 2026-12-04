@@ -1,7 +1,7 @@
 -- +goose Up
--- PATHOS 3.0, M8: security gates at every stage (IDE, pre-commit, pull
+-- Governed Code 3.0, M8: security gates at every stage (IDE, pre-commit, pull
 -- request, CI, release, deploy), their decisions and exceptions
--- (docs/aspm/PATHOS_ARCHITECTURE_DECISION_RECORDS.md ADR-010).
+-- (docs/aspm/GOVERNED_CODE_ARCHITECTURE_DECISION_RECORDS.md ADR-010).
 --
 -- Rule 7 ("no blocking without policy") is enforced by the database:
 --   * a gate cannot exist without a security policy (policy_id NOT NULL);
@@ -100,7 +100,7 @@ CREATE INDEX gate_decisions_repo_idx ON gate_decisions (organization_id, reposit
 CREATE INDEX gate_decisions_stage_idx ON gate_decisions (organization_id, stage, outcome, created_at DESC);
 
 -- +goose StatementBegin
-CREATE FUNCTION pathos_gate_decisions_append_only() RETURNS trigger LANGUAGE plpgsql AS $$
+CREATE FUNCTION governedcode_gate_decisions_append_only() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
     -- Only references to deleted rows may be cleared (ON DELETE SET NULL).
     IF (NEW.id, NEW.organization_id, NEW.stage, NEW.outcome, NEW.policy_ids, NEW.gate_ids, NEW.reasons, NEW.evidence, NEW.gates, NEW.commit_sha, NEW.created_at)
@@ -112,7 +112,7 @@ END;
 $$;
 -- +goose StatementEnd
 CREATE TRIGGER gate_decisions_append_only BEFORE UPDATE ON gate_decisions
-    FOR EACH ROW EXECUTE FUNCTION pathos_gate_decisions_append_only();
+    FOR EACH ROW EXECUTE FUNCTION governedcode_gate_decisions_append_only();
 
 CREATE TABLE gate_exceptions (
     id               uuid PRIMARY KEY,
@@ -157,13 +157,13 @@ ALTER TABLE pr_checks
     ADD CONSTRAINT pr_checks_gate_decision_fk FOREIGN KEY (organization_id, gate_decision_id)
         REFERENCES gate_decisions(organization_id, id) ON DELETE SET NULL (gate_decision_id);
 
-SELECT pathos_apply_app_grants();
+SELECT governedcode_apply_app_grants();
 
 -- +goose Down
 ALTER TABLE pr_checks DROP CONSTRAINT IF EXISTS pr_checks_gate_decision_fk, DROP COLUMN IF EXISTS gate_decision_id, DROP COLUMN IF EXISTS gate_mode;
 DROP TABLE IF EXISTS gate_exceptions;
 DROP TABLE IF EXISTS gate_decisions;
-DROP FUNCTION IF EXISTS pathos_gate_decisions_append_only();
+DROP FUNCTION IF EXISTS governedcode_gate_decisions_append_only();
 DROP TABLE IF EXISTS security_gates;
 DROP INDEX IF EXISTS security_policies_managed_repo_uq;
 ALTER TABLE security_policies DROP CONSTRAINT IF EXISTS security_policies_managed_ck,

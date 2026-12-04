@@ -10,7 +10,7 @@ import { OnboardingFlowPage, importMetadata } from "./OnboardingFlowPage";
 import { moveDecision, type AppLifecycle, type ApplicationProfile as Profile, type OnboardingSource, type Phase } from "./api";
 
 // Example data for tests only (not real assets).
-const meta = (flags: Record<string, boolean>) => () => ({ product: "PATHOS", vendor: "Quditmind", version: "dev", feature_flags: flags });
+const meta = (flags: Record<string, boolean>) => () => ({ product: "Governed Code", vendor: "Quditmind", version: "dev", feature_flags: flags });
 
 const cls = (kind: Classification["kind"], key: string, label: string): Classification => ({
   id: `${kind}-${key}`, kind, key, label, description: "", color: "", sort_order: 1, is_system: false, archived: false,
@@ -296,9 +296,9 @@ describe("onboarding flow", () => {
     mockApi(
       routes(() =>
         jsonResponse(
-          { error: { code: "already_onboarding", message: "acme/payments-api is already being onboarded", error_code: "PTH-ONB-1008", title: "Repository already being onboarded",
+          { error: { code: "already_onboarding", message: "acme/payments-api is already being onboarded", error_code: "GC-ONB-1008", title: "Repository already being onboarded",
             cause: { confirmed: true, text: "An onboarding record already exists." }, probable_causes: [], impact: "Nothing was created.", actions: [], verify: [],
-            docs_url: "/help/troubleshooting/onb#PTH-ONB-1008", ai_help: false, details: { application_id: "a1", application_name: "Payments Platform" } } },
+            docs_url: "/help/troubleshooting/onb#GC-ONB-1008", ai_help: false, details: { application_id: "a1", application_name: "Payments Platform" } } },
           409,
         ),
       ),
@@ -307,7 +307,7 @@ describe("onboarding flow", () => {
     fireEvent.click(await screen.findByRole("checkbox", { name: "Select acme/payments-api" }));
     fireEvent.click(screen.getByRole("button", { name: /Find existing assets/ }));
     fireEvent.click(await screen.findByRole("button", { name: /Register as new/ }));
-    expect(await screen.findByText("PTH-ONB-1008")).toBeInTheDocument();
+    expect(await screen.findByText("GC-ONB-1008")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Open the existing application" })).toHaveAttribute("href", "/onboarding?app=a1");
   });
 });

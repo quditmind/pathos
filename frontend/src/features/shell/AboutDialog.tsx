@@ -17,7 +17,7 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
 const na = <span className="text-muted-foreground">Not available</span>;
 
 /**
- * About PATHOS: product, vendor, version, commit, build date, API version,
+ * About Governed Code: product, vendor, version, commit, build date, API version,
  * licence, third-party notices (NOTICE and docs/DEPENDENCIES.md, bundled),
  * worker and scanner pack versions. Tool names stay on the Scanners & workers
  * page; About shows packs (families) only.
@@ -28,7 +28,7 @@ export function AboutDialog({ open, onOpenChange }: { open: boolean; onOpenChang
   const packs = m?.scanner_packs ?? [];
   const workers = m?.workers ?? [];
   return (
-    <Dialog open={open} onOpenChange={onOpenChange} size="lg" title="About PATHOS" description="Version, build and licence information.">
+    <Dialog open={open} onOpenChange={onOpenChange} size="lg" title="About Governed Code" description="Version, build and licence information.">
       <div className="space-y-5 text-[13px]">
         <div className="flex items-center gap-3">
           <Wordmark size="lg" />
@@ -38,7 +38,7 @@ export function AboutDialog({ open, onOpenChange }: { open: boolean; onOpenChang
           <Skeleton className="h-32" />
         ) : (
           <dl className="divide-y divide-border">
-            <Row label="Product">{m?.product || "PATHOS"}</Row>
+            <Row label="Product">{m?.product || "Governed Code"}</Row>
             <Row label="Vendor">{m?.vendor || "Quditmind"}</Row>
             <Row label="Version">{m?.version ? displayVersion(m.version) : meta.isError ? <span className="text-danger">Could not load: {meta.error.message}</span> : na}</Row>
             <Row label="Commit">{m?.commit ? <code className="font-mono text-[12px]">{m.commit}</code> : na}</Row>

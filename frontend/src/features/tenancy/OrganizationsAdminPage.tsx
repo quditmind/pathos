@@ -80,7 +80,7 @@ export function OrganizationsAdminPage() {
         <EmptyState icon={<Building2 />} title="Installation administration is not available">
           {mine.data?.multi_tenant
             ? "Only installation administrators manage organizations."
-            : "This installation serves a single organization. An operator enables multi-tenancy with pathosctl multi-tenancy enable."}
+            : "This installation serves a single organization. An operator enables multi-tenancy with governedcodectl multi-tenancy enable."}
         </EmptyState>
       </>
     );
@@ -218,7 +218,7 @@ export function OrganizationsAdminPage() {
             <Input id="org-name" value={form.name} maxLength={200} onChange={(e) => setForm({ ...form, name: e.target.value })} />
           </div>
           <div>
-            <Label htmlFor="org-slug" hint="Lowercase letters, digits and hyphens. Used in the identity-provider group /pathos/<slug> and by workers.">
+            <Label htmlFor="org-slug" hint="Lowercase letters, digits and hyphens. Used in the identity-provider group /governedcode/<slug> and by workers.">
               Slug
             </Label>
             <Input

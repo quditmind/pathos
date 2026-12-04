@@ -456,7 +456,7 @@ function Explorer(props: GraphExplorerProps) {
     try {
       if (format === "json") {
         if (props.onExportJson) await props.onExportJson();
-        else downloadJson({ exported_at: new Date().toISOString(), pathos_version: props.version, ...visible }, name);
+        else downloadJson({ exported_at: new Date().toISOString(), governedcode_version: props.version, ...visible }, name);
         return;
       }
       if (mode !== "graph") setMode("graph");

@@ -2,7 +2,7 @@ import { mkdirSync } from "node:fs";
 import type { Page } from "@playwright/test";
 import { test, expect } from "@playwright/test";
 
-// Light and dark screenshots of the PATHOS 3.0 M3 screens: onboarding flow,
+// Light and dark screenshots of the Governed Code 3.0 M3 screens: onboarding flow,
 // application profile (overview, classification), applications with the
 // onboarding status, lifecycle overview, tag framework and application
 // fields. The application is created through the API for the capture
@@ -60,7 +60,7 @@ for (const theme of ["light", "dark"] as const) {
     await page.emulateMedia({ colorScheme: theme, reducedMotion: "reduce" });
     await page.addInitScript((t) => {
       try {
-        localStorage.setItem("pathos-theme", t);
+        localStorage.setItem("governedcode-theme", t);
       } catch {
         /* ignore */
       }

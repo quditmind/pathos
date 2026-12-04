@@ -74,7 +74,7 @@ func makeLiveCA(dir string) error {
 	if err != nil {
 		return err
 	}
-	ca := &x509.Certificate{SerialNumber: big.NewInt(1), Subject: pkix.Name{CommonName: "PATHOS live test CA"},
+	ca := &x509.Certificate{SerialNumber: big.NewInt(1), Subject: pkix.Name{CommonName: "Governed Code live test CA"},
 		NotBefore: time.Now().Add(-time.Hour), NotAfter: time.Now().Add(2 * time.Hour), IsCA: true,
 		KeyUsage: x509.KeyUsageCertSign, BasicConstraintsValid: true}
 	caDER, err := x509.CreateCertificate(rand.Reader, ca, ca, &key.PublicKey, key)
@@ -156,8 +156,8 @@ func liveCandidate(t *testing.T, provider string, l [2]string) secretCandidate {
 }
 
 func TestLiveSecretValidationInvalid(t *testing.T) {
-	if os.Getenv("PATHOS_LIVE_SECRETS") != "true" || proxyURL() == "" {
-		t.Skip("set PATHOS_LIVE_SECRETS=true and HTTPS_PROXY (scripts/test-live-secrets.sh)")
+	if os.Getenv("GOVERNED_CODE_LIVE_SECRETS") != "true" || proxyURL() == "" {
+		t.Skip("set GOVERNED_CODE_LIVE_SECRETS=true and HTTPS_PROXY (scripts/test-live-secrets.sh)")
 	}
 	ls := liveLines(t)
 	var providers []string
@@ -216,8 +216,8 @@ func (p *connectProxy) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 }
 
 func TestLiveSecretValidationHTTPSMock(t *testing.T) {
-	if os.Getenv("PATHOS_LIVE_SECRETS") != "true" {
-		t.Skip("set PATHOS_LIVE_SECRETS=true (scripts/test-live-secrets.sh)")
+	if os.Getenv("GOVERNED_CODE_LIVE_SECRETS") != "true" {
+		t.Skip("set GOVERNED_CODE_LIVE_SECRETS=true (scripts/test-live-secrets.sh)")
 	}
 	if liveCA.err != nil {
 		t.Fatal(liveCA.err)

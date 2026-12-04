@@ -15,13 +15,13 @@ import (
 	"github.com/jackc/pgx/v5"
 	"go.yaml.in/yaml/v3"
 
-	"pathos/internal/audit"
-	"pathos/internal/authz"
-	"pathos/internal/platform/db"
-	"pathos/internal/platform/httpx"
+	"governedcode/internal/audit"
+	"governedcode/internal/authz"
+	"governedcode/internal/platform/db"
+	"governedcode/internal/platform/httpx"
 )
 
-// Custom detection rules are Opengrep rule files managed in PATHOS. Each
+// Custom detection rules are Opengrep rule files managed in Governed Code. Each
 // scan records the enabled rule versions in its configuration snapshot and
 // the worker receives exactly those versions with the job.
 
@@ -57,7 +57,7 @@ var (
 )
 
 // ValidateRules checks an Opengrep rule file without running it and
-// returns its rule IDs. Rule IDs must not use the reserved "pathos." prefix
+// returns its rule IDs. Rule IDs must not use the reserved "governedcode." prefix
 // of the built-in rules.
 func ValidateRules(content string) ([]string, error) {
 	if strings.TrimSpace(content) == "" {
@@ -86,8 +86,8 @@ func ValidateRules(content string) ([]string, error) {
 			return nil, fmt.Errorf("%s: id is required (letters, digits, '.', '_' and '-')", where)
 		}
 		where = fmt.Sprintf("rule %q", id)
-		if strings.HasPrefix(strings.ToLower(id), "pathos.") {
-			return nil, fmt.Errorf("%s: the \"pathos.\" prefix is reserved for built-in rules", where)
+		if strings.HasPrefix(strings.ToLower(id), "governedcode.") {
+			return nil, fmt.Errorf("%s: the \"governedcode.\" prefix is reserved for built-in rules", where)
 		}
 		if slices.Contains(ids, id) {
 			return nil, fmt.Errorf("%s: duplicate id", where)

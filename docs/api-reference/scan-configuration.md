@@ -24,9 +24,9 @@ All endpoints are under `/api/v1`, need a browser session, and mutations need `X
 | `targets` | What it scans: `repository`, `image`, `url`, `api`, `mobile-app`, `binary`, `model` |
 | `network`, `intrusive` | What it contacts while it runs (`none`, `target`, `registry`) and whether it sends attack traffic; see [tool manifests](scan-types-and-tools.md#tool-manifests) |
 | `runnable` | An online, non-revoked worker advertises it now |
-| `license_spdx`, `decision` | The scanner's licence and PATHOS's decision: `use`, `optional` or `restricted` (cannot be enabled) |
+| `license_spdx`, `decision` | The scanner's licence and Governed Code's decision: `use`, `optional` or `restricted` (cannot be enabled) |
 | `worker_family` | Worker image that runs it (`core`, `sast`, …; `plugin` for operator plugins) |
-| `adapter_available` | A PATHOS worker image or a registered manifest can run it; others are catalogued only |
+| `adapter_available` | A Governed Code worker image or a registered manifest can run it; others are catalogued only |
 | `default_enabled` | Enabled in the seeded **Default** profile |
 | `mandatory` | Always on (Gitleaks); added to every profile automatically |
 | `target_only` | Runs only for [scan targets](scan-targets.md) (Trivy image, Nuclei) and is refused in profiles |
@@ -61,7 +61,7 @@ All endpoints are under `/api/v1`, need a browser session, and mutations need `X
 }
 ```
 
-`template` is `quick`, `standard` or `comprehensive` for the profiles PATHOS seeds per organization (PATHOS 3.0 M6) and `null` for Default and custom profiles. The seeded profiles are listed, readable and usable only while the organization's `scan_profile_tiers` [feature flag](administration.md#feature-flags) is on; otherwise they are left out of the list and `GET`/`kinds` answer `404` (`PTH-PLAT-0004`). They are seeded once per organization and template (by `pathosctl migrate` for every organization and when an organization is created); renaming, editing or archiving one is never undone.
+`template` is `quick`, `standard` or `comprehensive` for the profiles Governed Code seeds per organization (Governed Code 3.0 M6) and `null` for Default and custom profiles. The seeded profiles are listed, readable and usable only while the organization's `scan_profile_tiers` [feature flag](administration.md#feature-flags) is on; otherwise they are left out of the list and `GET`/`kinds` answer `404` (`GC-PLAT-0004`). They are seeded once per organization and template (by `governedcodectl migrate` for every organization and when an organization is created); renaming, editing or archiving one is never undone.
 
 `GET /api/v1/scan-profiles/{id}` and the create and update responses add `history` (the 50 latest versions, newest first). Versions are immutable: every update creates a new version, and executions keep the version they used.
 
@@ -81,7 +81,7 @@ Audit actions: `scan_profile.create`, `scan_profile.update`, `scan_profile.set_d
 
 ### Kinds of check of a profile
 
-`GET /api/v1/scan-profiles/{id}/kinds` (PATHOS 3.0 M6) returns the 20 kinds of check of the build plan (then the groups outside them: `ai`, `manual`, `other`) with the profile's tools of each kind and what online workers run now. Errors: `404` (`PTH-PLAT-0004`) for an unknown, archived or hidden profile, `403` (`PTH-AUTH-1002`) without the permission.
+`GET /api/v1/scan-profiles/{id}/kinds` (Governed Code 3.0 M6) returns the 20 kinds of check of the build plan (then the groups outside them: `ai`, `manual`, `other`) with the profile's tools of each kind and what online workers run now. Errors: `404` (`GC-PLAT-0004`) for an unknown, archived or hidden profile, `403` (`GC-AUTH-1002`) without the permission.
 
 ```json
 {
@@ -138,7 +138,7 @@ Built-in content scanners (no `config` options):
 | Key | Default | Notes |
 |---|---|---|
 | `licensecheck` | on | File-level licences (SPDX tags, licence texts). Reports no findings itself: detections are stored as the repository's file licence inventory and the licence policy turns violations into `license` findings (see [Licence findings](../user-guide/security-scanning.md#licence-findings)); the scan result's `findings_count` is the number of violations |
-| `clamav` | off | Malware in repository files (`malware` findings). The result is `skipped` with *ClamAV is not configured for this worker* unless the worker has `PATHOS_CLAMAV_ADDRESS`; `failed` if clamd is configured but unreachable |
+| `clamav` | off | Malware in repository files (`malware` findings). The result is `skipped` with *ClamAV is not configured for this worker* unless the worker has `GOVERNED_CODE_CLAMAV_ADDRESS`; `failed` if clamd is configured but unreachable |
 | `binary-hardening` | off | Hardening of executables and shared libraries (`binary` findings). Always runs for `artifact` scan targets |
 
 The raw report of these scanners (`GET /api/v1/scans/{id}/results/{scanner}/artifact`) is JSON: `{ "tool", "version", "engine", "findings": [ { "rule_id", "title", "description", "severity", "confidence", "cwe", "file_path", "key", "evidence" } ], "licenses": [ { "path", "spdx", "method", "line", "percent", "alternatives" } ], "stats": { … } }`.
@@ -159,7 +159,7 @@ Opengrep (Semgrep-compatible) rule files.
 
 **How they run:**
 
-- Enabled files run in every new scan alongside the PATHOS baseline rules.
+- Enabled files run in every new scan alongside the Governed Code baseline rules.
 - Each scan's configuration snapshot records the rule file versions (`custom_rules: [{id, name, version}]`).
 - The worker receives exactly those versions.
 
@@ -178,4 +178,4 @@ Opengrep (Semgrep-compatible) rule files.
 Validation runs without executing anything. It requires:
 
 - a `rules:` list (at most 200 rules)
-- for each rule: an `id` (unique across enabled files, not starting with the reserved `pathos.`), a `message`, a `severity` (ERROR, WARNING or INFO), non-empty `languages`, and a pattern (`pattern`, `patterns`, `pattern-either`, `pattern-regex`, or taint mode with `pattern-sources` and `pattern-sinks`)
+- for each rule: an `id` (unique across enabled files, not starting with the reserved `governedcode.`), a `message`, a `severity` (ERROR, WARNING or INFO), non-empty `languages`, and a pattern (`pattern`, `patterns`, `pattern-either`, `pattern-regex`, or taint mode with `pattern-sources` and `pattern-sinks`)

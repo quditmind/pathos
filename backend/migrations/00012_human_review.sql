@@ -150,7 +150,7 @@ CREATE INDEX human_reviews_completed_idx ON human_reviews (organization_id, comp
 CREATE INDEX human_reviews_capture_idx ON human_reviews (created_at) WHERE original_captured_at IS NULL;
 
 -- +goose StatementBegin
-CREATE FUNCTION pathos_assign_review_key() RETURNS trigger
+CREATE FUNCTION governedcode_assign_review_key() RETURNS trigger
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
 DECLARE
     n bigint;
@@ -161,10 +161,10 @@ BEGIN
 END;
 $$;
 -- +goose StatementEnd
-CREATE TRIGGER human_reviews_assign_key BEFORE INSERT ON human_reviews FOR EACH ROW EXECUTE FUNCTION pathos_assign_review_key();
+CREATE TRIGGER human_reviews_assign_key BEFORE INSERT ON human_reviews FOR EACH ROW EXECUTE FUNCTION governedcode_assign_review_key();
 
 -- +goose StatementBegin
-CREATE FUNCTION pathos_protect_human_review() RETURNS trigger LANGUAGE plpgsql AS $$
+CREATE FUNCTION governedcode_protect_human_review() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
     IF NEW.review_key IS DISTINCT FROM OLD.review_key OR NEW.finding_id IS DISTINCT FROM OLD.finding_id THEN
         RAISE EXCEPTION 'a review''s key and finding are permanent' USING ERRCODE = 'check_violation';
@@ -179,7 +179,7 @@ BEGIN
 END;
 $$;
 -- +goose StatementEnd
-CREATE TRIGGER human_reviews_protect BEFORE UPDATE ON human_reviews FOR EACH ROW EXECUTE FUNCTION pathos_protect_human_review();
+CREATE TRIGGER human_reviews_protect BEFORE UPDATE ON human_reviews FOR EACH ROW EXECUTE FUNCTION governedcode_protect_human_review();
 
 -- The analyst's structured assessment, one version per review round.
 CREATE TABLE human_review_assessments (
@@ -250,7 +250,7 @@ CREATE INDEX human_review_approvals_review_idx ON human_review_approvals (review
 
 -- +goose StatementBegin
 -- Four eyes: the independent reviewer is never the author of the decision.
-CREATE FUNCTION pathos_check_review_approval() RETURNS trigger LANGUAGE plpgsql AS $$
+CREATE FUNCTION governedcode_check_review_approval() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
     IF EXISTS (SELECT 1 FROM human_review_decisions d WHERE d.id = NEW.decision_id AND d.decided_by = NEW.reviewer_id) THEN
         RAISE EXCEPTION 'the independent reviewer must not be the author of the decision' USING ERRCODE = 'check_violation';
@@ -259,7 +259,7 @@ BEGIN
 END;
 $$;
 -- +goose StatementEnd
-CREATE TRIGGER human_review_approvals_four_eyes BEFORE INSERT ON human_review_approvals FOR EACH ROW EXECUTE FUNCTION pathos_check_review_approval();
+CREATE TRIGGER human_review_approvals_four_eyes BEFORE INSERT ON human_review_approvals FOR EACH ROW EXECUTE FUNCTION governedcode_check_review_approval();
 
 -- Evidence: files live encrypted in the source store; text evidence
 -- (HTTP requests, snippets, command output) is stored inline.
@@ -296,7 +296,7 @@ CREATE UNIQUE INDEX human_review_evidence_key_uq ON human_review_evidence (evide
 CREATE INDEX human_review_evidence_review_idx ON human_review_evidence (review_id, created_at);
 
 -- +goose StatementBegin
-CREATE FUNCTION pathos_assign_evidence_key() RETURNS trigger
+CREATE FUNCTION governedcode_assign_evidence_key() RETURNS trigger
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
 DECLARE
     n bigint;
@@ -307,7 +307,7 @@ BEGIN
 END;
 $$;
 -- +goose StatementEnd
-CREATE TRIGGER human_review_evidence_assign_key BEFORE INSERT ON human_review_evidence FOR EACH ROW EXECUTE FUNCTION pathos_assign_evidence_key();
+CREATE TRIGGER human_review_evidence_assign_key BEFORE INSERT ON human_review_evidence FOR EACH ROW EXECUTE FUNCTION governedcode_assign_evidence_key();
 
 -- Comments (collaboration, assignment notes, independent reviewer notes).
 CREATE TABLE human_review_comments (
@@ -348,7 +348,7 @@ CREATE TABLE human_review_history (
     review_id        uuid NOT NULL REFERENCES human_reviews(id) ON DELETE CASCADE,
     finding_id       uuid NOT NULL,
     round            int NOT NULL DEFAULT 1,
-    actor_id         uuid,          -- NULL = PATHOS (ingestion, scanner)
+    actor_id         uuid,          -- NULL = Governed Code (ingestion, scanner)
     action           text NOT NULL,
     field            text NOT NULL DEFAULT '',
     old_value        jsonb,
@@ -372,7 +372,7 @@ CREATE INDEX findings_human_disposition_idx ON findings (organization_id, human_
 -- Keeps a confirmed finding's remediation status in step with scans: a fix
 -- detected by a scan awaits the reviewer's verification, and a finding
 -- detected again after a fix is reopened.
-CREATE FUNCTION pathos_review_remediation_sync() RETURNS trigger LANGUAGE plpgsql AS $$
+CREATE FUNCTION governedcode_review_remediation_sync() RETURNS trigger LANGUAGE plpgsql AS $$
 DECLARE
     target text;
     allowed text[];
@@ -400,77 +400,77 @@ BEGIN
 END;
 $$;
 -- +goose StatementEnd
-CREATE TRIGGER findings_review_remediation AFTER UPDATE OF status ON findings FOR EACH ROW EXECUTE FUNCTION pathos_review_remediation_sync();
+CREATE TRIGGER findings_review_remediation AFTER UPDATE OF status ON findings FOR EACH ROW EXECUTE FUNCTION governedcode_review_remediation_sync();
 
 INSERT INTO human_review_settings (organization_id) SELECT id FROM organizations ON CONFLICT DO NOTHING;
 
 -- History, decisions, approvals and comments are append-only for the
 -- application (like the audit log).
 -- +goose StatementBegin
-CREATE OR REPLACE FUNCTION pathos_apply_app_grants() RETURNS void LANGUAGE plpgsql AS $$
+CREATE OR REPLACE FUNCTION governedcode_apply_app_grants() RETURNS void LANGUAGE plpgsql AS $$
 DECLARE
     t text;
 BEGIN
-    IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'pathos_app') THEN
+    IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'governedcode_app') THEN
         RETURN;
     END IF;
-    GRANT USAGE ON SCHEMA public TO pathos_app;
-    GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO pathos_app;
+    GRANT USAGE ON SCHEMA public TO governedcode_app;
+    GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO governedcode_app;
     FOR t IN
         SELECT c.relname FROM pg_class c
         JOIN pg_namespace n ON n.oid = c.relnamespace AND n.nspname = 'public'
         WHERE c.relname = 'audit_logs'
            OR c.oid IN (SELECT inhrelid FROM pg_inherits WHERE inhparent = 'public.audit_logs'::regclass)
     LOOP
-        EXECUTE format('REVOKE UPDATE, DELETE, TRUNCATE ON %I FROM pathos_app', t);
+        EXECUTE format('REVOKE UPDATE, DELETE, TRUNCATE ON %I FROM governedcode_app', t);
     END LOOP;
-    REVOKE UPDATE, DELETE, TRUNCATE ON finding_status_history FROM pathos_app;
-    REVOKE DELETE, TRUNCATE ON notifications FROM pathos_app;
-    REVOKE INSERT, UPDATE, DELETE ON permissions FROM pathos_app;
-    REVOKE INSERT, UPDATE, DELETE ON scanner_catalog FROM pathos_app;
-    REVOKE INSERT, UPDATE, DELETE ON goose_db_version FROM pathos_app;
-    REVOKE UPDATE, DELETE, TRUNCATE ON human_review_history FROM pathos_app;
-    REVOKE UPDATE, DELETE, TRUNCATE ON human_review_decisions FROM pathos_app;
-    REVOKE UPDATE, DELETE, TRUNCATE ON human_review_approvals FROM pathos_app;
-    REVOKE UPDATE, DELETE, TRUNCATE ON human_review_comments FROM pathos_app;
-    REVOKE UPDATE, DELETE, TRUNCATE ON human_review_recommendations FROM pathos_app;
-    REVOKE DELETE, TRUNCATE ON human_review_evidence FROM pathos_app;
-    GRANT EXECUTE ON FUNCTION pathos_ensure_audit_partitions(int) TO pathos_app;
+    REVOKE UPDATE, DELETE, TRUNCATE ON finding_status_history FROM governedcode_app;
+    REVOKE DELETE, TRUNCATE ON notifications FROM governedcode_app;
+    REVOKE INSERT, UPDATE, DELETE ON permissions FROM governedcode_app;
+    REVOKE INSERT, UPDATE, DELETE ON scanner_catalog FROM governedcode_app;
+    REVOKE INSERT, UPDATE, DELETE ON goose_db_version FROM governedcode_app;
+    REVOKE UPDATE, DELETE, TRUNCATE ON human_review_history FROM governedcode_app;
+    REVOKE UPDATE, DELETE, TRUNCATE ON human_review_decisions FROM governedcode_app;
+    REVOKE UPDATE, DELETE, TRUNCATE ON human_review_approvals FROM governedcode_app;
+    REVOKE UPDATE, DELETE, TRUNCATE ON human_review_comments FROM governedcode_app;
+    REVOKE UPDATE, DELETE, TRUNCATE ON human_review_recommendations FROM governedcode_app;
+    REVOKE DELETE, TRUNCATE ON human_review_evidence FROM governedcode_app;
+    GRANT EXECUTE ON FUNCTION governedcode_ensure_audit_partitions(int) TO governedcode_app;
 END;
 $$;
 -- +goose StatementEnd
-SELECT pathos_apply_app_grants();
+SELECT governedcode_apply_app_grants();
 
 -- +goose Down
 -- +goose StatementBegin
-CREATE OR REPLACE FUNCTION pathos_apply_app_grants() RETURNS void LANGUAGE plpgsql AS $$
+CREATE OR REPLACE FUNCTION governedcode_apply_app_grants() RETURNS void LANGUAGE plpgsql AS $$
 DECLARE
     t text;
 BEGIN
-    IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'pathos_app') THEN
+    IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'governedcode_app') THEN
         RETURN;
     END IF;
-    GRANT USAGE ON SCHEMA public TO pathos_app;
-    GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO pathos_app;
+    GRANT USAGE ON SCHEMA public TO governedcode_app;
+    GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO governedcode_app;
     FOR t IN
         SELECT c.relname FROM pg_class c
         JOIN pg_namespace n ON n.oid = c.relnamespace AND n.nspname = 'public'
         WHERE c.relname = 'audit_logs'
            OR c.oid IN (SELECT inhrelid FROM pg_inherits WHERE inhparent = 'public.audit_logs'::regclass)
     LOOP
-        EXECUTE format('REVOKE UPDATE, DELETE, TRUNCATE ON %I FROM pathos_app', t);
+        EXECUTE format('REVOKE UPDATE, DELETE, TRUNCATE ON %I FROM governedcode_app', t);
     END LOOP;
-    REVOKE UPDATE, DELETE, TRUNCATE ON finding_status_history FROM pathos_app;
-    REVOKE DELETE, TRUNCATE ON notifications FROM pathos_app;
-    REVOKE INSERT, UPDATE, DELETE ON permissions FROM pathos_app;
-    REVOKE INSERT, UPDATE, DELETE ON scanner_catalog FROM pathos_app;
-    REVOKE INSERT, UPDATE, DELETE ON goose_db_version FROM pathos_app;
-    GRANT EXECUTE ON FUNCTION pathos_ensure_audit_partitions(int) TO pathos_app;
+    REVOKE UPDATE, DELETE, TRUNCATE ON finding_status_history FROM governedcode_app;
+    REVOKE DELETE, TRUNCATE ON notifications FROM governedcode_app;
+    REVOKE INSERT, UPDATE, DELETE ON permissions FROM governedcode_app;
+    REVOKE INSERT, UPDATE, DELETE ON scanner_catalog FROM governedcode_app;
+    REVOKE INSERT, UPDATE, DELETE ON goose_db_version FROM governedcode_app;
+    GRANT EXECUTE ON FUNCTION governedcode_ensure_audit_partitions(int) TO governedcode_app;
 END;
 $$;
 -- +goose StatementEnd
 DROP TRIGGER IF EXISTS findings_review_remediation ON findings;
-DROP FUNCTION IF EXISTS pathos_review_remediation_sync();
+DROP FUNCTION IF EXISTS governedcode_review_remediation_sync();
 DROP INDEX IF EXISTS findings_human_disposition_idx;
 ALTER TABLE findings DROP COLUMN IF EXISTS human_reviewed_at, DROP COLUMN IF EXISTS human_severity,
     DROP COLUMN IF EXISTS human_disposition, DROP COLUMN IF EXISTS human_review_id;
@@ -478,15 +478,15 @@ DROP TABLE IF EXISTS human_review_history;
 DROP TABLE IF EXISTS human_review_recommendations;
 DROP TABLE IF EXISTS human_review_comments;
 DROP TABLE IF EXISTS human_review_evidence;
-DROP FUNCTION IF EXISTS pathos_assign_evidence_key();
+DROP FUNCTION IF EXISTS governedcode_assign_evidence_key();
 DROP TABLE IF EXISTS human_review_approvals;
-DROP FUNCTION IF EXISTS pathos_check_review_approval();
+DROP FUNCTION IF EXISTS governedcode_check_review_approval();
 DROP TABLE IF EXISTS human_review_decisions;
 DROP TABLE IF EXISTS human_review_assessments;
 DROP TABLE IF EXISTS human_reviews;
-DROP FUNCTION IF EXISTS pathos_protect_human_review();
-DROP FUNCTION IF EXISTS pathos_assign_review_key();
+DROP FUNCTION IF EXISTS governedcode_protect_human_review();
+DROP FUNCTION IF EXISTS governedcode_assign_review_key();
 DROP TABLE IF EXISTS human_review_settings;
 DROP SEQUENCE IF EXISTS human_review_evidence_key_seq;
 DROP SEQUENCE IF EXISTS human_review_key_seq;
-SELECT pathos_apply_app_grants();
+SELECT governedcode_apply_app_grants();

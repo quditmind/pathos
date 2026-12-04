@@ -8,7 +8,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"pathos/internal/platform/db"
+	"governedcode/internal/platform/db"
 )
 
 // Policy is a stored security policy.
@@ -22,7 +22,7 @@ type Policy struct {
 
 // enabledPolicies returns the enabled policies that act on findings by
 // themselves. Policies managed by a repository's pull request settings
-// (managed_by, PATHOS 3.0 M8) act only through their security gate.
+// (managed_by, Governed Code 3.0 M8) act only through their security gate.
 func enabledPolicies(ctx context.Context, q db.Querier, orgID uuid.UUID) ([]Policy, error) {
 	rows, err := q.Query(ctx, `SELECT id, name, version, conditions, actions FROM security_policies
 		WHERE organization_id = $1 AND enabled AND managed_by = '' ORDER BY created_at`, orgID)

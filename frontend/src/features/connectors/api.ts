@@ -2,7 +2,7 @@ import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/rea
 import { api, ApiError, parseEnvelope } from "@/api/client";
 
 /**
- * Typed client for the Connectors API (/api/v1/connectors, PATHOS 3.0 M2).
+ * Typed client for the Connectors API (/api/v1/connectors, Governed Code 3.0 M2).
  * Every list endpoint accepts a bare array or `{items: [...]}`.
  */
 
@@ -22,7 +22,7 @@ export type ConnectorCategory = (typeof categories)[number]["id"];
 export const isCategory = (c: unknown): c is ConnectorCategory => categories.some((x) => x.id === c);
 export const categoryLabel = (c: string) => categories.find((x) => x.id === c)?.label ?? c;
 
-/** GET /connectors/kinds item: what PATHOS supports, from the code catalogue. */
+/** GET /connectors/kinds item: what Governed Code supports, from the code catalogue. */
 export interface ConnectorKind {
   kind: string;
   category: string;
@@ -39,7 +39,7 @@ export interface ConnectorKind {
   creatable?: boolean;
   /** Page where connections of an existing kind are created and edited (for example /admin/scm). */
   managed_at?: string;
-  /** outbound (PATHOS calls the system), inbound (the system calls PATHOS) or platform. */
+  /** outbound (Governed Code calls the system), inbound (the system calls Governed Code) or platform. */
   direction?: "outbound" | "inbound" | "platform";
   /** Where health checks run: "api", "jobs" or "" (no connector rows). */
   checked_by?: string;
@@ -153,9 +153,9 @@ export function checkError(c: Pick<HealthCheck, "error" | "error_code" | "messag
   return new ApiError(0, typeof e.code === "string" ? e.code : "check_failed", message, env?.request_id || undefined, undefined, e);
 }
 
-/** True when the API answered that the connectors module is switched off (PTH-PLAT-1007). */
+/** True when the API answered that the connectors module is switched off (GC-PLAT-1007). */
 export function isFeatureDisabled(err: unknown): boolean {
-  return err instanceof ApiError && (err.code === "feature_disabled" || err.errorCode === "PTH-PLAT-1007");
+  return err instanceof ApiError && (err.code === "feature_disabled" || err.errorCode === "GC-PLAT-1007");
 }
 
 const base = "/api/v1/connectors";

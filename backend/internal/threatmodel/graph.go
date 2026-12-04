@@ -1,7 +1,7 @@
 package threatmodel
 
 import (
-	"pathos/internal/codegraph"
+	"governedcode/internal/codegraph"
 )
 
 // GraphFromDoc builds an engine graph from a CodeGraph discovery document

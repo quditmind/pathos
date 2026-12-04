@@ -1,9 +1,9 @@
-// Package buildinfo holds the version and build metadata of every PATHOS
-// binary (API, pathosctl, worker, CLI). The values are set at build time:
+// Package buildinfo holds the version and build metadata of every Governed Code
+// binary (API, governedcodectl, worker, CLI). The values are set at build time:
 //
-//	-ldflags "-X pathos/internal/platform/buildinfo.Version=3.1.0
-//	          -X pathos/internal/platform/buildinfo.Commit=<git sha>
-//	          -X pathos/internal/platform/buildinfo.BuildDate=<RFC 3339 UTC>"
+//	-ldflags "-X governedcode/internal/platform/buildinfo.Version=3.1.0
+//	          -X governedcode/internal/platform/buildinfo.Commit=<git sha>
+//	          -X governedcode/internal/platform/buildinfo.BuildDate=<RFC 3339 UTC>"
 //
 // backend/Dockerfile, workers/core/Dockerfile and the release workflow pass
 // them from the VERSION, COMMIT and BUILD_DATE build arguments
@@ -27,7 +27,7 @@ var (
 
 // Product and Vendor name the software in banners and exports.
 const (
-	Product = "PATHOS"
+	Product = "Governed Code"
 	Vendor  = "Quditmind"
 	// APIVersion is the version of the public REST API.
 	APIVersion = "v1"
@@ -41,14 +41,14 @@ func ShortCommit() string {
 	return Commit
 }
 
-// Banner is the one-line version string of the CLI and pathosctl:
-// "Quditmind PATHOS v3.1.0 (build 0123456789ab, 2026-11-20T10:00:00Z)".
+// Banner is the one-line version string of the CLI and governedcodectl:
+// "Quditmind Governed Code v3.1.0 (build 0123456789ab, 2026-11-20T10:00:00Z)".
 func Banner() string {
 	return fmt.Sprintf("%s %s v%s (build %s, %s)", Vendor, Product, Version, ShortCommit(), BuildDate)
 }
 
 // Stamp is the provenance line of every export:
-// "Quditmind PATHOS v3.1.0 · build 0123456789ab · generated 2026-11-20T10:00:00Z".
+// "Quditmind Governed Code v3.1.0 · build 0123456789ab · generated 2026-11-20T10:00:00Z".
 func Stamp(now time.Time) string {
 	return fmt.Sprintf("%s %s v%s · build %s · generated %s", Vendor, Product, Version, ShortCommit(), now.UTC().Format(time.RFC3339))
 }

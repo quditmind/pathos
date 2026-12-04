@@ -17,21 +17,21 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"pathos/internal/audit"
-	"pathos/internal/authz"
-	"pathos/internal/featureflags"
-	"pathos/internal/org"
-	"pathos/internal/platform/db"
-	"pathos/internal/platform/httpx"
+	"governedcode/internal/audit"
+	"governedcode/internal/authz"
+	"governedcode/internal/featureflags"
+	"governedcode/internal/org"
+	"governedcode/internal/platform/db"
+	"governedcode/internal/platform/httpx"
 )
 
 // Error codes (catalogue: internal/platform/diag/catalogue_m9.go).
 const (
-	CodeBadFilter     = "PTH-MON-1101"
-	CodeBadSettings   = "PTH-MON-1102"
-	CodeDriftFailed   = "PTH-MON-1103"
-	CodeLoopFailed    = "PTH-MON-1104"
-	CodeRecordFailed  = "PTH-MON-1105"
+	CodeBadFilter     = "GC-MON-1101"
+	CodeBadSettings   = "GC-MON-1102"
+	CodeDriftFailed   = "GC-MON-1103"
+	CodeLoopFailed    = "GC-MON-1104"
+	CodeRecordFailed  = "GC-MON-1105"
 	maxPage           = 200
 	defaultPage       = 50
 	maxCSVRows        = 10000
@@ -358,7 +358,7 @@ func (s *Service) events(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if csvOut && authz.FilterFor(p, authz.PermFindingsExport).None() {
-		s.fail(w, r, httpx.ErrForbidden.WithDiag("PTH-REP-1001"))
+		s.fail(w, r, httpx.ErrForbidden.WithDiag("GC-REP-1001"))
 		return
 	}
 	f, err := s.eventFilter(p, r)
@@ -415,7 +415,7 @@ func csvSafe(v string) string {
 }
 
 func writeEventsCSV(w http.ResponseWriter, items []FeedEvent) {
-	httpx.Download(w, "text/csv; charset=utf-8", "pathos-monitoring-"+time.Now().UTC().Format("20060102")+".csv")
+	httpx.Download(w, "text/csv; charset=utf-8", "governedcode-monitoring-"+time.Now().UTC().Format("20060102")+".csv")
 	cw := csv.NewWriter(w)
 	_ = cw.Write([]string{"created_at", "type", "loop", "severity", "title", "summary", "evidence_label", "application", "repository", "evidence"})
 	for _, e := range items {

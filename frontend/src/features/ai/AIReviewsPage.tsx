@@ -29,7 +29,7 @@ export function AIReviewsPage() {
             {def.current.auto_review ? `auto-review on (${def.used_today}/${def.current.daily_limit} today)` : "auto-review off"}
           </span>
         ) : (
-          <span className="text-muted-foreground">No AI configuration yet. Findings can still be reviewed interactively through the PATHOS MCP server.</span>
+          <span className="text-muted-foreground">No AI configuration yet. Findings can still be reviewed interactively through the Governed Code MCP server.</span>
         )}
         <Select className="ml-auto" aria-label="Filter reviews" value={status} onChange={(e) => setStatus(e.target.value)}>
           <option value="pending_approval">Awaiting approval</option>

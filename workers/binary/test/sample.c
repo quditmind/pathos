@@ -1,4 +1,4 @@
-/* PATHOS worker-binary test program: a tiny ELF with a few capabilities
+/* Governed Code worker-binary test program: a tiny ELF with a few capabilities
  * (TCP socket, process execution, file read, XOR encoding) and an embedded
  * version string of an old library, for the capa, YARA-X and cve-bin-tool
  * fixtures. Never run by the tests. Build (no hardening flags, so the

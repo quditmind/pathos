@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"pathos/internal/authz"
+	"governedcode/internal/authz"
 )
 
 func TestKPICatalog(t *testing.T) {

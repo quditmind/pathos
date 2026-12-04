@@ -95,10 +95,10 @@ func selectorCall(call *ast.CallExpr) (pkg, name string) {
 // installation-administrator check, or is background work that carries the
 // organization of every row it processes.
 var systemScopeAllowed = []string{
-	"cmd/pathos/main.go:runAPI",                                 // MFA enforcement across users (background)
-	"cmd/pathos/main.go:runJobs",                                // background jobs
-	"cmd/pathos/main.go:runScheduler",                           // scheduler
-	"cmd/pathos/main.go:tenancyStartup",                         // default organization lookup at startup
+	"cmd/governedcode/main.go:runAPI",                           // MFA enforcement across users (background)
+	"cmd/governedcode/main.go:runJobs",                          // background jobs
+	"cmd/governedcode/main.go:runScheduler",                     // scheduler
+	"cmd/governedcode/main.go:tenancyStartup",                   // default organization lookup at startup
 	"internal/auth/oidc.go:Service.tokenPrincipal",              // API token hash lookup, then the token's organization
 	"internal/identity/http.go:hasOtherMemberships",             // does the same person belong elsewhere (boolean only)
 	"internal/identity/http.go:sharedAccount",                   // is the same person's IdP account used by another organization (boolean only)

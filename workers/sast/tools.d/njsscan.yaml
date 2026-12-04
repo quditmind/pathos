@@ -8,7 +8,7 @@ license_spdx: LGPL-3.0-or-later
 homepage: https://github.com/ajinabraham/njsscan
 family: sast
 targets: [repository]
-command: /opt/pathos/sast/bin/njsscan
+command: /opt/governedcode/sast/bin/njsscan
 version_args: ["--version"]
 # Exit 1 means issues were found.
 args: ["--sarif", "-o", "{output}", "{source}"]

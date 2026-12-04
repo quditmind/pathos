@@ -14,12 +14,12 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"pathos/internal/audit"
-	"pathos/internal/authz"
-	"pathos/internal/material"
-	"pathos/internal/org"
-	"pathos/internal/platform/db"
-	"pathos/internal/platform/httpx"
+	"governedcode/internal/audit"
+	"governedcode/internal/authz"
+	"governedcode/internal/material"
+	"governedcode/internal/org"
+	"governedcode/internal/platform/db"
+	"governedcode/internal/platform/httpx"
 )
 
 // Service serves the material change and developer attribution API.
@@ -434,7 +434,7 @@ func daysParam(r *http.Request, def int) (int, error) {
 	return n, nil
 }
 
-// LinkedUser is the PATHOS user an author name is linked to.
+// LinkedUser is the Governed Code user an author name is linked to.
 type LinkedUser struct {
 	ID   uuid.UUID `json:"id"`
 	Name string    `json:"name"`
@@ -678,7 +678,7 @@ func (s *Service) trend(w http.ResponseWriter, r *http.Request) {
 
 // --- identities --------------------------------------------------------------
 
-// Identity links a git author name to a PATHOS user.
+// Identity links a git author name to a Governed Code user.
 type Identity struct {
 	ID         uuid.UUID `json:"id"`
 	AuthorName string    `json:"author_name"`

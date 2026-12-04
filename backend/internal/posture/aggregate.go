@@ -10,10 +10,10 @@ import (
 
 	"github.com/google/uuid"
 
-	"pathos/internal/authz"
-	"pathos/internal/platform/httpx"
-	"pathos/internal/risk"
-	fr "pathos/internal/rollup"
+	"governedcode/internal/authz"
+	"governedcode/internal/platform/httpx"
+	"governedcode/internal/risk"
+	fr "governedcode/internal/rollup"
 )
 
 // Dimensions a posture can be grouped by: the repository column holding the

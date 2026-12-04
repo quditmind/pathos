@@ -20,7 +20,7 @@ import (
 // finding's original record.
 
 // gitlabTypes maps scan.type (and the vulnerability category) to the
-// PATHOS category.
+// Governed Code category.
 var gitlabTypes = map[string]string{
 	"sast": "sast", "secret_detection": "secrets", "dependency_scanning": "sca", "container_scanning": "container",
 	"cluster_image_scanning": "container", "dast": "dast", "api_fuzzing": "api", "coverage_fuzzing": "fuzz",

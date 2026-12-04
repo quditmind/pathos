@@ -8,20 +8,20 @@ summary: Static reverse engineering of build artifacts from your own builds — 
 ---
 # Reverse engineering
 
-Reverse engineering (static tier) analyses an uploaded **build artifact** (a [scan target](scan-targets.md) of kind `artifact` or `mobile-app`) without executing it, stores the facts as a binary graph in the [CodeGraph](codegraph.md) store and compares them with the CodeGraph snapshot of the commit the artifact was built from. The design is in [PATHOS_REVERSE_ENGINEERING.md](../aspm/PATHOS_REVERSE_ENGINEERING.md); the [user guide](../user-guide/reverse-engineering.md) explains the screens.
+Reverse engineering (static tier) analyses an uploaded **build artifact** (a [scan target](scan-targets.md) of kind `artifact` or `mobile-app`) without executing it, stores the facts as a binary graph in the [CodeGraph](codegraph.md) store and compares them with the CodeGraph snapshot of the commit the artifact was built from. The design is in [GOVERNED_CODE_REVERSE_ENGINEERING.md](../aspm/GOVERNED_CODE_REVERSE_ENGINEERING.md); the [user guide](../user-guide/reverse-engineering.md) explains the screens.
 
-Every endpoint answers `404` with `PTH-PLAT-1007` (`feature_disabled`) while the organization's `reverse_engineering` feature flag is off (Administration → Feature flags). Changes write audit log entries (`rea.*`).
+Every endpoint answers `404` with `GC-PLAT-1007` (`feature_disabled`) while the organization's `reverse_engineering` feature flag is off (Administration → Feature flags). Changes write audit log entries (`rea.*`).
 
 ## Input policy
 
-By default PATHOS analyses only artifacts it can tie to the organization's own builds:
+By default Governed Code analyses only artifacts it can tie to the organization's own builds:
 
-| Trust | Basis | Evidence PATHOS checks |
+| Trust | Basis | Evidence Governed Code checks |
 |---|---|---|
 | `trusted` | `provenance` | The target's newest signature verification (`signature_verifications`, written by the cosign check of a target scan) has `attestation_status = verified` for an SLSA provenance attestation uploaded with the artifact, and the attested subject is the artifact's SHA-256. The source commit comes from the statement. |
 | `trusted` | `signature` | The newest verification has `status = verified` with a key or keyless policy. |
 | `authorized` | `authorization` | No verified evidence, but an active "analyse untrusted artifact" authorisation for this artifact's SHA-256 (with a reason, audited), and the input policy allows authorisations. |
-| `untrusted` | — | Anything else: `POST /rea/analyses` answers `403 PTH-REA-1001`, nothing is queued, the refusal is audited. |
+| `untrusted` | — | Anything else: `POST /rea/analyses` answers `403 GC-REA-1001`, nothing is queued, the refusal is audited. |
 
 Verifications are recorded by the existing target scan: set the artifact target's signature policy (`config.signature`: key or keyless; `attestation: "slsaprovenance1"` for provenance), upload the signature (`signature` field) and/or the provenance bundle (`provenance` field) with the artifact, and scan the target once.
 
@@ -50,11 +50,11 @@ Callers without any access to the repository get `404`.
 ```
 
 - `enabled_tools`: `radare2`, `binwalk`, `ghidra`, `jadx`, `ilspy` (at least one). Tools not installed in the worker image are skipped.
-- `memory_mb` 512–16384 (passed to the tools; the sandbox container limit `PATHOS_REA_MEMORY` is the hard cap), `timeout_minutes` 5–230 (one execution is limited to 4 hours).
+- `memory_mb` 512–16384 (passed to the tools; the sandbox container limit `GOVERNED_CODE_REA_MEMORY` is the hard cap), `timeout_minutes` 5–230 (one execution is limited to 4 hours).
 - `input_policy`: `own_builds_or_authorized` (default: own builds, other artifacts only with an authorisation) or `own_builds_only` (authorisations are refused and ignored).
-- `decompiled_code_ai`: which AI model may see decompiled code — `none` (default), `local` (self-hosted providers only) or `cloud` (only while the default AI configuration allows sending code; otherwise `422 PTH-REA-1010`). `ai_send_code_allowed` is read-only. No M10 endpoint sends decompiled code to a model.
+- `decompiled_code_ai`: which AI model may see decompiled code — `none` (default), `local` (self-hosted providers only) or `cloud` (only while the default AI configuration allows sending code; otherwise `422 GC-REA-1010`). `ai_send_code_allowed` is read-only. No M10 endpoint sends decompiled code to a model.
 
-Errors: `422` invalid values, `422 PTH-REA-1010`.
+Errors: `422` invalid values, `422 GC-REA-1010`.
 
 ## Tools
 
@@ -88,7 +88,7 @@ Errors: `422` invalid values, `422 PTH-REA-1010`.
   "created_at": "…", "artifact_sha256": "…" }
 ```
 
-One active authorisation per artifact (a new one replaces the previous one), bound to the artifact's SHA-256. Errors: `422` reason shorter than 10 or longer than 1000 characters, `409 PTH-REA-1007` input policy `own_builds_only`, `422 PTH-REA-1006` not an artifact target.
+One active authorisation per artifact (a new one replaces the previous one), bound to the artifact's SHA-256. Errors: `422` reason shorter than 10 or longer than 1000 characters, `409 GC-REA-1007` input policy `own_builds_only`, `422 GC-REA-1006` not an artifact target.
 
 `DELETE /api/v1/rea/artifacts/{target_id}/authorizations/{id}` → `204` (revoked, audited).
 
@@ -100,7 +100,7 @@ One active authorisation per artifact (a new one replaces the previous one), bou
 
 Queues a scan execution with trigger `rea` that only a worker-rea worker leases (its own lane; it neither waits for nor blocks the repository's scans). The commit is the verified provenance commit; otherwise `commit_sha` (labelled `user`); otherwise the Go build information embedded in the binary (`binary`) once the analysis is stored. A second request while one is queued returns the queued analysis.
 
-Errors: `403 PTH-REA-1001` untrusted artifact, `409 PTH-REA-1012` the provenance or authorisation names another file, `409 PTH-REA-1002` no worker-rea online, `422 PTH-REA-1006` not an artifact, target disabled or repository archived, `422` invalid `commit_sha`.
+Errors: `403 GC-REA-1001` untrusted artifact, `409 GC-REA-1012` the provenance or authorisation names another file, `409 GC-REA-1002` no worker-rea online, `422 GC-REA-1006` not an artifact, target disabled or repository archived, `422` invalid `commit_sha`.
 
 ### Analysis
 
@@ -116,12 +116,12 @@ Errors: `403 PTH-REA-1001` untrusted artifact, `409 PTH-REA-1012` the provenance
   "error_code": "", "error": "", "requested_by": "Ana", "created_at": "…", "started_at": "…", "finished_at": "…" }
 ```
 
-`status`: `queued`, `running`, `ready`, `partial` (a tool failed or the analyser hit its limits), `failed` (`error_code` `PTH-REA-1003` sandbox failure, `1004` timeout, `1005` invalid document, `1009` store failure). `diff_status`: `pending`, `ready`, `no_commit`, `no_source_snapshot`.
+`status`: `queued`, `running`, `ready`, `partial` (a tool failed or the analyser hit its limits), `failed` (`error_code` `GC-REA-1003` sandbox failure, `1004` timeout, `1005` invalid document, `1009` store failure). `diff_status`: `pending`, `ready`, `no_commit`, `no_source_snapshot`.
 
 - `GET /api/v1/rea/analyses?target_id=&repository_id=&status=&limit=` → `{ "analyses": [Analysis] }` (newest first; History).
 - `GET /api/v1/rea/analyses/{id}` → `{ "analysis", "counts": { "functions", "imports", "strings", "sections", "calls" }, "trust" }`
 
-The endpoints below need a `ready` or `partial` analysis (`409 PTH-REA-1011` otherwise).
+The endpoints below need a `ready` or `partial` analysis (`409 GC-REA-1011` otherwise).
 
 ### Functions
 
@@ -142,7 +142,7 @@ The endpoints below need a `ready` or `partial` analysis (`409 PTH-REA-1011` oth
 
 ### Binary graph
 
-`GET /api/v1/rea/analyses/{id}/graph?view=&focus=&depth=&filters=&limit=` — the same parameters and response shape as the [CodeGraph graph endpoint](codegraph.md#views), on the analysis's binary snapshot. Views: `binary_call_graph` (default), `binary_imports`, `binary_layout`, `binary_strings`. Node types `binary`, `binary_function`, `import`, `string_ref`, `section`; edge types `defines`, `calls`, `imports`, `references`. Every edge is `verified` with evidence of kind `binary`: `ref` is the file offset (`0x…`), `detail` names the tool. Source views answer `400 PTH-GRAPH-1003`.
+`GET /api/v1/rea/analyses/{id}/graph?view=&focus=&depth=&filters=&limit=` — the same parameters and response shape as the [CodeGraph graph endpoint](codegraph.md#views), on the analysis's binary snapshot. Views: `binary_call_graph` (default), `binary_imports`, `binary_layout`, `binary_strings`. Node types `binary`, `binary_function`, `import`, `string_ref`, `section`; edge types `defines`, `calls`, `imports`, `references`. Every edge is `verified` with evidence of kind `binary`: `ref` is the file offset (`0x…`), `detail` names the tool. Source views answer `400 GC-GRAPH-1003`.
 
 `GET /api/v1/rea/analyses/{id}/graph/nodes/{node_id}` — the CodeGraph node inspector shape (no findings or source links for binary nodes).
 
@@ -165,7 +165,7 @@ Binary snapshots are never listed with an application's CodeGraph snapshots and 
 
 `side`: `binary_only`, `source_only`, `matched`; `kind`: `function` (the artifact's own functions; library code is not compared), `package` (Go packages and sensitive native imports), `route` (HTTP paths in the binary against the source routes), `string` (URLs referenced by the artifact's own code against external services).
 
-`POST /api/v1/rea/analyses/{id}/diff` `{ "source_snapshot_id": "0196…" }` compares with a CodeGraph snapshot a person chose (ready, same repository; `commit_source` becomes `user`) and returns the diff. Errors: `409 PTH-REA-1008` not a ready snapshot of the artifact's repository, `409` drafts of the analysis were already decided.
+`POST /api/v1/rea/analyses/{id}/diff` `{ "source_snapshot_id": "0196…" }` compares with a CodeGraph snapshot a person chose (ready, same repository; `commit_source` becomes `user`) and returns the diff. Errors: `409 GC-REA-1008` not a ready snapshot of the artifact's repository, `409` drafts of the analysis were already decided.
 
 ### Finding drafts
 
@@ -185,9 +185,9 @@ Drafts are proposals derived from sensitive items only in the binary; they never
 
 ## Sandbox tier (dynamic analysis)
 
-The sandbox tier (PATHOS 3.1, M11) runs an artifact only inside a throwaway KVM virtual machine and maps what it does to behaviour proposals. The design is in [PATHOS_REVERSE_ENGINEERING_SANDBOX.md](../aspm/PATHOS_REVERSE_ENGINEERING_SANDBOX.md).
+The sandbox tier (Governed Code 3.1, M11) runs an artifact only inside a throwaway KVM virtual machine and maps what it does to behaviour proposals. The design is in [GOVERNED_CODE_REVERSE_ENGINEERING_SANDBOX.md](../aspm/GOVERNED_CODE_REVERSE_ENGINEERING_SANDBOX.md).
 
-Every route below also needs the flag `reverse_engineering_sandbox`. While it is off, the route answers `404 PTH-PLAT-1007`. The [input policy](#input-policy) applies unchanged.
+Every route below also needs the flag `reverse_engineering_sandbox`. While it is off, the route answers `404 GC-PLAT-1007`. The [input policy](#input-policy) applies unchanged.
 
 | Operation | Permission |
 |---|---|
@@ -208,7 +208,7 @@ Every route below also needs the flag `reverse_engineering_sandbox`. While it is
   "ready": true }
 ```
 
-When the sandbox is not ready, the response carries `problem` and `problem_code`: `PTH-REA-1017` when no worker is online, `PTH-REA-1013` when there is no KVM.
+When the sandbox is not ready, the response carries `problem` and `problem_code`: `GC-REA-1017` when no worker is online, `GC-REA-1013` when there is no KVM.
 
 ### Settings
 
@@ -242,11 +242,11 @@ The request is refused, and nothing is queued, when:
 
 | Status | Code | Cause |
 |---|---|---|
-| `403` | `PTH-REA-1001` | The artifact is untrusted (audited as `rea.dynamic.refused`) |
-| `409` | `PTH-REA-1012` | The trust evidence names another file |
-| `409` | `PTH-REA-1017` | No sandbox worker is online |
-| `409` | `PTH-REA-1013` | The worker reports no KVM (audited) |
-| `409`, `403` or `422` | `PTH-REA-1016` | Egress was refused |
+| `403` | `GC-REA-1001` | The artifact is untrusted (audited as `rea.dynamic.refused`) |
+| `409` | `GC-REA-1012` | The trust evidence names another file |
+| `409` | `GC-REA-1017` | No sandbox worker is online |
+| `409` | `GC-REA-1013` | The worker reports no KVM (audited) |
+| `409`, `403` or `422` | `GC-REA-1016` | Egress was refused |
 
 Only tools that are enabled **and** installed on the worker run. A started run is audited as `rea.dynamic.start`, with the egress reason when egress was asked for.
 
@@ -272,7 +272,7 @@ Only tools that are enabled **and** installed on the worker run. A started run i
 - `queued` or `running`. `stage` then shows the execution's progress.
 - `ready`.
 - `partial`: a tool failed or timed out, or the trace was cut at 20 000 events.
-- `failed`, with `error_code`: `PTH-REA-1013`, `1014`, `1015`, `1004` (timeout), or `1005` (an invalid document, or a run that did not use KVM).
+- `failed`, with `error_code`: `GC-REA-1013`, `1014`, `1015`, `1004` (timeout), or `1005` (an invalid document, or a run that did not use KVM).
 
 ### Trace timeline
 
@@ -325,22 +325,22 @@ Both decisions are audited (`rea.dynamic.behaviour.*`). A behaviour that was alr
 
 | Code | Status | When |
 |---|---|---|
-| `PTH-REA-1001` | 403 | Artifact not from your own builds and not authorised |
-| `PTH-REA-1002` | 409 | No worker-rea online |
-| `PTH-REA-1003` | — | The analysis failed in the sandbox (on the analysis) |
-| `PTH-REA-1004` | — | The analysis timed out (on the analysis) |
-| `PTH-REA-1005` | — | Invalid analysis document (on the analysis) |
-| `PTH-REA-1006` | 422 | Not an artifact target, disabled target or archived repository |
-| `PTH-REA-1007` | 409 | Authorisations disabled by the input policy |
-| `PTH-REA-1008` | 409 | No ready source snapshot for the diff |
-| `PTH-REA-1009` | — | Store failure (on the analysis) |
-| `PTH-REA-1010` | 422 | Decompiled-code AI policy refuses the setting |
-| `PTH-REA-1011` | 409 | Analysis not ready |
-| `PTH-REA-1012` | 409 | Provenance or authorisation names another file |
-| `PTH-REA-1013` | 409 | KVM is not available in the sandbox runner (or on the run) |
-| `PTH-REA-1014` | — | The guest image failed its integrity check (on the run) |
-| `PTH-REA-1015` | — | The VM failed or produced no result (on the run) |
-| `PTH-REA-1016` | 409 / 403 / 422 | Network egress refused |
-| `PTH-REA-1017` | 409 | No sandbox (worker-rea-vm) worker online |
+| `GC-REA-1001` | 403 | Artifact not from your own builds and not authorised |
+| `GC-REA-1002` | 409 | No worker-rea online |
+| `GC-REA-1003` | — | The analysis failed in the sandbox (on the analysis) |
+| `GC-REA-1004` | — | The analysis timed out (on the analysis) |
+| `GC-REA-1005` | — | Invalid analysis document (on the analysis) |
+| `GC-REA-1006` | 422 | Not an artifact target, disabled target or archived repository |
+| `GC-REA-1007` | 409 | Authorisations disabled by the input policy |
+| `GC-REA-1008` | 409 | No ready source snapshot for the diff |
+| `GC-REA-1009` | — | Store failure (on the analysis) |
+| `GC-REA-1010` | 422 | Decompiled-code AI policy refuses the setting |
+| `GC-REA-1011` | 409 | Analysis not ready |
+| `GC-REA-1012` | 409 | Provenance or authorisation names another file |
+| `GC-REA-1013` | 409 | KVM is not available in the sandbox runner (or on the run) |
+| `GC-REA-1014` | — | The guest image failed its integrity check (on the run) |
+| `GC-REA-1015` | — | The VM failed or produced no result (on the run) |
+| `GC-REA-1016` | 409 / 403 / 422 | Network egress refused |
+| `GC-REA-1017` | 409 | No sandbox (worker-rea-vm) worker online |
 
 Details and fixes: [troubleshooting](../troubleshooting/rea.md).

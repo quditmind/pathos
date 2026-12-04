@@ -20,17 +20,17 @@ func DiagCode(err error) string {
 	case err == nil:
 		return ""
 	case errors.Is(err, ErrNotConfigured):
-		return "PTH-AI-1001"
+		return "GC-AI-1001"
 	case errors.Is(err, ErrAuth):
-		return "PTH-AI-1003"
+		return "GC-AI-1003"
 	case errors.Is(err, ErrRateLimited):
-		return "PTH-AI-1004"
+		return "GC-AI-1004"
 	case errors.Is(err, ErrRefused):
-		return "PTH-AI-1005"
+		return "GC-AI-1005"
 	case errors.Is(err, ErrTruncated):
-		return "PTH-AI-1006"
+		return "GC-AI-1006"
 	case errors.As(err, &tl):
-		return "PTH-AI-1011"
+		return "GC-AI-1011"
 	}
-	return "PTH-AI-1006"
+	return "GC-AI-1006"
 }

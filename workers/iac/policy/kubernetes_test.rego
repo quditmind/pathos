@@ -1,8 +1,8 @@
-package pathos.kubernetes_test
+package governedcode.kubernetes_test
 
 import rego.v1
 
-import data.pathos.kubernetes
+import data.governedcode.kubernetes
 
 deployment := {
 	"kind": "Deployment",
@@ -17,8 +17,8 @@ deployment := {
 ids(set) := {r.id | some r in set}
 
 test_insecure_deployment if {
-	ids(kubernetes.deny) with input as deployment == {"PATHOS-K8S-001", "PATHOS-K8S-002", "PATHOS-K8S-003", "PATHOS-K8S-005"}
-	ids(kubernetes.warn) with input as deployment == {"PATHOS-K8S-004"}
+	ids(kubernetes.deny) with input as deployment == {"GOVERNEDCODE-K8S-001", "GOVERNEDCODE-K8S-002", "GOVERNEDCODE-K8S-003", "GOVERNEDCODE-K8S-005"}
+	ids(kubernetes.warn) with input as deployment == {"GOVERNEDCODE-K8S-004"}
 }
 
 test_hardened_pod if {
@@ -29,12 +29,12 @@ test_hardened_pod if {
 
 test_registry_port_is_not_a_tag if {
 	pod := {"kind": "Pod", "metadata": {"name": "p"}, "spec": {"containers": [{"name": "c", "image": "registry.example:5000/app"}]}}
-	ids(kubernetes.warn) with input as pod == {"PATHOS-K8S-004"}
+	ids(kubernetes.warn) with input as pod == {"GOVERNEDCODE-K8S-004"}
 }
 
 test_cronjob if {
 	cj := {"kind": "CronJob", "metadata": {"name": "j"}, "spec": {"jobTemplate": {"spec": {"template": {"spec": {"containers": [{"name": "c", "image": "a@sha256:00", "securityContext": {"privileged": true}}]}}}}}}
-	ids(kubernetes.deny) with input as cj == {"PATHOS-K8S-001"}
+	ids(kubernetes.deny) with input as cj == {"GOVERNEDCODE-K8S-001"}
 }
 
 test_other_documents_are_ignored if {

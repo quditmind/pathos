@@ -1,13 +1,13 @@
 -- +goose Up
--- PATHOS 3.0 M10 reverse engineering, static tier
--- (docs/aspm/PATHOS_REVERSE_ENGINEERING.md, ADR-009). An analysis is a scan
+-- Governed Code 3.0 M10 reverse engineering, static tier
+-- (docs/aspm/GOVERNED_CODE_REVERSE_ENGINEERING.md, ADR-009). An analysis is a scan
 -- execution with trigger "rea" of an uploaded build artifact (scan target
 -- of kind artifact or mobile-app), leased only by worker-rea workers, whose
--- analyser runs in the sandbox runner. By default only artifacts PATHOS can
+-- analyser runs in the sandbox runner. By default only artifacts Governed Code can
 -- tie to its own builds are analysed: a verified signature or a verified
 -- SLSA provenance attestation (signature_verifications, cosign); anything
 -- else needs an explicit, audited per-artifact authorisation with a reason.
--- All tables carry organization_id, so pathos_apply_app_grants() gives each
+-- All tables carry organization_id, so governedcode_apply_app_grants() gives each
 -- the standard tenant policy (docs/MULTI_TENANCY.md).
 
 ALTER TABLE scan_jobs DROP CONSTRAINT scan_jobs_trigger_check;
@@ -93,7 +93,7 @@ CREATE TABLE rea_analyses (
     language           text NOT NULL DEFAULT '' CHECK (length(language) <= 32),
     tools              jsonb NOT NULL DEFAULT '{}' CHECK (jsonb_typeof(tools) = 'object' AND pg_column_size(tools) <= 16384),
     stats              jsonb NOT NULL DEFAULT '{}' CHECK (jsonb_typeof(stats) = 'object' AND pg_column_size(stats) <= 65536),
-    error_code         text NOT NULL DEFAULT '' CHECK (error_code = '' OR error_code ~ '^PTH-[A-Z]+-[0-9]{4}$'),
+    error_code         text NOT NULL DEFAULT '' CHECK (error_code = '' OR error_code ~ '^GC-[A-Z]+-[0-9]{4}$'),
     error              text NOT NULL DEFAULT '' CHECK (length(error) <= 2000),
     requested_by       uuid,
     created_at         timestamptz NOT NULL DEFAULT now(),
@@ -112,7 +112,7 @@ CREATE INDEX rea_analyses_target_idx ON rea_analyses (organization_id, target_id
 CREATE INDEX rea_analyses_repo_idx ON rea_analyses (organization_id, repository_id, created_at DESC);
 CREATE UNIQUE INDEX rea_analyses_job_uq ON rea_analyses (scan_job_id) WHERE scan_job_id IS NOT NULL;
 
-SELECT pathos_apply_app_grants();
+SELECT governedcode_apply_app_grants();
 
 -- +goose Down
 DROP TABLE IF EXISTS rea_analyses;

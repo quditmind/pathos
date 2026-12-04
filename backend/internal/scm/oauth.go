@@ -80,7 +80,7 @@ func postToken(ctx context.Context, hc *http.Client, endpoint string, form url.V
 	}
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	req.Header.Set("Accept", "application/json")
-	req.Header.Set("User-Agent", "PATHOS-ASPM")
+	req.Header.Set("User-Agent", "GovernedCode-ASPM")
 	if basicUser != "" {
 		req.SetBasicAuth(basicUser, basicPass)
 	}
@@ -125,7 +125,7 @@ func PKCEChallenge(verifier string) string {
 	return base64.RawURLEncoding.EncodeToString(sum[:])
 }
 
-// DefaultScopes returns the OAuth scopes PATHOS requests per provider.
+// DefaultScopes returns the OAuth scopes Governed Code requests per provider.
 // Bitbucket scopes are configured on the OAuth consumer, so none are sent.
 func DefaultScopes(provider string) string {
 	switch provider {

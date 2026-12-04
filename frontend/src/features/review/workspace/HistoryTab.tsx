@@ -59,7 +59,7 @@ function Entry({ e }: { e: HistoryEntry }) {
         <span className="ml-auto tabular text-[11.5px] text-muted-foreground">{formatDateTime(e.created_at)}</span>
       </div>
       <div className="text-[11.5px] text-muted-foreground">
-        {e.actor ?? "PATHOS"} {e.actor_id && <span className="font-mono">({e.actor_id.slice(0, 8)})</span>}
+        {e.actor ?? "Governed Code"} {e.actor_id && <span className="font-mono">({e.actor_id.slice(0, 8)})</span>}
       </div>
       {changed && e.action !== "comment.add" && (
         <div className="mt-0.5 text-[12px]">

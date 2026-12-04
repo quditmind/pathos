@@ -12,14 +12,14 @@ func TestSlugsFromClaim(t *testing.T) {
 		prefix string
 		want   []string
 	}{
-		{"keycloak group paths", []any{"/pathos/acme", "/pathos/globex", "/other/x", "/pathos/Bad Slug"}, "/pathos/", []string{"acme", "globex"}},
-		{"single string", "/pathos/acme", "/pathos/", []string{"acme"}},
+		{"keycloak group paths", []any{"/governedcode/acme", "/governedcode/globex", "/other/x", "/governedcode/Bad Slug"}, "/governedcode/", []string{"acme", "globex"}},
+		{"single string", "/governedcode/acme", "/governedcode/", []string{"acme"}},
 		{"plain slugs without prefix", []any{"acme", "globex", "acme"}, "-", []string{"acme", "globex"}},
 		{"empty prefix", []string{"acme"}, "", []string{"acme"}},
-		{"missing claim", nil, "/pathos/", nil},
-		{"wrong type", 42, "/pathos/", nil},
-		{"nested path is not a slug", []any{"/pathos/acme/team"}, "/pathos/", nil},
-		{"case folded", []any{"/pathos/ACME"}, "/pathos/", []string{"acme"}},
+		{"missing claim", nil, "/governedcode/", nil},
+		{"wrong type", 42, "/governedcode/", nil},
+		{"nested path is not a slug", []any{"/governedcode/acme/team"}, "/governedcode/", nil},
+		{"case folded", []any{"/governedcode/ACME"}, "/governedcode/", []string{"acme"}},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -30,9 +30,9 @@ func TestSlugsFromClaim(t *testing.T) {
 	}
 	many := make([]any, 500)
 	for i := range many {
-		many[i] = "/pathos/o" + string(rune('a'+i%26)) + string(rune('a'+(i/26)%26))
+		many[i] = "/governedcode/o" + string(rune('a'+i%26)) + string(rune('a'+(i/26)%26))
 	}
-	if n := len(SlugsFromClaim(many, "/pathos/")); n > 100 {
+	if n := len(SlugsFromClaim(many, "/governedcode/")); n > 100 {
 		t.Fatalf("claim mapping must be bounded, got %d", n)
 	}
 }

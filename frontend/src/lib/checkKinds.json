@@ -640,32 +640,32 @@
     },
     {
       "key": "pathos-depcheck",
-      "name": "PATHOS dependency confusion and typosquatting check",
+      "name": "Governed Code dependency confusion and typosquatting check",
       "first_party": true
     },
     {
       "key": "pathos-endpoints",
-      "name": "PATHOS endpoint verification",
+      "name": "Governed Code endpoint verification",
       "first_party": true
     },
     {
       "key": "pathos-graph",
-      "name": "PATHOS CodeGraph discovery (pathos-graph)",
+      "name": "Governed Code CodeGraph discovery (pathos-graph)",
       "first_party": true
     },
     {
       "key": "pathos-rea",
-      "name": "PATHOS reverse engineering (pathos-rea)",
+      "name": "Governed Code reverse engineering (pathos-rea)",
       "first_party": true
     },
     {
       "key": "pathos-reach",
-      "name": "PATHOS function-level reachability (pathos-reach)",
+      "name": "Governed Code function-level reachability (pathos-reach)",
       "first_party": true
     },
     {
       "key": "pathos-revm",
-      "name": "PATHOS dynamic analysis (pathos-revm)",
+      "name": "Governed Code dynamic analysis (pathos-revm)",
       "first_party": true
     },
     {

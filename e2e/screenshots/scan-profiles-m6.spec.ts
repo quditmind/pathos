@@ -17,7 +17,7 @@ async function setTheme(page: Page, theme: (typeof themes)[number]) {
   await page.emulateMedia({ colorScheme: theme, reducedMotion: "reduce" });
   await page.addInitScript((t) => {
     try {
-      localStorage.setItem("pathos-theme", t);
+      localStorage.setItem("governedcode-theme", t);
     } catch {
       /* ignore */
     }

@@ -9,7 +9,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"pathos/internal/platform/db"
+	"governedcode/internal/platform/db"
 )
 
 // ErrNotFound means no connector with that id exists in the organization.
@@ -127,7 +127,7 @@ func EffectiveStatus(c Connector, env *Env) (string, string) {
 	case !c.Enabled:
 		return StatusDisabled, ""
 	case env != nil && env.Offline && NeedsInternet(c):
-		return StatusDisabled, "PTH-CONN-1015"
+		return StatusDisabled, "GC-CONN-1015"
 	case c.LastCheckAt == nil:
 		return StatusUnknown, ""
 	}

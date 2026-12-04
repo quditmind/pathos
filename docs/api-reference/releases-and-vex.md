@@ -58,7 +58,7 @@ Response: `{ "versions": [{ "application_id", "application_name", "version_id", 
 
 Each statement covers one vulnerability and one component (the purl from the inventory, else `pkg:generic/<name>@<version>`). When the same component and vulnerability appear more than once, the most conservative status wins. A frozen finding uses its current decision; one whose finding was deleted keeps its status at release.
 
-| PATHOS status | OpenVEX | CycloneDX `analysis` |
+| Governed Code status | OpenVEX | CycloneDX `analysis` |
 |---|---|---|
 | False positive | `not_affected`; `justification: vulnerable_code_not_in_execute_path` when reachability analysis says not reachable; `impact_statement` from the decision reason | `state: not_affected`, `justification: code_not_reachable` (when known), `detail` |
 | Accepted risk | `affected`, `action_statement` "Risk accepted; no fix planned until <date>: <justification>" | `state: exploitable`, `response: [will_not_fix]` |
@@ -78,7 +78,7 @@ The format is detected: OpenVEX (v0.2.0 and the older string `vulnerability` for
 
 A statement matches a finding when its vulnerability (or an alias) equals the finding's CVE or advisory ID and, when the statement names products, one of them is the finding's component: by purl (version and qualifiers ignored, but a version in the purl must equal the finding's package version) or, when the inventory has no purl, by package name.
 
-**An import never changes a finding.** Matching `not_affected` and `fixed` statements become pending suggestions (one pending suggestion per finding and status; none when the finding already has that status). `affected` and `under_investigation` statements are counted as informational: PATHOS already tracks those findings.
+**An import never changes a finding.** Matching `not_affected` and `fixed` statements become pending suggestions (one pending suggestion per finding and status; none when the finding already has that status). `affected` and `under_investigation` statements are counted as informational: Governed Code already tracks those findings.
 
 ImportResult: `import_id`, `format`, `statements`, `matched` (statement–finding matches), `suggestions` (created), `informational`, `unmatched` (statements that matched no finding). Audited (`vex.import`).
 

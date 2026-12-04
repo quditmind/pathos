@@ -4,33 +4,33 @@ section: troubleshooting
 order: 111
 version: "1.0"
 updated: 2026-11-20
-summary: Scan workers: registration, leases, sandbox and result uploads (10 codes, PTH-WORK-*)
+summary: Scan workers: registration, leases, sandbox and result uploads (10 codes, GC-WORK-*)
 ---
 
 # Troubleshooting: Workers
 
-Quditmind PATHOS · status: Production-ready
+Quditmind Governed Code · status: Production-ready
 
-> Generated from the PATHOS error catalogue (`backend/internal/platform/diag`) by `make docs-errors`. Do not edit by hand; change the catalogue and regenerate.
+> Generated from the Governed Code error catalogue (`backend/internal/platform/diag`) by `make docs-errors`. Do not edit by hand; change the catalogue and regenerate.
 
 Scan workers: registration, leases, sandbox and result uploads.
 
 | Code | Title | Severity |
 |---|---|---|
-| [PTH-WORK-1001](#PTH-WORK-1001) | Worker revoked | warning |
-| [PTH-WORK-1002](#PTH-WORK-1002) | Worker lost the job lease | warning |
-| [PTH-WORK-1003](#PTH-WORK-1003) | Worker registration refused | error |
-| [PTH-WORK-1004](#PTH-WORK-1004) | Worker sandbox unavailable | warning |
-| [PTH-WORK-1005](#PTH-WORK-1005) | Worker could not upload a result | error |
-| [PTH-WORK-1006](#PTH-WORK-1006) | Worker offline | warning |
-| [PTH-WORK-1007](#PTH-WORK-1007) | Worker registration token is for another organization | error |
-| [PTH-WORK-1008](#PTH-WORK-1008) | Network isolation for a network: none tool is unavailable | error |
-| [PTH-WORK-1009](#PTH-WORK-1009) | ClamAV gate refused a command | warning |
-| [PTH-WORK-1010](#PTH-WORK-1010) | Scanner cache volume belongs to another organization or worker family | error |
+| [GC-WORK-1001](#GC-WORK-1001) | Worker revoked | warning |
+| [GC-WORK-1002](#GC-WORK-1002) | Worker lost the job lease | warning |
+| [GC-WORK-1003](#GC-WORK-1003) | Worker registration refused | error |
+| [GC-WORK-1004](#GC-WORK-1004) | Worker sandbox unavailable | warning |
+| [GC-WORK-1005](#GC-WORK-1005) | Worker could not upload a result | error |
+| [GC-WORK-1006](#GC-WORK-1006) | Worker offline | warning |
+| [GC-WORK-1007](#GC-WORK-1007) | Worker registration token is for another organization | error |
+| [GC-WORK-1008](#GC-WORK-1008) | Network isolation for a network: none tool is unavailable | error |
+| [GC-WORK-1009](#GC-WORK-1009) | ClamAV gate refused a command | warning |
+| [GC-WORK-1010](#GC-WORK-1010) | Scanner cache volume belongs to another organization or worker family | error |
 
-<a id="PTH-WORK-1001"></a>
+<a id="GC-WORK-1001"></a>
 
-## PTH-WORK-1001: Worker revoked
+## GC-WORK-1001: Worker revoked
 
 | | |
 |---|---|
@@ -62,9 +62,9 @@ Scan workers: registration, leases, sandbox and result uploads.
 1. The worker shows online in Configurations → Scanners & workers.
 
 
-<a id="PTH-WORK-1002"></a>
+<a id="GC-WORK-1002"></a>
 
-## PTH-WORK-1002: Worker lost the job lease
+## GC-WORK-1002: Worker lost the job lease
 
 | | |
 |---|---|
@@ -95,9 +95,9 @@ Scan workers: registration, leases, sandbox and result uploads.
 1. The job completes on the next attempt.
 
 
-<a id="PTH-WORK-1003"></a>
+<a id="GC-WORK-1003"></a>
 
-## PTH-WORK-1003: Worker registration refused
+## GC-WORK-1003: Worker registration refused
 
 | | |
 |---|---|
@@ -107,7 +107,7 @@ Scan workers: registration, leases, sandbox and result uploads.
 | AI help | offered |
 | Raised in | internal/scans/worker_api.go (register) |
 
-**What it means.** Registration needs a valid registration token (an organization registration token, or the installation bootstrap token PATHOS_WORKER_BOOTSTRAP_TOKEN for the default organization) and an active organization.
+**What it means.** Registration needs a valid registration token (an organization registration token, or the installation bootstrap token GOVERNED_CODE_WORKER_BOOTSTRAP_TOKEN for the default organization) and an active organization.
 
 **Confirmed cause.** The bootstrap token or the organization in the registration is not valid. Confirmed automatically when this code is raised.
 
@@ -115,13 +115,13 @@ Scan workers: registration, leases, sandbox and result uploads.
 
 1. The worker uses another bootstrap token than the API
 2. The organization registration token was revoked or has expired
-3. PATHOS_WORKER_ORGANIZATION names an unknown or suspended organization
+3. GOVERNED_CODE_WORKER_ORGANIZATION names an unknown or suspended organization
 
 **Impact.** The worker cannot take scans.
 
 **How to fix**
 
-1. Set the same PATHOS_WORKER_BOOTSTRAP_TOKEN on the API and the worker, or give the worker a current registration token of its organization.
+1. Set the same GOVERNED_CODE_WORKER_BOOTSTRAP_TOKEN on the API and the worker, or give the worker a current registration token of its organization.
 2. Check the worker's organization slug.
 
 **Verify**
@@ -129,9 +129,9 @@ Scan workers: registration, leases, sandbox and result uploads.
 1. The worker log shows "registered" and it appears online.
 
 
-<a id="PTH-WORK-1004"></a>
+<a id="GC-WORK-1004"></a>
 
-## PTH-WORK-1004: Worker sandbox unavailable
+## GC-WORK-1004: Worker sandbox unavailable
 
 | | |
 |---|---|
@@ -141,7 +141,7 @@ Scan workers: registration, leases, sandbox and result uploads.
 | AI help | offered |
 | Raised in | internal/worker/agent.go |
 
-**What it means.** The worker could not open the shared sandbox directory (PATHOS_SANDBOX_DIR) of its sandbox runner container (`pathos-worker sandbox-runner`), so tools that run repository code (fuzzing harnesses) are skipped.
+**What it means.** The worker could not open the shared sandbox directory (GOVERNED_CODE_SANDBOX_DIR) of its sandbox runner container (`governedcode-worker sandbox-runner`), so tools that run repository code (fuzzing harnesses) are skipped.
 
 **Confirmed cause.** The worker's sandbox could not be opened. Shown as confirmed only when the failing check proves it; otherwise use the probable causes.
 
@@ -163,9 +163,9 @@ Scan workers: registration, leases, sandbox and result uploads.
 1. The worker log no longer reports the sandbox as unavailable.
 
 
-<a id="PTH-WORK-1005"></a>
+<a id="GC-WORK-1005"></a>
 
-## PTH-WORK-1005: Worker could not upload a result
+## GC-WORK-1005: Worker could not upload a result
 
 | | |
 |---|---|
@@ -189,7 +189,7 @@ Scan workers: registration, leases, sandbox and result uploads.
 
 **How to fix**
 
-1. Check connectivity from the worker to PATHOS_API_URL.
+1. Check connectivity from the worker to GOVERNED_CODE_API_URL.
 2. Check the API log at the same time.
 
 **Verify**
@@ -197,9 +197,9 @@ Scan workers: registration, leases, sandbox and result uploads.
 1. A new scan uploads all results.
 
 
-<a id="PTH-WORK-1006"></a>
+<a id="GC-WORK-1006"></a>
 
-## PTH-WORK-1006: Worker offline
+## GC-WORK-1006: Worker offline
 
 | | |
 |---|---|
@@ -230,9 +230,9 @@ Scan workers: registration, leases, sandbox and result uploads.
 1. The worker shows online again.
 
 
-<a id="PTH-WORK-1007"></a>
+<a id="GC-WORK-1007"></a>
 
-## PTH-WORK-1007: Worker registration token is for another organization
+## GC-WORK-1007: Worker registration token is for another organization
 
 | | |
 |---|---|
@@ -243,7 +243,7 @@ Scan workers: registration, leases, sandbox and result uploads.
 | Short codes | `worker_token_other_organization` |
 | Raised in | internal/scans/worker_api.go (register), internal/scans/worker_tokens.go |
 
-**What it means.** A worker named an organization (PATHOS_WORKER_ORGANIZATION) that its registration token does not belong to. An organization registration token registers workers of its own organization only; the installation bootstrap token (PATHOS_WORKER_BOOTSTRAP_TOKEN) registers workers of the default organization only (3.0.3).
+**What it means.** A worker named an organization (GOVERNED_CODE_WORKER_ORGANIZATION) that its registration token does not belong to. An organization registration token registers workers of its own organization only; the installation bootstrap token (GOVERNED_CODE_WORKER_BOOTSTRAP_TOKEN) registers workers of the default organization only (3.0.3).
 
 **Confirmed cause.** The registration token belongs to another organization than the one the worker named. Confirmed automatically when this code is raised.
 
@@ -256,17 +256,17 @@ Scan workers: registration, leases, sandbox and result uploads.
 
 **How to fix**
 
-1. Create a registration token for the organization (`pathosctl worker-tokens create <org-slug> <name>` or POST /api/v1/worker-registration-tokens as an administrator of that organization) and set it as the worker's PATHOS_WORKER_BOOTSTRAP_TOKEN.
-2. Check the worker's PATHOS_WORKER_ORGANIZATION.
+1. Create a registration token for the organization (`governedcodectl worker-tokens create <org-slug> <name>` or POST /api/v1/worker-registration-tokens as an administrator of that organization) and set it as the worker's GOVERNED_CODE_WORKER_BOOTSTRAP_TOKEN.
+2. Check the worker's GOVERNED_CODE_WORKER_ORGANIZATION.
 
 **Verify**
 
 1. The worker log shows "registered" and it appears online in its organization.
 
 
-<a id="PTH-WORK-1008"></a>
+<a id="GC-WORK-1008"></a>
 
-## PTH-WORK-1008: Network isolation for a network: none tool is unavailable
+## GC-WORK-1008: Network isolation for a network: none tool is unavailable
 
 | | |
 |---|---|
@@ -292,16 +292,16 @@ Scan workers: registration, leases, sandbox and result uploads.
 
 1. Use the docker-compose.yml of this release (it sets security_opt seccomp=deploy/security/seccomp-worker.json on every worker).
 2. Allow unprivileged user namespaces on the host.
-3. Only if neither is possible and you accept tools reaching the worker's networks: set PATHOS_TOOL_NETWORK_ISOLATION=off (docs/SECURITY.md).
+3. Only if neither is possible and you accept tools reaching the worker's networks: set GOVERNED_CODE_TOOL_NETWORK_ISOLATION=off (docs/SECURITY.md).
 
 **Verify**
 
 1. The worker log shows "tool network isolation: enforced" at start.
 
 
-<a id="PTH-WORK-1009"></a>
+<a id="GC-WORK-1009"></a>
 
-## PTH-WORK-1009: ClamAV gate refused a command
+## GC-WORK-1009: ClamAV gate refused a command
 
 | | |
 |---|---|
@@ -320,7 +320,7 @@ Scan workers: registration, leases, sandbox and result uploads.
 1. A process on one of clamav's networks tried to control clamd
 2. A third-party client that uses other clamd commands was pointed at the gate
 
-**Impact.** None for PATHOS scans; the command did not reach clamd.
+**Impact.** None for Governed Code scans; the command did not reach clamd.
 
 **How to fix**
 
@@ -332,9 +332,9 @@ Scan workers: registration, leases, sandbox and result uploads.
 1. No further refusals are logged.
 
 
-<a id="PTH-WORK-1010"></a>
+<a id="GC-WORK-1010"></a>
 
-## PTH-WORK-1010: Scanner cache volume belongs to another organization or worker family
+## GC-WORK-1010: Scanner cache volume belongs to another organization or worker family
 
 | | |
 |---|---|
@@ -344,15 +344,15 @@ Scan workers: registration, leases, sandbox and result uploads.
 | AI help | offered |
 | Raised in | internal/worker/cacheowner.go |
 
-**What it means.** Every organization and worker family has its own scanner cache (vulnerability databases, tool caches), because the tools a worker runs write to it. A worker records its organization and family in the cache (.pathos-cache-owner) the first time it uses it, and refuses to start with a cache that records another one.
+**What it means.** Every organization and worker family has its own scanner cache (vulnerability databases, tool caches), because the tools a worker runs write to it. A worker records its organization and family in the cache (.governedcode-cache-owner) the first time it uses it, and refuses to start with a cache that records another one.
 
-**Confirmed cause.** The cache directory (PATHOS_CACHE_DIR, /cache) records another organization or worker family than this worker's. Confirmed automatically when this code is raised.
+**Confirmed cause.** The cache directory (GOVERNED_CODE_CACHE_DIR, /cache) records another organization or worker family than this worker's. Confirmed automatically when this code is raised.
 
 **Probable causes**
 
 1. An edited Compose file mounts one cache volume into workers of several families
 2. Workers of two organizations use the same volume or PersistentVolumeClaim
-3. PATHOS_WORKER_ORGANIZATION or PATHOS_WORKER_FAMILY of the worker was changed
+3. GOVERNED_CODE_WORKER_ORGANIZATION or GOVERNED_CODE_WORKER_FAMILY of the worker was changed
 
 **Impact.** The worker does not start, so it cannot read or poison another organization's or family's cache.
 

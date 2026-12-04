@@ -1,5 +1,5 @@
 // Package proto is the narrow channel between pathos-revm (the VM launcher
-// in the sandbox runner) and pathos-guest (PID 1 of the throwaway VM).
+// in the sandbox runner) and governedcode-guest (PID 1 of the throwaway VM).
 //
 // The host hands the guest exactly one read-only virtio block device, the
 // input disk: a header, the guest configuration (JSON) and the artifact.
@@ -31,9 +31,9 @@ var (
 // Disk serial numbers (virtio-blk serial=...): the guest finds its disks by
 // serial, never by probe order.
 const (
-	SerialRoot   = "pathos-root"
-	SerialInput  = "pathos-input"
-	SerialResult = "pathos-result"
+	SerialRoot   = "governedcode-root"
+	SerialInput  = "governedcode-input"
+	SerialResult = "governedcode-result"
 )
 
 // Limits of the channel.
@@ -186,8 +186,8 @@ func DecodeResult(r io.ReaderAt, size int64) ([]byte, error) {
 // SchemaGuest is the guest's document; Schema the launcher's document that
 // wraps it (what the worker uploads).
 const (
-	SchemaGuest = "pathos.rea.dynamic.guest/v1"
-	Schema      = "pathos.rea.dynamic/v1"
+	SchemaGuest = "governedcode.rea.dynamic.guest/v1"
+	Schema      = "governedcode.rea.dynamic/v1"
 )
 
 // Sample describes the executed artifact as the guest saw it.
@@ -258,7 +258,7 @@ type VM struct {
 	ConsoleTail  string `json:"console_tail,omitempty"`
 }
 
-// Doc is the launcher's output (pathos.rea.dynamic/v1).
+// Doc is the launcher's output (governedcode.rea.dynamic/v1).
 type Doc struct {
 	Schema         string    `json:"schema"`
 	ArtifactSHA256 string    `json:"artifact_sha256"`

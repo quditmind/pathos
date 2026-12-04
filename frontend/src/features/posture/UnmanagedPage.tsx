@@ -33,7 +33,7 @@ export function UnmanagedPage() {
     <>
       <PageHeader
         title="Unmanaged assets"
-        description="Repositories PATHOS manages with governance gaps, and shadow repositories: active in a connected SCM but never imported. The SCM inventory refreshes daily."
+        description="Repositories Governed Code manages with governance gaps, and shadow repositories: active in a connected SCM but never imported. The SCM inventory refreshes daily."
       />
       {q.isError && <ErrorPanel error={q.error} />}
       {q.isPending && <Skeleton className="h-48" />}
@@ -132,7 +132,7 @@ export function UnmanagedPage() {
                 ))}
               </div>
               {!q.data.shadow?.length ? (
-                <EmptyState icon={<GitBranch />} title="No shadow repositories">Every recently active repository the SCM connections can see is in PATHOS.</EmptyState>
+                <EmptyState icon={<GitBranch />} title="No shadow repositories">Every recently active repository the SCM connections can see is in Governed Code.</EmptyState>
               ) : (
                 <Table>
                   <thead>

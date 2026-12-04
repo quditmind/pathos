@@ -9,9 +9,9 @@ summary: How assets map to repositories, and the asset settings, classification 
 
 # Assets
 
-## What an asset is in PATHOS
+## What an asset is in Governed Code
 
-PATHOS models an **asset** as a **registered repository plus its metadata**: ownership, placement, classification, compliance scopes, tags, application URLs and public exposure. There is **no separate `/api/v1/assets` resource**. Asset operations use the repository and import endpoints:
+Governed Code models an **asset** as a **registered repository plus its metadata**: ownership, placement, classification, compliance scopes, tags, application URLs and public exposure. There is **no separate `/api/v1/assets` resource**. Asset operations use the repository and import endpoints:
 
 | Asset operation | How it is done |
 |---|---|

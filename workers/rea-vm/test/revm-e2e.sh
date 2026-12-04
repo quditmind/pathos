@@ -1,16 +1,16 @@
 #!/usr/bin/env bash
 # End-to-end test of the worker-rea-vm image (reverse engineering, sandbox
-# tier, PATHOS 3.1 M11). Needs a host with KVM (/dev/kvm).
+# tier, Governed Code 3.1 M11). Needs a host with KVM (/dev/kvm).
 #
-#   workers/rea-vm/test/revm-e2e.sh [image]   (default pathos-worker-rea-vm:dev)
+#   workers/rea-vm/test/revm-e2e.sh [image]   (default governedcode-worker-rea-vm:dev)
 #
 # 1. Builds the harmless fixtures from workers/rea-vm/test/fixtures (the
 #    Dockerfile's "fixtures" target: a native probe and an aarch64 probe).
 # 2. Negative checks, each in a container shaped like the sandbox runner:
 #    - without /dev/kvm, `pathos-revm kvm-check` and `pathos-revm run` refuse
-#      with exit 3 / PTH-REA-1013 and write nothing (no fallback);
+#      with exit 3 / GC-REA-1013 and write nothing (no fallback);
 #    - with a guest image that does not match its manifest, `run` refuses
-#      with exit 4 / PTH-REA-1014 before any VM starts.
+#      with exit 4 / GC-REA-1014 before any VM starts.
 # 3. Sets up what docker-compose.yml does for worker-rea-vm on a throw-away
 #    volume: the sandbox runner (network none, IPC none, UID 10002:10001,
 #    read-only, no capabilities, /dev/kvm only) and the worker running the
@@ -22,7 +22,7 @@
 # Everything is removed afterwards. Docker resources: REVM_E2E_PREFIX (m11-revm-e2e).
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/../../.." && pwd)"
-IMAGE="${1:-pathos-worker-rea-vm:dev}"
+IMAGE="${1:-governedcode-worker-rea-vm:dev}"
 P="${REVM_E2E_PREFIX:-m11-revm-e2e}-$$"
 WORK="$ROOT/.revm-e2e-$$"
 PROBE=pathos-revm-escape-probe
@@ -36,7 +36,7 @@ trap cleanup EXIT
 fail() { echo "FAIL: $*"; exit 1; }
 
 if [ ! -c /dev/kvm ]; then
-  echo "SKIP: /dev/kvm is not available on this host; the sandbox tier cannot run here (PTH-REA-1013)."
+  echo "SKIP: /dev/kvm is not available on this host; the sandbox tier cannot run here (GC-REA-1013)."
   exit "${REVM_E2E_SKIP_EXIT:-0}"
 fi
 KVM_GID="$(stat -c %g /dev/kvm)"
@@ -57,21 +57,21 @@ chmod 0777 "$WORK/neg"; chmod 0644 "$WORK/neg/config.json" "$WORK/neg/sample"
 
 echo "== negative: no /dev/kvm -> refused, nothing executed"
 set +e
-out="$(docker run --rm "${RUNNER[@]}" --entrypoint /opt/pathos/revm/bin/pathos-revm "$IMAGE" kvm-check 2>&1)"; rc=$?
+out="$(docker run --rm "${RUNNER[@]}" --entrypoint /opt/governedcode/revm/bin/pathos-revm "$IMAGE" kvm-check 2>&1)"; rc=$?
 set -e
 echo "   kvm-check: exit $rc: $out"
-[ "$rc" -eq 3 ] && grep -q "PTH-REA-1013" <<<"$out" || fail "kvm-check without /dev/kvm must exit 3 with PTH-REA-1013"
+[ "$rc" -eq 3 ] && grep -q "GC-REA-1013" <<<"$out" || fail "kvm-check without /dev/kvm must exit 3 with GC-REA-1013"
 set +e
-out="$(docker run --rm "${RUNNER[@]}" --tmpfs /tmp:size=256m -v "$WORK/neg:/job" --entrypoint /opt/pathos/revm/bin/pathos-revm "$IMAGE" \
+out="$(docker run --rm "${RUNNER[@]}" --tmpfs /tmp:size=256m -v "$WORK/neg:/job" --entrypoint /opt/governedcode/revm/bin/pathos-revm "$IMAGE" \
   run /job/config.json /job/sample /job/out.json /tmp 2>&1)"; rc=$?
 set -e
 echo "   run: exit $rc: $out"
-[ "$rc" -eq 3 ] && grep -q "PTH-REA-1013" <<<"$out" || fail "run without /dev/kvm must exit 3 with PTH-REA-1013"
+[ "$rc" -eq 3 ] && grep -q "GC-REA-1013" <<<"$out" || fail "run without /dev/kvm must exit 3 with GC-REA-1013"
 [ ! -e "$WORK/neg/out.json" ] || fail "run without /dev/kvm wrote a result"
 
 echo "== negative: guest image not matching its manifest -> refused before boot"
 mkdir -p "$WORK/badguest"
-docker run --rm --entrypoint cat "$IMAGE" /opt/pathos/revm/guest/manifest.json > "$WORK/badguest/manifest.json"
+docker run --rm --entrypoint cat "$IMAGE" /opt/governedcode/revm/guest/manifest.json > "$WORK/badguest/manifest.json"
 python3 -I - "$WORK/badguest/manifest.json" <<'PY'
 import json, sys
 p = sys.argv[1]; m = json.load(open(p))
@@ -81,11 +81,11 @@ PY
 chmod -R a+rX "$WORK/badguest"
 set +e
 out="$(docker run --rm "${RUNNER[@]}" --device /dev/kvm --group-add "$KVM_GID" --tmpfs /tmp:size=256m -v "$WORK/neg:/job" \
-  -v "$WORK/badguest:/badguest:ro" -e PATHOS_REVM_GUEST_DIR=/badguest --entrypoint /opt/pathos/revm/bin/pathos-revm "$IMAGE" \
+  -v "$WORK/badguest:/badguest:ro" -e GOVERNED_CODE_REVM_GUEST_DIR=/badguest --entrypoint /opt/governedcode/revm/bin/pathos-revm "$IMAGE" \
   run /job/config.json /job/sample /job/out.json /tmp 2>&1)"; rc=$?
 set -e
 echo "   run: exit $rc: $out"
-[ "$rc" -eq 4 ] && grep -q "PTH-REA-1014" <<<"$out" || fail "a tampered guest image must exit 4 with PTH-REA-1014"
+[ "$rc" -eq 4 ] && grep -q "GC-REA-1014" <<<"$out" || fail "a tampered guest image must exit 4 with GC-REA-1014"
 [ ! -e "$WORK/neg/out.json" ] || fail "a tampered guest image produced a result"
 
 echo "== test binary"
@@ -97,14 +97,14 @@ echo "== volume and KVM sandbox runner"
 docker volume create --driver local --opt type=tmpfs --opt device=tmpfs \
   --opt o=size=2g,uid=10001,gid=10001,mode=0750 "$P-sandbox" >/dev/null
 docker run -d --name "$P-runner" "${RUNNER[@]}" --device /dev/kvm --group-add "$KVM_GID" \
-  -e PATHOS_SANDBOX_DIR=/sandbox -v "$P-sandbox:/sandbox" "$IMAGE" sandbox-runner >/dev/null
+  -e GOVERNED_CODE_SANDBOX_DIR=/sandbox -v "$P-sandbox:/sandbox" "$IMAGE" sandbox-runner >/dev/null
 
 echo "== worker (runs TestREVME2E: boots the VM for both probes)"
 rc=0
 docker run --name "$P-worker" --network none --read-only --cap-drop ALL --security-opt no-new-privileges:true \
   --user 10001:10001 --pids-limit 1024 --memory 1g \
   --tmpfs /work:size=1g,mode=0700,uid=10001,gid=10001 --tmpfs /tmp:size=512m,mode=1777 \
-  -e PATHOS_SANDBOX_DIR=/sandbox -e E2E_TEST_DIR=/e2e/bin -e TMPDIR=/work -e HOME=/tmp \
+  -e GOVERNED_CODE_SANDBOX_DIR=/sandbox -e E2E_TEST_DIR=/e2e/bin -e TMPDIR=/work -e HOME=/tmp \
   -v "$P-sandbox:/sandbox" -v "$WORK/worker.test:/e2e/worker.test:ro" -v "$WORK/bin:/e2e/bin:ro" \
   --entrypoint /e2e/worker.test "$IMAGE" -test.run '^TestREVME2E$' -test.v -test.timeout 30m || rc=$?
 

@@ -3,7 +3,7 @@
 -- plugins defined in their configuration; the application role may add
 -- catalog entries only through this function and only for plugin keys.
 -- +goose StatementBegin
-CREATE FUNCTION pathos_register_plugin_scanner(p_key text, p_name text, p_category text, p_homepage text) RETURNS void
+CREATE FUNCTION governedcode_register_plugin_scanner(p_key text, p_name text, p_category text, p_homepage text) RETURNS void
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
 BEGIN
     IF p_key !~ '^plugin-(sast|sca|secrets|iac|container|license|dast|other)-[a-z0-9][a-z0-9-]{0,22}$'
@@ -21,11 +21,11 @@ BEGIN
 END;
 $$;
 -- +goose StatementEnd
-REVOKE ALL ON FUNCTION pathos_register_plugin_scanner(text, text, text, text) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION pathos_register_plugin_scanner(text, text, text, text) TO pathos_app;
+REVOKE ALL ON FUNCTION governedcode_register_plugin_scanner(text, text, text, text) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION governedcode_register_plugin_scanner(text, text, text, text) TO governedcode_app;
 
 -- +goose Down
-DROP FUNCTION IF EXISTS pathos_register_plugin_scanner(text, text, text, text);
+DROP FUNCTION IF EXISTS governedcode_register_plugin_scanner(text, text, text, text);
 DELETE FROM scanner_catalog c WHERE c.worker_family = 'plugin'
   AND NOT EXISTS (SELECT 1 FROM profile_scanners p WHERE p.scanner_key = c.key)
   AND NOT EXISTS (SELECT 1 FROM scan_results r WHERE r.scanner_key = c.key);

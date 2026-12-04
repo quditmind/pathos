@@ -15,7 +15,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"pathos/internal/scanners"
+	"governedcode/internal/scanners"
 )
 
 // SignatureConfig is a target's Sigstore verification policy (cosign).

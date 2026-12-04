@@ -20,7 +20,7 @@ func TestOAuthAuthorizeURLs(t *testing.T) {
 	if err != nil || len(verifier) < 43 || challenge != PKCEChallenge(verifier) || challenge == verifier {
 		t.Fatalf("PKCE: %q %q %v", verifier, challenge, err)
 	}
-	redirect := "https://pathos.example/api/v1/scm-oauth/callback"
+	redirect := "https://governedcode.example/api/v1/scm-oauth/callback"
 	for _, tc := range []struct {
 		provider string
 		app      OAuthApp

@@ -19,7 +19,7 @@ CREATE TABLE sbom_dependencies (
 CREATE INDEX sbom_dependencies_child_idx ON sbom_dependencies (repository_id, child_ref);
 
 -- What each SCM connection can see, refreshed by the jobs service. The
--- unmanaged-asset report compares it with the repositories in PATHOS.
+-- unmanaged-asset report compares it with the repositories in Governed Code.
 CREATE TABLE scm_remote_repositories (
     organization_id   uuid NOT NULL,
     scm_connection_id uuid NOT NULL,
@@ -52,7 +52,7 @@ CREATE TABLE scm_inventory_runs (
 );
 CREATE INDEX scm_inventory_runs_conn_idx ON scm_inventory_runs (scm_connection_id, started_at DESC);
 
-SELECT pathos_apply_app_grants();
+SELECT governedcode_apply_app_grants();
 
 -- +goose Down
 DROP TABLE IF EXISTS scm_inventory_runs;

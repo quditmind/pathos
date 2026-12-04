@@ -8,7 +8,7 @@ import (
 	"slices"
 	"strings"
 
-	"pathos/internal/platform/logging"
+	"governedcode/internal/platform/logging"
 )
 
 // Falco JSON alerts (json_output: true; one alert per line, as written to

@@ -1,12 +1,12 @@
 -- +goose Up
--- PATHOS 2.0 tool framework: finding categories for the 25 scan types,
+-- Governed Code 2.0 tool framework: finding categories for the 25 scan types,
 -- tool manifests (v2) advertised by workers, the parser recorded with each
 -- raw tool report, and the per-target "intrusive testing authorized" flag.
 
 -- Allowed values of a CHECK (col IN (...)) constraint are extended in
 -- place: whatever values other migrations added are kept.
 -- +goose StatementBegin
-CREATE FUNCTION pathos_tmp_set_check_values(p_table regclass, p_con text, p_col text, p_add text[], p_remove text[]) RETURNS void
+CREATE FUNCTION governedcode_tmp_set_check_values(p_table regclass, p_con text, p_col text, p_add text[], p_remove text[]) RETURNS void
 LANGUAGE plpgsql AS $$
 DECLARE
     def  text;
@@ -31,7 +31,7 @@ $$;
 -- api (API security), iast, mobile (MAST), fuzz, crypto, cicd (CI/CD
 -- pipelines), ai (AI/LLM), runtime, compliance, database and code-quality
 -- (code-quality security). Configuration findings keep misconfiguration.
-SELECT pathos_tmp_set_check_values('findings', 'findings_category_check', 'category',
+SELECT governedcode_tmp_set_check_values('findings', 'findings_category_check', 'category',
     ARRAY['api', 'iast', 'mobile', 'fuzz', 'crypto', 'cicd', 'ai', 'runtime', 'compliance', 'database', 'code-quality'], '{}');
 -- Human Eye can queue the new categories automatically too.
 ALTER TABLE human_review_settings DROP CONSTRAINT human_review_settings_auto_categories_check;
@@ -55,7 +55,7 @@ ALTER TABLE scanner_catalog
 
 -- Imported tools: the key pattern lists the new categories.
 -- +goose StatementBegin
-CREATE OR REPLACE FUNCTION pathos_register_import_tool(p_key text, p_name text, p_category text) RETURNS void
+CREATE OR REPLACE FUNCTION governedcode_register_import_tool(p_key text, p_name text, p_category text) RETURNS void
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
 BEGIN
     IF p_key !~ '^import-(secrets|sast|sca|iac|container|license|dast|api|iast|mobile|fuzz|malware|misconfiguration|binary|crypto|cicd|ai|runtime|compliance|database|code-quality|supply-chain|other)-[a-z0-9][a-z0-9-]{0,22}$' THEN
@@ -71,10 +71,10 @@ $$;
 -- Operator plugins (v1 registration): the category is read from the key
 -- by pattern, since categories may contain dashes.
 -- +goose StatementBegin
-CREATE OR REPLACE FUNCTION pathos_register_plugin_scanner(p_key text, p_name text, p_category text, p_homepage text) RETURNS void
+CREATE OR REPLACE FUNCTION governedcode_register_plugin_scanner(p_key text, p_name text, p_category text, p_homepage text) RETURNS void
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
 BEGIN
-    PERFORM pathos_register_tool_manifest(p_key, p_name, p_category, p_homepage, 'NOASSERTION', '{}', ARRAY['repository'], 'none', false, 'sarif');
+    PERFORM governedcode_register_tool_manifest(p_key, p_name, p_category, p_homepage, 'NOASSERTION', '{}', ARRAY['repository'], 'none', false, 'sarif');
 END;
 $$;
 -- +goose StatementEnd
@@ -82,7 +82,7 @@ $$;
 -- Operator plugins (v2 manifests): the application role may add catalog
 -- entries only through this function and only for plugin keys.
 -- +goose StatementBegin
-CREATE FUNCTION pathos_register_tool_manifest(p_key text, p_name text, p_category text, p_homepage text, p_license text,
+CREATE FUNCTION governedcode_register_tool_manifest(p_key text, p_name text, p_category text, p_homepage text, p_license text,
     p_scan_types text[], p_targets text[], p_network text, p_intrusive boolean, p_output text) RETURNS void
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
 DECLARE
@@ -116,8 +116,8 @@ BEGIN
 END;
 $$;
 -- +goose StatementEnd
-REVOKE ALL ON FUNCTION pathos_register_tool_manifest(text, text, text, text, text, text[], text[], text, boolean, text) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION pathos_register_tool_manifest(text, text, text, text, text, text[], text[], text, boolean, text) TO pathos_app;
+REVOKE ALL ON FUNCTION governedcode_register_tool_manifest(text, text, text, text, text, text[], text[], text, boolean, text) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION governedcode_register_tool_manifest(text, text, text, text, text, text[], text[], text, boolean, text) TO governedcode_app;
 
 -- ------------------------------------------------- workers
 -- Tool manifests a worker advertised when it registered (metadata only:
@@ -142,13 +142,13 @@ ALTER TABLE scan_targets
 ALTER TABLE scan_targets ADD CONSTRAINT scan_targets_intrusive_authorized_check
     CHECK (intrusive_authorized_at IS NULL OR (kind IN ('url', 'api') AND authorized_at IS NOT NULL));
 
-DROP FUNCTION pathos_tmp_set_check_values(regclass, text, text, text[], text[]);
+DROP FUNCTION governedcode_tmp_set_check_values(regclass, text, text, text[], text[]);
 
-SELECT pathos_apply_app_grants();
+SELECT governedcode_apply_app_grants();
 
 -- +goose Down
 -- +goose StatementBegin
-CREATE FUNCTION pathos_tmp_set_check_values(p_table regclass, p_con text, p_col text, p_add text[], p_remove text[]) RETURNS void
+CREATE FUNCTION governedcode_tmp_set_check_values(p_table regclass, p_con text, p_col text, p_add text[], p_remove text[]) RETURNS void
 LANGUAGE plpgsql AS $$
 DECLARE
     def  text;
@@ -173,7 +173,7 @@ ALTER TABLE scan_targets DROP COLUMN IF EXISTS intrusive_authorization_note, DRO
 ALTER TABLE scan_artifacts DROP COLUMN IF EXISTS parser;
 ALTER TABLE workers DROP COLUMN IF EXISTS tools;
 -- +goose StatementBegin
-CREATE OR REPLACE FUNCTION pathos_register_plugin_scanner(p_key text, p_name text, p_category text, p_homepage text) RETURNS void
+CREATE OR REPLACE FUNCTION governedcode_register_plugin_scanner(p_key text, p_name text, p_category text, p_homepage text) RETURNS void
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
 BEGIN
     IF p_key !~ '^plugin-(sast|sca|secrets|iac|container|license|dast|other)-[a-z0-9][a-z0-9-]{0,22}$'
@@ -191,9 +191,9 @@ BEGIN
 END;
 $$;
 -- +goose StatementEnd
-DROP FUNCTION IF EXISTS pathos_register_tool_manifest(text, text, text, text, text, text[], text[], text, boolean, text);
+DROP FUNCTION IF EXISTS governedcode_register_tool_manifest(text, text, text, text, text, text[], text[], text, boolean, text);
 -- +goose StatementBegin
-CREATE OR REPLACE FUNCTION pathos_register_import_tool(p_key text, p_name text, p_category text) RETURNS void
+CREATE OR REPLACE FUNCTION governedcode_register_import_tool(p_key text, p_name text, p_category text) RETURNS void
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
 BEGIN
     IF p_key !~ '^import-(sast|sca|secrets|iac|container|license|dast|other)-[a-z0-9][a-z0-9-]{0,22}$' THEN
@@ -218,6 +218,6 @@ UPDATE human_review_settings SET auto_categories = ARRAY(SELECT c FROM unnest(au
 ALTER TABLE human_review_settings DROP CONSTRAINT human_review_settings_auto_categories_check;
 ALTER TABLE human_review_settings ADD CONSTRAINT human_review_settings_auto_categories_check
     CHECK (auto_categories <@ ARRAY['secrets', 'sast', 'sca', 'iac', 'container', 'license', 'dast', 'malware', 'misconfiguration', 'binary', 'eol', 'supply-chain', 'other']::text[]);
-SELECT pathos_tmp_set_check_values('findings', 'findings_category_check', 'category', '{}',
+SELECT governedcode_tmp_set_check_values('findings', 'findings_category_check', 'category', '{}',
     ARRAY['api', 'iast', 'mobile', 'fuzz', 'crypto', 'cicd', 'ai', 'runtime', 'compliance', 'database', 'code-quality']);
-DROP FUNCTION pathos_tmp_set_check_values(regclass, text, text, text[], text[]);
+DROP FUNCTION governedcode_tmp_set_check_values(regclass, text, text, text[], text[]);

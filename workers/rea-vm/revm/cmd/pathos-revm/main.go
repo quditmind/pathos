@@ -1,16 +1,16 @@
 // pathos-revm runs one dynamic analysis of an artifact in a throwaway
-// KVM virtual machine (PATHOS 3.1 M11, reverse engineering, sandbox tier).
+// KVM virtual machine (Governed Code 3.1 M11, reverse engineering, sandbox tier).
 //
 // It runs in the worker-rea-vm sandbox runner (a container with no network,
 // a read-only root file system, no capabilities, its own UID and cgroup
 // limits, and the /dev/kvm device), started by the sandbox runner for one
 // job at a time. For every run it:
 //
-//   - refuses to start without a usable /dev/kvm (exit 3, PTH-REA-1013):
+//   - refuses to start without a usable /dev/kvm (exit 3, GC-REA-1013):
 //     the artifact never runs on the host, in the container or under
 //     software emulation (TCG);
 //   - checks the guest kernel and root file system against the SHA-256 in
-//     the image's manifest (exit 4, PTH-REA-1014);
+//     the image's manifest (exit 4, GC-REA-1014);
 //   - writes the input disk (configuration and artifact) and an empty,
 //     fixed-size result disk in the job's temporary directory;
 //   - boots QEMU (microvm machine, KVM, -nodefaults, no network device
@@ -19,7 +19,7 @@
 //     the result disk as the only writable device; there are no shared
 //     directories;
 //   - kills the VM at the deadline, reads the framed result (bounded,
-//     checksummed, JSON) and writes pathos.rea.dynamic/v1 to the output.
+//     checksummed, JSON) and writes governedcode.rea.dynamic/v1 to the output.
 //
 // The VM's files (input and result disks) live in the job directory, which
 // the sandbox runner deletes after the run: nothing of one VM survives
@@ -52,21 +52,21 @@ import (
 var Version = "dev"
 
 const (
-	defaultGuestDir = "/opt/pathos/revm/guest"
+	defaultGuestDir = "/opt/governedcode/revm/guest"
 	qemuPath        = "/usr/bin/qemu-system-x86_64"
 	kvmPath         = "/dev/kvm"
-	selfPath        = "/opt/pathos/revm/bin/pathos-revm"
+	selfPath        = "/opt/governedcode/revm/bin/pathos-revm"
 	resultDiskSize  = 64 << 20
 	bootMargin      = 90 * time.Second
 	// The egress relay's address inside the VM (QEMU user networking).
 	guestProxy = "10.0.2.100:3128"
 )
 
-// Exit codes the worker maps to PTH codes.
+// Exit codes the worker maps to GC codes.
 const (
-	exitKVM      = 3 // PTH-REA-1013
-	exitImage    = 4 // PTH-REA-1014
-	exitVM       = 5 // PTH-REA-1015
+	exitKVM      = 3 // GC-REA-1013
+	exitImage    = 4 // GC-REA-1014
+	exitVM       = 5 // GC-REA-1015
 	exitUsage    = 2
 	exitInternal = 1
 )
@@ -80,7 +80,7 @@ func main() {
 		fmt.Println(versionLine(guestDir()))
 	case "kvm-check":
 		if err := checkKVM(kvmPath); err != nil {
-			fmt.Fprintln(os.Stderr, "PTH-REA-1013: "+err.Error())
+			fmt.Fprintln(os.Stderr, "GC-REA-1013: "+err.Error())
 			os.Exit(exitKVM)
 		}
 		fmt.Println("kvm ok")
@@ -108,7 +108,7 @@ func usage() {
 }
 
 func guestDir() string {
-	if d := os.Getenv("PATHOS_REVM_GUEST_DIR"); d != "" {
+	if d := os.Getenv("GOVERNED_CODE_REVM_GUEST_DIR"); d != "" {
 		return d
 	}
 	return defaultGuestDir
@@ -274,54 +274,54 @@ func fail(code int, diag, msg string) int {
 func runCmd(cfgPath, artifact, output, tmp string) int {
 	raw, err := os.ReadFile(cfgPath) // #nosec G304 G703 -- the job's configuration
 	if err != nil {
-		return fail(exitUsage, "PTH-REA-1015", "configuration: "+err.Error())
+		return fail(exitUsage, "GC-REA-1015", "configuration: "+err.Error())
 	}
 	var cfg RunConfig
 	if err := json.Unmarshal(raw, &cfg); err != nil {
-		return fail(exitUsage, "PTH-REA-1015", "configuration: "+err.Error())
+		return fail(exitUsage, "GC-REA-1015", "configuration: "+err.Error())
 	}
 	if err := cfg.normalise(); err != nil {
-		return fail(exitUsage, "PTH-REA-1015", err.Error())
+		return fail(exitUsage, "GC-REA-1015", err.Error())
 	}
 	// 1. KVM or nothing.
 	if err := checkKVM(kvmPath); err != nil {
-		return fail(exitKVM, "PTH-REA-1013", err.Error())
+		return fail(exitKVM, "GC-REA-1013", err.Error())
 	}
 	// 2. The guest image as built.
 	dir := guestDir()
 	m, err := loadManifest(dir)
 	if err != nil {
-		return fail(exitImage, "PTH-REA-1014", err.Error())
+		return fail(exitImage, "GC-REA-1014", err.Error())
 	}
 	kernel, rootfs := filepath.Join(dir, m.Kernel.File), filepath.Join(dir, m.Rootfs.File)
 	ksum, err := fileSHA256(kernel)
 	if err != nil || ksum != m.Kernel.SHA256 {
-		return fail(exitImage, "PTH-REA-1014", "the guest kernel does not match the image manifest")
+		return fail(exitImage, "GC-REA-1014", "the guest kernel does not match the image manifest")
 	}
 	rsum, err := fileSHA256(rootfs)
 	if err != nil || rsum != m.Rootfs.SHA256 {
-		return fail(exitImage, "PTH-REA-1014", "the guest root file system does not match the image manifest")
+		return fail(exitImage, "GC-REA-1014", "the guest root file system does not match the image manifest")
 	}
 	// 3. The artifact the worker verified.
 	st, err := os.Stat(artifact) // #nosec G703 -- the job's artifact path (argument from the sandbox runner)
 	if err != nil || !st.Mode().IsRegular() {
-		return fail(exitUsage, "PTH-REA-1015", "the artifact is not available")
+		return fail(exitUsage, "GC-REA-1015", "the artifact is not available")
 	}
 	asum, err := fileSHA256(artifact)
 	if err != nil || asum != cfg.ArtifactSHA256 {
-		return fail(exitUsage, "PTH-REA-1015", "the artifact does not match its SHA-256")
+		return fail(exitUsage, "GC-REA-1015", "the artifact does not match its SHA-256")
 	}
 	vmDir, err := os.MkdirTemp(tmp, "vm-")
 	if err != nil {
-		return fail(exitInternal, "PTH-REA-1015", err.Error())
+		return fail(exitInternal, "GC-REA-1015", err.Error())
 	}
 	defer os.RemoveAll(vmDir)
 	inPath, resPath := filepath.Join(vmDir, "input.img"), filepath.Join(vmDir, "result.img")
 	if err := writeInputDisk(inPath, artifact, st.Size(), cfg); err != nil {
-		return fail(exitInternal, "PTH-REA-1015", "input disk: "+err.Error())
+		return fail(exitInternal, "GC-REA-1015", "input disk: "+err.Error())
 	}
 	if err := createResultDisk(resPath); err != nil {
-		return fail(exitInternal, "PTH-REA-1015", "result disk: "+err.Error())
+		return fail(exitInternal, "GC-REA-1015", "result disk: "+err.Error())
 	}
 	doc := proto.Doc{Schema: proto.Schema, ArtifactSHA256: cfg.ArtifactSHA256, VM: proto.VM{Accel: "kvm", MemoryMB: cfg.MemoryMB,
 		VCPUs: cfg.VCPUs, Network: "none", ImageVersion: m.Version, KernelSHA256: ksum, RootfsSHA256: rsum, QEMU: qemuVersion()}}
@@ -350,7 +350,7 @@ func runCmd(cfgPath, artifact, output, tmp string) int {
 	}
 	f, err := os.Open(resPath) // #nosec G304 G703 -- the job's result disk
 	if err != nil {
-		return fail(exitInternal, "PTH-REA-1015", err.Error())
+		return fail(exitInternal, "GC-REA-1015", err.Error())
 	}
 	payload, rerr := proto.DecodeResult(f, resultDiskSize)
 	_ = f.Close()
@@ -367,14 +367,14 @@ func runCmd(cfgPath, artifact, output, tmp string) int {
 	}
 	out, err := json.Marshal(doc)
 	if err != nil {
-		return fail(exitInternal, "PTH-REA-1015", err.Error())
+		return fail(exitInternal, "GC-REA-1015", err.Error())
 	}
 	if err := os.WriteFile(output, out, 0o600); err != nil { // #nosec G703 -- the job's output path (argument from the sandbox runner)
-		return fail(exitInternal, "PTH-REA-1015", err.Error())
+		return fail(exitInternal, "GC-REA-1015", err.Error())
 	}
 	fmt.Fprintf(os.Stderr, "pathos-revm: VM %s after %d ms (guest image %s)\n", doc.VM.Exit, doc.VM.DurationMS, m.Version)
 	if doc.Guest == nil {
-		return fail(exitVM, "PTH-REA-1015", "the VM produced no result ("+doc.VM.Exit+"): "+doc.GuestError)
+		return fail(exitVM, "GC-REA-1015", "the VM produced no result ("+doc.VM.Exit+"): "+doc.GuestError)
 	}
 	return 0
 }
@@ -435,7 +435,7 @@ func qemuArgs(cfg RunConfig, kernel, rootfs, input, result string) []string {
 		"-nodefaults", "-no-user-config", "-nographic", "-no-reboot",
 		"-serial", "stdio",
 		"-kernel", kernel,
-		"-append", "console=ttyS0 root=/dev/vda ro rootfstype=ext4 init=/sbin/pathos-guest panic=-1 reboot=t quiet loglevel=3 rootwait",
+		"-append", "console=ttyS0 root=/dev/vda ro rootfstype=ext4 init=/sbin/governedcode-guest panic=-1 reboot=t quiet loglevel=3 rootwait",
 		"-drive", "id=root,file=" + rootfs + ",format=raw,if=none,readonly=on",
 		"-device", "virtio-blk-device,drive=root,serial=" + proto.SerialRoot,
 		"-drive", "id=input,file=" + input + ",format=raw,if=none,readonly=on",
@@ -489,7 +489,7 @@ func relay(addr string) error {
 	if !proxyRe.MatchString(addr) {
 		return errors.New("invalid proxy address")
 	}
-	c, err := net.DialTimeout("tcp", addr, 10*time.Second) // #nosec G704 -- the operator's egress proxy (PATHOS_REVM_EGRESS_PROXY), host:port checked above
+	c, err := net.DialTimeout("tcp", addr, 10*time.Second) // #nosec G704 -- the operator's egress proxy (GOVERNED_CODE_REVM_EGRESS_PROXY), host:port checked above
 	if err != nil {
 		return err
 	}

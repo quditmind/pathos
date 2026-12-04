@@ -16,23 +16,23 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"pathos/internal/authz"
-	"pathos/internal/platform/buildinfo"
-	"pathos/internal/platform/db"
-	"pathos/internal/platform/httpx"
-	"pathos/internal/threatmodel/frameworks"
+	"governedcode/internal/authz"
+	"governedcode/internal/platform/buildinfo"
+	"governedcode/internal/platform/db"
+	"governedcode/internal/platform/httpx"
+	"governedcode/internal/threatmodel/frameworks"
 )
 
-// ExportSchema is the PATHOS threat-model export schema.
-const ExportSchema = "pathos.threatmodel/v1"
+// ExportSchema is the Governed Code threat-model export schema.
+const ExportSchema = "governedcode.threatmodel/v1"
 
-// Import limits (PTH-TM-1103).
+// Import limits (GC-TM-1103).
 const (
 	maxImportElements = 2000
 	maxImportThreats  = 5000
 )
 
-// Export is the PATHOS JSON export of one version.
+// Export is the Governed Code JSON export of one version.
 type Export struct {
 	Schema      string       `json:"schema"`
 	GeneratedBy string       `json:"generated_by"`
@@ -98,7 +98,7 @@ func (s *Service) export(w http.ResponseWriter, r *http.Request) {
 		format = "pathos"
 	}
 	if !slices.Contains([]string{"pathos", "threat_dragon", "pytm", "markdown"}, format) {
-		s.fail(w, r, httpx.BadRequest("format must be pathos, threat_dragon, pytm or markdown"))
+		s.fail(w, r, httpx.BadRequest("format must be governedcode, threat_dragon, pytm or markdown"))
 		return
 	}
 	id, err := pathUUID(r, "id")
@@ -122,7 +122,7 @@ func (s *Service) export(w http.ResponseWriter, r *http.Request) {
 	switch format {
 	case "pathos":
 		body, err = json.MarshalIndent(ex, "", "  ")
-		ctype, ext = "application/json", "pathos.json"
+		ctype, ext = "application/json", "governedcode.json"
 	case "threat_dragon":
 		body, err = json.MarshalIndent(ThreatDragon(ex), "", "  ")
 		ctype, ext = "application/json", "threat-dragon.json"
@@ -147,7 +147,7 @@ func (s *Service) export(w http.ResponseWriter, r *http.Request) {
 
 // --- OWASP Threat Dragon v2 -------------------------------------------------------
 
-// TDModel is an OWASP Threat Dragon v2 model (the parts PATHOS reads and
+// TDModel is an OWASP Threat Dragon v2 model (the parts Governed Code reads and
 // writes).
 type TDModel struct {
 	Version string    `json:"version"`
@@ -259,7 +259,7 @@ var tdShape = map[string]struct{ shape, typ string }{
 	KindTrustBoundary: {"trust-boundary-box", "tm.BoundaryBox"},
 }
 
-// ThreatDragon converts an export to a Threat Dragon v2 model. PATHOS
+// ThreatDragon converts an export to a Threat Dragon v2 model. Governed Code
 // fields Threat Dragon has no place for (rule, evidence label, confidence,
 // accepted status) are written into the threat's description.
 func ThreatDragon(ex Export) TDModel {
@@ -298,7 +298,7 @@ func ThreatDragon(ex Export) TDModel {
 			if t.RuleID != "" {
 				method += " " + t.RuleID + " v" + t.RuleVersion
 			}
-			desc := fmt.Sprintf("[PATHOS: %s · severity %s · confidence %.2f · status %s · evidence %s]\n%s", method, t.Severity, t.Confidence,
+			desc := fmt.Sprintf("[Governed Code: %s · severity %s · confidence %.2f · status %s · evidence %s]\n%s", method, t.Severity, t.Confidence,
 				strings.ReplaceAll(t.Status, "_", " "), t.Label, t.Description)
 			if t.StatusReason != "" {
 				desc += "\nStatus reason: " + t.StatusReason
@@ -361,7 +361,7 @@ func ThreatDragon(ex Export) TDModel {
 		Detail: TDDetail{Contributors: []map[string]string{}, Diagrams: []TDDiagram{d}, DiagramTop: 1, Reviewer: reviewer, ThreatTop: num}}
 }
 
-// parseError is an import that cannot be read (PTH-TM-1101).
+// parseError is an import that cannot be read (GC-TM-1101).
 func parseError(msg string) error {
 	return httpx.E(http.StatusUnprocessableEntity, "threat_import_parse", msg).WithDiag(CodeImportParse)
 }
@@ -510,7 +510,7 @@ func ParseThreatDragon(raw []byte) (*imported, error) {
 		}
 		row := threatRow{Title: clip(title, 300), Description: clip(t.Description, 8000), Category: categoryFromTD(t.Type, t.ModelType),
 			Method: MethodImported, EvidenceType: EvidenceUnverified, Severity: sev, SeverityReason: sevReason, Confidence: 0.5,
-			ConfidenceReason: "imported from Threat Dragon; not verified by PATHOS", Status: status, Mitigation: clip(strings.TrimSpace(t.Mitigation), 8000),
+			ConfidenceReason: "imported from Threat Dragon; not verified by Governed Code", Status: status, Mitigation: clip(strings.TrimSpace(t.Mitigation), 8000),
 			MitigationEdited: true, SeverityOverridden: true,
 			Evidence: Evidence{Imported: map[string]any{"format": "threat_dragon", "model": out.title, "cell": p.cell, "threat_id": t.ID, "type": t.Type, "model_type": t.ModelType}}}
 		if status != "open" {
@@ -521,11 +521,11 @@ func ParseThreatDragon(raw []byte) (*imported, error) {
 	return out, nil
 }
 
-// ParsePathos reads a PATHOS threat-model export.
-func ParsePathos(raw []byte) (*imported, error) {
+// ParseGovernedCode reads a Governed Code threat-model export.
+func ParseGovernedCode(raw []byte) (*imported, error) {
 	var ex Export
 	if err := json.Unmarshal(raw, &ex); err != nil {
-		return nil, parseError("not a PATHOS threat-model export: " + jsonErr(raw, err))
+		return nil, parseError("not a Governed Code threat-model export: " + jsonErr(raw, err))
 	}
 	if ex.Schema != ExportSchema {
 		return nil, parseError(fmt.Sprintf("schema %q, want %q", ex.Schema, ExportSchema))
@@ -556,8 +556,8 @@ func ParsePathos(raw []byte) (*imported, error) {
 			status = "open"
 		}
 		row := threatRow{Title: clip(t.Title, 300), Description: clip(t.Description, 8000), Category: t.Category, Method: MethodImported,
-			EvidenceType: EvidenceUnverified, Severity: t.Severity, SeverityReason: "imported from a PATHOS export: " + clip(t.SeverityReason, 1500),
-			SeverityOverridden: true, Confidence: 0.5, ConfidenceReason: "imported from a PATHOS export; not verified in this installation",
+			EvidenceType: EvidenceUnverified, Severity: t.Severity, SeverityReason: "imported from a Governed Code export: " + clip(t.SeverityReason, 1500),
+			SeverityOverridden: true, Confidence: 0.5, ConfidenceReason: "imported from a Governed Code export; not verified in this installation",
 			Status: status, StatusReason: t.StatusReason, Mitigation: clip(t.Mitigation, 8000), MitigationEdited: true,
 			Evidence: Evidence{Imported: map[string]any{"format": "pathos", "model": ex.Model.Title, "version": ex.Model.Version, "threat_id": t.ID,
 				"method": t.Method, "rule_id": t.RuleID, "rule_version": t.RuleVersion, "evidence_type": t.EvidenceType}}}
@@ -636,10 +636,10 @@ func (s *Service) importModel(w http.ResponseWriter, r *http.Request) {
 	case "threat_dragon":
 		doc, err = ParseThreatDragon(in.Document)
 	case "pathos":
-		doc, err = ParsePathos(in.Document)
+		doc, err = ParseGovernedCode(in.Document)
 	default:
 		err = httpx.E(http.StatusUnsupportedMediaType, "threat_import_format",
-			"format must be threat_dragon or pathos (pytm models are Python programs, which PATHOS does not run)").WithDiag(CodeImportFormat)
+			"format must be threat_dragon or governedcode (pytm models are Python programs, which Governed Code does not run)").WithDiag(CodeImportFormat)
 	}
 	if err == nil && len(in.Document) == 0 {
 		err = parseError("document is missing")
@@ -657,7 +657,7 @@ func (s *Service) importModel(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, r, err)
 		return
 	}
-	// A PATHOS export's threats are linked at once when their CodeGraph
+	// A Governed Code export's threats are linked at once when their CodeGraph
 	// elements exist in the application's latest snapshot.
 	probe := Model{orgID: p.OrganizationID, ApplicationID: in.ApplicationID, RepositoryID: in.RepositoryID}
 	linked := map[int]resolvedEvidence{}
@@ -745,14 +745,14 @@ func oneLine(s string) string {
 
 // Pytm writes a pytm model description of the diagram (OWASP pytm, a
 // Python framework: review the file before running it). pytm computes its
-// own threats; PATHOS's threats are listed as comments.
+// own threats; Governed Code's threats are listed as comments.
 func Pytm(ex Export) string {
 	var b strings.Builder
-	fmt.Fprintf(&b, "#!/usr/bin/env python3\n# pytm model description of the PATHOS threat model %s, version %d (%s).\n", pyStr(ex.Model.Title), ex.Model.Version, ex.Model.Status)
-	fmt.Fprintf(&b, "# %s\n# Generated by PATHOS for OWASP pytm (https://github.com/OWASP/pytm). Review it before running:\n", ex.GeneratedBy)
-	b.WriteString("# pytm derives its own threats from this description; the PATHOS threats are listed at the end as comments.\n\n")
+	fmt.Fprintf(&b, "#!/usr/bin/env python3\n# pytm model description of the Governed Code threat model %s, version %d (%s).\n", pyStr(ex.Model.Title), ex.Model.Version, ex.Model.Status)
+	fmt.Fprintf(&b, "# %s\n# Generated by Governed Code for OWASP pytm (https://github.com/OWASP/pytm). Review it before running:\n", ex.GeneratedBy)
+	b.WriteString("# pytm derives its own threats from this description; the Governed Code threats are listed at the end as comments.\n\n")
 	b.WriteString("from pytm import TM, Actor, Boundary, Dataflow, Datastore, Process, Server\n\n")
-	fmt.Fprintf(&b, "tm = TM(%s)\ntm.description = %s\n\n", pyStr(ex.Model.Title), pyStr(firstNonEmpty(oneLine(ex.Model.Summary), "Exported from PATHOS")))
+	fmt.Fprintf(&b, "tm = TM(%s)\ntm.description = %s\n\n", pyStr(ex.Model.Title), pyStr(firstNonEmpty(oneLine(ex.Model.Summary), "Exported from Governed Code")))
 	vars := map[string]string{}
 	n := 0
 	for _, e := range ex.Elements {
@@ -792,7 +792,7 @@ func Pytm(ex Export) string {
 		f++
 		fmt.Fprintf(&b, "f%d = Dataflow(%s, %s, %s)\n", f, src, dst, pyStr(firstNonEmpty(e.NodeType, "flow")))
 	}
-	b.WriteString("\n# PATHOS threats (rule, evidence label, severity, status):\n")
+	b.WriteString("\n# Governed Code threats (rule, evidence label, severity, status):\n")
 	for i, t := range ex.Threats {
 		rule := t.Method
 		if t.RuleID != "" {

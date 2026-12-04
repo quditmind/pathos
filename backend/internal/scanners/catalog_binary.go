@@ -16,7 +16,7 @@ func init() {
 			note("worker-binary image (tool manifest): capabilities of executables (PE, ELF, .NET) with the capa-rules set (Apache-2.0), mapped to MITRE ATT&CK and MBC")),
 		s("yara-x", "YARA-X", "malware", "BSD-3-Clause", "use", "binary", available,
 			func(sc *Scanner) { sc.Targets = []string{"repository", "binary", "mobile-app"} }, format("json"), home("https://github.com/VirusTotal/yara-x"),
-			note("worker-binary image (tool manifest): YARA rules on build artifacts, mobile packages and (when a profile selects it) repositories. Bundled rules: ReversingLabs YARA rules (MIT) and a PATHOS test rule")),
+			note("worker-binary image (tool manifest): YARA rules on build artifacts, mobile packages and (when a profile selects it) repositories. Bundled rules: ReversingLabs YARA rules (MIT) and a Governed Code test rule")),
 	)
 	mbafAddScanTypeTools("binary", "cve-bin-tool", "capa", "yara-x")
 	mbafAddScanTypeTools("sca", "cve-bin-tool")

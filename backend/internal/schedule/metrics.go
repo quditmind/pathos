@@ -13,28 +13,28 @@ import (
 // notification backlog, open findings). Only the leader reports, so
 // dashboards do not double-count across scheduler replicas.
 func RegisterMetrics(pool *pgxpool.Pool, isLeader func() bool) error {
-	m := otel.Meter("pathos")
-	jobs, err := m.Int64ObservableGauge("pathos.scan.jobs", metric.WithDescription("Scan jobs by status (queued, running)"))
+	m := otel.Meter("governedcode")
+	jobs, err := m.Int64ObservableGauge("governedcode.scan.jobs", metric.WithDescription("Scan jobs by status (queued, running)"))
 	if err != nil {
 		return err
 	}
-	workers, err := m.Int64ObservableGauge("pathos.workers.online", metric.WithDescription("Scan workers that polled recently"))
+	workers, err := m.Int64ObservableGauge("governedcode.workers.online", metric.WithDescription("Scan workers that polled recently"))
 	if err != nil {
 		return err
 	}
-	pending, err := m.Int64ObservableGauge("pathos.notifications.pending", metric.WithDescription("Emails waiting for delivery"))
+	pending, err := m.Int64ObservableGauge("governedcode.notifications.pending", metric.WithDescription("Emails waiting for delivery"))
 	if err != nil {
 		return err
 	}
-	backlog, err := m.Int64ObservableGauge("pathos.notification_events.backlog", metric.WithDescription("Notification events not yet dispatched"))
+	backlog, err := m.Int64ObservableGauge("governedcode.notification_events.backlog", metric.WithDescription("Notification events not yet dispatched"))
 	if err != nil {
 		return err
 	}
-	open, err := m.Int64ObservableGauge("pathos.findings.open", metric.WithDescription("Open findings by severity"))
+	open, err := m.Int64ObservableGauge("governedcode.findings.open", metric.WithDescription("Open findings by severity"))
 	if err != nil {
 		return err
 	}
-	leader, err := m.Int64ObservableGauge("pathos.scheduler.leader", metric.WithDescription("1 on the replica holding scheduler leadership"))
+	leader, err := m.Int64ObservableGauge("governedcode.scheduler.leader", metric.WithDescription("1 on the replica holding scheduler leadership"))
 	if err != nil {
 		return err
 	}

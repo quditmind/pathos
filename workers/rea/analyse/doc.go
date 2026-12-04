@@ -1,8 +1,8 @@
 package main
 
 // Schema is the analysis document schema (contract with the API,
-// docs/aspm/PATHOS_REVERSE_ENGINEERING.md).
-const Schema = "pathos.rea/v1"
+// docs/aspm/GOVERNED_CODE_REVERSE_ENGINEERING.md).
+const Schema = "governedcode.rea/v1"
 
 // Doc is the analysis document pathos-rea writes.
 type Doc struct {

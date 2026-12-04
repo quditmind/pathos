@@ -81,7 +81,7 @@ type Limits struct {
 // ratioMinBytes is the uncompressed size from which MaxRatio applies.
 const ratioMinBytes = 1 << 20
 
-// DefaultLimits mirrors the PATHOS_IMPORT_* defaults.
+// DefaultLimits mirrors the GOVERNED_CODE_IMPORT_* defaults.
 func DefaultLimits() Limits {
 	return Limits{
 		MaxFiles:      200000,

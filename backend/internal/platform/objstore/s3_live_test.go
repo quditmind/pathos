@@ -11,17 +11,17 @@ import (
 )
 
 // TestS3Live exercises a real S3-compatible server (SeaweedFS in CI/dev).
-// Set PATHOS_TEST_S3_ENDPOINT, PATHOS_TEST_S3_ACCESS_KEY and
-// PATHOS_TEST_S3_SECRET_KEY to run it.
+// Set GOVERNED_CODE_TEST_S3_ENDPOINT, GOVERNED_CODE_TEST_S3_ACCESS_KEY and
+// GOVERNED_CODE_TEST_S3_SECRET_KEY to run it.
 func TestS3Live(t *testing.T) {
-	ep := os.Getenv("PATHOS_TEST_S3_ENDPOINT")
+	ep := os.Getenv("GOVERNED_CODE_TEST_S3_ENDPOINT")
 	if ep == "" {
-		t.Skip("PATHOS_TEST_S3_ENDPOINT not set")
+		t.Skip("GOVERNED_CODE_TEST_S3_ENDPOINT not set")
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
 	defer cancel()
-	st, err := NewS3(Config{Endpoint: ep, Bucket: fmt.Sprintf("pathos-test-%d", time.Now().UnixNano()),
-		AccessKey: os.Getenv("PATHOS_TEST_S3_ACCESS_KEY"), SecretKey: os.Getenv("PATHOS_TEST_S3_SECRET_KEY"), PathStyle: true})
+	st, err := NewS3(Config{Endpoint: ep, Bucket: fmt.Sprintf("governedcode-test-%d", time.Now().UnixNano()),
+		AccessKey: os.Getenv("GOVERNED_CODE_TEST_S3_ACCESS_KEY"), SecretKey: os.Getenv("GOVERNED_CODE_TEST_S3_SECRET_KEY"), PathStyle: true})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -38,7 +38,7 @@ func TestS3Live(t *testing.T) {
 	if err := st.EnsureBucket(ctx); err != nil {
 		t.Fatalf("EnsureBucket must be idempotent: %v", err)
 	}
-	big := bytes.Repeat([]byte("pathos-artifact-"), 1<<16) // 1 MiB
+	big := bytes.Repeat([]byte("governedcode-artifact-"), 1<<16) // 1 MiB
 	keys := []string{}
 	for i := range 5 {
 		k := fmt.Sprintf("artifacts/org/%d.gz", i)
@@ -58,7 +58,7 @@ func TestS3Live(t *testing.T) {
 		t.Fatalf("deleted object: want ErrNotFound, got %v", err)
 	}
 	// Wrong credentials are rejected by the server.
-	bad, _ := NewS3(Config{Endpoint: ep, Bucket: "pathos-test-denied", AccessKey: "nope", SecretKey: "wrong", PathStyle: true})
+	bad, _ := NewS3(Config{Endpoint: ep, Bucket: "governedcode-test-denied", AccessKey: "nope", SecretKey: "wrong", PathStyle: true})
 	if err := bad.Put(ctx, "x", []byte("x"), "text/plain"); err == nil {
 		t.Error("server accepted invalid credentials")
 	}

@@ -8,10 +8,10 @@ import (
 	"strings"
 	"testing"
 
-	"pathos/internal/intel"
-	"pathos/internal/reach"
-	"pathos/internal/reachscan"
-	"pathos/internal/scanners"
+	"governedcode/internal/intel"
+	"governedcode/internal/reach"
+	"governedcode/internal/reachscan"
+	"governedcode/internal/scanners"
 )
 
 // The reachability benchmark: one sample project per language
@@ -39,7 +39,7 @@ import (
 //
 // The advisories for npm, PyPI and Maven (testdata/bench/osv-advisories.json)
 // are real advisory identifiers with the vulnerable functions written into
-// the OSV fields PATHOS reads (database_specific/ecosystem_specific
+// the OSV fields Governed Code reads (database_specific/ecosystem_specific
 // vulnerable_functions, affected_functions): the public OSV exports of
 // these ecosystems rarely name functions. The Go results are real
 // govulncheck 1.10.0 output from the worker-sca image on go/app and
