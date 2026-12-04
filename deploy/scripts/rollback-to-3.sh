@@ -74,7 +74,7 @@ cat <<MSG
 
 Now switch to PATHOS 3.x and restore the backup:
 
-  git checkout v3.0.2        # or the 3.x release you ran before
+  git checkout v3.1.0        # or the 3.x release you ran before
   deploy/scripts/restore.sh $src --yes
 
 The Governed Code 4.0 images and containers are not used by 3.x and can be
