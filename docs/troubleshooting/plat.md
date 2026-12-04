@@ -876,7 +876,7 @@ Database, queue, object storage, uploads, request handling and the generic API e
 
 **How to fix**
 
-1. Rotate the token (Settings > API tokens > Rotate, or POST /api/v1/tokens/{id}/rotate): the new token has the governedcode_pat_ prefix and the same name, scopes and expiry.
+1. Rotate the token (Settings > API tokens > Rotate, or POST /api/v1/me/tokens/{id}/rotate): the new token has the governedcode_pat_ prefix and the same name, scopes and expiry.
 2. Update the clients that use it.
 
 **Verify**
@@ -944,12 +944,12 @@ Database, queue, object storage, uploads, request handling and the generic API e
 **How to fix**
 
 1. Read `docker compose logs migrate` for the failed step.
-2. Run `docker compose run --rm migrate upgrade plan` to see what is left to do.
+2. Run `docker compose run --rm migrate --dry-run` to see what is left to do.
 3. Fix the cause and start again (`docker compose up -d`); or roll back as described in docs/UPGRADING-4.0.md.
 
 **Verify**
 
-1. `docker compose run --rm migrate upgrade plan` reports nothing to do, and migrate completes.
+1. `docker compose run --rm migrate --dry-run` reports nothing to do, and migrate completes.
 
 
 <a id="GC-PLAT-1405"></a>
