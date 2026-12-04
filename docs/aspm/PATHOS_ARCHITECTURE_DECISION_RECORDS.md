@@ -12,7 +12,7 @@ In scope: version metadata, diagnostics, feature flags, the graph store and grap
 
 ## Architecture
 
-The lifecycle release extends the existing stack (Go API and jobs, PostgreSQL 18, Redis, hardened worker pools per tool family, React 19 frontend served by Caddy, Keycloak). It adds no new runtime service in M1 to M9. M4 adds a discovery worker family and M10 a reverse-engineering worker family, both following the existing worker contract ([ARCHITECTURE.md §5](../ARCHITECTURE.md)). Records are numbered ADR-001 to ADR-013 below.
+The lifecycle release extends the existing stack (Go API and jobs, PostgreSQL 18, Redis, hardened worker pools per tool family, React 19 frontend served by Caddy, Keycloak). It adds no new runtime service in M1 to M9. M4 adds a discovery worker family and M10 a reverse-engineering worker family, both following the existing worker contract ([ARCHITECTURE.md §5](../ARCHITECTURE.md)). Records are numbered ADR-001 to ADR-014 below.
 
 | ADR | Title | Milestone | Status |
 |---|---|---|---|
@@ -371,9 +371,51 @@ Data ships with the build and in the offline bundle; no online fetch is needed (
 
 ---
 
+### ADR-014: Dynamic analysis in a throwaway KVM VM
+
+**Context (verified).** M10 (ADR-009) analyses artifacts statically in a sandbox runner container and never runs them. The prompt's M11 asks for the sandbox tier:
+
+- Frida, Tracee and Qiling;
+- a throwaway VM, never the PATHOS host;
+- no network by default, egress only through the egress proxy with an explicit per-job opt-in;
+- limits;
+- a narrow result channel without shared writable mounts;
+- refusal without KVM;
+- the M10 input rule.
+
+A container alone is not enough, because the sample would share the host kernel. The development host has `/dev/kvm` and QEMU, and Firecracker is not installed.
+
+**Options.**
+
+1. **QEMU microvm under KVM** in the runner container of a new `workers/rea-vm` family. A fresh VM per job from a read-only, checksummed guest image. Disks are the only channel: root and input read-only, one small result disk writable. No network device. QEMU's own seccomp sandbox. QEMU is a Debian package with security updates.
+2. **Firecracker.** A smaller VMM in Rust with a jailer. It needs its binary, kernel config and jailer setup pinned and maintained separately. It was not available on the build host, and its seccomp and jailer model would be a second sandbox model to maintain next to `RunUntrusted`.
+3. **gVisor or Kata Containers.** These need a container-runtime change on the host (`runsc` or `kata-runtime` configured in Docker), which PATHOS does not control in a Compose install. gVisor alone is not a VM.
+4. **Full-system emulation (TCG) as a fallback without KVM.** Rejected by the prompt: no fallback.
+
+**Decision.** Option 1:
+
+- A standalone `pathos-worker-rea-vm` image. Its runner (`worker-rea-vm-sandbox`) has `network_mode: none`, UID 10002, a read-only root, no capabilities, cgroup limits, and the `/dev/kvm` device only.
+- `pathos-revm` checks KVM and the image checksums before every boot, and refuses with distinct exit codes and PTH codes.
+- The guest kernel has no modules and no 9p, virtiofs, vsock or balloon. The sample runs unprivileged in a chroot, on an overlay with a tmpfs upper layer.
+- Tracing uses strace, plus Frida for dynamically linked native programs, plus Qiling for static programs of other architectures. Tracee is left out; see Consequences.
+- Egress needs the job's audited opt-in (`rea.authorize`, a reason, the organization setting) **and** the operator's proxy variable. Then the VM gets a restricted user-mode network whose only exit is a relay to the egress proxy.
+- Running artifacts needs the new permission `rea.execute`, held by Security Manager and Super Administrator by default.
+
+**Consequences.**
+
+- Behaviour rules run in the API on sanitised data, never in the guest.
+- The image is about 1.6 GB, mainly Python and Qiling's engines.
+- Without hardware virtualisation (many cloud VMs without nested virtualisation, and GitHub-hosted runners that do not expose `/dev/kvm`) the tier is unavailable, and the API says so (`PTH-REA-1013`).
+- Tracee needs eBPF with BTF and BPF capabilities in the guest kernel and a much larger image. strace provides the call-level facts that the behaviours need. Tracee stays a future option.
+- A KVM or QEMU escape is the residual risk. It lands in the runner container (UID 10002, no network, no capabilities).
+
+**Status.** Implemented in M11 (PATHOS 3.1.0) behind the flag `reverse_engineering_sandbox`, which is off by default. Design, threat model and operator guide: [PATHOS_REVERSE_ENGINEERING_SANDBOX.md](PATHOS_REVERSE_ENGINEERING_SANDBOX.md). Approval by the owner (or delegate) is pending, like ADR-009 before it.
+
+---
+
 ## Components
 
-New components proposed by these records: `internal/platform/buildinfo` (ADR-001), `internal/platform/diag` and `make docs-errors` (ADR-002), `internal/platform/flags` (ADR-003), the CodeGraph store and service (ADR-004), the shared graph component (ADR-005), the `worker-graph` family (ADR-006), the threat-model engine (ADR-007), AI evidence records (ADR-008), the `workers/rea` family (ADR-009), gates (ADR-010), `<ToolName>` and `<EngineCount>` (ADR-011), the help drawer and route map (ADR-012).
+New components proposed by these records: `internal/platform/buildinfo` (ADR-001), `internal/platform/diag` and `make docs-errors` (ADR-002), `internal/platform/flags` (ADR-003), the CodeGraph store and service (ADR-004), the shared graph component (ADR-005), the `worker-graph` family (ADR-006), the threat-model engine (ADR-007), AI evidence records (ADR-008), the `workers/rea` family (ADR-009), the `workers/rea-vm` family and `pathos-revm` (ADR-014), gates (ADR-010), `<ToolName>` and `<EngineCount>` (ADR-011), the help drawer and route map (ADR-012).
 
 ## Data flow
 

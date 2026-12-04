@@ -393,7 +393,8 @@ type LeasedJob struct {
 	// Kind is "codegraph" for CodeGraph discovery executions: the worker
 	// runs only the graph tool and skips change detection and the source
 	// inventories (they belong to scans). "rea" for reverse-engineering
-	// executions: only pathos-rea runs, on the raw artifact.
+	// executions: only pathos-rea runs, on the raw artifact. "rea_dynamic"
+	// for dynamic analyses: only pathos-revm runs (in a throwaway VM).
 	Kind string `json:"kind,omitempty"`
 }
 
@@ -433,7 +434,20 @@ const routingCondition = `(
 // sandbox runner) leases them, and such a worker leases nothing else. There
 // is no fallback to other workers: an artifact is never parsed outside the
 // sandbox. They also neither wait for nor block the repository's scans.
-const reaLaneCondition = `((q.trigger = 'rea') = COALESCE((SELECT lw.scanners FROM workers lw WHERE lw.id = $2) ? 'pathos-rea', false))`
+//
+// Dynamic analyses (trigger rea_dynamic, PATHOS 3.1 M11) have a lane of
+// their own the same way: only a worker that advertises pathos-revm
+// (worker-rea-vm, whose sandbox runner boots the throwaway KVM VM) leases
+// them, and it leases nothing else. An artifact is never executed by any
+// other worker.
+const reaLaneCondition = `((q.trigger = 'rea') = COALESCE((SELECT lw.scanners FROM workers lw WHERE lw.id = $2) ? 'pathos-rea', false))
+	AND ((q.trigger = 'rea_dynamic') = COALESCE((SELECT lw.scanners FROM workers lw WHERE lw.id = $2) ? 'pathos-revm', false))`
+
+// laneOf is the lane of a running-execution index (migration 00075): the
+// static and the dynamic reverse-engineering lanes, and everything else.
+func laneOf(alias string) string {
+	return `(CASE WHEN ` + alias + `.trigger IN ('rea', 'rea_dynamic') THEN ` + alias + `.trigger ELSE '' END)`
+}
 
 // RequeueExpired returns expired leases to the queue (or fails them). The
 // lease handler and the scheduler both call it, so jobs held by a dead worker
@@ -486,7 +500,7 @@ func (s *Service) lease(w http.ResponseWriter, r *http.Request) {
 			  SELECT q.id FROM scan_jobs q
 			  WHERE q.organization_id = $1 AND q.status = 'queued'
 			    AND NOT EXISTS (SELECT 1 FROM scan_jobs x WHERE x.status = 'running'
-			                    AND (x.trigger = 'rea') = (q.trigger = 'rea') AND `+runningConflict+`)
+			                    AND `+laneOf("x")+` = `+laneOf("q")+` AND `+runningConflict+`)
 			    AND `+reaLaneCondition+`
 			    AND `+routingCondition+`
 			  ORDER BY q.priority DESC, q.queued_at FOR UPDATE SKIP LOCKED LIMIT 1)
@@ -508,7 +522,7 @@ func (s *Service) lease(w http.ResponseWriter, r *http.Request) {
 			return err
 		}
 		job.Public = visibility == "public"
-		if trigger == "codegraph" || trigger == "rea" {
+		if trigger == "codegraph" || trigger == REATrigger || trigger == READynamicTrigger {
 			job.Kind = trigger
 		}
 		if snapshotID != nil {
@@ -527,7 +541,7 @@ func (s *Service) lease(w http.ResponseWriter, r *http.Request) {
 		job.TimeoutSeconds, job.Exclusions, job.Scanners = v.TimeoutSeconds, v.Exclusions, v.Scanners
 		if targetID != nil {
 			connID, snapshotID = nil, nil
-			if job.Kind == "rea" {
+			if job.Kind == REATrigger || job.Kind == READynamicTrigger {
 				return s.leaseREA(ctx, tx, wk.orgID, *targetID, &job)
 			}
 			return s.leaseTarget(ctx, tx, wk.orgID, *targetID, &job)

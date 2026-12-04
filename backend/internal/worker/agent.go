@@ -98,6 +98,9 @@ func New(cfg Config, log *slog.Logger) *Agent {
 	// sandbox runner. Other images lack the binary, so the tool's version
 	// check fails and it is not advertised.
 	tools[REAKey] = reaTool{sandbox: sandbox}
+	// Reverse engineering, sandbox tier (worker-rea-vm image): pathos-revm
+	// runs only in the sandbox runner, which boots a throwaway KVM VM.
+	tools[REVMKey] = revmTool{sandbox: sandbox, egressProxy: os.Getenv(REVMEgressProxyEnv)}
 	// First-party manifests first. Neither kind can replace a built-in
 	// tool, and operator plugin keys (plugin-<category>-<name>) never
 	// collide with first-party ones (catalog keys).
@@ -233,8 +236,8 @@ func (a *Agent) Run(ctx context.Context) error {
 		case status == http.StatusOK:
 			a.runJob(ctx, job)
 			continue
-		case a.cfg.Family == JobKindREA:
-			// The reverse-engineering lane runs nothing else: it has no
+		case a.cfg.Family == JobKindREA || a.cfg.Family == FamilyREAVM:
+			// The reverse-engineering lanes run nothing else: they have no
 			// route to SCM hosts or the egress proxy.
 		default:
 			// No scan waiting: fix pull request jobs (manifest edits).

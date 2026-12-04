@@ -87,7 +87,8 @@ type REAResult struct {
 	Status  string // succeeded | failed | skipped | timed_out
 	Error   string // redacted tool error
 	Version string // tool version
-	Raw     []byte // the analysis document (pathos.rea/v1)
+	Raw     []byte // the analysis document (pathos.rea/v1, or pathos.rea.dynamic/v1 from pathos-revm)
+	Scanner string // pathos-rea (static) or pathos-revm (dynamic)
 }
 
 // Register mounts the user-facing API.

@@ -8,6 +8,7 @@ import { FeatureDisabled, LoadingSkeleton, PermissionDenied } from "@/components
 import { toast } from "@/components/ui/toast";
 import { useSession } from "@/features/auth/session";
 import { useFeatureFlags } from "@/features/shell/meta";
+import { SandboxCard } from "./DynamicTab";
 import { useReaSettings, useReaTools, useSaveReaSettings, type DecompiledCodeAI, type InputPolicy, type ReaSettings } from "./api";
 
 export const MEMORY_MIN = 512;
@@ -220,6 +221,7 @@ export function ReaSettingsPage() {
             {problem && <span className="text-[12px] text-danger">{problem}</span>}
           </div>
         )}
+        <SandboxCard manage={manage} />
       </div>
     </>
   );

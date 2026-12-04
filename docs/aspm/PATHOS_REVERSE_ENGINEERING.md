@@ -12,7 +12,7 @@ Done-when of M10: **it runs only on artifacts from our own builds by default.**
 
 In scope (static tier, flag `reverse_engineering`): the `worker-rea` family image and its sandbox runner; the input policy (own builds by default, audited per-artifact authorisation otherwise); analyses in their own queue lane; radare2 triage and call graph; binwalk firmware signatures and extraction; Go symbol tables and build information read with the Go standard library; the optional decompilers (Ghidra headless, Jadx, ILSpy) when built into the image; secret redaction of strings and code; the binary graph in the CodeGraph store; the source ↔ binary diff; finding drafts with "Create finding" and "Add to threat model"; settings (tools, limits, input policy, which AI model may see decompiled code); the Binary analysis workspace and the configuration page.
 
-Out of scope: the **sandbox tier** (M11: Frida, Tracee, Qiling, throwaway VM; separate approval); executing artifacts in any form; AI analysis of decompiled code (only the policy that governs it exists); Joern and angr (see Dependencies); artifacts "produced by a connected CI" (no CI connector exists on this branch; see Known limitations).
+Out of scope: the **sandbox tier**, which is M11 and documented in [PATHOS_REVERSE_ENGINEERING_SANDBOX.md](PATHOS_REVERSE_ENGINEERING_SANDBOX.md); executing artifacts in any form; AI analysis of decompiled code (only the policy that governs it exists); Joern and angr (see Dependencies); artifacts "produced by a connected CI" (no CI connector exists on this branch; see Known limitations).
 
 ## Architecture
 
@@ -131,7 +131,7 @@ Implemented behind the `reverse_engineering` flag (off by default): backend, mig
 
 ## Future improvements
 
-- M11 sandbox tier (separate approval).
+- The M11 sandbox tier is implemented in 3.1 behind its own flag: [PATHOS_REVERSE_ENGINEERING_SANDBOX.md](PATHOS_REVERSE_ENGINEERING_SANDBOX.md).
 - Trust from connected CI connectors (M2) once they exist: provenance produced and verified by the CI integration.
 - AI analyst over the binary graph with read-only tool calls (decompile, xrefs, query), bound to `DecompiledCodeAllowed`.
 - Per-file analysis of extracted firmware executables; LIEF-based checks; C/C++ source parsing in CodeGraph for native matching.

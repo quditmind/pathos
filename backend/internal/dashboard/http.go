@@ -668,7 +668,7 @@ func (q *queries) chart(ctx context.Context, c *Chart) error {
 		args = append(args, q.start)
 		rows, err := q.db.Query(ctx, fmt.Sprintf(`SELECT sr.scanner_key, count(*) FROM scan_results sr
 			JOIN scan_jobs j ON j.id = sr.scan_job_id JOIN repositories r ON r.id = j.repository_id LEFT JOIN countries co ON co.id = r.country_id
-			WHERE j.organization_id = $1 AND `+w+` AND sr.created_at >= $%d GROUP BY 1 ORDER BY 2 DESC LIMIT 10`, len(args)), args...)
+			WHERE j.organization_id = $1 AND `+w+` AND sr.created_at >= $%d GROUP BY 1 ORDER BY 2 DESC, 1 LIMIT 10`, len(args)), args...)
 		if err != nil {
 			return err
 		}
@@ -778,7 +778,7 @@ func (q *queries) chart(ctx context.Context, c *Chart) error {
 			FROM audit_logs
 			WHERE organization_id = $1 AND created_at >= $2 AND created_at < $3
 			  AND action NOT LIKE 'auth.%' AND action <> 'authz.denied' AND outcome = 'success'
-			GROUP BY 1 ORDER BY 2 DESC LIMIT 8`, q.org, q.start, q.end)
+			GROUP BY 1 ORDER BY 2 DESC, 1 LIMIT 8`, q.org, q.start, q.end)
 		if err != nil {
 			return err
 		}

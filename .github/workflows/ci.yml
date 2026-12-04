@@ -9,6 +9,7 @@
 #   jetbrains-ui-test opt-in (manual run with jetbrains_ui_test, or a pull request with
 #                     the label jetbrains-ui-test): the plugin in a real IntelliJ IDEA
 #                     under Xvfb, driven by Remote-Robot against a stub PATHOS API
+#   revm-engine  the dynamic-analysis launcher and guest init (workers/rea-vm/revm)
 #   stack        builds every image, starts the full Compose stack from a fresh
 #                install, then: smoke test, Playwright browser tests, Trivy on
 #                our images and an OWASP ZAP baseline (scripts/security-scan.sh);
@@ -136,6 +137,32 @@ jobs:
           unformatted="$(gofmt -l $(git ls-files '*.go'))"
           if [ -n "$unformatted" ]; then echo "Run gofmt on:"; echo "$unformatted"; exit 1; fi
       - run: go vet . && go test -race -count=1 ./...
+      - name: gosec
+        run: go run "github.com/securego/gosec/v2/cmd/gosec@${GOSEC_VERSION}" ./...
+      - name: govulncheck
+        run: go run "golang.org/x/vuln/cmd/govulncheck@${GOVULNCHECK_VERSION}" ./...
+
+  # Dynamic-analysis launcher and guest init (workers/rea-vm/revm: its own
+  # Go module, PATHOS 3.1 M11).
+  revm-engine:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: workers/rea-vm/revm
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version: ${{ env.GO_VERSION }}
+          cache-dependency-path: workers/rea-vm/revm/go.mod
+      - name: gofmt
+        run: |
+          unformatted="$(gofmt -l $(git ls-files '*.go'))"
+          if [ -n "$unformatted" ]; then echo "Run gofmt on:"; echo "$unformatted"; exit 1; fi
+      - run: go vet ./... && go test -race -count=1 ./...
       - name: gosec
         run: go run "github.com/securego/gosec/v2/cmd/gosec@${GOSEC_VERSION}" ./...
       - name: govulncheck
@@ -290,7 +317,7 @@ jobs:
   stack:
     needs: [backend, integration, frontend]
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 90  # image builds + e2e took 54–60 min on 2026-12-04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -302,11 +329,29 @@ jobs:
         # image scan covers them.
         env:
           PATHOS_COMMIT: ${{ github.sha }}
-        run: docker compose --profile sast --profile iac --profile sca --profile dast --profile mobile --profile binary --profile ai --profile fuzz --profile graph --profile rea build
+        run: docker compose --profile sast --profile iac --profile sca --profile dast --profile mobile --profile binary --profile ai --profile fuzz --profile graph --profile rea --profile rea-vm build
       - name: Fuzz sandbox isolation (malicious harness in the built image)
         run: workers/fuzz/test/sandbox-e2e.sh pathos-worker-fuzz:dev
       - name: Reverse-engineering sandbox (own C, Go and firmware builds analysed in the built image; isolation probe)
         run: workers/rea/test/rea-e2e.sh pathos-worker-rea:dev
+      # Dynamic analysis (M11) boots a real KVM VM, so it needs /dev/kvm. The
+      # standard ubuntu-24.04 runners are expected to expose it (the udev
+      # rule makes it usable by the runner's containers); where a runner
+      # has no KVM the script prints SKIP and passes, unless the
+      # repository variable PATHOS_REQUIRE_KVM is "1".
+      - name: Enable KVM for containers (if the runner has it)
+        run: |
+          if [ -e /dev/kvm ]; then
+            echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+            sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+            ls -l /dev/kvm
+          else
+            echo "this runner has no /dev/kvm"
+          fi
+      - name: Dynamic-analysis sandbox (in-repo probes run in the KVM VM; no-KVM and tampered-image refusals; escape checks)
+        env:
+          REVM_E2E_SKIP_EXIT: ${{ vars.PATHOS_REQUIRE_KVM == '1' && '1' || '0' }}
+        run: workers/rea-vm/test/revm-e2e.sh pathos-worker-rea-vm:dev
       - name: Start the stack
         run: docker compose up -d --wait --wait-timeout 600
       - name: Smoke test

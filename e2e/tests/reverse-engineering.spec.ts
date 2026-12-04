@@ -246,7 +246,7 @@ test("own build analysed in the sandbox; unsigned artifact refused; source ↔ b
   await shot(page, "05-strings-imports");
 
   await page.getByRole("tab", { name: "Runtime behaviour" }).click();
-  await expect(page.getByText("Sandbox tier arrives after 3.0")).toBeVisible();
+  await expect(page.getByText("Dynamic analysis is off")).toBeVisible();
   await shot(page, "06-runtime");
 
   // Source ↔ binary: the uploaded source has no commit, so a person picks

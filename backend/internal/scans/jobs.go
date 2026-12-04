@@ -44,7 +44,7 @@ var priorities = map[string]int{"emergency": 100, "manual": 70, "merge": 60, "pu
 	// CodeGraph discovery (rediscovery after scans): after the scans.
 	"codegraph": 20,
 	// Reverse engineering: its own lane (worker-rea workers only).
-	"rea": 20}
+	"rea": 20, "rea_dynamic": 20}
 
 // ErrNotScannable means the repository is archived or scanning is disabled.
 var ErrNotScannable = errors.New("repository is archived or scanning is disabled")

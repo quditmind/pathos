@@ -96,8 +96,8 @@ func (a *Agent) prepareTarget(ctx context.Context, job Job, dir string) (string,
 	case "sbom":
 		return a.fetchTargetFile(ctx, job, filepath.Join(dir, "target.sbom.json"))
 	case "artifact", "mobile-app":
-		if job.Kind == JobKindREA {
-			// Reverse engineering analyses the artifact as uploaded
+		if job.Kind == JobKindREA || job.Kind == JobKindREADynamic {
+			// Reverse engineering analyses (and the sandbox tier runs) the artifact as uploaded
 			// (pathos-rea extracts firmware itself, in the sandbox).
 			return a.fetchTargetFile(ctx, job, filepath.Join(dir, reaInputName(t.FileName)))
 		}

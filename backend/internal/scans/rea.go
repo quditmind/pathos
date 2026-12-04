@@ -33,7 +33,17 @@ type REAEnqueue struct {
 	// TimeoutSeconds bounds the whole execution.
 	TimeoutSeconds int
 	RequestedBy    *uuid.UUID
+	// Dynamic queues a dynamic analysis (trigger rea_dynamic, pathos-revm
+	// in the worker-rea-vm lane, PATHOS 3.1 M11) instead of a static one.
+	Dynamic bool
 }
+
+// REATrigger is the trigger of static analyses; READynamicTrigger the
+// trigger of dynamic analyses (sandbox tier).
+const (
+	REATrigger        = "rea"
+	READynamicTrigger = "rea_dynamic"
+)
 
 // EnqueueREA queues a reverse-engineering execution of an artifact target
 // (or returns the one already queued for it).
@@ -59,8 +69,12 @@ func EnqueueREA(ctx context.Context, q db.Querier, orgID uuid.UUID, in REAEnqueu
 	if archived != nil || !enabled {
 		return res, fmt.Errorf("%w: the target is disabled or its repository is archived", ErrNotScannable)
 	}
-	err = q.QueryRow(ctx, `SELECT id FROM scan_jobs WHERE organization_id = $1 AND target_id = $2 AND trigger = 'rea' AND status = 'queued'`,
-		orgID, in.TargetID).Scan(&res.JobID)
+	trigger, tool := REATrigger, scanners.PathosREA
+	if in.Dynamic {
+		trigger, tool = READynamicTrigger, scanners.PathosREVM
+	}
+	err = q.QueryRow(ctx, `SELECT id FROM scan_jobs WHERE organization_id = $1 AND target_id = $2 AND trigger = $3 AND status = 'queued'`,
+		orgID, in.TargetID, trigger).Scan(&res.JobID)
 	if err == nil {
 		res.Coalesced = true
 		return res, nil
@@ -80,7 +94,7 @@ func EnqueueREA(ctx context.Context, q db.Querier, orgID uuid.UUID, in REAEnqueu
 	if len(cfg) == 0 {
 		cfg = json.RawMessage(`{}`)
 	}
-	m["scanners"] = []map[string]any{{"key": scanners.PathosREA, "config": cfg}}
+	m["scanners"] = []map[string]any{{"key": tool, "config": cfg}}
 	delete(m, "custom_rules")
 	if in.TimeoutSeconds > 0 {
 		m["timeout_seconds"] = in.TimeoutSeconds
@@ -94,17 +108,25 @@ func EnqueueREA(ctx context.Context, q db.Querier, orgID uuid.UUID, in REAEnqueu
 	if _, err := q.Exec(ctx, `
 		INSERT INTO scan_jobs (id, organization_id, repository_id, profile_version_id, trigger, priority, ref, commit_sha, requested_by,
 		  name, config_snapshot, target_id, target_kind)
-		VALUES ($1, $2, $3, $4, 'rea', $5, $6, '', $7, $8, $9, $10, $11)`,
-		res.JobID, orgID, repoID, in.ProfileVersionID, priorities["rea"], kind, in.RequestedBy, jobName, snap, in.TargetID, kind); err != nil {
+		VALUES ($1, $2, $3, $4, $12, $5, $6, '', $7, $8, $9, $10, $11)`,
+		res.JobID, orgID, repoID, in.ProfileVersionID, priorities[trigger], kind, in.RequestedBy, jobName, snap, in.TargetID, kind, trigger); err != nil {
 		return res, err
 	}
-	return res, AddEvent(ctx, q, orgID, res.JobID, "queued", "", "info", "queued for reverse engineering ("+kind+" target "+name+")")
+	what := "reverse engineering"
+	if in.Dynamic {
+		what = "dynamic analysis in a throwaway VM"
+	}
+	return res, AddEvent(ctx, q, orgID, res.JobID, "queued", "", "info", "queued for "+what+" ("+kind+" target "+name+")")
 }
 
 // leaseREA prepares a leased reverse-engineering execution: the artifact
 // (downloaded and verified by SHA-256 by the worker; no signature material
 // or credentials) and pathos-rea with the recorded configuration.
 func (s *Service) leaseREA(ctx context.Context, tx pgx.Tx, orgID, targetID uuid.UUID, job *LeasedJob) error {
+	tool := scanners.PathosREA
+	if job.Kind == READynamicTrigger {
+		tool = scanners.PathosREVM
+	}
 	var t LeasedTarget
 	var snap []byte
 	if err := tx.QueryRow(ctx, `SELECT t.kind, t.reference, t.sbom_sha256, t.sbom_size, t.artifact_name, j.config_snapshot
@@ -124,12 +146,12 @@ func (s *Service) leaseREA(ctx context.Context, tx pgx.Tx, orgID, targetID uuid.
 	}
 	job.Scanners = nil
 	for _, ps := range cs.Scanners {
-		if scanners.IsREATool(ps.Key) {
+		if ps.Key == tool {
 			job.Scanners = append(job.Scanners, ps)
 		}
 	}
 	if len(job.Scanners) == 0 {
-		job.Scanners = []ProfileScanner{{Key: scanners.PathosREA}}
+		job.Scanners = []ProfileScanner{{Key: tool}}
 	}
 	if cs.TimeoutSeconds > 0 {
 		job.TimeoutSeconds = cs.TimeoutSeconds

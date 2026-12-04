@@ -301,7 +301,7 @@ func (s *Service) Ingest(ctx context.Context, orgID, jobID uuid.UUID, up ResultU
 		// row; a document that cannot be stored fails the analysis
 		// (PTH-REA codes), not the upload.
 		s.OnREAResult(context.WithoutCancel(ctx), orgID, jobID, REAResult{Status: up.Status, Error: errText,
-			Version: up.Version, Raw: raw})
+			Version: up.Version, Raw: raw, Scanner: up.Scanner})
 	}
 	return len(findings) + licenseFindings, err
 }
@@ -505,7 +505,7 @@ func (s *Service) FinalizeWith(ctx context.Context, jobID uuid.UUID, workerFaile
 		if pr != nil {
 			return finalizePR(ctx, tx, orgID, jobID, repoID, status, workerErr, bad, &job)
 		}
-		if trigger == "codegraph" || trigger == "rea" {
+		if trigger == "codegraph" || trigger == REATrigger || trigger == READynamicTrigger {
 			// CodeGraph discovery and reverse engineering: no findings,
 			// inventory or gate; the graph itself was stored when its
 			// result arrived.
