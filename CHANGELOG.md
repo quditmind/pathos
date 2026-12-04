@@ -4,6 +4,30 @@ All notable changes are listed here. Versions follow [Semantic Versioning](https
 
 ## [Unreleased]
 
+## [4.0.0] — 2026-12-04
+
+PATHOS is now **Governed Code**. This release renames the product and upgrades PATHOS 3.x installations in place (3.1.0 recommended; 3.0.2 and 3.0.3 also work). It adds no other features.
+
+### Changed
+- **PATHOS is now Governed Code.** The release renames the product: images (`ghcr.io/quditmind/governedcode*`), binaries (`governedcode`, `governedcodectl`, `governedcode-worker`, `governedcode-cli`), environment variables (`GOVERNED_CODE_*`), database roles and database (`governedcode_owner`, `governedcode_app`, `governedcode`), API token prefix (`governedcode_pat_`), error codes (`GC-...`, was `PTH-...`), built-in rule IDs and the Keycloak realm of new installations. Nothing else changes.
+- **Existing 3.x installations upgrade in place; see [docs/UPGRADING-4.0.md](docs/UPGRADING-4.0.md).** Take a backup with 3.x first, then run `deploy/scripts/upgrade.sh`.
+  - The script moves `.env` to the new names (the old file is kept) and pins the names the installation keeps: Compose project, volumes, Keycloak realm, clients and organization groups. No volume is copied.
+  - On the first start, the migrate service renames the database roles, the database and the audit functions and policies (dry run: `docker compose run --rm migrate --dry-run`). The step is idempotent and resumable.
+  - Data encrypted by 3.x stays readable. A resumable, audited background job re-encrypts it (`governedcodectl upgrade status`).
+  - Finding fingerprints and triage are kept.
+  - `deploy/scripts/rollback-to-3.sh` prepares a rollback to the 3.x backup.
+
+### Deprecated (removed in 5.0)
+- `PATHOS_*` environment variables are still read when the `GOVERNED_CODE_*` name is unset. One warning lists them (`GC-PLAT-1401`).
+- `pathos_pat_` API tokens stay valid until they expire. They are logged once (`GC-PLAT-1402`) and marked "old prefix" in the API tokens page, which can **rotate** them (`POST /api/v1/me/tokens/{id}/rotate`, new for every token).
+- Outbound webhooks also send their headers as `X-PATHOS-*`.
+- Fix branches `pathos/fix/...` opened by 3.x can still be updated.
+- Images are also published under the old names `ghcr.io/quditmind/pathos*` for 4.0.x only.
+- Error codes `PTH-<AREA>-<NNNN>` are now `GC-<AREA>-<NNNN>` (same number); the troubleshooting lookup accepts the old form.
+
+### Unchanged
+- Worker registration tokens (`pwreg_`), the built-in scanner keys (`pathos-reach`, `pathos-depcheck`, `pathos-endpoints`, `pathos-rea`, `pathos-graph`, `pathos-revm`) and the native import and threat-model format value `pathos` (`governedcode` is accepted as an alias).
+
 ## [3.1.0] — 2026-12-04
 
 Feature release: the reverse-engineering sandbox tier (M11). Untrusted build artifacts can be run in a throwaway KVM virtual machine to observe their behaviour. It is off by default (feature flag `reverse_engineering_sandbox`) and needs a host with KVM. Includes everything in 3.0.3.
@@ -63,24 +87,6 @@ Follow-ups of the 2026-11-23 manual security review:
 - The averages behind "mean time to remediate" (dashboard, executive report) and the posture average risk are now computed as total ÷ count in SQL on every path, so the rollup and live paths agree to the last digit; displayed values are unchanged. Ties in the dashboard's top repositories and the executive report's top groups are ordered by name.
 
 **Upgrade note:** migration 00072 fills the rollups from the findings table while writes to findings wait (29 s for 10 million findings on the test machine); 00073 builds its indexes without blocking writes (about 2 minutes and 2.3 GB of disk at 10 million findings).
-To be released as **4.0.0**.
-
-### Changed
-- **PATHOS is now Governed Code.** The release renames the product: images (`ghcr.io/quditmind/governedcode*`), binaries (`governedcode`, `governedcodectl`, `governedcode-worker`, `governedcode-cli`), environment variables (`GOVERNED_CODE_*`), database roles and database (`governedcode_owner`, `governedcode_app`, `governedcode`), API token prefix (`governedcode_pat_`), error codes (`GC-...`, was `PTH-...`), built-in rule IDs and the Keycloak realm of new installations. Nothing else changes.
-- **Existing 3.x installations upgrade in place; see [docs/UPGRADING-4.0.md](docs/UPGRADING-4.0.md).** Take a backup with 3.x first, then run `deploy/scripts/upgrade.sh`.
-  - The script moves `.env` to the new names (the old file is kept) and pins the names the installation keeps: Compose project, volumes, Keycloak realm, clients and organization groups. No volume is copied.
-  - On the first start, the migrate service renames the database roles, the database and the audit functions and policies (dry run: `docker compose run --rm migrate --dry-run`). The step is idempotent and resumable.
-  - Data encrypted by 3.x stays readable. A resumable, audited background job re-encrypts it (`governedcodectl upgrade status`).
-  - Finding fingerprints and triage are kept.
-  - `deploy/scripts/rollback-to-3.sh` prepares a rollback to the 3.x backup.
-
-### Deprecated (removed in 5.0)
-- `PATHOS_*` environment variables are still read when the `GOVERNED_CODE_*` name is unset. One warning lists them (`GC-PLAT-1401`).
-- `pathos_pat_` API tokens stay valid until they expire. They are logged once (`GC-PLAT-1402`) and marked "old prefix" in the API tokens page, which can **rotate** them (`POST /api/v1/me/tokens/{id}/rotate`, new for every token).
-- Outbound webhooks also send their headers as `X-PATHOS-*`.
-- Fix branches `pathos/fix/...` opened by 3.x can still be updated.
-- Images are also published under the old names `ghcr.io/quditmind/pathos*` for 4.0.x only.
-
 ### Fixed
 - **Finding rollups did not fold on fresh installations.** The jobs service runs the fold as `pathos_app`, which had no `TEMPORARY` privilege on a database created by `deploy/postgres/init/00-pathos.sh`, so the change log kept growing (pages stayed correct but slowed down). Migration 00072 and the init script now grant it.
 - **Private-CA TLS errors on outbound webhooks were reported with a generic code.** A delivery, "Send test" or connector health check that fails because the server certificate comes from an untrusted CA now reports `PTH-CONN-1702` (add the private CA bundle). Failed deliveries in the deliveries list and the test results of webhooks and ticket connections now carry an `error_code`.

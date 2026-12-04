@@ -29,7 +29,7 @@ All three use the **`governedcode` command-line tool**. Ready-made templates wra
 Download the binary for your platform (Linux, macOS or Windows; amd64 or arm64) from the Governed Code release on GitHub. Each release has a `checksums.txt` with the SHA-256 of every binary, signed with Sigstore cosign (keyless, by the release workflow):
 
 ```bash
-v=3.1.0
+v=4.0.0
 curl -fsSLO https://github.com/quditmind/pathos/releases/download/v$v/governedcode_${v}_linux_amd64
 curl -fsSLO https://github.com/quditmind/pathos/releases/download/v$v/checksums.txt
 sha256sum -c --ignore-missing checksums.txt
@@ -64,7 +64,7 @@ The token is sent only as an `Authorization: Bearer` header to the configured se
 | `governedcode gate --stage ide\|pre-commit\|pull-request\|ci\|release\|deploy (--repo R \| --application UUID) [--commit SHA] [--scan UUID] [--pull-request N]` | Asks the organization's [security gates](remediation.md#security-gates) of a stage for a decision (Governed Code 3.0, flag `remediation_workspace`). Exit 1 on *block* or *approval required*; 0 on *pass*, *warn* or *exception applied*. `--fail-on`, `--scope` and `--allow-partial` do not apply |
 | `governedcode findings [--repo R] [--severity critical,high] [--status open] [--category C] [--scanner KEY] [--limit 100] [--output table\|json]` | Lists findings |
 | `governedcode sbom export --repo R [--format cyclonedx\|spdx] [--output FILE]` | Downloads the repository's SBOM |
-| `governedcode version` | Prints the CLI version and build, e.g. `Quditmind Governed Code v3.1.0 (build 0123456789ab, 2026-11-20T10:00:00Z)` (also `governedcode --version`) |
+| `governedcode version` | Prints the CLI version and build, e.g. `Quditmind Governed Code v4.0.0 (build 0123456789ab, 2026-11-20T10:00:00Z)` (also `governedcode --version`) |
 
 ### The gate
 
@@ -99,7 +99,7 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - run: semgrep scan --json --output semgrep.json   # any supported scanner
-      - uses: quditmind/pathos/integrations/github-action@v3.1.0
+      - uses: quditmind/pathos/integrations/github-action@v4.0.0
         with:
           url: https://governedcode.example.com
           token: ${{ secrets.GOVERNED_CODE_TOKEN }}
@@ -127,12 +127,12 @@ Include the template and extend its hidden jobs:
 
 ```yaml
 include:
-  - remote: https://raw.githubusercontent.com/quditmind/pathos/v3.1.0/integrations/gitlab/governedcode.gitlab-ci.yml
+  - remote: https://raw.githubusercontent.com/quditmind/pathos/v4.0.0/integrations/gitlab/governedcode.gitlab-ci.yml
 
 variables:
   GOVERNED_CODE_URL: https://governedcode.example.com
   GOVERNED_CODE_REPOSITORY: acme/payments-api
-  GOVERNED_CODE_CLI_VERSION: "3.1.0"
+  GOVERNED_CODE_CLI_VERSION: "4.0.0"
   # GOVERNED_CODE_TOKEN: masked, protected CI/CD variable
 
 governedcode-import:
@@ -161,7 +161,7 @@ steps:
     parameters:
       url: https://governedcode.example.com
       repository: acme/payments-api
-      cliVersion: "3.1.0"
+      cliVersion: "4.0.0"
       importFile: semgrep.json
       failOn: high
 ```

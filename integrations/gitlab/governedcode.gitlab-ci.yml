@@ -5,12 +5,12 @@
 # Include it (pin the tag) and set the variables:
 #
 #   include:
-#     - remote: https://raw.githubusercontent.com/quditmind/pathos/v3.1.0/integrations/gitlab/governedcode.gitlab-ci.yml
+#     - remote: https://raw.githubusercontent.com/quditmind/pathos/v4.0.0/integrations/gitlab/governedcode.gitlab-ci.yml
 #
 #   variables:
 #     GOVERNED_CODE_URL: https://governedcode.example.com
 #     GOVERNED_CODE_REPOSITORY: acme/payments-api
-#     GOVERNED_CODE_CLI_VERSION: "3.1.0"
+#     GOVERNED_CODE_CLI_VERSION: "4.0.0"
 #   # GOVERNED_CODE_TOKEN: a masked, protected CI/CD variable (Settings > CI/CD > Variables)
 #
 #   governedcode-import:

@@ -10,7 +10,7 @@
 #       parameters:
 #         url: https://governedcode.example.com
 #         repository: acme/payments-api
-#         cliVersion: "3.1.0"
+#         cliVersion: "4.0.0"
 #         importFile: $(Build.SourcesDirectory)/semgrep.json
 #         failOn: high
 #

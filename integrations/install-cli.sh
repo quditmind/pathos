@@ -3,14 +3,14 @@
 # against the release's sha256 checksums (and, when cosign is installed,
 # the keyless signature of the checksum file).
 #
-#   GOVERNED_CODE_CLI_VERSION   release version, e.g. 3.1.0 (required)
+#   GOVERNED_CODE_CLI_VERSION   release version, e.g. 4.0.0 (required)
 #   GOVERNED_CODE_CLI_REPO      GitHub repository of the release (default quditmind/pathos)
 #   GOVERNED_CODE_CLI_DIR       install directory (default ./.governedcode-cli)
 #
 # Prints the path of the installed binary on the last line.
 set -eu
 
-version="${GOVERNED_CODE_CLI_VERSION:?set GOVERNED_CODE_CLI_VERSION, e.g. 3.1.0}"
+version="${GOVERNED_CODE_CLI_VERSION:?set GOVERNED_CODE_CLI_VERSION, e.g. 4.0.0}"
 version="${version#v}"
 repo="${GOVERNED_CODE_CLI_REPO:-quditmind/pathos}"
 dir="${GOVERNED_CODE_CLI_DIR:-./.governedcode-cli}"

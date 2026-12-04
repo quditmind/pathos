@@ -35,7 +35,7 @@ organization (for example `security/governedcode-hooks`) and tag it. Then:
 ```yaml
 repos:
   - repo: https://git.example.com/security/governedcode-hooks
-    rev: v3.1.0
+    rev: v4.0.0
     hooks:
       - id: governedcode-gitleaks          # gitleaks on PATH
       # - id: governedcode-gitleaks-docker # or: Docker only, pinned official image
