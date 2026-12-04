@@ -207,7 +207,7 @@ func aggbench(ctx context.Context, dsn string, o aggbenchOptions) error {
 					return err
 				}
 				body, _ := io.ReadAll(resp.Body)
-				resp.Body.Close()
+				_ = resp.Body.Close()
 				ms := float64(time.Since(t).Microseconds()) / 1000
 				res.Status, res.Bytes = resp.StatusCode, len(body)
 				if resp.StatusCode != http.StatusOK {
@@ -225,7 +225,7 @@ func aggbench(ctx context.Context, dsn string, o aggbenchOptions) error {
 	}
 	if o.Out != "" {
 		b, _ := json.MarshalIndent(results, "", "  ")
-		return os.WriteFile(o.Out, b, 0o644)
+		return os.WriteFile(o.Out, b, 0o600)
 	}
 	return nil
 }
@@ -280,9 +280,9 @@ func aggCompare(ctx context.Context, base string, app uuid.UUID, o aggbenchOptio
 			default:
 				verdict = "DIFFERENT"
 				diffs++
-				_ = os.WriteFile(fmt.Sprintf("compare-%s-%s-live.json", pn, ep[0]), res[0], 0o644)
-				_ = os.WriteFile(fmt.Sprintf("compare-%s-%s-rollups.json", pn, ep[0]), res[1], 0o644)
-				_ = os.WriteFile(fmt.Sprintf("compare-%s-%s-live2.json", pn, ep[0]), res[2], 0o644)
+				_ = os.WriteFile(fmt.Sprintf("compare-%s-%s-live.json", pn, ep[0]), res[0], 0o600)
+				_ = os.WriteFile(fmt.Sprintf("compare-%s-%s-rollups.json", pn, ep[0]), res[1], 0o600)
+				_ = os.WriteFile(fmt.Sprintf("compare-%s-%s-live2.json", pn, ep[0]), res[2], 0o600)
 			}
 			fmt.Printf("%-6s %-24s live %9.1f ms (HTTP %d)  rollups %9.1f ms (HTTP %d)  %s\n", pn, ep[0], ms[0], codes[0], ms[1], codes[1], verdict)
 		}

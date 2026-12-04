@@ -145,6 +145,15 @@ RUN --mount=type=cache,target=/root/.npm set -eux; \
     mkdir -p /tmp/npm && tar -xzf /tmp/npm.tgz -C /tmp/npm --strip-components=1; \
     node /tmp/npm/bin/npm-cli.js ci --ignore-scripts --omit=optional --no-audit --no-fund; \
     rm -rf /tmp/npm /tmp/npm.tgz; \
+    # npm and pnpm bundle tar 7.5.x, whose fixes need tar 8 (CVE-2026-140230
+    # and others); bundled dependencies cannot be overridden, so their copies
+    # are replaced with the lockfile's tar 8 (integrity-checked by npm ci).
+    # npm and pnpm only audit lockfiles here (tools.d); with tar 8, `npm audit`,
+    # pnpm and cdxgen work, `npm install`/`npm pack` do not (never run here).
+    test "$(node -p 'require("./node_modules/tar/package.json").version')" = 8.1.2; \
+    for d in node_modules/npm/node_modules/tar node_modules/pnpm/dist/node_modules/tar; do \
+      test -d "$d"; rm -rf "$d"; cp -a node_modules/tar "$d"; \
+    done; \
     node node_modules/npm/bin/npm-cli.js --version; \
     node_modules/.bin/retire --version; node_modules/.bin/yarn --version; node_modules/.bin/pnpm --version; \
     node node_modules/@cyclonedx/cdxgen/bin/cdxgen.js --version

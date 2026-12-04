@@ -136,6 +136,7 @@ FROM debian:trixie-slim@sha256:a72b4433de1cf7d6bae0c4cee74d0547f58601a643b3375f0
 # Runtime libraries of binwalk (fontconfig is linked for its entropy plot).
 RUN --mount=type=bind,from=downloads,source=/out/deb,target=/deb set -eux; \
     apt-get update; \
+    apt-get upgrade -y --no-install-recommends; \
     apt-get install -y --no-install-recommends libfontconfig1 liblzma5 libbz2-1.0 zlib1g libzstd1; \
     dpkg -i /deb/radare2.deb; \
     rm -rf /var/lib/apt/lists/* /usr/share/doc/radare2/examples; \
