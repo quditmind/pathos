@@ -71,6 +71,13 @@ else
   gate gosec-rea "issues found, see $out/gosec-rea.txt" fail
 fi
 
+echo "== gosec $GOSEC (workers/rea-vm/revm)"
+if GO_WORKDIR=workers/rea-vm/revm "$ROOT/scripts/go.sh" run "github.com/securego/gosec/v2/cmd/gosec@$GOSEC" -fmt=text ./... > "$out/gosec-revm.txt" 2>&1; then
+  gate gosec-revm "$(grep -E '^ +(Issues|Nosec)' "$out/gosec-revm.txt" | tr -s ' ' | tr '\n' ' ')" ok
+else
+  gate gosec-revm "issues found, see $out/gosec-revm.txt" fail
+fi
+
 echo "== govulncheck $GOVULNCHECK"
 if "$ROOT/scripts/go.sh" run "golang.org/x/vuln/cmd/govulncheck@$GOVULNCHECK" ./... > "$out/govulncheck.txt" 2>&1; then
   gate govulncheck "no vulnerabilities" ok

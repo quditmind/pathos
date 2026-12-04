@@ -84,7 +84,7 @@ func WriteInput(w io.Writer, cfg GuestConfig, artifact io.Reader, size int64, su
 	var h [inputHeaderLen]byte
 	copy(h[:8], InputMagic[:])
 	binary.LittleEndian.PutUint32(h[8:12], uint32(len(raw))) // #nosec G115 -- bounded by MaxConfig
-	binary.LittleEndian.PutUint64(h[12:20], uint64(size))   // #nosec G115 -- non-negative, bounded
+	binary.LittleEndian.PutUint64(h[12:20], uint64(size))    // #nosec G115 -- non-negative, bounded
 	copy(h[20:52], sum[:])
 	if _, err := w.Write(h[:]); err != nil {
 		return err

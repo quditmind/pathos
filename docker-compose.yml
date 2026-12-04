@@ -696,7 +696,6 @@ services:
         VERSION: "${PATHOS_VERSION:-dev}"
         COMMIT: "${PATHOS_COMMIT:-unknown}"
         BUILD_DATE: "${PATHOS_BUILD_DATE:-unknown}"
-        SOURCE_DATE_EPOCH: "${PATHOS_SOURCE_DATE_EPOCH:-1767225600}"
         WITH_FRIDA: "${PATHOS_REVM_WITH_FRIDA:-true}"
         WITH_QILING: "${PATHOS_REVM_WITH_QILING:-true}"
     image: ${PATHOS_IMAGE_PREFIX:-}pathos-worker-rea-vm:${PATHOS_VERSION:-dev}

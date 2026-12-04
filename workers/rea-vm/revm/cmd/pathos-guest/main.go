@@ -92,7 +92,7 @@ func imageVersion() string {
 }
 
 func mount(src, dst, fstype string, flags uintptr, data string) error {
-	if err := os.MkdirAll(dst, 0o755); err != nil && !errors.Is(err, syscall.EROFS) {
+	if err := os.MkdirAll(dst, 0o755); err != nil && !errors.Is(err, syscall.EROFS) { // #nosec G301 -- inside the VM: directories of the overlay root, readable by the unprivileged sample
 		return err
 	}
 	if err := syscall.Mount(src, dst, fstype, flags, data); err != nil {
@@ -226,7 +226,7 @@ func cstr(b []int8) string {
 		if c == 0 {
 			break
 		}
-		s = append(s, byte(c))
+		s = append(s, byte(c)) // #nosec G115 -- utsname bytes (c_char) reinterpreted as bytes
 	}
 	return string(s)
 }
@@ -279,7 +279,7 @@ func setupRoot() error {
 		return err
 	}
 	for _, d := range []string{"/run/ov/upper", "/run/ov/work", newRoot} {
-		if err := os.MkdirAll(d, 0o755); err != nil {
+		if err := os.MkdirAll(d, 0o755); err != nil { // #nosec G301 -- inside the VM: the sample needs to traverse these directories
 			return err
 		}
 	}
@@ -328,7 +328,7 @@ func makeDev(dir string) error {
 		}
 	}
 	for _, d := range []string{"shm", "pts"} {
-		if err := os.Mkdir(filepath.Join(dir, d), 0o755); err != nil {
+		if err := os.Mkdir(filepath.Join(dir, d), 0o755); err != nil { // #nosec G301 -- inside the VM: the sample's own /dev
 			return err
 		}
 		if err := os.Chmod(filepath.Join(dir, d), 0o1777|os.ModeSticky); err != nil { // #nosec G302 -- like /dev/shm
@@ -628,6 +628,7 @@ func runStrace(cfg proto.GuestConfig, sample string, out *tail) (proto.ToolRun, 
 	tr := proto.ToolRun{Tool: proto.ToolStrace}
 	logPath := traceDir + "/strace.log"
 	start := time.Now()
+	// #nosec G204 -- fixed strace path; the sample path is the VM's own copy (/work/<checked name>)
 	cmd := exec.Command(stracePath, "-f", "-ttt", "-qq", "-s", "256", "--seccomp-bpf", "-o", logPath, "-u", "sample",
 		"-e", "trace="+straceSet, "--", sample)
 	cmd.Dir = "/work"
@@ -792,11 +793,11 @@ func ioctl(fd int, req uintptr, arg unsafe.Pointer) error {
 func ifUp(fd int, name string) error {
 	var r ifreqFlags
 	copy(r.Name[:], name)
-	if err := ioctl(fd, syscall.SIOCGIFFLAGS, unsafe.Pointer(&r)); err != nil {
+	if err := ioctl(fd, syscall.SIOCGIFFLAGS, unsafe.Pointer(&r)); err != nil { // #nosec G103 -- SIOCGIFFLAGS needs a pointer to struct ifreq
 		return err
 	}
 	r.Flags |= syscall.IFF_UP | syscall.IFF_RUNNING
-	return ioctl(fd, syscall.SIOCSIFFLAGS, unsafe.Pointer(&r))
+	return ioctl(fd, syscall.SIOCSIFFLAGS, unsafe.Pointer(&r)) // #nosec G103 -- SIOCSIFFLAGS needs a pointer to struct ifreq
 }
 
 func setAddr(fd int, name string, req uintptr, ip [4]byte) error {
@@ -804,7 +805,7 @@ func setAddr(fd int, name string, req uintptr, ip [4]byte) error {
 	copy(r.Name[:], name)
 	r.Addr.Family = syscall.AF_INET
 	r.Addr.Addr = ip
-	return ioctl(fd, req, unsafe.Pointer(&r))
+	return ioctl(fd, req, unsafe.Pointer(&r)) // #nosec G103 -- interface ioctls need a pointer to struct ifreq
 }
 
 // netSetup brings up the loopback interface and, only with the egress

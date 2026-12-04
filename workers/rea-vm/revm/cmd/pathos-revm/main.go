@@ -252,7 +252,7 @@ func (c RunConfig) deadline() time.Duration {
 }
 
 func fileSHA256(path string) (string, error) {
-	f, err := os.Open(path) // #nosec G304 -- image files and the job's artifact
+	f, err := os.Open(path) // #nosec G304 G703 -- image files and the job's artifact
 	if err != nil {
 		return "", err
 	}
@@ -270,7 +270,7 @@ func fail(code int, diag, msg string) int {
 }
 
 func runCmd(cfgPath, artifact, output, tmp string) int {
-	raw, err := os.ReadFile(cfgPath) // #nosec G304 -- the job's configuration
+	raw, err := os.ReadFile(cfgPath) // #nosec G304 G703 -- the job's configuration
 	if err != nil {
 		return fail(exitUsage, "PTH-REA-1015", "configuration: "+err.Error())
 	}
@@ -301,7 +301,7 @@ func runCmd(cfgPath, artifact, output, tmp string) int {
 		return fail(exitImage, "PTH-REA-1014", "the guest root file system does not match the image manifest")
 	}
 	// 3. The artifact the worker verified.
-	st, err := os.Stat(artifact)
+	st, err := os.Stat(artifact) // #nosec G703 -- the job's artifact path (argument from the sandbox runner)
 	if err != nil || !st.Mode().IsRegular() {
 		return fail(exitUsage, "PTH-REA-1015", "the artifact is not available")
 	}
@@ -346,7 +346,7 @@ func runCmd(cfgPath, artifact, output, tmp string) int {
 	default:
 		doc.VM.Exit = "poweroff"
 	}
-	f, err := os.Open(resPath) // #nosec G304 -- the job's result disk
+	f, err := os.Open(resPath) // #nosec G304 G703 -- the job's result disk
 	if err != nil {
 		return fail(exitInternal, "PTH-REA-1015", err.Error())
 	}
@@ -367,7 +367,7 @@ func runCmd(cfgPath, artifact, output, tmp string) int {
 	if err != nil {
 		return fail(exitInternal, "PTH-REA-1015", err.Error())
 	}
-	if err := os.WriteFile(output, out, 0o600); err != nil {
+	if err := os.WriteFile(output, out, 0o600); err != nil { // #nosec G703 -- the job's output path (argument from the sandbox runner)
 		return fail(exitInternal, "PTH-REA-1015", err.Error())
 	}
 	fmt.Fprintf(os.Stderr, "pathos-revm: VM %s after %d ms (guest image %s)\n", doc.VM.Exit, doc.VM.DurationMS, m.Version)
@@ -378,12 +378,12 @@ func runCmd(cfgPath, artifact, output, tmp string) int {
 }
 
 func writeInputDisk(path, artifact string, size int64, cfg RunConfig) error {
-	in, err := os.Open(artifact) // #nosec G304 -- the job's artifact
+	in, err := os.Open(artifact) // #nosec G304 G703 -- the job's artifact
 	if err != nil {
 		return err
 	}
 	defer in.Close()
-	out, err := os.OpenFile(path, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o600) // #nosec G304 -- in the job's VM directory
+	out, err := os.OpenFile(path, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o600) // #nosec G304 G703 -- in the job's VM directory
 	if err != nil {
 		return err
 	}
@@ -403,7 +403,7 @@ func writeInputDisk(path, artifact string, size int64, cfg RunConfig) error {
 }
 
 func createResultDisk(path string) error {
-	f, err := os.OpenFile(path, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o600) // #nosec G304 -- in the job's VM directory
+	f, err := os.OpenFile(path, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o600) // #nosec G304 G703 -- in the job's VM directory
 	if err != nil {
 		return err
 	}
@@ -487,7 +487,7 @@ func relay(addr string) error {
 	if !proxyRe.MatchString(addr) {
 		return errors.New("invalid proxy address")
 	}
-	c, err := net.DialTimeout("tcp", addr, 10*time.Second)
+	c, err := net.DialTimeout("tcp", addr, 10*time.Second) // #nosec G704 -- the operator's egress proxy (PATHOS_REVM_EGRESS_PROXY), host:port checked above
 	if err != nil {
 		return err
 	}
