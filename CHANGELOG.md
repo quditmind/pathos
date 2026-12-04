@@ -64,6 +64,7 @@ Follow-ups of the 2026-11-23 manual security review:
 
 **Upgrade note:** migration 00072 fills the rollups from the findings table while writes to findings wait (29 s for 10 million findings on the test machine); 00073 builds its indexes without blocking writes (about 2 minutes and 2.3 GB of disk at 10 million findings).
 ### Fixed
+- **Finding rollups did not fold on fresh installations.** The jobs service runs the fold as `pathos_app`, which had no `TEMPORARY` privilege on a database created by `deploy/postgres/init/00-pathos.sh`, so the change log kept growing (pages stayed correct but slowed down). Migration 00072 and the init script now grant it.
 - **Private-CA TLS errors on outbound webhooks were reported with a generic code.** A delivery, "Send test" or connector health check that fails because the server certificate comes from an untrusted CA now reports `PTH-CONN-1702` (add the private CA bundle). Failed deliveries in the deliveries list and the test results of webhooks and ticket connections now carry an `error_code`.
 - **The container registry health check ignored the connection's private CA bundle**, so a registry behind a private CA failed the check even with the bundle configured. The check now uses the bundle like the sync does. Untrusted-certificate errors from the check, the sync and image reads report `PTH-CONN-1702`.
 - **Ticket creation in Jira or ServiceNow behind an untrusted private CA** now reports `PTH-CONN-1702` instead of the generic `PTH-CONN-1250`.
