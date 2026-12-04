@@ -18,6 +18,9 @@
 #     through the runner, checks the facts, and runs `pathos-rea selftest`
 #     through the runner to check its isolation.
 # Everything is removed afterwards. Docker resources: REA_E2E_PREFIX (m10-rea-e2e).
+# Rootless Docker: DOCKER_HOST is the rootless daemon; BUILD_DOCKER_HOST is
+# the daemon that builds the fixtures and the test binary into the checkout
+# (see workers/fuzz/test/sandbox-e2e.sh).
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/../../.." && pwd)"
 IMAGE="${1:-pathos-worker-rea:dev}"
@@ -35,7 +38,7 @@ GO_IMAGE="golang:1.27.4-trixie@sha256:f18c3d73a184fb0582828510722e723b63a93f7188
 PY_IMAGE="python:3.13-slim-trixie@sha256:e48f59cdba69a3cbd9ed2cf0f348d90d45a8d350d98134cf1070bc106ee9ed90"
 
 echo "== fixtures (our own builds, no network)"
-docker run --rm --name "$P-build" --network none -u "$(id -u):$(id -g)" -e HOME=/tmp -e GOCACHE=/tmp/gocache -e GOFLAGS=-mod=mod \
+DOCKER_HOST="${BUILD_DOCKER_HOST:-${DOCKER_HOST:-}}" docker run --rm --name "$P-build" --network none -u "$(id -u):$(id -g)" -e HOME=/tmp -e GOCACHE=/tmp/gocache -e GOFLAGS=-mod=mod \
   -v "$ROOT/workers/rea/test/fixtures:/f:ro" -v "$WORK/bin:/out" "$GO_IMAGE" sh -c '
     set -e
     gcc -O1 -o /out/hello /f/hello-c/hello.c
@@ -44,7 +47,7 @@ docker run --rm --name "$P-build" --network none -u "$(id -u):$(id -g)" -e HOME=
 ls -l "$WORK/bin"
 
 echo "== test binary"
-GOFLAGS="-tags=rea_e2e" GO_DOCKER_ARGS="-e CGO_ENABLED=0" \
+DOCKER_HOST="${BUILD_DOCKER_HOST:-${DOCKER_HOST:-}}" GOFLAGS="-tags=rea_e2e" GO_DOCKER_ARGS="-e CGO_ENABLED=0" \
   "$ROOT/scripts/go.sh" test -c -o "/repo/.rea-e2e-$$/worker.test" ./internal/worker
 chmod 0755 "$WORK" "$WORK/bin" "$WORK/worker.test"
 chmod 0644 "$WORK"/bin/*

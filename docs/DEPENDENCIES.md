@@ -226,6 +226,8 @@ The plugin has no third-party runtime dependencies: it uses the IntelliJ Platfor
 | IntelliJ IDEA | 2025.3 (build platform), 2026.3 (verifier) | Compile and test against; not redistributed | JetBrains user agreement (IntelliJ IDEA) |
 | JUnit, opentest4j | 4.13.2, 1.3.0 | Unit tests | EPL-1.0, Apache-2.0 |
 | `eclipse-temurin` JDK image | 21.0.13_9 (digest-pinned) | Build container (`scripts/gradle-jetbrains.sh`) | GPL-2.0 with Classpath Exception |
+| Remote-Robot (`robot-server-plugin`, `remote-robot`, `remote-fixtures`) | 0.11.23 | Opt-in UI test in a real IDE (`scripts/jetbrains-ui-test.sh`); loaded only into the test IDE | Apache-2.0 |
+| Xvfb, git (Ubuntu packages in `ide/jetbrains/uitest/Dockerfile`) | Ubuntu 24.04 | Virtual display and fixture checkout of the UI test container | MIT/X11, GPL-2.0 |
 
 ## Test and security tooling (not shipped)
 

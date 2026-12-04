@@ -7,6 +7,7 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 )
 
 func TestSelfHostedRequestShape(t *testing.T) {
@@ -78,5 +79,14 @@ func TestSelfHostedRequestShape(t *testing.T) {
 	bad, _ := New(Config{Kind: SelfHosted, BaseURL: srv.URL + "/v1/missing"})
 	if err := bad.Validate(context.Background(), "m"); err == nil || !strings.Contains(err.Error(), "ollama pull") {
 		t.Errorf("404 should explain base URL / model pull: %v", err)
+	}
+}
+
+func TestCheckTimeout(t *testing.T) {
+	if checkTimeout(SelfHosted) < 2*time.Minute {
+		t.Error("a self-hosted server needs time to load the model on the first check")
+	}
+	if checkTimeout(OpenAI) != time.Minute || checkTimeout(Anthropic) != time.Minute {
+		t.Error("cloud providers keep the 60 s check")
 	}
 }

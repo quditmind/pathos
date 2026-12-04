@@ -21,7 +21,16 @@ repositories {
     intellijPlatform {
         defaultRepositories()
     }
+    // Remote-Robot client of the opt-in UI test (uiTest source set) only.
+    maven("https://packages.jetbrains.team/maven/p/ij/intellij-dependencies") {
+        content { includeGroup("com.intellij.remoterobot") }
+    }
 }
+
+// UI test against a real IDE (opt-in, scripts/jetbrains-ui-test.sh): drives the
+// IDE started by runIdeForUiTests through the Remote-Robot server plugin. Not
+// part of `build`.
+val uiTest: SourceSet = sourceSets.create("uiTest")
 
 java {
     sourceCompatibility = JavaVersion.VERSION_21
@@ -40,6 +49,8 @@ kotlin {
     }
 }
 
+val remoteRobotVersion = providers.gradleProperty("remoteRobotVersion").get()
+
 dependencies {
     intellijPlatform {
         intellijIdea(providers.gradleProperty("platformVersion"))
@@ -47,6 +58,11 @@ dependencies {
     }
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.opentest4j:opentest4j:1.3.0")
+
+    uiTest.implementationConfigurationName(kotlin("stdlib"))
+    uiTest.implementationConfigurationName("com.intellij.remoterobot:remote-robot:$remoteRobotVersion")
+    uiTest.implementationConfigurationName("com.intellij.remoterobot:remote-fixtures:$remoteRobotVersion")
+    uiTest.implementationConfigurationName("junit:junit:4.13.2")
 }
 
 intellijPlatform {
@@ -73,9 +89,58 @@ intellijPlatform {
     }
 }
 
+intellijPlatformTesting {
+    runIde {
+        // The real IDE with this plugin and the Remote-Robot server (port 8082,
+        // loopback only), opening the project given by -PuiTestProject. It needs a
+        // display: scripts/jetbrains-ui-test.sh runs it under Xvfb in a container.
+        register("runIdeForUiTests") {
+            task {
+                val project = providers.gradleProperty("uiTestProject")
+                argumentProviders += CommandLineArgumentProvider { listOfNotNull(project.orNull) }
+                jvmArgumentProviders += CommandLineArgumentProvider {
+                    listOf(
+                        "-Drobot-server.port=8082",
+                        "-Drobot-server.host.public=false",
+                        "-Dide.mac.message.dialogs.as.sheets=false",
+                        "-Djb.privacy.policy.text=<!--999.999-->",
+                        "-Djb.consents.confirmation.enabled=false",
+                        "-Didea.trust.all.projects=true",
+                        "-Dide.show.tips.on.startup.default.value=false",
+                        "-Didea.initially.ask.config=never",
+                        "-Dide.newUsersOnboarding=false",
+                        "-Dide.experimental.ui=true",
+                    )
+                }
+            }
+            plugins {
+                robotServerPlugin(remoteRobotVersion)
+            }
+        }
+    }
+}
+
 tasks {
     test {
         // Headless IDE for BasePlatformTestCase.
         systemProperty("java.awt.headless", "true")
+    }
+
+    register<Test>("uiTest") {
+        description = "Drives the IDE started by runIdeForUiTests (scripts/jetbrains-ui-test.sh)."
+        group = "verification"
+        testClassesDirs = uiTest.output.classesDirs
+        classpath = uiTest.runtimeClasspath
+        // Never part of `check`/`build`; always runs when asked for.
+        outputs.upToDateWhen { false }
+        // Gson in the Remote-Robot client reads JDK exception fields.
+        jvmArgs("--add-opens", "java.base/java.lang=ALL-UNNAMED")
+        systemProperty("pathos.uitest.robotUrl", providers.gradleProperty("uiTestRobotUrl").getOrElse("http://127.0.0.1:8082"))
+        systemProperty("pathos.uitest.stubPort", providers.gradleProperty("uiTestStubPort").getOrElse("18090"))
+        systemProperty("pathos.uitest.reportDir", layout.buildDirectory.dir("reports/ui-test").get().asFile.absolutePath)
+        testLogging {
+            events("passed", "failed", "skipped", "standard_out", "standard_error")
+            exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
+        }
     }
 }

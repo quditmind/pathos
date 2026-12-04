@@ -16,6 +16,13 @@
 # the fuzz sample plus a malicious probe (workers/fuzz/test/sandbox-probe)
 # and checks that every escape attempt failed and the planted bugs were
 # still reported. Everything is removed afterwards.
+#
+# Rootless Docker: point DOCKER_HOST at the rootless daemon and set
+# BUILD_DOCKER_HOST to the daemon that builds the test binary into the
+# checkout (scripts/go.sh runs as your UID, which a rootless daemon maps to
+# a subordinate UID that cannot write there), e.g.
+#   BUILD_DOCKER_HOST=unix:///var/run/docker.sock \
+#   DOCKER_HOST=unix://$XDG_RUNTIME_DIR/docker.sock workers/fuzz/test/sandbox-e2e.sh IMAGE
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/../../.." && pwd)"
 IMAGE="${1:-pathos-worker-fuzz:dev}"
@@ -32,7 +39,7 @@ cleanup() {
 trap cleanup EXIT
 
 echo "== test binary"
-GOFLAGS="-tags=sandbox_e2e" GO_DOCKER_ARGS="-e CGO_ENABLED=0" \
+DOCKER_HOST="${BUILD_DOCKER_HOST:-${DOCKER_HOST:-}}" GOFLAGS="-tags=sandbox_e2e" GO_DOCKER_ARGS="-e CGO_ENABLED=0" \
   "$ROOT/scripts/go.sh" test -c -o "/repo/.sandbox-e2e-$$/worker.test" ./internal/worker
 chmod 0755 "$WORK" "$WORK/worker.test"
 

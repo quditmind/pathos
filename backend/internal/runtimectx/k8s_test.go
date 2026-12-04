@@ -2,6 +2,7 @@ package runtimectx
 
 import (
 	"context"
+	"errors"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
@@ -286,6 +287,19 @@ func TestCollectErrors(t *testing.T) {
 			keys = append(keys, w.Key())
 		}
 		t.Errorf("partial inventory: %v", keys)
+	}
+	// A valid credential that can list nothing fails (not an empty partial
+	// inventory), cluster-wide and namespace-scoped.
+	all := map[string]bool{}
+	for _, r := range Resources {
+		all[r.path("")] = true
+		all[r.path("payments")] = true
+	}
+	for _, nss := range [][]string{nil, {"payments"}} {
+		kc = fakeClient(t, &fakeAPI{token: "t", forbidden: all})
+		if _, warnings, err := kc.Collect(context.Background(), nss); !errors.Is(err, ErrNothingReadable) || len(warnings) == 0 {
+			t.Errorf("all denied (%v): want ErrNothingReadable with warnings, got %v %v", nss, err, warnings)
+		}
 	}
 	// Namespace-scoped collection lists per namespace.
 	api = &fakeAPI{token: "t"}

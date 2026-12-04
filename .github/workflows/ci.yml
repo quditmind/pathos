@@ -6,6 +6,9 @@
 #   vscode-extension  typecheck, unit tests and .vsix package of ide/vscode, npm audit
 #   jetbrains-plugin  unit and IntelliJ Platform tests, plugin ZIP and Plugin Verifier
 #                     (two IDE versions) of ide/jetbrains, built in a pinned JDK container
+#   jetbrains-ui-test opt-in (manual run with jetbrains_ui_test, or a pull request with
+#                     the label jetbrains-ui-test): the plugin in a real IntelliJ IDEA
+#                     under Xvfb, driven by Remote-Robot against a stub PATHOS API
 #   stack        builds every image, starts the full Compose stack from a fresh
 #                install, then: smoke test, Playwright browser tests, Trivy on
 #                our images and an OWASP ZAP baseline (scripts/security-scan.sh);
@@ -19,6 +22,11 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+    inputs:
+      jetbrains_ui_test:
+        description: "Also run the JetBrains plugin UI test in a real IDE (about 20 minutes)"
+        type: boolean
+        default: false
   # Weekly run catches new advisories (Trivy, govulncheck) and runs the DAST.
   schedule:
     - cron: "17 3 * * 1"
@@ -248,6 +256,36 @@ jobs:
           path: ide/jetbrains/build/distributions/*.zip
           if-no-files-found: error
           retention-days: 14
+
+  jetbrains-ui-test:
+    if: >-
+      (github.event_name == 'workflow_dispatch' && inputs.jetbrains_ui_test) ||
+      (github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'jetbrains-ui-test'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Own cache key: this job also holds the Remote-Robot server plugin and client.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/pathos-gradle
+          key: jetbrains-ui-gradle-${{ hashFiles('ide/jetbrains/gradle/verification-metadata.xml', 'ide/jetbrains/gradle/wrapper/gradle-wrapper.properties', 'ide/jetbrains/*.gradle.kts', 'ide/jetbrains/gradle.properties') }}
+          restore-keys: |
+            jetbrains-ui-gradle-
+            jetbrains-gradle-
+      - name: UI test in IntelliJ IDEA (Xvfb, Remote-Robot, stub PATHOS API)
+        run: scripts/jetbrains-ui-test.sh
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: pathos-jetbrains-ui-test
+          path: |
+            ide/jetbrains/build/reports/ui-test/
+            ide/jetbrains/build/reports/tests/uiTest/
+          if-no-files-found: ignore
+          retention-days: 7
 
   stack:
     needs: [backend, integration, frontend]

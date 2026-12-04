@@ -5,6 +5,7 @@
 package io.github.quditmind.pathos.service
 
 import com.intellij.codeInsight.daemon.DaemonCodeAnalyzer
+import com.intellij.notification.Notification
 import com.intellij.notification.NotificationAction
 import com.intellij.notification.NotificationGroupManager
 import com.intellij.notification.NotificationType
@@ -397,15 +398,24 @@ class PathosProjectService(private val project: Project) : Disposable {
         notify(msg + rid, NotificationType.ERROR)
     }
 
-    fun notify(message: String, type: NotificationType, vararg actions: NotificationAction) {
+    /** Shown notifications by message: a repeated message replaces the earlier balloon instead of stacking. */
+    private val shown = HashMap<String, Notification>()
+
+    fun notify(message: String, type: NotificationType, vararg actions: NotificationAction): Notification {
+        // Notification content is HTML; messages can contain server text.
+        val content = XmlStringUtil.escapeString(message)
         val n = NotificationGroupManager.getInstance().getNotificationGroup(NOTIFICATION_GROUP)
-            // Notification content is HTML; messages can contain server text.
-            .createNotification("PATHOS", XmlStringUtil.escapeString(message), type)
+            .createNotification("PATHOS", content, type)
         for (a in actions) n.addAction(a)
+        synchronized(shown) {
+            shown.values.removeIf { it.isExpired }
+            shown.put("$type\u0000$content", n)?.expire()
+        }
         n.notify(project)
+        return n
     }
 
-    private fun notifyWithSettings(message: String, type: NotificationType) {
+    private fun notifyWithSettings(message: String, type: NotificationType): Notification =
         notify(
             message,
             type,
@@ -413,7 +423,6 @@ class PathosProjectService(private val project: Project) : Disposable {
                 ShowSettingsUtil.getInstance().showSettingsDialog(project, PathosConfigurable::class.java)
             },
         )
-    }
 
     companion object {
         const val NOTIFICATION_GROUP = "PATHOS"

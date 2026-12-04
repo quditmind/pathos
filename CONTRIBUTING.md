@@ -24,6 +24,21 @@ docker compose up -d --wait       # https://localhost
 
 CI (`.github/workflows/ci.yml`) runs all of these on every pull request, starting from a fresh install.
 
+### Live tests (opt-in)
+
+These tests talk to real services instead of stubs. They never run in the normal CI jobs; run them when you change the code they cover.
+
+| Command | What it runs |
+|---|---|
+| `make test-live-ai` | AI triage and fix proposal with verification against a real model server (`scripts/test-live-ai.sh`) |
+| `make test-live-secrets` | Live secret validation against the real provider endpoints (invalid credentials only) and a local HTTPS mock (`scripts/test-live-secrets.sh`) |
+| `make test-live-k8s` | Kubernetes and registry runtime context against a throw-away kind cluster and TLS registry (`scripts/test-live-k8s.sh`; needs `kind` and `kubectl`) |
+| `make test-jetbrains-ui` | The JetBrains plugin in a real IntelliJ IDEA under Xvfb, driven by Remote-Robot against a stub API ([ide/jetbrains/README.md](ide/jetbrains/README.md)) |
+
+`make test-live-ai` starts a throw-away Ollama container on its own network and pulls `PATHOS_LIVE_AI_MODEL` (default `qwen2.5-coder:3b`, about 1.9 GB, cached in `~/.cache/pathos-live-ollama`; `LIVE_AI_GPU=true` passes `--gpus all`), or uses your own OpenAI-compatible server with `PATHOS_LIVE_AI_URL` (for example `http://host.docker.internal:11434/v1`; the model must already be there). It runs `TestLiveAI` in the worker-sast image (`LIVE_AI_SAST_IMAGE`, default `pathos-worker-sast:dev`): a real Opengrep finding on a small Flask handler, the review prompt, the model's answer through the strict output validation and the approval policy, a fix proposal, and its verification (the diff applied with `internal/aifix`, Opengrep run on the original and the fixed file). Then `TestLiveAIService` runs triage through the API, the review worker and a throw-away PostgreSQL. A small model may propose a fix that the verification rejects; the test reports that and passes, because the verification did its job. `PATHOS_LIVE_AI_REQUIRE_VERIFIED=true` makes it fail instead.
+
+`make test-live-secrets` runs the checks of live secret validation in the worker-core image (`IMAGE=`, default `pathos-worker-core:dev`) behind a real Squid egress proxy with `deploy/egress/squid.conf`. It sends one random, never-valid credential in each provider's format to each provider's real read-only endpoint (11 providers, about 12 requests, one per second) and expects "inactive"; Azure Storage is left out because its endpoint is a customer's storage account. It then checks the "active" path over TLS against a local HTTPS mock of every provider. **The "active" path against the real providers is not tested**: that needs real, live credentials, which the test never uses.
+
 ### CodeGraph and threat-model browser tests
 
 `e2e/tests/codegraph.spec.ts` builds the CodeGraph of a real application through the discovery worker, and `e2e/tests/threatmodels.spec.ts` generates a threat model from one. Both need the `graph` Compose profile; without it they skip with the reason. To run them locally:
