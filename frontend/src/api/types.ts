@@ -1520,6 +1520,8 @@ export interface ApiToken {
   last_used_at: string | null;
   revoked_at: string | null;
   created_at: string;
+  /** Created by PATHOS 3.x (pathos_pat_): still valid; rotate it (GC-PLAT-1402). */
+  legacy_prefix?: boolean;
 }
 
 export interface McpServer {

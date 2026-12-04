@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { Copy, KeyRound, Trash2 } from "lucide-react";
+import { Copy, KeyRound, RefreshCw, Trash2 } from "lucide-react";
 import { api } from "@/api/client";
 import type { ApiToken } from "@/api/types";
 import { Button } from "@/components/ui/button";
@@ -18,6 +18,8 @@ export function TokensPage() {
   const create = useAIMutation((body: unknown) => api<{ secret: string; mcp_url: string; api_url: string; token: ApiToken }>("/api/v1/me/tokens", { method: "POST", body }));
   const toggleScope = (sc: string) => setScopes((x) => (x.includes(sc) ? x.filter((y) => y !== sc) : [...x, sc]));
   const revoke = useAIMutation((id: string) => api(`/api/v1/me/tokens/${id}`, { method: "DELETE" }));
+  // Rotation: same name, scopes and expiry, new secret with the current prefix; the old token is revoked.
+  const rotate = useAIMutation((id: string) => api<{ secret: string; mcp_url: string; api_url: string; token: ApiToken }>(`/api/v1/me/tokens/${id}/rotate`, { method: "POST" }));
   const submit = (e: FormEvent) => {
     e.preventDefault();
     create.mutate({ name: name.trim(), days: Number(days), scopes }, { onSuccess: (r) => { setCreated({ secret: r.secret, url: r.mcp_url, api: r.api_url, scopes: r.token.scopes }); setName(""); } });
@@ -31,6 +33,7 @@ export function TokensPage() {
       <Card className="mb-4 p-4">
         <form onSubmit={submit} className="flex flex-wrap items-end gap-3">
           {create.isError && <div className="w-full"><ErrorPanel error={create.error} /></div>}
+          {rotate.isError && <div className="w-full"><ErrorPanel error={rotate.error} /></div>}
           <div><Label htmlFor="t-name">Name</Label><Input id="t-name" required maxLength={100} placeholder="Claude Code on laptop" value={name} onChange={(e) => setName(e.target.value)} className="w-64" /></div>
           <div><Label htmlFor="t-days">Expires in</Label>
             <Select id="t-days" value={days} onChange={(e) => setDays(e.target.value)}>{["7", "30", "90"].map((d) => <option key={d} value={d}>{d} days</option>)}</Select></div>
@@ -53,12 +56,16 @@ export function TokensPage() {
                 return (
                   <tr key={t.id}>
                     <Td className="font-medium">{t.name}</Td>
-                    <Td className="font-mono text-[12px]">{t.prefix}…</Td>
+                    <Td className="font-mono text-[12px]">{t.prefix}…{t.legacy_prefix && !t.revoked_at && <> <span title="Created by PATHOS 3.x. It still works; rotate it to get a token with the current prefix (GC-PLAT-1402)."><Badge tone="warning">old prefix</Badge></span></>}</Td>
                     <Td className="text-[12px]">{t.scopes.map((sc) => ({ mcp: "MCP", "api:read": "REST read", "api:write": "REST write" } as Record<string, string>)[sc] ?? sc).join(", ")}</Td>
                     <Td>{t.revoked_at ? <Badge>revoked</Badge> : expired ? <Badge tone="warning">expired</Badge> : <Badge tone="success">active</Badge>}</Td>
                     <Td className="tabular text-[12px] text-muted-foreground">{formatDateTime(t.last_used_at)}</Td>
                     <Td className="tabular text-[12px] text-muted-foreground">{formatDateTime(t.expires_at)}</Td>
-                    <Td>{!t.revoked_at && !expired && <Button size="icon" variant="ghost" aria-label={`Revoke ${t.name}`} onClick={() => revoke.mutate(t.id)}><Trash2 /></Button>}</Td>
+                    <Td className="whitespace-nowrap">{!t.revoked_at && !expired && <>
+                      <Button size="icon" variant="ghost" aria-label={`Rotate ${t.name}`} title="Rotate: new secret, same name, permissions and expiry; the old secret stops working"
+                        onClick={() => rotate.mutate(t.id, { onSuccess: (r) => setCreated({ secret: r.secret, url: r.mcp_url, api: r.api_url, scopes: r.token.scopes }) })}><RefreshCw /></Button>
+                      <Button size="icon" variant="ghost" aria-label={`Revoke ${t.name}`} onClick={() => revoke.mutate(t.id)}><Trash2 /></Button>
+                    </>}</Td>
                   </tr>
                 );
               })}
