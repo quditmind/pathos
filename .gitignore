@@ -45,4 +45,5 @@ e2e/playwright-report/
 /.rea-e2e-*/
 /.live-ai-*/
 /.live-secrets-*/
+/.revm-e2e-*/
 e2e/.rea-build/

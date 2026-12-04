@@ -8,7 +8,8 @@ import { formatDateTime } from "@/lib/utils";
 import { analysisReady, hideToolNames, kindOf, useAnalysis, type Analysis } from "./api";
 import { AnalysisStatusBadge } from "./badges";
 import { reaTabs, type ReaAnalysisSearch, type ReaTab } from "./search";
-import { CallGraphTab, DiffTab, FunctionsTab, HistoryTab, RuntimeTab, StringsImportsTab } from "./tabs";
+import { RuntimeTab } from "./DynamicTab";
+import { CallGraphTab, DiffTab, FunctionsTab, HistoryTab, StringsImportsTab } from "./tabs";
 
 export const tabLabel: Record<ReaTab, string> = {
   functions: "Functions",
@@ -104,7 +105,7 @@ export function AnalysisView({ analysis, counts, search, onNavigate }: { analysi
             {tab === "functions" && <FunctionsTab analysis={analysis} selected={search.fn} onSelect={(fn) => onNavigate({ ...search, fn })} />}
             {tab === "call-graph" && <CallGraphTab analysis={analysis} node={search.node} onNode={(node) => onNavigate({ ...search, node })} />}
             {tab === "strings" && <StringsImportsTab analysis={analysis} />}
-            {tab === "runtime" && <RuntimeTab />}
+            {tab === "runtime" && <RuntimeTab analysis={analysis} />}
             {tab === "diff" && <DiffTab analysis={analysis} />}
             {tab === "history" && <HistoryTab analysis={analysis} />}
           </>

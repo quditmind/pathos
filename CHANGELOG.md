@@ -4,6 +4,23 @@ All notable changes are listed here. Versions follow [Semantic Versioning](https
 
 ## [Unreleased]
 
+## [3.1.0] — 2026-12-04
+
+Feature release: the reverse-engineering sandbox tier (M11). Untrusted build artifacts can be run in a throwaway KVM virtual machine to observe their behaviour. It is off by default (feature flag `reverse_engineering_sandbox`) and needs a host with KVM. Includes everything in 3.0.3.
+
+### Added
+- **Reverse engineering, sandbox tier (dynamic analysis, M11).** It is behind the new feature flag `reverse_engineering_sandbox`, which is off by default, and needs a host with KVM.
+  - **Where artifacts run.** A build artifact now runs only inside a throwaway KVM virtual machine (QEMU microvm). The VM is started fresh for each run from a read-only, checksummed guest image and destroyed afterwards. It has no network by default, CPU, memory and time limits, and one small result disk as its only way back.
+  - **Tracing.** strace traces system calls, Frida hooks library calls, and Qiling runs statically linked programs of other architectures.
+  - **Findings.** Observed network attempts, writes outside the working directory, persistence, privilege changes, anti-debugging and sandbox tampering become finding proposals. Their evidence is labelled *observed*, and *verified* where the static analysis of the same file explains them. A person creates them as findings (*Needs review*) or dismisses them.
+  - **Screens.** The Runtime behaviour tab of a binary analysis shows the run, its progress, the behaviours and the trace timeline. Configurations › Reverse engineering tools shows the sandbox health (worker, KVM, guest image version) and the sandbox settings.
+  - **New worker.** New worker image `pathos-worker-rea-vm` (Compose profile `rea-vm`, services `worker-rea-vm` and `worker-rea-vm-sandbox`).
+  - **Permissions.** New permission `rea.execute`, held by Security Manager by default.
+  - **Error codes.** New codes `PTH-REA-1013` (no KVM), `1014` (guest image integrity), `1015` (VM failure), `1016` (egress refused) and `1017` (no sandbox worker).
+  - **Migration.** Migration 00075.
+  - **Docs.** Design, threat model and operator guide: `docs/aspm/PATHOS_REVERSE_ENGINEERING_SANDBOX.md` (ADR-014).
+- **Rules for running artifacts.** The input rule of the static tier applies unchanged: only artifacts from your own builds, or explicitly authorised ones, are executed. Without KVM, dynamic analyses are refused; they never run another way. Network egress for a run is possible only through the egress proxy, when an administrator allowed it, the operator configured it, and someone with `rea.authorize` gave a reason (audited).
+
 ## [3.0.3] — 2026-12-04
 
 Security and quality release. It patches newly published vulnerabilities in four images, tightens worker isolation (per-organization worker registration tokens, separate scanner caches, enforced `network: none`, a command filter in front of clamd) and access scoping (exports, lifecycle, gates, Human Eye), fixes Keycloak client scopes, and makes aggregate pages fast at 10 million findings. Everyone running 3.0.x should upgrade. **Multi-tenant installations:** workers of organizations other than the default one need an organization worker registration token before their next restart (see docs/MULTI_TENANCY.md).
@@ -46,7 +63,6 @@ Follow-ups of the 2026-11-23 manual security review:
 - The averages behind "mean time to remediate" (dashboard, executive report) and the posture average risk are now computed as total ÷ count in SQL on every path, so the rollup and live paths agree to the last digit; displayed values are unchanged. Ties in the dashboard's top repositories and the executive report's top groups are ordered by name.
 
 **Upgrade note:** migration 00072 fills the rollups from the findings table while writes to findings wait (29 s for 10 million findings on the test machine); 00073 builds its indexes without blocking writes (about 2 minutes and 2.3 GB of disk at 10 million findings).
-
 ### Fixed
 - **Private-CA TLS errors on outbound webhooks were reported with a generic code.** A delivery, "Send test" or connector health check that fails because the server certificate comes from an untrusted CA now reports `PTH-CONN-1702` (add the private CA bundle). Failed deliveries in the deliveries list and the test results of webhooks and ticket connections now carry an `error_code`.
 - **The container registry health check ignored the connection's private CA bundle**, so a registry behind a private CA failed the check even with the bundle configured. The check now uses the bundle like the sync does. Untrusted-certificate errors from the check, the sync and image reads report `PTH-CONN-1702`.

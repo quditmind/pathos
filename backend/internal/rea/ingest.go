@@ -28,6 +28,11 @@ import (
 // OnREAResult stores the document of a reverse-engineering execution
 // (scans.Service hook). Errors are recorded on the analysis, never returned.
 func (s *Service) OnREAResult(ctx context.Context, orgID, jobID uuid.UUID, res scans.REAResult) {
+	if res.Scanner == scanners.PathosREVM {
+		// Sandbox tier: a dynamic analysis (dynamic.go).
+		s.onDynamicResult(ctx, orgID, jobID, res)
+		return
+	}
 	ctx = tenant.WithOrg(ctx, orgID)
 	log := s.Log.With("scan_job_id", jobID)
 	var id uuid.UUID

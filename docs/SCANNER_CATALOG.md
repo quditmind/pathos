@@ -763,6 +763,16 @@ Not shipped:
 - Go binaries are read with Go's own debug packages (exact symbol names from the pclntab, build information, linked packages); ELF, PE and Mach-O headers, sections and their entropy, dynamic imports and exports likewise.
 - Secrets in strings and code (cloud and SCM keys, tokens, private keys, credentials in URLs, password assignments, high-entropy tokens) are redacted inside the sandbox, before the document leaves it.
 - Isolation: the artifact is never executed. `pathos-rea` and every tool run only in `worker-rea-sandbox` (network none, UID 10002, read-only root filesystem, no capabilities, CPU, memory and pids limits); each tool also gets its own time budget and an address-space limit (radare2, binwalk) or heap limit (JVM, .NET). radare2 runs in its sandbox mode (`cfg.sandbox`: no shell commands, no file writes). The worker is on the internal `worker-api` network only. Tested by `workers/rea/test/rea-e2e.sh` (own C and Go builds and a firmware blob analysed in the built image; isolation probe).
+
+`worker-rea-vm` (Compose profile `rea-vm`, feature flag `reverse_engineering_sandbox`, PATHOS 3.1) runs `pathos-revm` (PATHOS, Apache-2.0, `workers/rea-vm/revm`). Like `pathos-rea`, it is not a kind of check and has its own queue lane. It executes an artifact in a throwaway KVM virtual machine and traces it with three tools inside the guest image:
+
+| Tool | Version | Licence | Runs on |
+|---|---|---|---|
+| strace | 6.1 | LGPL-2.1-or-later | Native x86_64 programs |
+| Frida (frida-inject) | 17.30.2 | wxWindows Library Licence 3.1 | Dynamically linked native programs |
+| Qiling | 1.4.6 | GPL-2.0-only | Statically linked aarch64, arm, mips, riscv64 and x86 programs |
+
+Its output (`pathos.rea.dynamic/v1`) is a trace and behaviour proposals, not findings. Tracee is not included; see [PATHOS_REVERSE_ENGINEERING_SANDBOX.md](aspm/PATHOS_REVERSE_ENGINEERING_SANDBOX.md#known-limitations).
 - Image size 253 MB (default). Trivy gate passed on 2026-11-20 (0 fixable high or critical vulnerabilities).
 - With `WITH_GHIDRA=true`: 1.43 GB (Ghidra 12.2 needs JDK 25). The Ghidra Server service wrapper (an outdated Netty) is removed and Ghidra's Guava 32.1.3 is replaced by 33.7.2 (Maven Central, SHA-256 pinned); Trivy gate passed on 2026-11-20. Measured in a 4 GB, 2-CPU sandbox runner with a 3 GB analysis memory limit: 7 s for a 16 KB C program, 177 s for a 10 MB Go service (7,264 functions, decompiled pseudo-C of the application's functions). It therefore stays optional.
 - With `WITH_JADX=true`: Jadx 1.5.7 bundles Guava 31.1 inside its single `jadx-*-all.jar` (CVE-2026-102554, fixable only upstream), so that image fails the Trivy gate; Jadx stays optional and off until a fixed release.

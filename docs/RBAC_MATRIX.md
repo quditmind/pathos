@@ -77,6 +77,7 @@ Generated from `backend/internal/authz/catalog.go` with `make rbac-matrix` (`scr
 | `threats.approve` |  | ✓ |  | ✓ |  |  | ✓ |  |  |  |  |  |
 | `rea.run` |  | ✓ |  | ✓ | ✓ | ✓ |  |  |  |  |  |  |
 | `rea.authorize` |  | ✓ |  | ✓ |  |  |  |  |  |  |  |  |
+| `rea.execute` |  | ✓ |  | ✓ |  |  |  |  |  |  |  |  |
 | `reviews.read` |  | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `reviews.assess` |  | ✓ |  | ✓ | ✓ | ✓ |  |  |  |  |  |  |
 | `reviews.assign` |  | ✓ | ✓ | ✓ |  |  |  |  |  |  |  |  |
@@ -107,6 +108,14 @@ Generated from `backend/internal/authz/catalog.go` with `make rbac-matrix` (`scr
 ### AI evidence records (`ai.evidence_read`)
 
 `ai.evidence_read` (PATHOS 3.0 M7, `ai_intelligence` flag) lets a user read AI evidence records: model, prompt and response (redacted), reasoning steps, conclusion, reviewer. It is in the read-only set, so every built-in role has it, and a record is shown only with read access to its subject: `findings.read` on the finding's repository, `threats.read` on the threat model, or for troubleshooting, chat and report records being the requester or holding `ai.configure` organization-wide. Accepting, rejecting and replaying need `ai.review` on the finding's repository (an AI review awaiting approval also `findings.triage`) or `threats.manage` for threat suggestions; model per task and evidence retention need `ai.configure`. See [AI security intelligence](user-guide/ai-security-intelligence.md#permissions).
+
+### Running artifacts (`rea.execute`)
+
+`rea.execute` (PATHOS 3.1 M11, `reverse_engineering_sandbox` flag) lets a user start a **dynamic analysis**, which executes a build artifact inside a throwaway KVM virtual machine. It is granted only to `super_admin` and `security_manager` by default, because running an artifact is a different decision from analysing it statically (`rea.run`).
+
+Starting a run needs `scans.run`, `rea.run` and `rea.execute` on the artifact's repository. The M10 input policy applies unchanged: own builds, or an authorisation by `rea.authorize`.
+
+Network egress for one run additionally needs `rea.authorize`, a reason, and the organization setting that allows egress, which needs `scanners.manage`. Creating findings from observed behaviour needs `findings.triage`. See [the sandbox tier](aspm/PATHOS_REVERSE_ENGINEERING_SANDBOX.md).
 
 ## Organizations and installation administrators (multi-tenancy)
 

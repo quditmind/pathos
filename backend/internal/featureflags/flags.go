@@ -42,6 +42,7 @@ var Known = []Flag{
 	{"threat_models", "Threat modelling on CodeGraph (STRIDE, attack paths)", "M5"},
 	{"ai_intelligence", "AI security intelligence: AI evidence log and replay, model per task, cross-phase correlation, AI threat suggestions", "M7"},
 	{"reverse_engineering", "Reverse engineering workspace (static tier)", "M10"},
+	{"reverse_engineering_sandbox", "Reverse engineering sandbox tier: dynamic analysis in a throwaway KVM virtual machine (needs reverse_engineering)", "M11"},
 	{"remediation_workspace", "Remediation workspace and gates", "M8"},
 	{"continuous_monitoring", "Continuous monitoring feed and architecture drift", "M9"},
 	{"lifecycle_overview", "Application security lifecycle overview", "M3"},

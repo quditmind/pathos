@@ -39,14 +39,14 @@ Each tagged release publishes these images to the GitHub Container Registry, bui
 - `ghcr.io/quditmind/pathos-worker-sast` (opt-in [family worker image](#family-worker-images), built on the signed `pathos-worker-core` of the same release)
 - `ghcr.io/quditmind/pathos-worker-dast` (opt-in family worker image for web application and API targets, without sqlmap and Nikto)
 - `ghcr.io/quditmind/pathos-worker-mobile`, `pathos-worker-binary`, `pathos-worker-ai` and `pathos-worker-fuzz` (opt-in family worker images, built the same way)
-- `ghcr.io/quditmind/pathos-worker-graph` (opt-in CodeGraph discovery family image, built the same way) and `ghcr.io/quditmind/pathos-worker-rea` (opt-in [reverse-engineering worker](#reverse-engineering-worker), a standalone image; signed and pushed like the others)
+- `ghcr.io/quditmind/pathos-worker-graph` (opt-in CodeGraph discovery family image, built the same way) and `ghcr.io/quditmind/pathos-worker-rea` (opt-in [reverse-engineering worker](#reverse-engineering-worker), a standalone image; signed and pushed like the others) and `ghcr.io/quditmind/pathos-worker-rea-vm` (opt-in [dynamic-analysis worker](#dynamic-analysis-worker-sandbox-tier), a standalone image with the KVM guest image; needs `/dev/kvm` on the host)
 
 Use them instead of building locally:
 
 ```bash
-git clone --branch v3.0.3 https://github.com/quditmind/pathos.git && cd pathos
+git clone --branch v3.1.0 https://github.com/quditmind/pathos.git && cd pathos
 ./deploy/scripts/install.sh                 # new installs only
-# in .env:  PATHOS_IMAGE_PREFIX=ghcr.io/quditmind/   PATHOS_VERSION=3.0.3
+# in .env:  PATHOS_IMAGE_PREFIX=ghcr.io/quditmind/   PATHOS_VERSION=3.1.0
 deploy/scripts/upgrade.sh --pull
 ```
 
@@ -55,8 +55,8 @@ Upgrading to a later release works the same way: check out the new tag, set `PAT
 **Verify before you deploy.** Every image is signed with cosign (keyless) by the release workflow at its tag:
 
 ```bash
-cosign verify ghcr.io/quditmind/pathos:3.0.3 \
-  --certificate-identity "https://github.com/quditmind/pathos/.github/workflows/release.yml@refs/tags/v3.0.3" \
+cosign verify ghcr.io/quditmind/pathos:3.1.0 \
+  --certificate-identity "https://github.com/quditmind/pathos/.github/workflows/release.yml@refs/tags/v3.1.0" \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com
 ```
 
@@ -78,7 +78,7 @@ Where to read them:
 
 - `GET /healthz` → `{"status":"ok","version":"…"}` (unchanged).
 - `GET /api/v1/meta` → product, vendor and version without authentication; with a session or token also `commit`, `build_date`, `api_version`, feature flags and the versions of the registered workers and their families (docs/api-reference/diagnostics.md).
-- `pathos --version` / `pathos version` (CLI) and `docker compose exec api pathosctl version` → `Quditmind PATHOS v3.0.3 (build 0123456789ab, 2026-11-20T10:00:00Z)`.
+- `pathos --version` / `pathos version` (CLI) and `docker compose exec api pathosctl version` → `Quditmind PATHOS v3.1.0 (build 0123456789ab, 2026-11-20T10:00:00Z)`.
 - The API and worker log every line with `version`; the startup line also has `commit`.
 - Exports carry the stamp `Quditmind PATHOS v{version} · build {commit} · generated {UTC timestamp}`: CycloneDX SBOM and VEX (`metadata.tools` and the `pathos:generated-by` property), SPDX (`creationInfo.creators` and `creationInfo.comment`), OpenVEX (`tooling`), AI analyst Markdown reports (last line), notification e-mails (footer), the JSON of saved reports (`generated_by`), and CSV exports as the `X-PATHOS-Generated-By` response header (the file itself still starts with its header row, so spreadsheets and scripts read it unchanged).
 
@@ -380,6 +380,53 @@ The update needs about 5 GB of memory while it builds the database: with a `--me
 Build arguments: `PATHOS_REA_WITH_GHIDRA=true` adds Ghidra 12.2 headless with a pinned Eclipse Temurin 25 JDK (decompiled pseudo-C and extra call edges; the GhidraServer wrapper is removed and Guava is replaced by 33.7.2 so the image passes the Trivy gate); `PATHOS_REA_WITH_JADX=true` adds Jadx 1.5.7 (it fails the Trivy gate: its single jar bundles Guava 31.1 with a fixable CVE, so it is off by default); `PATHOS_REA_WITH_ILSPY=false` removes ILSpy.
 
 Measured (M10): default image 253 MB, Trivy 0 fixable HIGH/CRITICAL (unfixed Debian findings only); with Ghidra 1.43 GB, 0 fixable; with Ghidra and Jadx 1.62 GB, fails the gate. A Go service binary of about 10 MB (7,300 functions) is analysed with radare2 and binwalk in about 50 s; with Ghidra in about 180 s (4 GB, 2 CPUs). `workers/rea/test/rea-e2e.sh <image>` tests the image: a C ELF and a Go binary built in the test, a firmware blob made from test data, and an isolation probe (`pathos-rea selftest`) through the real runner.
+
+### Dynamic-analysis worker (sandbox tier)
+
+`worker-rea-vm` (Compose profile `rea-vm`, flag `reverse_engineering_sandbox`) leases only dynamic analyses (trigger `rea_dynamic`, a lane of its own), and nothing else leases them. Each analysis runs the artifact inside a throwaway **KVM** virtual machine that `worker-rea-vm-sandbox` boots with `pathos-revm`. The design, threat model and operator guide are in [PATHOS_REVERSE_ENGINEERING_SANDBOX.md](aspm/PATHOS_REVERSE_ENGINEERING_SANDBOX.md).
+
+The image is standalone: Debian trixie with `qemu-system-x86` 10.0, `pathos-worker`, `pathos-revm`, and the guest image in `/opt/pathos/revm/guest`. The guest image is a Linux 6.12 LTS kernel plus an ext4 root file system with strace, Frida and Qiling, and its checksums are in `manifest.json`.
+
+**Host requirement:** `/dev/kvm`. Set `PATHOS_KVM_GID` to its group id (`stat -c %g /dev/kvm`). Without it the runner reports `kvm no`, and every dynamic analysis is refused (`PTH-REA-1013`). There is never a fallback.
+
+The runner container has:
+
+- `network_mode: none`, `ipc: none`, UID 10002;
+- a read-only root, `cap_drop: ALL`, `no-new-privileges`;
+- only the `/dev/kvm` device;
+- the `rea_vm_sandbox` tmpfs volume (`PATHOS_REVM_SANDBOX_TMPFS`, 4g).
+
+| Variable | Default | Notes |
+|---|---|---|
+| `PATHOS_REVM_MEMORY` | 4g | At least 1 GiB more than the VM memory setting |
+| `PATHOS_REVM_CPUS` | 2 | |
+| `PATHOS_REVM_PIDS` | 256 | |
+| `PATHOS_REA_WORKER_MEMORY` | 1g | For the agent |
+
+Run one `worker-rea-vm` replica per runner. Egress is optional and off by default. It needs `PATHOS_REVM_EGRESS_PROXY` on the agent, a network route from the runner to the proxy (Compose override), and the organization setting. See the operator guide.
+
+| Build argument | Effect |
+|---|---|
+| `PATHOS_REVM_WITH_FRIDA=false` | Removes Frida |
+| `PATHOS_REVM_WITH_QILING=false` | Removes Qiling and most of the Python size |
+
+Measured (M11, development build, 2026-12-04):
+
+| Item | Size or time |
+|---|---|
+| Image | 1.64 GB |
+| Guest root file system | 489 MiB |
+| Guest kernel | 9.0 MiB |
+| VM time, native probe (strace + Frida) | about 2.4 s |
+| VM time, aarch64 probe (Qiling, 2048 MB) | about 1.1 s |
+
+Trivy (HIGH and CRITICAL): 0 fixable findings, 102 unfixed Debian findings. Trivy does not look inside the guest root file system (`rootfs.img`), which keeps the pinned Debian bookworm packages of its base image. `workers/rea-vm/test/revm-e2e.sh <image>` tests the image on a KVM host:
+
+- the no-KVM and tampered-image refusals;
+- both in-repo probes in the real VM through the real runner;
+- escape checks.
+
+On a host without `/dev/kvm` it prints SKIP.
 
 ### Fuzzing worker
 

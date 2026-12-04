@@ -59,6 +59,7 @@ const (
 	// organization's own builds is separate and audited.
 	PermREARun       Permission = "rea.run"
 	PermREAAuthorize Permission = "rea.authorize"
+	PermREAExecute   Permission = "rea.execute"
 
 	PermReviewsRead      Permission = "reviews.read"
 	PermReviewsAssess    Permission = "reviews.assess"
@@ -138,6 +139,7 @@ var Permissions = []PermissionInfo{
 	{PermThreatsApprove, "Threat model", "Approve, reject or request changes on threat models in review (never one's own)", false},
 	{PermREARun, "Reverse engineering", "Start static reverse-engineering analyses of build artifacts (with scans.run), recompute source ↔ binary diffs", false},
 	{PermREAAuthorize, "Reverse engineering", "Authorise analysis of an artifact that is not from the organization's own builds (per artifact, with a reason; audited)", false},
+	{PermREAExecute, "Reverse engineering", "Run dynamic analyses: execute build artifacts in the throwaway KVM sandbox (with scans.run and rea.run); allow network egress for one run with rea.authorize", false},
 
 	{PermReviewsRead, "Human Eye", "View the review queue, completed assessments and review reports", false},
 	{PermReviewsAssess, "Human Eye", "Perform assessments: investigate, upload evidence, comment and submit review decisions", false},
@@ -204,7 +206,7 @@ var SystemRoles = []SystemRole{
 			PermFindingsTriage, PermFindingsAcceptRisk, PermFindingsExport, PermAIReview, PermAIFix,
 			PermReviewsAssess, PermReviewsAssign, PermReviewsApprove, PermReviewsConfigure, PermInsightsPeople,
 			PermThreatsManage, PermThreatsApprove, PermRemediationManage, PermGatesManage, PermGatesApproveExcept,
-			PermREARun, PermREAAuthorize)},
+			PermREARun, PermREAAuthorize, PermREAExecute)},
 	{"security_analyst", "Security Analyst",
 		"Triages findings, runs scans and AI reviews",
 		with(readOnly, PermScansRun, PermFindingsTriage, PermFindingsExport, PermAIReview, PermAIFix, PermReviewsAssess, PermThreatsManage, PermRemediationManage,

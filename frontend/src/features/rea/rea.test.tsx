@@ -271,10 +271,10 @@ describe("AnalysisView", () => {
     await waitFor(() => expect(api.calls.filter((c) => c.path.endsWith("/graph")).map((c) => c.url.searchParams.get("view"))).toContain("binary_layout"));
   });
 
-  it("shows the sandbox notice on Runtime behaviour, with no data", async () => {
+  it("explains Runtime behaviour when the sandbox tier is off, with no data", async () => {
     mockApi({});
     renderApp(<AnalysisView analysis={analysis()} counts={{}} search={{ tab: "runtime" }} onNavigate={() => undefined} />);
-    expect(await screen.findByText("Sandbox tier arrives after 3.0")).toBeInTheDocument();
+    expect(await screen.findByText("Dynamic analysis is off")).toBeInTheDocument();
   });
 
   it("asks for the analysis to finish before showing results", async () => {

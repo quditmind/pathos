@@ -267,9 +267,9 @@ var CheckKinds = []CheckKind{
 	// PATHOS 3.0 M10: pathos-rea (worker-rea, static tier) runs radare2,
 	// binwalk and ILSpy (Ghidra and Jadx when built in) on build artifacts;
 	// it runs no scan type (its own queue lane), so it is named here.
-	{ID: "reverse-engineering", Name: "Reverse engineering", Phase: 5, ScanTypes: []string{}, Extra: []string{PathosREA},
+	{ID: "reverse-engineering", Name: "Reverse engineering", Phase: 5, ScanTypes: []string{}, Extra: []string{PathosREA, PathosREVM},
 		Tools: []KindTool{gap("radare2"), gap("Joern"), gap("Ghidra (headless)"), gap("angr"), gap("Jadx"), gap("ILSpy (ilspycmd)"), gap("binwalk"),
-			later(gap("Frida")), later(gap("Tracee")), later(gap("Qiling"))}},
+			ct("Frida", PathosREVM), later(gap("Tracee")), ct("Qiling", PathosREVM)}},
 	{ID: "sast-deep", Name: "SAST: deep engines", Phase: 6, ScanTypes: []string{"sast", "configuration", "crypto"},
 		Tools: []KindTool{ct("Opengrep", Opengrep), gap("Joern (taint)"), ct("Semgrep CE", SemgrepCE), ct("CodeQL", "codeql"), ct("Infer", "infer"),
 			ct("Pysa", "pysa"), ct("SpotBugs + FindSecBugs", "spotbugs"), ct("PMD", "pmd"), ct("cppcheck", "cppcheck"), ct("Flawfinder", "flawfinder")}},

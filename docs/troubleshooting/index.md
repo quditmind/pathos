@@ -25,7 +25,7 @@ Every error PATHOS reports carries a code of the form `PTH-<AREA>-<NNNN>` and a 
 | `DISC` | [Discovery](disc.md) | 7 |
 | `GRAPH` | [CodeGraph](graph.md) | 5 |
 | `TM` | [Threat modelling](tm.md) | 14 |
-| `REA` | [Reverse engineering](rea.md) | 12 |
+| `REA` | [Reverse engineering](rea.md) | 17 |
 | `SCAN` | [Scanning](scan.md) | 11 |
 | `WORK` | [Workers](work.md) | 10 |
 | `AI` | [AI](ai.md) | 21 |

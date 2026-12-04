@@ -2,9 +2,9 @@
 title: Reverse engineering
 section: api-reference
 order: 10
-version: "3.0"
-updated: 2026-11-20
-summary: Static reverse engineering of build artifacts from your own builds — input policy and authorisations, analyses in the sandboxed worker-rea lane, functions, strings, imports, sections, the binary call graph, the source ↔ binary diff and finding proposals. Behind the reverse_engineering feature flag.
+version: "3.1"
+updated: 2026-12-04
+summary: Static reverse engineering of build artifacts from your own builds — input policy and authorisations, analyses in the sandboxed worker-rea lane, functions, strings, imports, sections, the binary call graph, the source ↔ binary diff and finding proposals; the sandbox tier runs artifacts in a throwaway KVM VM and maps observed behaviour to proposals. Behind the reverse_engineering (and reverse_engineering_sandbox) feature flags.
 ---
 # Reverse engineering
 
@@ -183,6 +183,144 @@ Drafts are proposals derived from sensitive items only in the binary; they never
 - `POST /api/v1/rea/drafts/{id}/dismiss` `{ "reason": "…" }` → `200 Draft` (`status: dismissed`).
 - **Add to threat model** uses the [threat model API](threat-models.md) (`POST /api/v1/threat-models/{id}/threats`).
 
+## Sandbox tier (dynamic analysis)
+
+The sandbox tier (PATHOS 3.1, M11) runs an artifact only inside a throwaway KVM virtual machine and maps what it does to behaviour proposals. The design is in [PATHOS_REVERSE_ENGINEERING_SANDBOX.md](../aspm/PATHOS_REVERSE_ENGINEERING_SANDBOX.md).
+
+Every route below also needs the flag `reverse_engineering_sandbox`. While it is off, the route answers `404 PTH-PLAT-1007`. The [input policy](#input-policy) applies unchanged.
+
+| Operation | Permission |
+|---|---|
+| Health, settings, runs, events, behaviours | `findings.read` on the repository (health and settings: `scanners.read` or `findings.read`) |
+| Start a run | `scans.run`, `rea.run` **and** `rea.execute` on the repository |
+| Start a run with network egress | additionally `rea.authorize`, a reason, and `egress_allowed` in the settings |
+| Create a finding from a behaviour, dismiss a behaviour | `findings.triage` |
+| Change the sandbox settings | `scanners.manage` (organization-wide) |
+
+### Health
+
+`GET /api/v1/rea/sandbox/health` returns what the newest online sandbox worker reported. Its runner checks `/dev/kvm` when the worker registers.
+
+```json
+{ "worker_online": true, "worker_name": "rea-vm-1", "last_seen_at": "2026-12-04T07:15:00Z",
+  "kvm": "yes", "kvm_available": true, "analyser_version": "3.1.0", "guest_image_version": "3.1.0-1", "guest_kernel": "6.12.120",
+  "tools": [{ "key": "strace", "name": "strace", "license": "LGPL-2.1-or-later", "purpose": "…", "installed": true, "version": "6.1", "enabled": true }],
+  "ready": true }
+```
+
+When the sandbox is not ready, the response carries `problem` and `problem_code`: `PTH-REA-1017` when no worker is online, `PTH-REA-1013` when there is no KVM.
+
+### Settings
+
+`GET /api/v1/rea/sandbox/settings` · `PUT /api/v1/rea/sandbox/settings`
+
+```json
+{ "tools": ["strace", "frida", "qiling"], "memory_mb": 2048, "vcpus": 1, "sample_seconds": 60, "egress_allowed": false }
+```
+
+| Field | Values |
+|---|---|
+| `tools` | Subset of `strace`, `frida`, `qiling`; at least one |
+| `memory_mb` | 256–8192 |
+| `vcpus` | 1–4 |
+| `sample_seconds` | 10–1800, the time per tool |
+| `egress_allowed` | Default `false` |
+
+A change is audited as `rea.sandbox.settings.update`. Invalid values answer `422`.
+
+### Start a run
+
+`POST /api/v1/rea/dynamic-runs`
+
+```json
+{ "target_id": "…", "egress": false }
+```
+
+Set `"egress": true, "egress_reason": "…"` (10 to 1000 characters) to ask for network egress. The response is `202` with `{ "run": {…}, "trust": {…} }`. The run starts as `queued`.
+
+The request is refused, and nothing is queued, when:
+
+| Status | Code | Cause |
+|---|---|---|
+| `403` | `PTH-REA-1001` | The artifact is untrusted (audited as `rea.dynamic.refused`) |
+| `409` | `PTH-REA-1012` | The trust evidence names another file |
+| `409` | `PTH-REA-1017` | No sandbox worker is online |
+| `409` | `PTH-REA-1013` | The worker reports no KVM (audited) |
+| `409`, `403` or `422` | `PTH-REA-1016` | Egress was refused |
+
+Only tools that are enabled **and** installed on the worker run. A started run is audited as `rea.dynamic.start`, with the egress reason when egress was asked for.
+
+### Runs
+
+`GET /api/v1/rea/dynamic-runs?target_id=…` lists up to 50 runs, newest first.
+
+`GET /api/v1/rea/dynamic-runs/{id}`:
+
+```json
+{ "id": "…", "status": "ready", "artifact_sha256": "…", "trust_basis": "provenance", "static_analysis_id": "…",
+  "tools": ["strace", "frida"], "memory_mb": 2048, "vcpus": 1, "sample_seconds": 60, "egress": false,
+  "vm": { "accel": "kvm", "qemu": "10.0.13 …", "exit": "poweroff", "network": "none", "image_version": "3.1.0-1",
+          "kernel_sha256": "…", "rootfs_sha256": "…", "duration_ms": 2431 },
+  "sample": { "format": "elf", "arch": "x86_64", "linkage": "dynamic" },
+  "runs": [{ "tool": "strace", "status": "ok", "duration_ms": 8, "events": 31 }],
+  "stats": { "events": 43, "flagged_events": 15, "behaviours": 8, "truncated": false },
+  "output": "…", "error_code": "", "error": "", "stage": "" }
+```
+
+`status` is one of:
+
+- `queued` or `running`. `stage` then shows the execution's progress.
+- `ready`.
+- `partial`: a tool failed or timed out, or the trace was cut at 20 000 events.
+- `failed`, with `error_code`: `PTH-REA-1013`, `1014`, `1015`, `1004` (timeout), or `1005` (an invalid document, or a run that did not use KVM).
+
+### Trace timeline
+
+`GET /api/v1/rea/dynamic-runs/{id}/events?category=&tool=&limit=200&offset=0` returns `{ "events": [...], "total": n }`. Each event looks like this:
+
+```json
+{ "seq": 5, "t_ms": 12, "tool": "strace", "pid": 300, "name": "openat", "path": "/etc/cron.d/example",
+  "flags": "O_WRONLY|O_CREAT", "errno": "EACCES", "category": "persistence" }
+```
+
+| Parameter | Values |
+|---|---|
+| `category` | `flagged` (any category), or one of `network`, `file_write`, `persistence`, `privilege`, `anti_debug`, `sandbox_tamper`, `process` |
+| `tool` | `strace`, `frida`, `qiling` |
+| `limit` | 1–1000 |
+
+Strings are bounded and redacted.
+
+### Behaviours
+
+`GET /api/v1/rea/dynamic-runs/{id}/behaviours` returns `{ "behaviours": [...] }`, ordered by severity:
+
+```json
+{ "id": "…", "category": "persistence", "rule_id": "rea.dynamic.persistence", "title": "…", "description": "…",
+  "severity": "high", "cwe": ["CWE-912"], "event_seqs": [5, 9], "static_analysis_id": "…",
+  "evidence": [{ "evidence": "observed", "kind": "runtime", "ref": "trace:5", "detail": "strace: openat /etc/cron.d/example → EACCES" },
+               { "evidence": "verified", "kind": "binary", "ref": "0x2100", "detail": "static analysis: string /etc/cron.d/example" }],
+  "status": "proposed", "label": "proposal", "finding_id": null }
+```
+
+The rules are:
+
+- `rea.dynamic.network.connect`, `.network.dns`, `.network.listen`;
+- `rea.dynamic.file.write_outside`, `.file.write_tmp`;
+- `rea.dynamic.persistence`;
+- `rea.dynamic.privilege.change`;
+- `rea.dynamic.anti_debug`;
+- `rea.dynamic.sandbox_tamper`;
+- `rea.dynamic.process.exec`.
+
+`verified` evidence comes from the M10 static analysis of the same SHA-256: the import or string offset that explains the behaviour.
+
+`POST /api/v1/rea/dynamic-behaviours/{id}/create-finding` creates a finding (scanner `pathos-revm`, category `binary`, status `needs_review`). It answers `201 { "finding_id", "status" }`.
+
+`POST /api/v1/rea/dynamic-behaviours/{id}/dismiss` takes `{ "reason": "…" }`.
+
+Both decisions are audited (`rea.dynamic.behaviour.*`). A behaviour that was already decided answers `409`.
+
 ## Errors
 
 | Code | Status | When |
@@ -199,5 +337,10 @@ Drafts are proposals derived from sensitive items only in the binary; they never
 | `PTH-REA-1010` | 422 | Decompiled-code AI policy refuses the setting |
 | `PTH-REA-1011` | 409 | Analysis not ready |
 | `PTH-REA-1012` | 409 | Provenance or authorisation names another file |
+| `PTH-REA-1013` | 409 | KVM is not available in the sandbox runner (or on the run) |
+| `PTH-REA-1014` | — | The guest image failed its integrity check (on the run) |
+| `PTH-REA-1015` | — | The VM failed or produced no result (on the run) |
+| `PTH-REA-1016` | 409 / 403 / 422 | Network egress refused |
+| `PTH-REA-1017` | 409 | No sandbox (worker-rea-vm) worker online |
 
 Details and fixes: [troubleshooting](../troubleshooting/rea.md).

@@ -726,6 +726,82 @@ services:
     ulimits:
       nofile: { soft: 4096, hard: 4096 }
 
+
+  #   COMPOSE_PROFILES=rea-vm  ->  reverse engineering, sandbox tier
+  #   (feature flags reverse_engineering and reverse_engineering_sandbox;
+  #   docs/aspm/PATHOS_REVERSE_ENGINEERING_SANDBOX.md): dynamic analysis.
+  #   The artifact is executed only inside a throwaway KVM virtual machine
+  #   (QEMU microvm) that worker-rea-vm-sandbox boots per job from the
+  #   read-only, checksummed guest image in the image; strace, Frida and
+  #   Qiling run inside the VM. The worker leases only dynamic analyses
+  #   (their own queue lane) and is on the worker-api network only. Needs
+  #   /dev/kvm on the host: without it nothing runs (PTH-REA-1013).
+  worker-rea-vm:
+    <<: *worker
+    profiles: [rea-vm]
+    build: &rea-vm-build
+      context: .
+      dockerfile: workers/rea-vm/Dockerfile
+      args:
+        VERSION: "${PATHOS_VERSION:-dev}"
+        COMMIT: "${PATHOS_COMMIT:-unknown}"
+        BUILD_DATE: "${PATHOS_BUILD_DATE:-unknown}"
+        WITH_FRIDA: "${PATHOS_REVM_WITH_FRIDA:-true}"
+        WITH_QILING: "${PATHOS_REVM_WITH_QILING:-true}"
+    image: ${PATHOS_IMAGE_PREFIX:-}pathos-worker-rea-vm:${PATHOS_VERSION:-dev}
+    environment:
+      PATHOS_API_URL: http://api:8081
+      PATHOS_WORKER_BOOTSTRAP_TOKEN: ${PATHOS_WORKER_BOOTSTRAP_TOKEN}
+      PATHOS_WORKER_ORGANIZATION: ${PATHOS_WORKER_ORGANIZATION:-}
+      PATHOS_OFFLINE: ${PATHOS_OFFLINE:-false}
+      PATHOS_LOG_LEVEL: ${PATHOS_LOG_LEVEL:-info}
+      PATHOS_WORKER_FAMILY: rea-vm
+      PATHOS_SANDBOX_DIR: /sandbox
+      # Empty: no run gets network egress, whatever the job asks for. See
+      # the egress section of the operator guide before setting it.
+      PATHOS_REVM_EGRESS_PROXY: ${PATHOS_REVM_EGRESS_PROXY:-}
+    volumes:
+      - rea_vm_sandbox:/sandbox
+    networks: [worker-api]
+    mem_limit: ${PATHOS_REA_WORKER_MEMORY:-1g}
+    depends_on:
+      api: { condition: service_healthy }
+
+  # The KVM sandbox runner for worker-rea-vm: same image, `pathos-worker
+  # sandbox-runner`. pathos-revm checks /dev/kvm and the guest image's
+  # checksums, then boots one throwaway VM per job (QEMU microvm, -accel kvm
+  # only, its own seccomp sandbox, no network device, read-only root and
+  # input disks, one small result disk; no shared folders). The container
+  # itself has no network (network_mode: none), its own UID (10002; group
+  # 10001 for the job directories), a read-only root, no capabilities and
+  # cgroup limits; it gets only /dev/kvm (group PATHOS_KVM_GID). Run one
+  # worker-rea-vm replica per runner.
+  worker-rea-vm-sandbox:
+    profiles: [rea-vm]
+    build: *rea-vm-build
+    image: ${PATHOS_IMAGE_PREFIX:-}pathos-worker-rea-vm:${PATHOS_VERSION:-dev}
+    command: ["sandbox-runner"]
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    user: "10002:10001"
+    group_add: ["${PATHOS_KVM_GID:-992}"]
+    devices: ["/dev/kvm:/dev/kvm"]
+    network_mode: none
+    ipc: none
+    environment:
+      PATHOS_SANDBOX_DIR: /sandbox
+      PATHOS_LOG_LEVEL: ${PATHOS_LOG_LEVEL:-info}
+    volumes:
+      - rea_vm_sandbox:/sandbox
+    mem_limit: ${PATHOS_REVM_MEMORY:-4g}
+    memswap_limit: ${PATHOS_REVM_MEMORY:-4g}
+    cpus: ${PATHOS_REVM_CPUS:-2}
+    pids_limit: ${PATHOS_REVM_PIDS:-256}
+    ulimits:
+      nofile: { soft: 4096, hard: 4096 }
+
   mailpit:
     profiles: [dev]
     image: axllent/mailpit:v1.33.1@sha256:aef2aacc11f075ec0fb6874275ee4a421e688e11a96ebb296134d1735c7761ce
@@ -891,6 +967,13 @@ volumes:
       type: tmpfs
       device: tmpfs
       o: size=${PATHOS_REA_SANDBOX_TMPFS:-4g},uid=10001,gid=10001,mode=0750
+  # Shared by worker-rea-vm (owner) and worker-rea-vm-sandbox: the
+  # artifact, the VM's input and result disks and the analysis document.
+  rea_vm_sandbox:
+    driver_opts:
+      type: tmpfs
+      device: tmpfs
+      o: size=${PATHOS_REVM_SANDBOX_TMPFS:-4g},uid=10001,gid=10001,mode=0750
   import_work:
   clamav_db:
   ollama_models:

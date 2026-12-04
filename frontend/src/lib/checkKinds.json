@@ -346,6 +346,7 @@
     "pathos-graph": "discovery",
     "pathos-rea": "reverse-engineering",
     "pathos-reach": "dependencies",
+    "pathos-revm": "reverse-engineering",
     "phpstan": "sast-language",
     "pip-audit": "dependencies",
     "pmd": "sast-deep",
@@ -660,6 +661,11 @@
     {
       "key": "pathos-reach",
       "name": "PATHOS function-level reachability (pathos-reach)",
+      "first_party": true
+    },
+    {
+      "key": "pathos-revm",
+      "name": "PATHOS dynamic analysis (pathos-revm)",
       "first_party": true
     },
     {
