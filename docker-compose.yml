@@ -395,7 +395,8 @@ services:
       GOVERNED_CODE_SMTP_PORT: ${GOVERNED_CODE_SMTP_PORT:-1025}
       GOVERNED_CODE_SMTP_FROM: ${GOVERNED_CODE_SMTP_FROM:-governedcode@localhost}
     volumes:
-      - ./deploy/keycloak/governedcode-realm.json:/opt/keycloak/data/import/governedcode-realm.json:ro
+      # Keycloak requires the file to be named after the realm it contains.
+      - ./deploy/keycloak/governedcode-realm.json:/opt/keycloak/data/import/${GOVERNED_CODE_KEYCLOAK_REALM:-governedcode}-realm.json:ro
       - ./deploy/keycloak/themes/governedcode:/opt/keycloak/themes/governedcode:ro
     # edge: outbound access for identity federation (Entra ID, SAML IdPs).
     networks: [app, data, edge]

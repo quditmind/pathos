@@ -42,8 +42,10 @@ schema_version() { psql_admin "$(app_db)" "SELECT COALESCE(max(version_id), 0) F
 app_version() {
   if compose ps --status running --services 2>/dev/null | grep -qx api; then
     # A PATHOS 3.x container has /usr/local/bin/pathos.
-    compose exec -T api /usr/local/bin/governedcode version 2>/dev/null | tail -1 ||
-      compose exec -T api /usr/local/bin/pathos version 2>/dev/null | tail -1
+    local v
+    v="$(compose exec -T api /usr/local/bin/governedcode version 2>/dev/null)" ||
+      v="$(compose exec -T api /usr/local/bin/pathos version 2>/dev/null)" || return 1
+    printf '%s\n' "$v" | tail -1
   else
     compose run --rm --no-deps -T --entrypoint /usr/local/bin/governedcode api version 2>/dev/null | tail -1
   fi
