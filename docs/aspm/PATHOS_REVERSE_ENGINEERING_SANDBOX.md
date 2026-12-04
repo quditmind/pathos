@@ -258,14 +258,14 @@ Tested on a KVM host:
 - **Tracee is not included.** System calls are traced with strace (ptrace with a seccomp filter). Tracee needs eBPF with BTF and CAP_BPF/CAP_SYS_ADMIN in the guest and a much larger image; strace gives the same call-level facts for the behaviours mapped here.
 - **QEMU microvm, not Firecracker.** Firecracker was not available on the build host, and QEMU is a Debian package with security support. microvm with `-nodefaults` has a comparable device surface; ADR-014 records the trade-off.
 - **Linux ELF only.** Native x86_64 (strace, plus Frida for dynamically linked programs). Statically linked aarch64, arm, mips, riscv64 and x86 run under Qiling. Dynamically linked foreign binaries are skipped: there is no foreign sysroot in the image.
-- **Bit-for-bit reproducibility of the guest image is designed for but not yet verified.** The design uses pinned inputs, a fixed `SOURCE_DATE_EPOCH`, a fixed ext4 UUID and hash seed, and fake time. Two independent builds have not been compared.
+- **The guest root file system is not yet bit-for-bit reproducible.** Two independent rebuilds on the development host (2026-12-04) gave the **same kernel** (SHA-256 `b2e983e8…6366`) but **different root file system** checksums, with the same size. The inputs are pinned: base digest, package hashes, Frida SHA-256, fixed `SOURCE_DATE_EPOCH`, ext4 UUID, hash seed and fake time. The remaining difference is probably file contents written during the build (for example Python bytecode or package-manager records), and it has not been tracked down. Integrity at run time does not depend on this: every boot checks the image's own recorded checksums.
 - Without network, programs that need a server fail early and show less behaviour. Egress is the only remedy, and it is opt-in.
 - Each tool runs the sample separately, so the behaviour can differ between the passes.
 - The behaviour rules are path- and call-based. They do not decode protocol content.
 
 ## Future improvements
 
-- Compare two independent builds of the guest image in CI, and publish the manifest checksums with the release.
+- Make the guest root file system reproducible: find the differing files with diffoscope, then compare two independent builds in CI and publish the manifest checksums with the release.
 - Tracee (or another eBPF tracer) as an optional tool when the guest kernel ships BTF.
 - Foreign sysroots for dynamically linked binaries under Qiling. Android and Windows samples are out of scope for now.
 - An AI analyst over the timeline, bound to the same AI data controls as decompiled code.
