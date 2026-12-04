@@ -34,7 +34,7 @@ docker compose cp proxy:/data/caddy/pki/authorities/local/root.crt ./pathos-root
 | `postgres` | PostgreSQL 18 (databases `pathos` and `keycloak`) |
 | `valkey` | Sessions, sign-in state and rate limits |
 | `keycloak` | Identity: sign-in, MFA, password policy, SSO brokering |
-| `keycloak-setup` | One-shot: applies realm settings the realm import cannot (MFA recovery codes). Runs on every `up` and changes nothing when the settings are in place |
+| `keycloak-setup` | One-shot: applies realm settings the realm import cannot (MFA recovery codes, the `groups` claim, least-privilege client scopes). Runs on every `up` and changes nothing when the settings are in place |
 | `worker-core` | Scan worker with the bundled scanners (see [Scan workers](#scan-workers)) |
 | `egress` | Squid proxy: the workers' only way out, limited to an allowlist |
 

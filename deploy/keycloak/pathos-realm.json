@@ -40,6 +40,7 @@
       "clientId": "pathos-web",
       "name": "PATHOS Web (BFF)",
       "enabled": true,
+      "fullScopeAllowed": false,
       "protocol": "openid-connect",
       "publicClient": false,
       "clientAuthenticatorType": "client-secret",
@@ -80,6 +81,7 @@
       "clientId": "pathos-provisioner",
       "name": "PATHOS user provisioning (service account)",
       "enabled": true,
+      "fullScopeAllowed": false,
       "protocol": "openid-connect",
       "publicClient": false,
       "clientAuthenticatorType": "client-secret",
@@ -91,6 +93,11 @@
       "defaultClientScopes": ["basic", "roles", "kc-admin-api"]
     }
   ],
+  "clientScopeMappings": {
+    "realm-management": [
+      { "client": "pathos-provisioner", "roles": ["manage-users", "view-users", "query-users"] }
+    ]
+  },
   "users": [
     {
       "username": "${PATHOS_BOOTSTRAP_ADMIN_EMAIL}",
