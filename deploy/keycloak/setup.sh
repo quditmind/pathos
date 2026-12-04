@@ -6,7 +6,10 @@
 # keeps only user-management rights.
 set -euo pipefail
 KCADM=/opt/keycloak/bin/kcadm.sh
-REALM=governedcode
+# Installations upgraded from PATHOS 3.x keep their realm ("pathos") and
+# client IDs (docs/UPGRADING-4.0.md); deploy/scripts/upgrade.sh sets them.
+REALM=${GOVERNED_CODE_KEYCLOAK_REALM:-governedcode}
+WEB_CLIENT=${GOVERNED_CODE_OIDC_CLIENT_ID:-governedcode-web}
 SERVER=${KEYCLOAK_URL:-http://keycloak:8080/auth}
 
 for i in $(seq 1 30); do
@@ -41,6 +44,22 @@ set_requirement() {
 
 flow=$("$KCADM" get "realms/$REALM" --fields browserFlow --format csv --noquotes)
 
+# 4.0 upgrade: a realm created by PATHOS 3.x still names the "pathos" login
+# theme, which is now "governedcode", and shows the old display name. Only
+# these two settings change; users, credentials, clients and identity
+# providers are untouched.
+theme=$("$KCADM" get "realms/$REALM" --fields loginTheme --format csv --noquotes 2>/dev/null || true)
+if [ "$theme" = "pathos" ]; then
+  "$KCADM" update "realms/$REALM" -s loginTheme=governedcode
+  echo "keycloak-setup: login theme pathos -> governedcode"
+fi
+dname=$("$KCADM" get "realms/$REALM" --fields displayName --format csv --noquotes 2>/dev/null || true)
+if [ "$dname" = "PATHOS" ]; then
+  "$KCADM" update "realms/$REALM" -s displayName="Governed Code" -s 'smtpServer.fromDisplayName=Governed Code' 2>/dev/null \
+    || "$KCADM" update "realms/$REALM" -s displayName="Governed Code"
+  echo "keycloak-setup: realm display name PATHOS -> Governed Code"
+fi
+
 # MFA recovery codes: a user who lost the authenticator signs in with a
 # one-time recovery code instead of the TOTP code ("Try another way").
 set_requirement "$flow" auth-recovery-authn-code-form ALTERNATIVE
@@ -56,16 +75,16 @@ fi
 # Multi-tenancy: the ID token carries the user's group paths in "groups";
 # Governed Code maps /governedcode/<slug> to organization memberships
 # (docs/MULTI_TENANCY.md). Ignored by single-organization installs.
-cid=$("$KCADM" get clients -r "$REALM" -q clientId=governedcode-web --fields id --format csv --noquotes 2>/dev/null || true)
+cid=$("$KCADM" get clients -r "$REALM" -q clientId="$WEB_CLIENT" --fields id --format csv --noquotes 2>/dev/null || true)
 if [ -n "$cid" ]; then
   if "$KCADM" get "clients/$cid/protocol-mappers/models" -r "$REALM" --fields name --format csv --noquotes 2>/dev/null | grep -qx groups; then
     echo "keycloak-setup: groups claim mapper present"
   elif "$KCADM" create "clients/$cid/protocol-mappers/models" -r "$REALM" -s name=groups -s protocol=openid-connect \
       -s protocolMapper=oidc-group-membership-mapper -s 'config."claim.name"=groups' -s 'config."full.path"=true' \
       -s 'config."id.token.claim"=true' -s 'config."access.token.claim"=false' -s 'config."userinfo.token.claim"=false' >/dev/null; then
-    echo "keycloak-setup: groups claim mapper added to governedcode-web"
+    echo "keycloak-setup: groups claim mapper added to $WEB_CLIENT"
   else
-    echo "keycloak-setup: WARNING: could not add the groups claim mapper; add it to the governedcode-web client (docs/MULTI_TENANCY.md)" >&2
+    echo "keycloak-setup: WARNING: could not add the groups claim mapper; add it to the $WEB_CLIENT client (docs/MULTI_TENANCY.md)" >&2
   fi
 fi
 # Least-privilege tokens: Governed Code's clients do not get "Full scope allowed",
