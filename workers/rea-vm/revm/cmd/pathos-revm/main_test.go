@@ -116,7 +116,7 @@ func TestVersionLine(t *testing.T) {
 	_ = os.WriteFile(filepath.Join(dir, "manifest.json"), []byte(`{"version":"3.1.0-1","kernel":{"file":"vmlinuz","sha256":"x","version":"6.12.120"},
 		"rootfs":{"file":"rootfs.img","sha256":"y"},"tools":{"strace":"6.1","frida":"17.30.2","qiling":"1.4.6"}}`), 0o600)
 	got := versionLine(dir)
-	want := "pathos-revm dev; guest 3.1.0-1; kernel 6.12.120; strace 6.1; frida 17.30.2; qiling 1.4.6"
+	want := "pathos-revm dev; guest 3.1.0-1; strace 6.1; frida 17.30.2; qiling 1.4.6; kernel 6.12.120"
 	if got != want {
 		t.Fatalf("got %q", got)
 	}

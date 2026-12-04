@@ -27,13 +27,17 @@ func TestREVMConfigNormalise(t *testing.T) {
 }
 
 func TestREVMVersionLineKeepsKVM(t *testing.T) {
-	out := "pathos-revm 3.1.0; guest 3.1.0-1; kernel 6.12.120; strace 6.1; frida 17.30.2; qiling 1.4.6\n"
+	out := "pathos-revm 3.10.12; guest 3.10.12-1; strace 6.1; frida 17.30.2; qiling 1.4.6; kernel 6.12.120\n"
 	line := revmVersionLine(out, "kvm yes")
-	if !strings.HasPrefix(line, "pathos-revm 3.1.0; kvm yes;") {
+	if !strings.HasPrefix(line, "pathos-revm 3.10.12; kvm yes;") {
 		t.Errorf("kvm state must come second: %q", line)
 	}
 	if len(line) > 100 {
 		t.Errorf("version line longer than 100 characters: %d", len(line))
+	}
+	// A long version drops the kernel, never a tool or the KVM state.
+	if !strings.Contains(line, "qiling 1.4.6") {
+		t.Errorf("a tool was dropped: %q", line)
 	}
 }
 

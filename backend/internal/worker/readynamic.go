@@ -103,8 +103,8 @@ type revmTool struct {
 
 // Version advertises pathos-revm with the guest image and, checked in the
 // sandbox runner (the only container with /dev/kvm), whether KVM is usable:
-// "pathos-revm 3.1.0; kvm yes; guest 3.1.0-1; kernel 6.12.120; strace 6.1;
-// frida 17.30.2; qiling 1.4.6". The API refuses to queue a dynamic analysis
+// "pathos-revm 3.1.0; kvm yes; guest 3.1.0-1; strace 6.1; frida 17.30.2;
+// qiling 1.4.6; kernel 6.12.120". The API refuses to queue a dynamic analysis
 // unless the line says "kvm yes" (PTH-REA-1013).
 func (t revmTool) Version(ctx context.Context) (string, error) {
 	ctx, cancel := context.WithTimeout(ctx, 2*time.Minute)
@@ -131,7 +131,7 @@ func (t revmTool) Version(ctx context.Context) (string, error) {
 }
 
 // revmVersionLine puts the KVM state second, so that the 100-character
-// limit drops tool versions before it drops the KVM state.
+// limit drops the kernel version (last) before tools or the KVM state.
 func revmVersionLine(out, kvm string) string {
 	line, _, _ := strings.Cut(strings.TrimSpace(out), "\n")
 	first, rest, _ := strings.Cut(line, ";")

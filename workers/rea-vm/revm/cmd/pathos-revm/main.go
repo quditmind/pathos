@@ -146,14 +146,14 @@ func loadManifest(dir string) (Manifest, error) {
 }
 
 // versionLine is advertised by the worker: "pathos-revm 3.1.0; guest
-// 3.1.0-1; kernel 6.12.120; strace 6.1; frida 17.30.2; qiling 1.4.6".
+// 3.1.0-1; strace 6.1; frida 17.30.2; qiling 1.4.6; kernel 6.12.120".
 func versionLine(dir string) string {
 	parts := []string{"pathos-revm " + Version}
 	m, err := loadManifest(dir)
 	if err != nil {
 		return strings.Join(append(parts, "guest -"), "; ")
 	}
-	parts = append(parts, "guest "+m.Version, "kernel "+m.Kernel.Version)
+	parts = append(parts, "guest "+m.Version)
 	for _, t := range proto.Tools {
 		v := m.Tools[t]
 		if v == "" {
@@ -161,6 +161,8 @@ func versionLine(dir string) string {
 		}
 		parts = append(parts, t+" "+v)
 	}
+	// The kernel last: the worker's 100-character limit drops it first.
+	parts = append(parts, "kernel "+m.Kernel.Version)
 	return strings.Join(parts, "; ")
 }
 
