@@ -214,6 +214,11 @@ func (s *Service) importResults(w http.ResponseWriter, r *http.Request) {
 	// A named format must agree with what the content is.
 	detected := scanners.DetectImportFormat(data)
 	format := strings.ToLower(strings.TrimSpace(form["format"]))
+	if format == "governedcode" {
+		// Alias of the native findings format, which keeps its PATHOS 3.x
+		// value "pathos" (stored in ingestion_reports.format).
+		format = "pathos"
+	}
 	var meta scanners.ImportFormat
 	if format != "" {
 		var ok bool
