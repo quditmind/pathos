@@ -6,7 +6,7 @@ All notable changes are listed here. Versions follow [Semantic Versioning](https
 
 ## [4.0.0] — 2026-12-04
 
-PATHOS is now **Governed Code**. This release renames the product and upgrades PATHOS 3.x installations in place (3.1.0 recommended; 3.0.2 and 3.0.3 also work). It adds no other features.
+PATHOS is now **Governed Code**. This release renames the product and upgrades PATHOS 3.x installations in place: from 3.1.0 (recommended), or directly from 3.0.x (3.0.2 or later). 3.0.3 was tagged but never published; an installation built from the `v3.0.3` tag upgrades the same way. It adds no other features.
 
 ### Changed
 - **PATHOS is now Governed Code.** The release renames the product: images (`ghcr.io/quditmind/governedcode*`), binaries (`governedcode`, `governedcodectl`, `governedcode-worker`, `governedcode-cli`), environment variables (`GOVERNED_CODE_*`), database roles and database (`governedcode_owner`, `governedcode_app`, `governedcode`), API token prefix (`governedcode_pat_`), error codes (`GC-...`, was `PTH-...`), built-in rule IDs and the Keycloak realm of new installations. Nothing else changes.

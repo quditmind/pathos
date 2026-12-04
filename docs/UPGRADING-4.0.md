@@ -9,9 +9,11 @@ The upgrade is automatic after you move `.env` to the new names, which
 `deploy/scripts/upgrade.sh` does for you. This page explains what happens,
 what keeps its old name, and how to roll back.
 
-Upgrade from **3.1.0** (the last 3.x release). 3.0.2 and 3.0.3 can upgrade
-directly too: the same migrate run first applies the 3.1 migrations
+Upgrade from **3.1.0** (the last 3.x release). 3.0.x (3.0.2 or later) can
+upgrade directly too: the same migrate run first applies the 3.1 migrations
 (worker registration tokens, finding rollups, sandbox tier), then the 4.0 step.
+3.0.3 was tagged but never published (its changes shipped in 3.1.0); an
+installation built from the `v3.0.3` tag upgrades like 3.0.2.
 On an older 3.x release, upgrade to 3.0.2 or later first and check that it
 runs.
 
