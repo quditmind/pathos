@@ -16,9 +16,9 @@ rules:
     languages: [python]
     severity: ERROR
     message: >-
-      An SQL statement is built with string concatenation, %-formatting, str.format or an f-string and passed to
-      a DB-API cursor. Values that reach it can change the statement (SQL injection). Pass them as query
-      parameters: cursor.execute("SELECT ... WHERE id = %s", (value,)).
+      An SQL statement that contains a value from the HTTP request or from a function parameter is built with string
+      concatenation, %-formatting, str.format or an f-string and passed to a DB-API cursor. The value can change the
+      statement (SQL injection). Pass it as a query parameter: cursor.execute("SELECT ... WHERE id = %s", (value,)).
     metadata:
       category: database
       language: python
@@ -28,29 +28,94 @@ rules:
         - https://peps.python.org/pep-0249/#id15
         - https://cheatsheetseries.owasp.org/cheatsheets/Query_Parameterization_Cheat_Sheet.html
       license: Apache-2.0
-    patterns:
+    # Taint rule (since 3.0.3): a statement built only from constants (also
+    # via variables) is not reported.
+    mode: taint
+    options: { taint_intrafile: true }
+    pattern-sources:
+      # Flask request data (request.path is not a source: see
+      # pathos-sast-python.yml).
+      - patterns:
+          - pattern: flask.request.$ATTR
+          - metavariable-regex:
+              metavariable: $ATTR
+              regex: ^(?:args|form|values|cookies|headers|data|json|files|stream|full_path|url|query_string|environ|view_args|get_data|get_json|authorization)$
+      # Django request data
+      - patterns:
+          - pattern: $REQ.$ATTR
+          - metavariable-regex:
+              metavariable: $REQ
+              regex: ^(?:request|req)$
+          - metavariable-regex:
+              metavariable: $ATTR
+              regex: ^(?:GET|POST|COOKIES|META|body|FILES)$
+      # Parameters of public functions (values of unknown origin). Functions
+      # whose name starts with "_" are module-private; their real arguments
+      # are followed by the taint analysis.
+      - patterns:
+          - pattern-inside: |
+              def $F(..., $P, ...):
+                ...
+          - pattern: $P
+          - metavariable-regex:
+              metavariable: $F
+              regex: ^[^_]
+          - metavariable-regex:
+              metavariable: $P
+              regex: ^(?!self$|cls$|request$|req$)
+    pattern-sanitizers:
       - pattern-either:
-          - pattern: $CUR.$EXEC(<... "..." + $X ...>, ...)
-          - pattern: $CUR.$EXEC("..." % $X, ...)
-          - pattern: $CUR.$EXEC("...".format(...), ...)
-          - pattern: $CUR.$EXEC(f"...", ...)
-          - patterns:
-              - pattern-inside: |
-                  $Q = <... "..." + $X ...>
-                  ...
-              - pattern: $CUR.$EXEC($Q, ...)
-          - patterns:
-              - pattern-inside: |
-                  $Q = f"..."
-                  ...
-              - pattern: $CUR.$EXEC($Q, ...)
-      - metavariable-regex:
-          metavariable: $EXEC
-          regex: ^(?:execute|executemany|executescript|mogrify)$
-      - pattern-not: $CUR.$EXEC("..." % (), ...)
-      # sqlalchemy.text() arguments are reported by pathos.database.python.sqlalchemy-text-formatting.
-      - pattern-not: $CUR.$EXEC(text(...), ...)
-      - pattern-not: $CUR.$EXEC(sqlalchemy.text(...), ...)
+          - pattern: int(...)
+          - pattern: float(...)
+          - pattern: uuid.UUID(...)
+    pattern-propagators:
+      - pattern: $C.append($X)
+        from: $X
+        to: $C
+      - pattern: $C.write($X)
+        from: $X
+        to: $C
+      - pattern: $C.set($SECTION, $KEY, $X)
+        from: $X
+        to: $C
+    pattern-sinks:
+      - patterns:
+          - pattern-either:
+              - pattern: $CUR.$EXEC(<... "..." + $X ...>, ...)
+              - pattern: $CUR.$EXEC(<... $X + "..." ...>, ...)
+              - pattern: $CUR.$EXEC("..." % $X, ...)
+              - pattern: $CUR.$EXEC("...".format(...), ...)
+              - pattern: $CUR.$EXEC(f"...", ...)
+              - pattern: $CUR.$EXEC("...".join(...), ...)
+              - patterns:
+                  - pattern-either:
+                      - pattern-inside: |
+                          $Q = <... "..." + $X ...>
+                          ...
+                      - pattern-inside: |
+                          $Q = <... $X + "..." ...>
+                          ...
+                      - pattern-inside: |
+                          $Q = "..." % $X
+                          ...
+                      - pattern-inside: |
+                          $Q = "...".format(...)
+                          ...
+                      - pattern-inside: |
+                          $Q = f"..."
+                          ...
+                      - pattern-inside: |
+                          $Q = "...".join(...)
+                          ...
+                  - pattern: $CUR.$EXEC($Q, ...)
+          - metavariable-regex:
+              metavariable: $EXEC
+              regex: ^(?:execute|executemany|executescript|mogrify)$
+          # sqlalchemy.text() arguments are reported by pathos.database.python.sqlalchemy-text-formatting.
+          - pattern-not: $CUR.$EXEC(text(...), ...)
+          - pattern-not: $CUR.$EXEC(sqlalchemy.text(...), ...)
+          - pattern: $CUR.$EXEC($SQL, ...)
+          - focus-metavariable: $SQL
 
   - id: pathos.database.python.django-raw-sql
     languages: [python]
@@ -258,10 +323,10 @@ rules:
     languages: [java]
     severity: ERROR
     message: >-
-      An SQL statement is built with string concatenation or String.format and passed to JDBC (Statement,
-      Connection.prepareStatement), JPA (createQuery, createNativeQuery) or Spring JdbcTemplate. Values that reach
-      it can change the statement (SQL injection). Use a PreparedStatement with ? placeholders, or named
-      parameters.
+      An SQL statement that contains a value from the HTTP request or from a method parameter is passed to JDBC
+      (Statement, Connection.prepareStatement/prepareCall), JPA/Hibernate (createQuery, createNativeQuery) or Spring
+      JdbcTemplate. The value can change the statement (SQL injection). Use a PreparedStatement with ? placeholders,
+      or named parameters, and pass the value as a parameter.
     metadata:
       category: database
       language: java
@@ -271,29 +336,109 @@ rules:
         - https://docs.oracle.com/javase/tutorial/jdbc/basics/prepared.html
         - https://cheatsheetseries.owasp.org/cheatsheets/Query_Parameterization_Cheat_Sheet.html
       license: Apache-2.0
-    patterns:
+    # Taint rule (since 3.0.3): the value is followed from its source to the
+    # statement, also through methods of the same file, so a statement built
+    # only from constants (also via variables) is not reported.
+    mode: taint
+    options: { taint_intrafile: true }
+    pattern-sources:
+      # Servlet API: parameters, headers, cookies, query string, body, URI.
+      - patterns:
+          - pattern-either:
+              - pattern: (javax.servlet.http.HttpServletRequest $REQ).$GET(...)
+              - pattern: (jakarta.servlet.http.HttpServletRequest $REQ).$GET(...)
+              - pattern: (javax.servlet.ServletRequest $REQ).$GET(...)
+              - pattern: (jakarta.servlet.ServletRequest $REQ).$GET(...)
+          - metavariable-regex:
+              metavariable: $GET
+              regex: ^(getParameter|getParameterValues|getParameterMap|getParameterNames|getHeader|getHeaders|getHeaderNames|getQueryString|getCookies|getInputStream|getReader|getPathInfo|getRequestURI|getRequestURL|getPart|getParts|getRemoteUser)$
+      - pattern: (javax.servlet.http.Cookie $C).getValue()
+      - pattern: (jakarta.servlet.http.Cookie $C).getValue()
+      # String-like parameters of methods that code in other files can call
+      # (values of unknown origin). Private methods and methods of private
+      # classes are only called from this file, where the taint analysis
+      # follows the real arguments. The request object itself is covered by
+      # its getters above.
+      - patterns:
+          - pattern-inside: |
+              $RET $METHOD(..., $T $P, ...) { ... }
+          - pattern-not-inside: |
+              private $RET $METHOD(...) { ... }
+          - pattern-not-inside: |
+              private static $RET $METHOD(...) { ... }
+          - pattern-not-inside: |
+              private class $CLASS { ... }
+          - pattern-not-inside: |
+              private static class $CLASS { ... }
+          - pattern: $P
+          - metavariable-regex:
+              metavariable: $T
+              regex: ^(?:java\.lang\.)?(?:String|CharSequence|Object|StringBuilder|StringBuffer)(?:\[\])?$|^(?:java\.util\.)?(?:List|Collection|Set|Map|Optional)\b.*
+    pattern-sanitizers:
       - pattern-either:
-          - patterns:
-              - pattern-either:
-                  - pattern: $OBJ.$M(<... "$SQL" + $X ...>, ...)
-                  - patterns:
-                      - pattern-inside: |
-                          String $V = <... "$SQL" + $X ...>;
-                          ...
-                      - pattern: $OBJ.$M($V, ...)
-              # Concatenating two constants cannot inject anything.
-              - metavariable-pattern:
-                  metavariable: $X
-                  patterns:
-                    - pattern: $Y
-                    - pattern-not: '"..."'
-          - pattern: $OBJ.$M(String.format("$SQL", ...), ...)
-      - metavariable-regex:
-          metavariable: $M
-          regex: ^(?:execute|executeQuery|executeUpdate|executeLargeUpdate|addBatch|prepareStatement|prepareCall|createQuery|createNativeQuery|createSQLQuery|query|queryForObject|queryForList|queryForMap|queryForRowSet|update|batchUpdate)$
-      - metavariable-regex:
-          metavariable: $SQL
-          regex: (?is)^\s*(?:select|insert|update|delete|merge|with|create|alter|drop|truncate|call|exec|from)\b.*
+          - pattern: Integer.parseInt(...)
+          - pattern: Integer.valueOf(...)
+          - pattern: Long.parseLong(...)
+          - pattern: Long.valueOf(...)
+          - pattern: Double.parseDouble(...)
+          - pattern: java.util.UUID.fromString(...)
+          - pattern: org.owasp.esapi.ESAPI.encoder().encodeForSQL(...)
+    pattern-propagators:
+      - pattern: $C.append($X)
+        from: $X
+        to: $C
+      - pattern: $C.add($X)
+        from: $X
+        to: $C
+    pattern-sinks:
+      - patterns:
+          - pattern-either:
+              - patterns:
+                  - pattern-either:
+                      - pattern: (java.sql.Statement $S).$EXEC($SQL, ...)
+                      - pattern: (java.sql.PreparedStatement $S).$EXEC($SQL, ...)
+                      - pattern: (java.sql.CallableStatement $S).$EXEC($SQL, ...)
+                  - metavariable-regex:
+                      metavariable: $EXEC
+                      regex: ^(?:execute|executeQuery|executeUpdate|executeLargeUpdate|addBatch)$
+              - patterns:
+                  - pattern: (java.sql.Connection $C).$PREP($SQL, ...)
+                  - metavariable-regex:
+                      metavariable: $PREP
+                      regex: ^(?:prepareStatement|prepareCall|nativeSQL)$
+              - patterns:
+                  - pattern-either:
+                      - pattern: (javax.persistence.EntityManager $E).$CQ($SQL, ...)
+                      - pattern: (jakarta.persistence.EntityManager $E).$CQ($SQL, ...)
+                      - pattern: (org.hibernate.Session $E).$CQ($SQL, ...)
+                  - metavariable-regex:
+                      metavariable: $CQ
+                      regex: ^(?:createQuery|createNativeQuery|createSQLQuery)$
+              # Spring JdbcTemplate, NamedParameterJdbcTemplate and untyped
+              # receivers (fields of another class): the statement must be
+              # built from an SQL text.
+              - patterns:
+                  - pattern-either:
+                      - pattern: $OBJ.$M(<... "$TEXT" + $X ...>, ...)
+                      - pattern: $OBJ.$M(<... $X + "$TEXT" ...>, ...)
+                      - pattern: $OBJ.$M(String.format("$TEXT", ...), ...)
+                      - patterns:
+                          - pattern-either:
+                              - pattern-inside: |
+                                  String $V = <... "$TEXT" + $X ...>;
+                                  ...
+                              - pattern-inside: |
+                                  String $V = String.format("$TEXT", ...);
+                                  ...
+                          - pattern: $OBJ.$M($V, ...)
+                  - metavariable-regex:
+                      metavariable: $M
+                      regex: ^(?:execute|executeQuery|executeUpdate|executeLargeUpdate|addBatch|prepareStatement|prepareCall|createQuery|createNativeQuery|createSQLQuery|query|queryForObject|queryForList|queryForMap|queryForRowSet|queryForStream|update|batchUpdate)$
+                  - metavariable-regex:
+                      metavariable: $TEXT
+                      regex: (?is)^\s*\{?\s*(?:select|insert|update|delete|merge|with|create|alter|drop|truncate|call|exec|from)\b.*
+          - pattern: $OBJ2.$M2($SQL, ...)
+          - focus-metavariable: $SQL
 
   - id: pathos.database.java.nosql-injection
     languages: [java]

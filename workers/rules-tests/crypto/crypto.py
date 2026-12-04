@@ -74,6 +74,7 @@ def tokens(user):
     # ok: pathos.crypto.python.insecure-random-secret
     api_key = secrets.token_urlsafe(32)
     # ok: pathos.crypto.python.insecure-random-secret
+    # ruleid: pathos.python.insecure-random
     delay = random.uniform(0.5, 1.5)
     return reset_token, api_key, delay
 

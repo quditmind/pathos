@@ -1,0 +1,1858 @@
+# PATHOS SAST rules for Python web applications (Opengrep).
+# Copyright PATHOS contributors. Licensed under the Apache License, Version 2.0.
+# Original rules written for PATHOS (see docs/ARCHITECTURE.md, D5).
+#
+# Most rules are taint rules: they report a sink only when a value that
+# comes from the HTTP request (Flask, Django) reaches it without a sanitiser
+# or a validation guard on the way. Taint is followed through the functions
+# of the same file (taint_intrafile). The sources, the common sanitisers and
+# the validation guards are the same in every rule (Opengrep reads no YAML
+# anchors, so they are repeated; keep the copies in step); each rule adds the
+# sanitisers that are specific to its sink.
+#
+# Validation guards: a check that ends the request handler early
+# ("if '..' in name: return ...", "if not path.startswith(base): return
+# ...") sanitises the checked variable for the statements after it.
+# Opengrep does not prove the check is correct; the guard only has to be an
+# allow-list check or a meta-character check with an early return.
+#
+# Known limits (Opengrep 2.0): taint does not flow through Python slices
+# (value[2:]), and list indexes, dictionary keys of configparser objects and
+# match statements on constants are not evaluated, so such flows can be
+# missed or over-reported.
+#
+# Fixtures: workers/rules-tests/sast/python (make test-rules).
+rules:
+  # ------------------------------------------------------------ injection
+  - id: pathos.python.code-injection
+    languages: [python]
+    severity: ERROR
+    message: >-
+      A value from the HTTP request is evaluated as Python code (eval, exec, compile). It can run arbitrary code on
+      the server. Parse data with json.loads or ast.literal_eval instead.
+    metadata:
+      category: security
+      cwe: ["CWE-94: Improper Control of Generation of Code ('Code Injection')", "CWE-95: Improper Neutralization of Directives in Dynamically Evaluated Code ('Eval Injection')"]
+      owasp: ["A03:2021 - Injection"]
+      confidence: HIGH
+      references: [https://docs.python.org/3/library/ast.html#ast.literal_eval]
+      license: Apache-2.0
+    mode: taint
+    options: { taint_intrafile: true }
+    pattern-sources:
+      # Flask: request.args, .form, .values, .cookies, .headers, .data,
+      # .json, .files, .full_path, .url, .query_string, get_data() ...
+      # request.path and request.base_url are not sources: a view only runs
+      # for a path its route matches, and the variable parts of a route
+      # arrive as view arguments.
+      - patterns:
+          - pattern: flask.request.$ATTR
+          - metavariable-regex:
+              metavariable: $ATTR
+              regex: ^(args|form|values|cookies|headers|data|json|files|stream|full_path|url|query_string|environ|view_args|get_data|get_json|authorization)$
+      # Django: request.GET, .POST, .COOKIES, .META, .body, .FILES, .headers
+      - patterns:
+          - pattern-either:
+              - pattern-inside: |
+                  def $VIEW($REQ, ...):
+                    ...
+              - pattern-inside: |
+                  def $VIEW(self, $REQ, ...):
+                    ...
+          - pattern: $REQ.$ATTR
+          - metavariable-regex:
+              metavariable: $REQ
+              regex: ^(request|req)$
+          - metavariable-regex:
+              metavariable: $ATTR
+              regex: ^(GET|POST|COOKIES|META|body|FILES)$
+    pattern-propagators:
+      # Containers and buffers that receive a value carry it.
+      - pattern: $C.append($X)
+        from: $X
+        to: $C
+      - pattern: $C.extend($X)
+        from: $X
+        to: $C
+      - pattern: $C.insert($I, $X)
+        from: $X
+        to: $C
+      - pattern: $C.add($X)
+        from: $X
+        to: $C
+      - pattern: $C.write($X)
+        from: $X
+        to: $C
+      - pattern: $C.writelines($X)
+        from: $X
+        to: $C
+      - pattern: $C.set($SECTION, $KEY, $X)
+        from: $X
+        to: $C
+    pattern-sanitizers:
+      # Conversions to numbers and booleans cannot carry an injection.
+      - pattern-either:
+          - pattern: int(...)
+          - pattern: float(...)
+          - pattern: bool(...)
+          - pattern: len(...)
+          - pattern: uuid.UUID(...)
+          - pattern: hashlib.$H(...).hexdigest()
+      # Validation with an early return: an allow-list check (startswith,
+      # isdigit, re.fullmatch, "not in" a fixed set) or a check that
+      # rejects meta characters (quote, "..", ";", "|", ...). The checked
+      # variable counts as sanitised after the check (also when the check
+      # sits in a try block).
+      - by-side-effect: true
+        patterns:
+          - pattern-either:
+              - pattern-inside: |
+                  if <... $X.startswith(...) ...>:
+                    ...
+                    return ...
+              - pattern-inside: |
+                  if <... $X.endswith(...) ...>:
+                    ...
+                    return ...
+              - pattern-inside: |
+                  if <... str($X).startswith(...) ...>:
+                    ...
+                    return ...
+              - pattern-inside: |
+                  if <... $X.isdigit() ...>:
+                    ...
+                    return ...
+              - pattern-inside: |
+                  if <... $X.isalnum() ...>:
+                    ...
+                    return ...
+              - pattern-inside: |
+                  if <... $X.isidentifier() ...>:
+                    ...
+                    return ...
+              - pattern-inside: |
+                  if <... re.fullmatch($RE, $X, ...) ...>:
+                    ...
+                    return ...
+              - pattern-inside: |
+                  if <... re.match($RE, $X, ...) ...>:
+                    ...
+                    return ...
+              - pattern-inside: |
+                  if <... $X not in $ALLOWED ...>:
+                    ...
+                    return ...
+              - patterns:
+                  - pattern-inside: |
+                      if <... "$META" in $X ...>:
+                        ...
+                        return ...
+                  - metavariable-regex:
+                      metavariable: $META
+                      regex: ^[\s'"`;&|<>()*$./\\]+$
+          - pattern: $X
+          # Only a variable (or attribute) can be sanitised by a check.
+          - metavariable-regex:
+              metavariable: $X
+              regex: ^[A-Za-z_][\w.]*$
+    pattern-sinks:
+      - patterns:
+          - pattern-either:
+              - pattern: eval($CODE, ...)
+              - pattern: exec($CODE, ...)
+              - pattern: compile($CODE, ...)
+              - pattern: builtins.eval($CODE, ...)
+              - pattern: builtins.exec($CODE, ...)
+          - focus-metavariable: $CODE
+
+  - id: pathos.python.command-injection
+    languages: [python]
+    severity: ERROR
+    message: >-
+      A value from the HTTP request reaches a command that is run by the operating system. With a shell it can run
+      further commands (command injection); without one it can still add options or arguments. Do not build commands
+      from request values; if unavoidable, pass an argument list without a shell and validate the value against an
+      allow-list (shlex.quote for a shell).
+    metadata:
+      category: security
+      cwe: ["CWE-78: Improper Neutralization of Special Elements used in an OS Command ('OS Command Injection')"]
+      owasp: ["A03:2021 - Injection"]
+      confidence: HIGH
+      references: [https://cheatsheetseries.owasp.org/cheatsheets/OS_Command_Injection_Defense_Cheat_Sheet.html]
+      license: Apache-2.0
+    mode: taint
+    options: { taint_intrafile: true }
+    pattern-sources:
+      # Flask: request.args, .form, .values, .cookies, .headers, .data,
+      # .json, .files, .full_path, .url, .query_string, get_data() ...
+      # request.path and request.base_url are not sources: a view only runs
+      # for a path its route matches, and the variable parts of a route
+      # arrive as view arguments.
+      - patterns:
+          - pattern: flask.request.$ATTR
+          - metavariable-regex:
+              metavariable: $ATTR
+              regex: ^(args|form|values|cookies|headers|data|json|files|stream|full_path|url|query_string|environ|view_args|get_data|get_json|authorization)$
+      # Django: request.GET, .POST, .COOKIES, .META, .body, .FILES, .headers
+      - patterns:
+          - pattern-either:
+              - pattern-inside: |
+                  def $VIEW($REQ, ...):
+                    ...
+              - pattern-inside: |
+                  def $VIEW(self, $REQ, ...):
+                    ...
+          - pattern: $REQ.$ATTR
+          - metavariable-regex:
+              metavariable: $REQ
+              regex: ^(request|req)$
+          - metavariable-regex:
+              metavariable: $ATTR
+              regex: ^(GET|POST|COOKIES|META|body|FILES)$
+    pattern-propagators:
+      # Containers and buffers that receive a value carry it.
+      - pattern: $C.append($X)
+        from: $X
+        to: $C
+      - pattern: $C.extend($X)
+        from: $X
+        to: $C
+      - pattern: $C.insert($I, $X)
+        from: $X
+        to: $C
+      - pattern: $C.add($X)
+        from: $X
+        to: $C
+      - pattern: $C.write($X)
+        from: $X
+        to: $C
+      - pattern: $C.writelines($X)
+        from: $X
+        to: $C
+      - pattern: $C.set($SECTION, $KEY, $X)
+        from: $X
+        to: $C
+    pattern-sanitizers:
+      # Conversions to numbers and booleans cannot carry an injection.
+      - pattern-either:
+          - pattern: int(...)
+          - pattern: float(...)
+          - pattern: bool(...)
+          - pattern: len(...)
+          - pattern: uuid.UUID(...)
+          - pattern: hashlib.$H(...).hexdigest()
+      # Validation with an early return: an allow-list check (startswith,
+      # isdigit, re.fullmatch, "not in" a fixed set) or a check that
+      # rejects meta characters (quote, "..", ";", "|", ...). The checked
+      # variable counts as sanitised after the check (also when the check
+      # sits in a try block).
+      - by-side-effect: true
+        patterns:
+          - pattern-either:
+              - pattern-inside: |
+                  if <... $X.startswith(...) ...>:
+                    ...
+                    return ...
+              - pattern-inside: |
+                  if <... $X.endswith(...) ...>:
+                    ...
+                    return ...
+              - pattern-inside: |
+                  if <... str($X).startswith(...) ...>:
+                    ...
+                    return ...
+              - pattern-inside: |
+                  if <... $X.isdigit() ...>:
+                    ...
+                    return ...
+              - pattern-inside: |
+                  if <... $X.isalnum() ...>:
+                    ...
+                    return ...
+              - pattern-inside: |
+                  if <... $X.isidentifier() ...>:
+                    ...
+                    return ...
+              - pattern-inside: |
+                  if <... re.fullmatch($RE, $X, ...) ...>:
+                    ...
+                    return ...
+              - pattern-inside: |
+                  if <... re.match($RE, $X, ...) ...>:
+                    ...
+                    return ...
+              - pattern-inside: |
+                  if <... $X not in $ALLOWED ...>:
+                    ...
+                    return ...
+              - patterns:
+                  - pattern-inside: |
+                      if <... "$META" in $X ...>:
+                        ...
+                        return ...
+                  - metavariable-regex:
+                      metavariable: $META
+                      regex: ^[\s'"`;&|<>()*$./\\]+$
+          - pattern: $X
+          # Only a variable (or attribute) can be sanitised by a check.
+          - metavariable-regex:
+              metavariable: $X
+              regex: ^[A-Za-z_][\w.]*$
+      - pattern-either:
+          - pattern: shlex.quote(...)
+          - pattern: pipes.quote(...)
+    pattern-sinks:
+      - patterns:
+          - pattern-either:
+              - pattern: os.system($CMD)
+              - pattern: os.popen($CMD, ...)
+              - pattern: asyncio.create_subprocess_shell($CMD, ...)
+              - pattern: asyncio.create_subprocess_exec($CMD, ...)
+              - patterns:
+                  - pattern: os.$EXEC($CMD, ...)
+                  - metavariable-regex:
+                      metavariable: $EXEC
+                      regex: ^(execl|execle|execlp|execlpe|execv|execve|execvp|execvpe|spawnl|spawnle|spawnlp|spawnlpe|spawnv|spawnve|spawnvp|spawnvpe|posix_spawn|posix_spawnp)$
+              - patterns:
+                  - pattern: subprocess.$F($CMD, ...)
+                  - metavariable-regex:
+                      metavariable: $F
+                      regex: ^(run|call|check_call|check_output|Popen|getoutput|getstatusoutput)$
+          - focus-metavariable: $CMD
+
+  - id: pathos.python.path-traversal
+    languages: [python]
+    severity: ERROR
+    message: >-
+      A value from the HTTP request is used as (part of) a file system path. With "../" or an absolute path it can
+      reach files outside the intended directory (path traversal). Reduce the value to a file name
+      (os.path.basename, werkzeug.utils.secure_filename) or resolve the path and check that it stays inside the base
+      directory before using it.
+    metadata:
+      category: security
+      cwe: ["CWE-22: Improper Limitation of a Pathname to a Restricted Directory ('Path Traversal')"]
+      owasp: ["A01:2021 - Broken Access Control"]
+      confidence: MEDIUM
+      references: [https://owasp.org/www-community/attacks/Path_Traversal]
+      license: Apache-2.0
+    mode: taint
+    options: { taint_intrafile: true }
+    pattern-sources:
+      # Flask: request.args, .form, .values, .cookies, .headers, .data,
+      # .json, .files, .full_path, .url, .query_string, get_data() ...
+      # request.path and request.base_url are not sources: a view only runs
+      # for a path its route matches, and the variable parts of a route
+      # arrive as view arguments.
+      - patterns:
+          - pattern: flask.request.$ATTR
+          - metavariable-regex:
+              metavariable: $ATTR
+              regex: ^(args|form|values|cookies|headers|data|json|files|stream|full_path|url|query_string|environ|view_args|get_data|get_json|authorization)$
+      # Django: request.GET, .POST, .COOKIES, .META, .body, .FILES, .headers
+      - patterns:
+          - pattern-either:
+              - pattern-inside: |
+                  def $VIEW($REQ, ...):
+                    ...
+              - pattern-inside: |
+                  def $VIEW(self, $REQ, ...):
+                    ...
+          - pattern: $REQ.$ATTR
+          - metavariable-regex:
+              metavariable: $REQ
+              regex: ^(request|req)$
+          - metavariable-regex:
+              metavariable: $ATTR
+              regex: ^(GET|POST|COOKIES|META|body|FILES)$
+    pattern-propagators:
+      # Containers and buffers that receive a value carry it.
+      - pattern: $C.append($X)
+        from: $X
+        to: $C
+      - pattern: $C.extend($X)
+        from: $X
+        to: $C
+      - pattern: $C.insert($I, $X)
+        from: $X
+        to: $C
+      - pattern: $C.add($X)
+        from: $X
+        to: $C
+      - pattern: $C.write($X)
+        from: $X
+        to: $C
+      - pattern: $C.writelines($X)
+        from: $X
+        to: $C
+      - pattern: $C.set($SECTION, $KEY, $X)
+        from: $X
+        to: $C
+    pattern-sanitizers:
+      # Conversions to numbers and booleans cannot carry an injection.
+      - pattern-either:
+          - pattern: int(...)
+          - pattern: float(...)
+          - pattern: bool(...)
+          - pattern: len(...)
+          - pattern: uuid.UUID(...)
+          - pattern: hashlib.$H(...).hexdigest()
+      # Validation with an early return: an allow-list check (startswith,
+      # isdigit, re.fullmatch, "not in" a fixed set) or a check that
+      # rejects meta characters (quote, "..", ";", "|", ...). The checked
+      # variable counts as sanitised after the check (also when the check
+      # sits in a try block).
+      - by-side-effect: true
+        patterns:
+          - pattern-either:
+              - pattern-inside: |
+                  if <... $X.startswith(...) ...>:
+                    ...
+                    return ...
+              - pattern-inside: |
+                  if <... $X.endswith(...) ...>:
+                    ...
+                    return ...
+              - pattern-inside: |
+                  if <... str($X).startswith(...) ...>:
+                    ...
+                    return ...
+              - pattern-inside: |
+                  if <... $X.isdigit() ...>:
+                    ...
+                    return ...
+              - pattern-inside: |
+                  if <... $X.isalnum() ...>:
+                    ...
+                    return ...
+              - pattern-inside: |
+                  if <... $X.isidentifier() ...>:
+                    ...
+                    return ...
+              - pattern-inside: |
+                  if <... re.fullmatch($RE, $X, ...) ...>:
+                    ...
+                    return ...
+              - pattern-inside: |
+                  if <... re.match($RE, $X, ...) ...>:
+                    ...
+                    return ...
+              - pattern-inside: |
+                  if <... $X not in $ALLOWED ...>:
+                    ...
+                    return ...
+              - patterns:
+                  - pattern-inside: |
+                      if <... "$META" in $X ...>:
+                        ...
+                        return ...
+                  - metavariable-regex:
+                      metavariable: $META
+                      regex: ^[\s'"`;&|<>()*$./\\]+$
+          - pattern: $X
+          # Only a variable (or attribute) can be sanitised by a check.
+          - metavariable-regex:
+              metavariable: $X
+              regex: ^[A-Za-z_][\w.]*$
+      - pattern-either:
+          - pattern: os.path.basename(...)
+          - pattern: werkzeug.utils.secure_filename(...)
+          - pattern: pathlib.PurePath(...).name
+          - pattern: pathlib.Path(...).name
+      # A containment check with an early return (the "..", startswith and
+      # str(path).startswith checks are among the common guards above).
+      - by-side-effect: true
+        patterns:
+          - pattern-either:
+              - pattern-inside: |
+                  if <... $X.is_relative_to(...) ...>:
+                    ...
+                    return ...
+              - pattern-inside: |
+                  if <... os.path.commonpath([..., $X, ...]) ...>:
+                    ...
+                    return ...
+          - pattern: $X
+    pattern-sinks:
+      - patterns:
+          - pattern-either:
+              - pattern: open($P, ...)
+              - pattern: io.open($P, ...)
+              - pattern: codecs.open($P, ...)
+              - pattern: os.open($P, ...)
+              - pattern: flask.send_file($P, ...)
+              - pattern: tarfile.open($P, ...)
+              - pattern: zipfile.ZipFile($P, ...)
+              - patterns:
+                  - pattern: os.$FSOP($P, ...)
+                  - metavariable-regex:
+                      metavariable: $FSOP
+                      regex: ^(remove|unlink|rmdir|removedirs|mkdir|makedirs|rename|renames|replace|listdir|scandir|stat|lstat|chmod|chown|truncate|symlink|link|readlink|utime|walk)$
+              - patterns:
+                  - pattern: os.path.$PATHOP($P, ...)
+                  - metavariable-regex:
+                      metavariable: $PATHOP
+                      regex: ^(exists|isfile|isdir|getsize|getmtime|getatime|getctime)$
+              - patterns:
+                  - pattern: shutil.$SH($P, ...)
+                  - metavariable-regex:
+                      metavariable: $SH
+                      regex: ^(copy|copy2|copyfile|copytree|move|rmtree|make_archive|unpack_archive)$
+          - focus-metavariable: $P
+      # A pathlib path built from the request (base / value) that is opened,
+      # read, written, listed or tested. The path object, not its
+      # construction, is the sink, so a containment check between the two
+      # (if not str(path).startswith(...): return) is honoured.
+      - patterns:
+          - pattern: $PATH.$M(...)
+          - metavariable-regex:
+              metavariable: $PATH
+              regex: ^[A-Za-z_]\w*$
+          - metavariable-regex:
+              metavariable: $M
+              regex: ^(open|read_text|read_bytes|write_text|write_bytes|exists|is_file|is_dir|unlink|rmdir|mkdir|touch|iterdir|glob|rglob|stat|lstat|chmod|symlink_to|hardlink_to)$
+          # Not a Django QuerySet (qs.exists()) or a module function.
+          - pattern-not-inside: |
+              $PATH = $MODEL.objects.$Q(...)
+              ...
+          - pattern-not-inside: |
+              $PATH = $QS.filter(...)
+              ...
+          - metavariable-regex:
+              metavariable: $PATH
+              regex: ^(?!os$|shutil$|io$|codecs$|glob$|self$)
+          - focus-metavariable: $PATH
+
+  - id: pathos.python.ldap-injection
+    languages: [python]
+    severity: ERROR
+    message: >-
+      A value from the HTTP request is built into an LDAP search filter. It can change the filter (LDAP injection),
+      for example to match every entry. Escape the value with ldap3.utils.conv.escape_filter_chars or
+      ldap.filter.escape_filter_chars (or build the filter with ldap.filter.filter_format).
+    metadata:
+      category: security
+      cwe: ["CWE-90: Improper Neutralization of Special Elements used in an LDAP Query ('LDAP Injection')"]
+      owasp: ["A03:2021 - Injection"]
+      confidence: HIGH
+      references: [https://cheatsheetseries.owasp.org/cheatsheets/LDAP_Injection_Prevention_Cheat_Sheet.html]
+      license: Apache-2.0
+    mode: taint
+    options: { taint_intrafile: true }
+    pattern-sources:
+      # Flask: request.args, .form, .values, .cookies, .headers, .data,
+      # .json, .files, .full_path, .url, .query_string, get_data() ...
+      # request.path and request.base_url are not sources: a view only runs
+      # for a path its route matches, and the variable parts of a route
+      # arrive as view arguments.
+      - patterns:
+          - pattern: flask.request.$ATTR
+          - metavariable-regex:
+              metavariable: $ATTR
+              regex: ^(args|form|values|cookies|headers|data|json|files|stream|full_path|url|query_string|environ|view_args|get_data|get_json|authorization)$
+      # Django: request.GET, .POST, .COOKIES, .META, .body, .FILES, .headers
+      - patterns:
+          - pattern-either:
+              - pattern-inside: |
+                  def $VIEW($REQ, ...):
+                    ...
+              - pattern-inside: |
+                  def $VIEW(self, $REQ, ...):
+                    ...
+          - pattern: $REQ.$ATTR
+          - metavariable-regex:
+              metavariable: $REQ
+              regex: ^(request|req)$
+          - metavariable-regex:
+              metavariable: $ATTR
+              regex: ^(GET|POST|COOKIES|META|body|FILES)$
+    pattern-propagators:
+      # Containers and buffers that receive a value carry it.
+      - pattern: $C.append($X)
+        from: $X
+        to: $C
+      - pattern: $C.extend($X)
+        from: $X
+        to: $C
+      - pattern: $C.insert($I, $X)
+        from: $X
+        to: $C
+      - pattern: $C.add($X)
+        from: $X
+        to: $C
+      - pattern: $C.write($X)
+        from: $X
+        to: $C
+      - pattern: $C.writelines($X)
+        from: $X
+        to: $C
+      - pattern: $C.set($SECTION, $KEY, $X)
+        from: $X
+        to: $C
+    pattern-sanitizers:
+      # Conversions to numbers and booleans cannot carry an injection.
+      - pattern-either:
+          - pattern: int(...)
+          - pattern: float(...)
+          - pattern: bool(...)
+          - pattern: len(...)
+          - pattern: uuid.UUID(...)
+          - pattern: hashlib.$H(...).hexdigest()
+      # Validation with an early return: an allow-list check (startswith,
+      # isdigit, re.fullmatch, "not in" a fixed set) or a check that
+      # rejects meta characters (quote, "..", ";", "|", ...). The checked
+      # variable counts as sanitised after the check (also when the check
+      # sits in a try block).
+      - by-side-effect: true
+        patterns:
+          - pattern-either:
+              - pattern-inside: |
+                  if <... $X.startswith(...) ...>:
+                    ...
+                    return ...
+              - pattern-inside: |
+                  if <... $X.endswith(...) ...>:
+                    ...
+                    return ...
+              - pattern-inside: |
+                  if <... str($X).startswith(...) ...>:
+                    ...
+                    return ...
+              - pattern-inside: |
+                  if <... $X.isdigit() ...>:
+                    ...
+                    return ...
+              - pattern-inside: |
+                  if <... $X.isalnum() ...>:
+                    ...
+                    return ...
+              - pattern-inside: |
+                  if <... $X.isidentifier() ...>:
+                    ...
+                    return ...
+              - pattern-inside: |
+                  if <... re.fullmatch($RE, $X, ...) ...>:
+                    ...
+                    return ...
+              - pattern-inside: |
+                  if <... re.match($RE, $X, ...) ...>:
+                    ...
+                    return ...
+              - pattern-inside: |
+                  if <... $X not in $ALLOWED ...>:
+                    ...
+                    return ...
+              - patterns:
+                  - pattern-inside: |
+                      if <... "$META" in $X ...>:
+                        ...
+                        return ...
+                  - metavariable-regex:
+                      metavariable: $META
+                      regex: ^[\s'"`;&|<>()*$./\\]+$
+          - pattern: $X
+          # Only a variable (or attribute) can be sanitised by a check.
+          - metavariable-regex:
+              metavariable: $X
+              regex: ^[A-Za-z_][\w.]*$
+      - pattern-either:
+          - pattern: ldap3.utils.conv.escape_filter_chars(...)
+          - pattern: ldap.filter.escape_filter_chars(...)
+          - pattern: ldap.filter.filter_format(...)
+          - pattern: ldap.dn.escape_dn_chars(...)
+          - pattern: int(...)
+    pattern-sinks:
+      - patterns:
+          - pattern-either:
+              # ldap3: Connection.search(search_base, search_filter, ...)
+              - pattern: $CONN.search($BASE, $FILTER, ...)
+              - pattern: $CONN.search(..., search_filter=$FILTER, ...)
+              # python-ldap: search*(base, scope, filterstr, ...)
+              - patterns:
+                  - pattern: $CONN.$PYLDAP($BASE, $SCOPE, $FILTER, ...)
+                  - metavariable-regex:
+                      metavariable: $PYLDAP
+                      regex: ^(search|search_s|search_st|search_ext|search_ext_s)$
+          - metavariable-regex:
+              metavariable: $CONN
+              regex: (?i)(^|\.|_)(conn|connection|ldap|ldap_?conn|ld|l|ds|directory)$
+          - focus-metavariable: $FILTER
+
+  - id: pathos.python.xpath-injection
+    languages: [python]
+    severity: ERROR
+    message: >-
+      A value from the HTTP request is built into an XPath expression. It can change the expression (XPath
+      injection) and read other parts of the document. Pass the value as an XPath variable
+      (tree.xpath("//user[@id=$id]", id=value)) instead of formatting it into the expression.
+    metadata:
+      category: security
+      cwe: ["CWE-643: Improper Neutralization of Data within XPath Expressions ('XPath Injection')"]
+      owasp: ["A03:2021 - Injection"]
+      confidence: HIGH
+      references: [https://owasp.org/www-community/attacks/XPATH_Injection]
+      license: Apache-2.0
+    mode: taint
+    options: { taint_intrafile: true }
+    pattern-sources:
+      # Flask: request.args, .form, .values, .cookies, .headers, .data,
+      # .json, .files, .full_path, .url, .query_string, get_data() ...
+      # request.path and request.base_url are not sources: a view only runs
+      # for a path its route matches, and the variable parts of a route
+      # arrive as view arguments.
+      - patterns:
+          - pattern: flask.request.$ATTR
+          - metavariable-regex:
+              metavariable: $ATTR
+              regex: ^(args|form|values|cookies|headers|data|json|files|stream|full_path|url|query_string|environ|view_args|get_data|get_json|authorization)$
+      # Django: request.GET, .POST, .COOKIES, .META, .body, .FILES, .headers
+      - patterns:
+          - pattern-either:
+              - pattern-inside: |
+                  def $VIEW($REQ, ...):
+                    ...
+              - pattern-inside: |
+                  def $VIEW(self, $REQ, ...):
+                    ...
+          - pattern: $REQ.$ATTR
+          - metavariable-regex:
+              metavariable: $REQ
+              regex: ^(request|req)$
+          - metavariable-regex:
+              metavariable: $ATTR
+              regex: ^(GET|POST|COOKIES|META|body|FILES)$
+    pattern-propagators:
+      # Containers and buffers that receive a value carry it.
+      - pattern: $C.append($X)
+        from: $X
+        to: $C
+      - pattern: $C.extend($X)
+        from: $X
+        to: $C
+      - pattern: $C.insert($I, $X)
+        from: $X
+        to: $C
+      - pattern: $C.add($X)
+        from: $X
+        to: $C
+      - pattern: $C.write($X)
+        from: $X
+        to: $C
+      - pattern: $C.writelines($X)
+        from: $X
+        to: $C
+      - pattern: $C.set($SECTION, $KEY, $X)
+        from: $X
+        to: $C
+    pattern-sanitizers:
+      # Conversions to numbers and booleans cannot carry an injection.
+      - pattern-either:
+          - pattern: int(...)
+          - pattern: float(...)
+          - pattern: bool(...)
+          - pattern: len(...)
+          - pattern: uuid.UUID(...)
+          - pattern: hashlib.$H(...).hexdigest()
+      # Validation with an early return: an allow-list check (startswith,
+      # isdigit, re.fullmatch, "not in" a fixed set) or a check that
+      # rejects meta characters (quote, "..", ";", "|", ...). The checked
+      # variable counts as sanitised after the check (also when the check
+      # sits in a try block).
+      - by-side-effect: true
+        patterns:
+          - pattern-either:
+              - pattern-inside: |
+                  if <... $X.startswith(...) ...>:
+                    ...
+                    return ...
+              - pattern-inside: |
+                  if <... $X.endswith(...) ...>:
+                    ...
+                    return ...
+              - pattern-inside: |
+                  if <... str($X).startswith(...) ...>:
+                    ...
+                    return ...
+              - pattern-inside: |
+                  if <... $X.isdigit() ...>:
+                    ...
+                    return ...
+              - pattern-inside: |
+                  if <... $X.isalnum() ...>:
+                    ...
+                    return ...
+              - pattern-inside: |
+                  if <... $X.isidentifier() ...>:
+                    ...
+                    return ...
+              - pattern-inside: |
+                  if <... re.fullmatch($RE, $X, ...) ...>:
+                    ...
+                    return ...
+              - pattern-inside: |
+                  if <... re.match($RE, $X, ...) ...>:
+                    ...
+                    return ...
+              - pattern-inside: |
+                  if <... $X not in $ALLOWED ...>:
+                    ...
+                    return ...
+              - patterns:
+                  - pattern-inside: |
+                      if <... "$META" in $X ...>:
+                        ...
+                        return ...
+                  - metavariable-regex:
+                      metavariable: $META
+                      regex: ^[\s'"`;&|<>()*$./\\]+$
+          - pattern: $X
+          # Only a variable (or attribute) can be sanitised by a check.
+          - metavariable-regex:
+              metavariable: $X
+              regex: ^[A-Za-z_][\w.]*$
+      # The value is used inside a quoted XPath string literal and its
+      # quote characters are replaced.
+      - patterns:
+          - pattern-either:
+              - pattern: $X.replace("'", $R)
+              - pattern: $X.replace('"', $R)
+    pattern-sinks:
+      - patterns:
+          - pattern-either:
+              - pattern: $TREE.xpath($EXPR, ...)
+              - pattern: lxml.etree.XPath($EXPR, ...)
+              - pattern: lxml.etree.ETXPath($EXPR, ...)
+              - pattern: elementpath.select($ROOT, $EXPR, ...)
+              - pattern: elementpath.iter_select($ROOT, $EXPR, ...)
+              - pattern: elementpath.Selector($EXPR, ...)
+              - pattern: $TREE.find($EXPR, ...)
+              - pattern: $TREE.findall($EXPR, ...)
+              - pattern: $TREE.findtext($EXPR, ...)
+              - pattern: $TREE.iterfind($EXPR, ...)
+          - metavariable-pattern:
+              metavariable: $TREE
+              patterns:
+                - pattern-not: re
+                - pattern-not: $S.str
+          - focus-metavariable: $EXPR
+
+  - id: pathos.python.unsafe-deserialization
+    languages: [python]
+    severity: ERROR
+    message: >-
+      Data from the HTTP request is deserialised with pickle, marshal, shelve, dill, jsonpickle or an unsafe YAML
+      loader. Deserialising untrusted data can construct arbitrary objects and run code. Use JSON, or
+      yaml.safe_load for YAML.
+    metadata:
+      category: security
+      cwe: ["CWE-502: Deserialization of Untrusted Data"]
+      owasp: ["A08:2021 - Software and Data Integrity Failures"]
+      confidence: HIGH
+      references: [https://cheatsheetseries.owasp.org/cheatsheets/Deserialization_Cheat_Sheet.html]
+      license: Apache-2.0
+    mode: taint
+    options: { taint_intrafile: true }
+    pattern-sources:
+      # Flask: request.args, .form, .values, .cookies, .headers, .data,
+      # .json, .files, .full_path, .url, .query_string, get_data() ...
+      # request.path and request.base_url are not sources: a view only runs
+      # for a path its route matches, and the variable parts of a route
+      # arrive as view arguments.
+      - patterns:
+          - pattern: flask.request.$ATTR
+          - metavariable-regex:
+              metavariable: $ATTR
+              regex: ^(args|form|values|cookies|headers|data|json|files|stream|full_path|url|query_string|environ|view_args|get_data|get_json|authorization)$
+      # Django: request.GET, .POST, .COOKIES, .META, .body, .FILES, .headers
+      - patterns:
+          - pattern-either:
+              - pattern-inside: |
+                  def $VIEW($REQ, ...):
+                    ...
+              - pattern-inside: |
+                  def $VIEW(self, $REQ, ...):
+                    ...
+          - pattern: $REQ.$ATTR
+          - metavariable-regex:
+              metavariable: $REQ
+              regex: ^(request|req)$
+          - metavariable-regex:
+              metavariable: $ATTR
+              regex: ^(GET|POST|COOKIES|META|body|FILES)$
+    pattern-propagators:
+      # Containers and buffers that receive a value carry it.
+      - pattern: $C.append($X)
+        from: $X
+        to: $C
+      - pattern: $C.extend($X)
+        from: $X
+        to: $C
+      - pattern: $C.insert($I, $X)
+        from: $X
+        to: $C
+      - pattern: $C.add($X)
+        from: $X
+        to: $C
+      - pattern: $C.write($X)
+        from: $X
+        to: $C
+      - pattern: $C.writelines($X)
+        from: $X
+        to: $C
+      - pattern: $C.set($SECTION, $KEY, $X)
+        from: $X
+        to: $C
+    pattern-sanitizers:
+      # Conversions to numbers and booleans cannot carry an injection.
+      - pattern-either:
+          - pattern: int(...)
+          - pattern: float(...)
+          - pattern: bool(...)
+          - pattern: len(...)
+          - pattern: uuid.UUID(...)
+          - pattern: hashlib.$H(...).hexdigest()
+      # Validation with an early return: an allow-list check (startswith,
+      # isdigit, re.fullmatch, "not in" a fixed set) or a check that
+      # rejects meta characters (quote, "..", ";", "|", ...). The checked
+      # variable counts as sanitised after the check (also when the check
+      # sits in a try block).
+      - by-side-effect: true
+        patterns:
+          - pattern-either:
+              - pattern-inside: |
+                  if <... $X.startswith(...) ...>:
+                    ...
+                    return ...
+              - pattern-inside: |
+                  if <... $X.endswith(...) ...>:
+                    ...
+                    return ...
+              - pattern-inside: |
+                  if <... str($X).startswith(...) ...>:
+                    ...
+                    return ...
+              - pattern-inside: |
+                  if <... $X.isdigit() ...>:
+                    ...
+                    return ...
+              - pattern-inside: |
+                  if <... $X.isalnum() ...>:
+                    ...
+                    return ...
+              - pattern-inside: |
+                  if <... $X.isidentifier() ...>:
+                    ...
+                    return ...
+              - pattern-inside: |
+                  if <... re.fullmatch($RE, $X, ...) ...>:
+                    ...
+                    return ...
+              - pattern-inside: |
+                  if <... re.match($RE, $X, ...) ...>:
+                    ...
+                    return ...
+              - pattern-inside: |
+                  if <... $X not in $ALLOWED ...>:
+                    ...
+                    return ...
+              - patterns:
+                  - pattern-inside: |
+                      if <... "$META" in $X ...>:
+                        ...
+                        return ...
+                  - metavariable-regex:
+                      metavariable: $META
+                      regex: ^[\s'"`;&|<>()*$./\\]+$
+          - pattern: $X
+          # Only a variable (or attribute) can be sanitised by a check.
+          - metavariable-regex:
+              metavariable: $X
+              regex: ^[A-Za-z_][\w.]*$
+      - pattern: hmac.compare_digest(...)
+    pattern-sinks:
+      - patterns:
+          - pattern-either:
+              - pattern: pickle.loads($D, ...)
+              - pattern: pickle.load($D, ...)
+              - pattern: pickle.Unpickler($D, ...)
+              - pattern: cPickle.loads($D, ...)
+              - pattern: _pickle.loads($D, ...)
+              - pattern: marshal.loads($D, ...)
+              - pattern: dill.loads($D, ...)
+              - pattern: jsonpickle.decode($D, ...)
+              - pattern: shelve.open($D, ...)
+              - pattern: pandas.read_pickle($D, ...)
+              - pattern: yaml.unsafe_load($D, ...)
+              - pattern: yaml.full_load($D, ...)
+              - patterns:
+                  - pattern-either:
+                      - pattern: yaml.load($D, ...)
+                      - pattern: yaml.load_all($D, ...)
+                  - pattern-not: yaml.$L($D, Loader=yaml.SafeLoader, ...)
+                  - pattern-not: yaml.$L($D, Loader=yaml.CSafeLoader, ...)
+                  - pattern-not: yaml.$L($D, Loader=yaml.BaseLoader, ...)
+                  - pattern-not: yaml.$L($D, yaml.SafeLoader, ...)
+                  - pattern-not: yaml.$L($D, yaml.CSafeLoader, ...)
+          - focus-metavariable: $D
+
+  - id: pathos.python.open-redirect
+    languages: [python]
+    severity: WARNING
+    message: >-
+      A value from the HTTP request is used as a redirect target. An attacker can send users to a site of their
+      choice with a link to this application (open redirect). Redirect only to relative paths or to hosts on an
+      allow-list (check urllib.parse.urlparse(url).netloc).
+    metadata:
+      category: security
+      cwe: ["CWE-601: URL Redirection to Untrusted Site ('Open Redirect')"]
+      owasp: ["A01:2021 - Broken Access Control"]
+      confidence: MEDIUM
+      references: [https://cheatsheetseries.owasp.org/cheatsheets/Unvalidated_Redirects_and_Forwards_Cheat_Sheet.html]
+      license: Apache-2.0
+    mode: taint
+    options: { taint_intrafile: true }
+    pattern-sources:
+      # Flask: request.args, .form, .values, .cookies, .headers, .data,
+      # .json, .files, .full_path, .url, .query_string, get_data() ...
+      # request.path and request.base_url are not sources: a view only runs
+      # for a path its route matches, and the variable parts of a route
+      # arrive as view arguments.
+      - patterns:
+          - pattern: flask.request.$ATTR
+          - metavariable-regex:
+              metavariable: $ATTR
+              regex: ^(args|form|values|cookies|headers|data|json|files|stream|full_path|url|query_string|environ|view_args|get_data|get_json|authorization)$
+      # Django: request.GET, .POST, .COOKIES, .META, .body, .FILES, .headers
+      - patterns:
+          - pattern-either:
+              - pattern-inside: |
+                  def $VIEW($REQ, ...):
+                    ...
+              - pattern-inside: |
+                  def $VIEW(self, $REQ, ...):
+                    ...
+          - pattern: $REQ.$ATTR
+          - metavariable-regex:
+              metavariable: $REQ
+              regex: ^(request|req)$
+          - metavariable-regex:
+              metavariable: $ATTR
+              regex: ^(GET|POST|COOKIES|META|body|FILES)$
+    pattern-propagators:
+      # Containers and buffers that receive a value carry it.
+      - pattern: $C.append($X)
+        from: $X
+        to: $C
+      - pattern: $C.extend($X)
+        from: $X
+        to: $C
+      - pattern: $C.insert($I, $X)
+        from: $X
+        to: $C
+      - pattern: $C.add($X)
+        from: $X
+        to: $C
+      - pattern: $C.write($X)
+        from: $X
+        to: $C
+      - pattern: $C.writelines($X)
+        from: $X
+        to: $C
+      - pattern: $C.set($SECTION, $KEY, $X)
+        from: $X
+        to: $C
+    pattern-sanitizers:
+      # Conversions to numbers and booleans cannot carry an injection.
+      - pattern-either:
+          - pattern: int(...)
+          - pattern: float(...)
+          - pattern: bool(...)
+          - pattern: len(...)
+          - pattern: uuid.UUID(...)
+          - pattern: hashlib.$H(...).hexdigest()
+      # Validation with an early return: an allow-list check (startswith,
+      # isdigit, re.fullmatch, "not in" a fixed set) or a check that
+      # rejects meta characters (quote, "..", ";", "|", ...). The checked
+      # variable counts as sanitised after the check (also when the check
+      # sits in a try block).
+      - by-side-effect: true
+        patterns:
+          - pattern-either:
+              - pattern-inside: |
+                  if <... $X.startswith(...) ...>:
+                    ...
+                    return ...
+              - pattern-inside: |
+                  if <... $X.endswith(...) ...>:
+                    ...
+                    return ...
+              - pattern-inside: |
+                  if <... str($X).startswith(...) ...>:
+                    ...
+                    return ...
+              - pattern-inside: |
+                  if <... $X.isdigit() ...>:
+                    ...
+                    return ...
+              - pattern-inside: |
+                  if <... $X.isalnum() ...>:
+                    ...
+                    return ...
+              - pattern-inside: |
+                  if <... $X.isidentifier() ...>:
+                    ...
+                    return ...
+              - pattern-inside: |
+                  if <... re.fullmatch($RE, $X, ...) ...>:
+                    ...
+                    return ...
+              - pattern-inside: |
+                  if <... re.match($RE, $X, ...) ...>:
+                    ...
+                    return ...
+              - pattern-inside: |
+                  if <... $X not in $ALLOWED ...>:
+                    ...
+                    return ...
+              - patterns:
+                  - pattern-inside: |
+                      if <... "$META" in $X ...>:
+                        ...
+                        return ...
+                  - metavariable-regex:
+                      metavariable: $META
+                      regex: ^[\s'"`;&|<>()*$./\\]+$
+          - pattern: $X
+          # Only a variable (or attribute) can be sanitised by a check.
+          - metavariable-regex:
+              metavariable: $X
+              regex: ^[A-Za-z_][\w.]*$
+      - pattern: flask.url_for(...)
+      - pattern: django.urls.reverse(...)
+      # Host / scheme allow-list check with an early return.
+      - by-side-effect: true
+        patterns:
+          - pattern-either:
+              - pattern-inside: |
+                  $U = urllib.parse.urlparse($X, ...)
+                  ...
+                  if <... $U.netloc ...>:
+                    ...
+                    return ...
+              - pattern-inside: |
+                  $U = urllib.parse.urlparse($X, ...)
+                  ...
+                  if <... $U.hostname ...>:
+                    ...
+                    return ...
+              - pattern-inside: |
+                  if <... django.utils.http.url_has_allowed_host_and_scheme($X, ...) ...>:
+                    ...
+                    return ...
+          - pattern: $X
+      - patterns:
+          - pattern-inside: |
+              if django.utils.http.url_has_allowed_host_and_scheme($X, ...):
+                ...
+          - pattern: $X
+    pattern-sinks:
+      - patterns:
+          - pattern-either:
+              - pattern: flask.redirect($URL, ...)
+              - pattern: werkzeug.utils.redirect($URL, ...)
+              - pattern: django.shortcuts.redirect($URL, ...)
+              - pattern: django.http.HttpResponseRedirect($URL, ...)
+              - pattern: django.http.HttpResponsePermanentRedirect($URL, ...)
+              - pattern: $RESP.headers["Location"] = $URL
+          - focus-metavariable: $URL
+
+  - id: pathos.python.trust-boundary-violation
+    languages: [python]
+    severity: WARNING
+    message: >-
+      A value from the HTTP request is stored in the server-side session. Later code usually trusts session data
+      (it was put there by the application), so unvalidated request data in the session crosses a trust boundary.
+      Validate the value before storing it.
+    metadata:
+      category: security
+      cwe: ["CWE-501: Trust Boundary Violation"]
+      confidence: MEDIUM
+      references: [https://cwe.mitre.org/data/definitions/501.html]
+      license: Apache-2.0
+    mode: taint
+    options: { taint_intrafile: true }
+    pattern-sources:
+      # Flask: request.args, .form, .values, .cookies, .headers, .data,
+      # .json, .files, .full_path, .url, .query_string, get_data() ...
+      # request.path and request.base_url are not sources: a view only runs
+      # for a path its route matches, and the variable parts of a route
+      # arrive as view arguments.
+      - patterns:
+          - pattern: flask.request.$ATTR
+          - metavariable-regex:
+              metavariable: $ATTR
+              regex: ^(args|form|values|cookies|headers|data|json|files|stream|full_path|url|query_string|environ|view_args|get_data|get_json|authorization)$
+      # Django: request.GET, .POST, .COOKIES, .META, .body, .FILES, .headers
+      - patterns:
+          - pattern-either:
+              - pattern-inside: |
+                  def $VIEW($REQ, ...):
+                    ...
+              - pattern-inside: |
+                  def $VIEW(self, $REQ, ...):
+                    ...
+          - pattern: $REQ.$ATTR
+          - metavariable-regex:
+              metavariable: $REQ
+              regex: ^(request|req)$
+          - metavariable-regex:
+              metavariable: $ATTR
+              regex: ^(GET|POST|COOKIES|META|body|FILES)$
+    pattern-propagators:
+      # Containers and buffers that receive a value carry it.
+      - pattern: $C.append($X)
+        from: $X
+        to: $C
+      - pattern: $C.extend($X)
+        from: $X
+        to: $C
+      - pattern: $C.insert($I, $X)
+        from: $X
+        to: $C
+      - pattern: $C.add($X)
+        from: $X
+        to: $C
+      - pattern: $C.write($X)
+        from: $X
+        to: $C
+      - pattern: $C.writelines($X)
+        from: $X
+        to: $C
+      - pattern: $C.set($SECTION, $KEY, $X)
+        from: $X
+        to: $C
+    pattern-sanitizers:
+      # Conversions to numbers and booleans cannot carry an injection.
+      - pattern-either:
+          - pattern: int(...)
+          - pattern: float(...)
+          - pattern: bool(...)
+          - pattern: len(...)
+          - pattern: uuid.UUID(...)
+          - pattern: hashlib.$H(...).hexdigest()
+      # Validation with an early return: an allow-list check (startswith,
+      # isdigit, re.fullmatch, "not in" a fixed set) or a check that
+      # rejects meta characters (quote, "..", ";", "|", ...). The checked
+      # variable counts as sanitised after the check (also when the check
+      # sits in a try block).
+      - by-side-effect: true
+        patterns:
+          - pattern-either:
+              - pattern-inside: |
+                  if <... $X.startswith(...) ...>:
+                    ...
+                    return ...
+              - pattern-inside: |
+                  if <... $X.endswith(...) ...>:
+                    ...
+                    return ...
+              - pattern-inside: |
+                  if <... str($X).startswith(...) ...>:
+                    ...
+                    return ...
+              - pattern-inside: |
+                  if <... $X.isdigit() ...>:
+                    ...
+                    return ...
+              - pattern-inside: |
+                  if <... $X.isalnum() ...>:
+                    ...
+                    return ...
+              - pattern-inside: |
+                  if <... $X.isidentifier() ...>:
+                    ...
+                    return ...
+              - pattern-inside: |
+                  if <... re.fullmatch($RE, $X, ...) ...>:
+                    ...
+                    return ...
+              - pattern-inside: |
+                  if <... re.match($RE, $X, ...) ...>:
+                    ...
+                    return ...
+              - pattern-inside: |
+                  if <... $X not in $ALLOWED ...>:
+                    ...
+                    return ...
+              - patterns:
+                  - pattern-inside: |
+                      if <... "$META" in $X ...>:
+                        ...
+                        return ...
+                  - metavariable-regex:
+                      metavariable: $META
+                      regex: ^[\s'"`;&|<>()*$./\\]+$
+          - pattern: $X
+          # Only a variable (or attribute) can be sanitised by a check.
+          - metavariable-regex:
+              metavariable: $X
+              regex: ^[A-Za-z_][\w.]*$
+    pattern-sinks:
+      - patterns:
+          - pattern-either:
+              - pattern: flask.session[$K] = $V
+              - pattern: flask.session.update(...)
+              - pattern: flask.session.setdefault(...)
+              - pattern: $REQ.session[$K] = $V
+          - pattern-either:
+              - pattern: $K
+              - pattern: $V
+              - pattern: flask.session.$U(...)
+
+  - id: pathos.python.reflected-xss
+    languages: [python]
+    severity: ERROR
+    message: >-
+      A value from the HTTP request is returned in an HTML response without HTML escaping (reflected cross-site
+      scripting). Render it with an auto-escaping template, or escape it with markupsafe.escape / html.escape.
+    metadata:
+      category: security
+      cwe: ["CWE-79: Improper Neutralization of Input During Web Page Generation ('Cross-site Scripting')"]
+      owasp: ["A03:2021 - Injection"]
+      confidence: MEDIUM
+      references: [https://flask.palletsprojects.com/en/stable/web-security/#cross-site-scripting-xss]
+      license: Apache-2.0
+    mode: taint
+    options: { taint_intrafile: true }
+    pattern-sources:
+      # Flask: request.args, .form, .values, .cookies, .headers, .data,
+      # .json, .files, .full_path, .url, .query_string, get_data() ...
+      # request.path and request.base_url are not sources: a view only runs
+      # for a path its route matches, and the variable parts of a route
+      # arrive as view arguments.
+      - patterns:
+          - pattern: flask.request.$ATTR
+          - metavariable-regex:
+              metavariable: $ATTR
+              regex: ^(args|form|values|cookies|headers|data|json|files|stream|full_path|url|query_string|environ|view_args|get_data|get_json|authorization)$
+      # Django: request.GET, .POST, .COOKIES, .META, .body, .FILES, .headers
+      - patterns:
+          - pattern-either:
+              - pattern-inside: |
+                  def $VIEW($REQ, ...):
+                    ...
+              - pattern-inside: |
+                  def $VIEW(self, $REQ, ...):
+                    ...
+          - pattern: $REQ.$ATTR
+          - metavariable-regex:
+              metavariable: $REQ
+              regex: ^(request|req)$
+          - metavariable-regex:
+              metavariable: $ATTR
+              regex: ^(GET|POST|COOKIES|META|body|FILES)$
+    pattern-propagators:
+      # Containers and buffers that receive a value carry it.
+      - pattern: $C.append($X)
+        from: $X
+        to: $C
+      - pattern: $C.extend($X)
+        from: $X
+        to: $C
+      - pattern: $C.insert($I, $X)
+        from: $X
+        to: $C
+      - pattern: $C.add($X)
+        from: $X
+        to: $C
+      - pattern: $C.write($X)
+        from: $X
+        to: $C
+      - pattern: $C.writelines($X)
+        from: $X
+        to: $C
+      - pattern: $C.set($SECTION, $KEY, $X)
+        from: $X
+        to: $C
+    pattern-sanitizers:
+      # Conversions to numbers and booleans cannot carry an injection.
+      - pattern-either:
+          - pattern: int(...)
+          - pattern: float(...)
+          - pattern: bool(...)
+          - pattern: len(...)
+          - pattern: uuid.UUID(...)
+          - pattern: hashlib.$H(...).hexdigest()
+      # Validation with an early return: an allow-list check (startswith,
+      # isdigit, re.fullmatch, "not in" a fixed set) or a check that
+      # rejects meta characters (quote, "..", ";", "|", ...). The checked
+      # variable counts as sanitised after the check (also when the check
+      # sits in a try block).
+      - by-side-effect: true
+        patterns:
+          - pattern-either:
+              - pattern-inside: |
+                  if <... $X.startswith(...) ...>:
+                    ...
+                    return ...
+              - pattern-inside: |
+                  if <... $X.endswith(...) ...>:
+                    ...
+                    return ...
+              - pattern-inside: |
+                  if <... str($X).startswith(...) ...>:
+                    ...
+                    return ...
+              - pattern-inside: |
+                  if <... $X.isdigit() ...>:
+                    ...
+                    return ...
+              - pattern-inside: |
+                  if <... $X.isalnum() ...>:
+                    ...
+                    return ...
+              - pattern-inside: |
+                  if <... $X.isidentifier() ...>:
+                    ...
+                    return ...
+              - pattern-inside: |
+                  if <... re.fullmatch($RE, $X, ...) ...>:
+                    ...
+                    return ...
+              - pattern-inside: |
+                  if <... re.match($RE, $X, ...) ...>:
+                    ...
+                    return ...
+              - pattern-inside: |
+                  if <... $X not in $ALLOWED ...>:
+                    ...
+                    return ...
+              - patterns:
+                  - pattern-inside: |
+                      if <... "$META" in $X ...>:
+                        ...
+                        return ...
+                  - metavariable-regex:
+                      metavariable: $META
+                      regex: ^[\s'"`;&|<>()*$./\\]+$
+          - pattern: $X
+          # Only a variable (or attribute) can be sanitised by a check.
+          - metavariable-regex:
+              metavariable: $X
+              regex: ^[A-Za-z_][\w.]*$
+      - pattern-either:
+          - pattern: markupsafe.escape(...)
+          - pattern: html.escape(...)
+          - pattern: flask.escape(...)
+          - pattern: cgi.escape(...)
+          - pattern: django.utils.html.escape(...)
+          - pattern: django.utils.html.format_html(...)
+          - pattern: bleach.clean(...)
+          - pattern: flask.render_template(...)
+          - pattern: flask.jsonify(...)
+          # Redirect responses (the open-redirect rule checks the target).
+          - pattern: flask.redirect(...)
+          - pattern: werkzeug.utils.redirect(...)
+          - pattern: json.dumps(...)
+          - pattern: int(...)
+          - pattern: float(...)
+      # Escaping helpers of the application itself (escape_html,
+      # html_escape, escape_for_html, ...): a naming heuristic.
+      - patterns:
+          - pattern-either:
+              - pattern: $ESC(...)
+              - pattern: $MOD.$ESC(...)
+          - metavariable-regex:
+              metavariable: $ESC
+              regex: (?i)^(\w*escape\w*html\w*|\w*html\w*escape\w*|sanitize\w*html\w*)$
+      # Response headers are not HTML (the body is still followed).
+      - patterns:
+          - pattern-either:
+              - pattern: flask.make_response(($B, $H), ...)
+              - pattern: flask.make_response(($B, $S, $H), ...)
+              - pattern: flask.Response(..., headers=$H, ...)
+          - focus-metavariable: $H
+    pattern-sinks:
+      # The return value of a Flask view.
+      - patterns:
+          - pattern-inside: |
+              @$APP.$ROUTE(...)
+              def $VIEW(...):
+                ...
+          - metavariable-regex:
+              metavariable: $ROUTE
+              regex: ^(route|get|post|put|patch|delete)$
+          - pattern: return $BODY
+          - focus-metavariable: $BODY
+      - patterns:
+          - pattern-either:
+              - pattern: flask.render_template_string($BODY, ...)
+              - pattern: django.http.HttpResponse($BODY, ...)
+              - pattern: markupsafe.Markup($BODY)
+              - pattern: django.utils.safestring.mark_safe($BODY)
+          - focus-metavariable: $BODY
+
+  - id: pathos.python.xxe
+    languages: [python]
+    severity: ERROR
+    message: >-
+      Data from the HTTP request is parsed as XML with external entities enabled (xml.sax feature_external_ges,
+      lxml resolve_entities). A document can then read local files or make requests from the server (XML external
+      entity injection). Keep external entities disabled, or parse with defusedxml.
+    metadata:
+      category: security
+      cwe: ["CWE-611: Improper Restriction of XML External Entity Reference"]
+      owasp: ["A05:2021 - Security Misconfiguration"]
+      confidence: HIGH
+      references: [https://docs.python.org/3/library/xml.html#xml-vulnerabilities]
+      license: Apache-2.0
+    mode: taint
+    options: { taint_intrafile: true }
+    pattern-sources:
+      # Flask: request.args, .form, .values, .cookies, .headers, .data,
+      # .json, .files, .full_path, .url, .query_string, get_data() ...
+      # request.path and request.base_url are not sources: a view only runs
+      # for a path its route matches, and the variable parts of a route
+      # arrive as view arguments.
+      - patterns:
+          - pattern: flask.request.$ATTR
+          - metavariable-regex:
+              metavariable: $ATTR
+              regex: ^(args|form|values|cookies|headers|data|json|files|stream|full_path|url|query_string|environ|view_args|get_data|get_json|authorization)$
+      # Django: request.GET, .POST, .COOKIES, .META, .body, .FILES, .headers
+      - patterns:
+          - pattern-either:
+              - pattern-inside: |
+                  def $VIEW($REQ, ...):
+                    ...
+              - pattern-inside: |
+                  def $VIEW(self, $REQ, ...):
+                    ...
+          - pattern: $REQ.$ATTR
+          - metavariable-regex:
+              metavariable: $REQ
+              regex: ^(request|req)$
+          - metavariable-regex:
+              metavariable: $ATTR
+              regex: ^(GET|POST|COOKIES|META|body|FILES)$
+    pattern-propagators:
+      # Containers and buffers that receive a value carry it.
+      - pattern: $C.append($X)
+        from: $X
+        to: $C
+      - pattern: $C.extend($X)
+        from: $X
+        to: $C
+      - pattern: $C.insert($I, $X)
+        from: $X
+        to: $C
+      - pattern: $C.add($X)
+        from: $X
+        to: $C
+      - pattern: $C.write($X)
+        from: $X
+        to: $C
+      - pattern: $C.writelines($X)
+        from: $X
+        to: $C
+      - pattern: $C.set($SECTION, $KEY, $X)
+        from: $X
+        to: $C
+    pattern-sanitizers:
+      # Conversions to numbers and booleans cannot carry an injection.
+      - pattern-either:
+          - pattern: int(...)
+          - pattern: float(...)
+          - pattern: bool(...)
+          - pattern: len(...)
+          - pattern: uuid.UUID(...)
+          - pattern: hashlib.$H(...).hexdigest()
+      # Validation with an early return: an allow-list check (startswith,
+      # isdigit, re.fullmatch, "not in" a fixed set) or a check that
+      # rejects meta characters (quote, "..", ";", "|", ...). The checked
+      # variable counts as sanitised after the check (also when the check
+      # sits in a try block).
+      - by-side-effect: true
+        patterns:
+          - pattern-either:
+              - pattern-inside: |
+                  if <... $X.startswith(...) ...>:
+                    ...
+                    return ...
+              - pattern-inside: |
+                  if <... $X.endswith(...) ...>:
+                    ...
+                    return ...
+              - pattern-inside: |
+                  if <... str($X).startswith(...) ...>:
+                    ...
+                    return ...
+              - pattern-inside: |
+                  if <... $X.isdigit() ...>:
+                    ...
+                    return ...
+              - pattern-inside: |
+                  if <... $X.isalnum() ...>:
+                    ...
+                    return ...
+              - pattern-inside: |
+                  if <... $X.isidentifier() ...>:
+                    ...
+                    return ...
+              - pattern-inside: |
+                  if <... re.fullmatch($RE, $X, ...) ...>:
+                    ...
+                    return ...
+              - pattern-inside: |
+                  if <... re.match($RE, $X, ...) ...>:
+                    ...
+                    return ...
+              - pattern-inside: |
+                  if <... $X not in $ALLOWED ...>:
+                    ...
+                    return ...
+              - patterns:
+                  - pattern-inside: |
+                      if <... "$META" in $X ...>:
+                        ...
+                        return ...
+                  - metavariable-regex:
+                      metavariable: $META
+                      regex: ^[\s'"`;&|<>()*$./\\]+$
+          - pattern: $X
+          # Only a variable (or attribute) can be sanitised by a check.
+          - metavariable-regex:
+              metavariable: $X
+              regex: ^[A-Za-z_][\w.]*$
+    pattern-sinks:
+      - patterns:
+          - pattern-either:
+              - patterns:
+                  - pattern-inside: |
+                      $P.setFeature(xml.sax.handler.feature_external_ges, True)
+                      ...
+                  - pattern-either:
+                      - pattern: xml.dom.minidom.parseString($XML, $P, ...)
+                      - pattern: xml.dom.minidom.parse($XML, $P, ...)
+                      - pattern: xml.dom.pulldom.parseString($XML, $P, ...)
+                      - pattern: xml.dom.pulldom.parse($XML, $P, ...)
+                      - pattern: $P.parse($XML, ...)
+                      - pattern: $P.feed($XML, ...)
+              - patterns:
+                  - pattern-inside: |
+                      $P = lxml.etree.XMLParser(..., resolve_entities=True, ...)
+                      ...
+                  - pattern-either:
+                      - pattern: lxml.etree.fromstring($XML, $P, ...)
+                      - pattern: lxml.etree.fromstring($XML, parser=$P, ...)
+                      - pattern: lxml.etree.parse($XML, $P, ...)
+                      - pattern: lxml.etree.parse($XML, parser=$P, ...)
+                      - pattern: lxml.etree.XML($XML, $P, ...)
+                      - pattern: lxml.etree.XML($XML, parser=$P, ...)
+          - focus-metavariable: $XML
+
+  - id: pathos.python.ssrf
+    languages: [python]
+    severity: ERROR
+    message: >-
+      A value from the HTTP request is used as the URL of an outgoing request. An attacker can make the server call
+      internal services or cloud metadata endpoints (server-side request forgery). Build the URL from fixed parts
+      and allow-list the host.
+    metadata:
+      category: security
+      cwe: ["CWE-918: Server-Side Request Forgery (SSRF)"]
+      owasp: ["A10:2021 - Server-Side Request Forgery"]
+      confidence: MEDIUM
+      references: [https://cheatsheetseries.owasp.org/cheatsheets/Server_Side_Request_Forgery_Prevention_Cheat_Sheet.html]
+      license: Apache-2.0
+    mode: taint
+    options: { taint_intrafile: true }
+    pattern-sources:
+      # Flask: request.args, .form, .values, .cookies, .headers, .data,
+      # .json, .files, .full_path, .url, .query_string, get_data() ...
+      # request.path and request.base_url are not sources: a view only runs
+      # for a path its route matches, and the variable parts of a route
+      # arrive as view arguments.
+      - patterns:
+          - pattern: flask.request.$ATTR
+          - metavariable-regex:
+              metavariable: $ATTR
+              regex: ^(args|form|values|cookies|headers|data|json|files|stream|full_path|url|query_string|environ|view_args|get_data|get_json|authorization)$
+      # Django: request.GET, .POST, .COOKIES, .META, .body, .FILES, .headers
+      - patterns:
+          - pattern-either:
+              - pattern-inside: |
+                  def $VIEW($REQ, ...):
+                    ...
+              - pattern-inside: |
+                  def $VIEW(self, $REQ, ...):
+                    ...
+          - pattern: $REQ.$ATTR
+          - metavariable-regex:
+              metavariable: $REQ
+              regex: ^(request|req)$
+          - metavariable-regex:
+              metavariable: $ATTR
+              regex: ^(GET|POST|COOKIES|META|body|FILES)$
+    pattern-propagators:
+      # Containers and buffers that receive a value carry it.
+      - pattern: $C.append($X)
+        from: $X
+        to: $C
+      - pattern: $C.extend($X)
+        from: $X
+        to: $C
+      - pattern: $C.insert($I, $X)
+        from: $X
+        to: $C
+      - pattern: $C.add($X)
+        from: $X
+        to: $C
+      - pattern: $C.write($X)
+        from: $X
+        to: $C
+      - pattern: $C.writelines($X)
+        from: $X
+        to: $C
+      - pattern: $C.set($SECTION, $KEY, $X)
+        from: $X
+        to: $C
+    pattern-sanitizers:
+      # Conversions to numbers and booleans cannot carry an injection.
+      - pattern-either:
+          - pattern: int(...)
+          - pattern: float(...)
+          - pattern: bool(...)
+          - pattern: len(...)
+          - pattern: uuid.UUID(...)
+          - pattern: hashlib.$H(...).hexdigest()
+      # Validation with an early return: an allow-list check (startswith,
+      # isdigit, re.fullmatch, "not in" a fixed set) or a check that
+      # rejects meta characters (quote, "..", ";", "|", ...). The checked
+      # variable counts as sanitised after the check (also when the check
+      # sits in a try block).
+      - by-side-effect: true
+        patterns:
+          - pattern-either:
+              - pattern-inside: |
+                  if <... $X.startswith(...) ...>:
+                    ...
+                    return ...
+              - pattern-inside: |
+                  if <... $X.endswith(...) ...>:
+                    ...
+                    return ...
+              - pattern-inside: |
+                  if <... str($X).startswith(...) ...>:
+                    ...
+                    return ...
+              - pattern-inside: |
+                  if <... $X.isdigit() ...>:
+                    ...
+                    return ...
+              - pattern-inside: |
+                  if <... $X.isalnum() ...>:
+                    ...
+                    return ...
+              - pattern-inside: |
+                  if <... $X.isidentifier() ...>:
+                    ...
+                    return ...
+              - pattern-inside: |
+                  if <... re.fullmatch($RE, $X, ...) ...>:
+                    ...
+                    return ...
+              - pattern-inside: |
+                  if <... re.match($RE, $X, ...) ...>:
+                    ...
+                    return ...
+              - pattern-inside: |
+                  if <... $X not in $ALLOWED ...>:
+                    ...
+                    return ...
+              - patterns:
+                  - pattern-inside: |
+                      if <... "$META" in $X ...>:
+                        ...
+                        return ...
+                  - metavariable-regex:
+                      metavariable: $META
+                      regex: ^[\s'"`;&|<>()*$./\\]+$
+          - pattern: $X
+          # Only a variable (or attribute) can be sanitised by a check.
+          - metavariable-regex:
+              metavariable: $X
+              regex: ^[A-Za-z_][\w.]*$
+    pattern-sinks:
+      - patterns:
+          - pattern-either:
+              - pattern: urllib.request.urlopen($URL, ...)
+              - pattern: urllib.request.Request($URL, ...)
+              - pattern: urllib3.PoolManager(...).request($METHOD, $URL, ...)
+              - patterns:
+                  - pattern-either:
+                      - pattern: requests.$M($URL, ...)
+                      - pattern: httpx.$M($URL, ...)
+                      - pattern: aiohttp.ClientSession(...).$M($URL, ...)
+                  - metavariable-regex:
+                      metavariable: $M
+                      regex: ^(get|post|put|patch|delete|head|options|request|stream)$
+          - focus-metavariable: $URL
+
+  # ------------------------------------------------- configuration checks
+  - id: pathos.python.cookie-without-secure
+    languages: [python]
+    severity: WARNING
+    message: >-
+      A cookie is set with secure=False (or without secure=True), so the browser also sends it over plain HTTP where
+      it can be read on the network. Set secure=True (and httponly=True, samesite="Lax").
+    metadata:
+      category: security
+      cwe: ["CWE-614: Sensitive Cookie in HTTPS Session Without 'Secure' Attribute"]
+      owasp: ["A05:2021 - Security Misconfiguration"]
+      confidence: HIGH
+      references: [https://flask.palletsprojects.com/en/stable/security/#set-cookie-options]
+      license: Apache-2.0
+    patterns:
+      - pattern-either:
+          - pattern: $RESP.set_cookie(..., secure=False, ...)
+          - patterns:
+              - pattern: $RESP.set_cookie($NAME, $VALUE, ...)
+              - pattern-not: $RESP.set_cookie(..., secure=$S, ...)
+              # Deleting a cookie (empty value, expires/max_age 0) sends nothing.
+              - pattern-not: $RESP.set_cookie($NAME, "", ...)
+              - pattern-not: $RESP.set_cookie(..., expires=0, ...)
+              - pattern-not: $RESP.set_cookie(..., max_age=0, ...)
+
+  - id: pathos.python.insecure-random
+    languages: [python]
+    severity: INFO
+    message: >-
+      The random module is a deterministic PRNG (Mersenne Twister): its output can be predicted from earlier
+      output. It must not produce tokens, session or "remember me" values, passwords, keys or nonces; use the
+      secrets module (or random.SystemRandom) for those. Ignore this finding where the value has no security use
+      (simulations, sampling, jitter).
+    metadata:
+      category: security
+      cwe: ["CWE-330: Use of Insufficiently Random Values"]
+      confidence: LOW
+      references: [https://docs.python.org/3/library/random.html]
+      license: Apache-2.0
+    patterns:
+      - pattern-either:
+          - patterns:
+              - pattern: random.$F(...)
+              - pattern-not-inside: $V = ...
+              - pattern-not-inside: $O.$V = ...
+          # Values assigned to variables named like secrets are reported by
+          # pathos.crypto.python.insecure-random-secret (CWE-338) instead.
+          - patterns:
+              - pattern-either:
+                  - pattern-inside: $V = ...
+                  - pattern-inside: $O.$V = ...
+              - pattern: random.$F(...)
+              - metavariable-regex:
+                  metavariable: $V
+                  regex: ^(?!(?i:.*(?:token|secret|passw|pwd|api_?key|private_?key|salt|nonce|otp|session_?id|csrf|reset_?code|verification_?code))).*$
+      - metavariable-regex:
+          metavariable: $F
+          regex: ^(random|randint|randrange|randbytes|getrandbits|choice|choices|sample|shuffle|uniform|triangular|normalvariate|gauss|betavariate|expovariate|gammavariate|lognormvariate|vonmisesvariate|paretovariate|weibullvariate|binomialvariate)$

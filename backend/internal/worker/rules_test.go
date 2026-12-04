@@ -191,3 +191,96 @@ func TestRulePacks(t *testing.T) {
 		}
 	}
 }
+
+// The PATHOS SAST rules for Java and Python web applications
+// (workers/rules/pathos-sast-{java,python}.yml) are complete: every rule has
+// an id pathos.<language>.*, a message, CWE, references, severity, the
+// "security" metadata category (findings in the sast category), and both a
+// positive and a negative test case in workers/rules-tests. Taint rules
+// follow values through the functions of the same file (taint_intrafile) and
+// use only keys Opengrep reads (no YAML anchors: Opengrep rejects them).
+func TestSASTRulePacks(t *testing.T) {
+	var fixtures strings.Builder
+	_ = filepath.WalkDir("../../../workers/rules-tests", func(p string, d fs.DirEntry, err error) error {
+		if err == nil && !d.IsDir() {
+			b, _ := os.ReadFile(p) // #nosec G304 -- test fixtures in the repository
+			fixtures.Write(b)
+			fixtures.WriteByte('\n')
+		}
+		return nil
+	})
+	annotated := map[string]map[string]bool{"ruleid": {}, "ok": {}}
+	for _, l := range strings.Split(fixtures.String(), "\n") {
+		for kind := range annotated {
+			if _, rest, ok := strings.Cut(l, kind+": "); ok {
+				for _, r := range strings.Split(rest, ",") {
+					annotated[kind][strings.TrimSpace(r)] = true
+				}
+			}
+		}
+	}
+	seen := map[string]bool{}
+	for _, lang := range []string{"java", "python"} {
+		file := "../../../workers/rules/pathos-sast-" + lang + ".yml"
+		raw, err := os.ReadFile(file) // #nosec G304 -- rule files in the repository
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, l := range strings.Split(string(raw), "\n") {
+			if t2 := strings.TrimSpace(l); strings.HasPrefix(t2, "- *") || strings.Contains(t2, ": &") || strings.Contains(t2, ": *") {
+				t.Errorf("%s: YAML anchor or alias %q (Opengrep does not read them)", file, t2)
+			}
+		}
+		var doc struct {
+			Rules []map[string]any `yaml:"rules"`
+		}
+		if err := yaml.Unmarshal(raw, &doc); err != nil {
+			t.Fatalf("%s: %v", file, err)
+		}
+		if len(doc.Rules) < 9 {
+			t.Errorf("%s: only %d rules", lang, len(doc.Rules))
+		}
+		taint := 0
+		for _, r := range doc.Rules {
+			id, _ := r["id"].(string)
+			if !strings.HasPrefix(id, "pathos."+lang+".") || seen[id] {
+				t.Errorf("%s: rule id %q must be unique and start with pathos.%s.", lang, id, lang)
+			}
+			seen[id] = true
+			if msg, _ := r["message"].(string); len(msg) < 60 {
+				t.Errorf("%s: message too short", id)
+			}
+			switch r["severity"] {
+			case "ERROR", "WARNING", "INFO":
+			default:
+				t.Errorf("%s: severity %v", id, r["severity"])
+			}
+			if langs, _ := r["languages"].([]any); len(langs) != 1 || langs[0] != lang {
+				t.Errorf("%s: languages %v", id, r["languages"])
+			}
+			meta, _ := r["metadata"].(map[string]any)
+			if meta["category"] != "security" || meta["license"] != "Apache-2.0" {
+				t.Errorf("%s: metadata category/license: %v", id, meta)
+			}
+			if cwe, _ := meta["cwe"].([]any); len(cwe) == 0 || !strings.HasPrefix(cwe[0].(string), "CWE-") {
+				t.Errorf("%s: CWE missing", id)
+			}
+			if refs, _ := meta["references"].([]any); len(refs) == 0 || !strings.HasPrefix(refs[0].(string), "https://") {
+				t.Errorf("%s: references missing", id)
+			}
+			if r["mode"] == "taint" {
+				taint++
+				opts, _ := r["options"].(map[string]any)
+				if opts["taint_intrafile"] != true || r["pattern-sources"] == nil || r["pattern-sinks"] == nil {
+					t.Errorf("%s: taint rule needs sources, sinks and taint_intrafile: %v", id, opts)
+				}
+			}
+			if !annotated["ruleid"][id] || !annotated["ok"][id] {
+				t.Errorf("%s: needs a positive (ruleid:) and a negative (ok:) test case in workers/rules-tests", id)
+			}
+		}
+		if taint < 8 {
+			t.Errorf("%s: only %d taint rules", lang, taint)
+		}
+	}
+}
