@@ -117,6 +117,22 @@ jobs:
             --certificate-identity "${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/.github/workflows/release.yml@${GITHUB_REF}" \
             --certificate-oidc-issuer https://token.actions.githubusercontent.com > /dev/null
           echo "${NAME}: ${DIGEST}" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Also publish under the PATHOS 3.x name (4.0.x only)
+        # Transition for installations and pipelines that still pull
+        # ghcr.io/<owner>/pathos-*: the same digest (same signature subject)
+        # is tagged under the old name for the 4.0.x releases only, then the
+        # old names get no new tags (docs/UPGRADING-4.0.md, Images).
+        if: startsWith(github.ref_name, 'v4.0.')
+        env:
+          IMAGE: ${{ steps.v.outputs.image }}
+          DIGEST: ${{ steps.build.outputs.digest }}
+          VERSION: ${{ steps.v.outputs.version }}
+          MINOR: ${{ steps.v.outputs.minor }}
+        run: |
+          legacy="${IMAGE/governedcode/pathos}"
+          docker buildx imagetools create -t "${legacy}:${VERSION}" -t "${legacy}:${MINOR}" "${IMAGE}@${DIGEST}"
+          cosign sign --yes "${legacy}@${DIGEST}"
+          echo "also published as ${legacy}:${VERSION} (deprecated name)" | tee -a "$GITHUB_STEP_SUMMARY"
 
   # Family worker images extend the worker-core image of the same release.
   family-images:
@@ -206,6 +222,22 @@ jobs:
             --certificate-identity "${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/.github/workflows/release.yml@${GITHUB_REF}" \
             --certificate-oidc-issuer https://token.actions.githubusercontent.com > /dev/null
           echo "governedcode-worker-${FAMILY}: ${DIGEST}" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Also publish under the PATHOS 3.x name (4.0.x only)
+        # Transition for installations and pipelines that still pull
+        # ghcr.io/<owner>/pathos-*: the same digest (same signature subject)
+        # is tagged under the old name for the 4.0.x releases only, then the
+        # old names get no new tags (docs/UPGRADING-4.0.md, Images).
+        if: startsWith(github.ref_name, 'v4.0.')
+        env:
+          IMAGE: ${{ steps.v.outputs.image }}
+          DIGEST: ${{ steps.build.outputs.digest }}
+          VERSION: ${{ steps.v.outputs.version }}
+          MINOR: ${{ steps.v.outputs.minor }}
+        run: |
+          legacy="${IMAGE/governedcode/pathos}"
+          docker buildx imagetools create -t "${legacy}:${VERSION}" -t "${legacy}:${MINOR}" "${IMAGE}@${DIGEST}"
+          cosign sign --yes "${legacy}@${DIGEST}"
+          echo "also published as ${legacy}:${VERSION} (deprecated name)" | tee -a "$GITHUB_STEP_SUMMARY"
 
   cli:
     needs: ci

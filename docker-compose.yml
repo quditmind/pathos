@@ -80,8 +80,8 @@ x-governedcode-worker-env: &worker-env
 x-governedcode-env: &governedcode-env
   GOVERNED_CODE_ENV: ${GOVERNED_CODE_ENV:-production}
   GOVERNED_CODE_LOG_LEVEL: ${GOVERNED_CODE_LOG_LEVEL:-info}
-  GOVERNED_CODE_DATABASE_URL: postgres://governedcode_app:${GOVERNED_CODE_DB_APP_PASSWORD:?run deploy/scripts/install.sh}@postgres:5432/governedcode?sslmode=disable
-  GOVERNED_CODE_MASTER_KEY: ${GOVERNED_CODE_MASTER_KEY:?run deploy/scripts/install.sh}
+  GOVERNED_CODE_DATABASE_URL: postgres://governedcode_app:${GOVERNED_CODE_DB_APP_PASSWORD:?not set - new install run deploy/scripts/install.sh, upgrade from PATHOS 3.x run deploy/scripts/upgrade.sh (docs/UPGRADING-4.0.md)}@postgres:5432/governedcode?sslmode=disable
+  GOVERNED_CODE_MASTER_KEY: ${GOVERNED_CODE_MASTER_KEY:?not set - new install run deploy/scripts/install.sh, upgrade from PATHOS 3.x run deploy/scripts/upgrade.sh (docs/UPGRADING-4.0.md)}
   GOVERNED_CODE_MASTER_KEYS_PREVIOUS: ${GOVERNED_CODE_MASTER_KEYS_PREVIOUS:-}
   GOVERNED_CODE_ORG_NAME: ${GOVERNED_CODE_ORG_NAME:-Default Organization}
   GOVERNED_CODE_ORG_SLUG: ${GOVERNED_CODE_ORG_SLUG:-default}
@@ -140,8 +140,14 @@ services:
     entrypoint: ["/usr/local/bin/governedcodectl", "migrate"]
     environment:
       <<: *governedcode-env
+      # 4.0 upgrade from PATHOS 3.x: on the first start migrate renames the
+      # database roles, the database and its functions with this superuser
+      # connection (internal/upgrade; nothing to do afterwards). Dry run:
+      #   docker compose run --rm migrate --dry-run
+      GOVERNED_CODE_UPGRADE_DATABASE_URL: postgres://postgres:${POSTGRES_SUPERUSER_PASSWORD:?run deploy/scripts/install.sh}@postgres:5432/postgres?sslmode=disable
+      GOVERNED_CODE_DB_APP_PASSWORD: ${GOVERNED_CODE_DB_APP_PASSWORD}
       # Migrations run as the schema owner; the API uses governedcode_app.
-      GOVERNED_CODE_DATABASE_URL: postgres://governedcode_owner:${GOVERNED_CODE_DB_OWNER_PASSWORD:?run deploy/scripts/install.sh}@postgres:5432/governedcode?sslmode=disable
+      GOVERNED_CODE_DATABASE_URL: postgres://governedcode_owner:${GOVERNED_CODE_DB_OWNER_PASSWORD:?not set - new install run deploy/scripts/install.sh, upgrade from PATHOS 3.x run deploy/scripts/upgrade.sh (docs/UPGRADING-4.0.md)}@postgres:5432/governedcode?sslmode=disable
       # Seed the notification SMTP settings on first run (same variables as
       # Keycloak). Afterwards they are managed in Administration > Notifications.
       GOVERNED_CODE_SMTP_HOST: ${GOVERNED_CODE_SMTP_HOST:-mailpit}
@@ -163,14 +169,18 @@ services:
       GOVERNED_CODE_ROLE: api
       GOVERNED_CODE_REDIS_URL: redis://:${VALKEY_PASSWORD:?run deploy/scripts/install.sh}@valkey:6379/0
       GOVERNED_CODE_PUBLIC_URL: ${GOVERNED_CODE_PUBLIC_URL:-https://localhost}
-      GOVERNED_CODE_OIDC_ISSUER: ${GOVERNED_CODE_PUBLIC_URL:-https://localhost}/auth/realms/governedcode
-      GOVERNED_CODE_OIDC_DISCOVERY_URL: http://keycloak:8080/auth/realms/governedcode
-      GOVERNED_CODE_OIDC_CLIENT_ID: governedcode-web
-      GOVERNED_CODE_OIDC_CLIENT_SECRET: ${GOVERNED_CODE_OIDC_CLIENT_SECRET:?run deploy/scripts/install.sh}
+      # Keycloak realm and clients: installations upgraded from PATHOS 3.x keep
+      # theirs (realm "pathos", clients pathos-web and pathos-provisioner;
+      # set in .env by deploy/scripts/upgrade.sh, docs/UPGRADING-4.0.md).
+      GOVERNED_CODE_KEYCLOAK_REALM: ${GOVERNED_CODE_KEYCLOAK_REALM:-governedcode}
+      GOVERNED_CODE_OIDC_ISSUER: ${GOVERNED_CODE_PUBLIC_URL:-https://localhost}/auth/realms/${GOVERNED_CODE_KEYCLOAK_REALM:-governedcode}
+      GOVERNED_CODE_OIDC_DISCOVERY_URL: http://keycloak:8080/auth/realms/${GOVERNED_CODE_KEYCLOAK_REALM:-governedcode}
+      GOVERNED_CODE_OIDC_CLIENT_ID: ${GOVERNED_CODE_OIDC_CLIENT_ID:-governedcode-web}
+      GOVERNED_CODE_OIDC_CLIENT_SECRET: ${GOVERNED_CODE_OIDC_CLIENT_SECRET:?not set - new install run deploy/scripts/install.sh, upgrade from PATHOS 3.x run deploy/scripts/upgrade.sh (docs/UPGRADING-4.0.md)}
       GOVERNED_CODE_KEYCLOAK_ADMIN_URL: http://keycloak:8080/auth
-      GOVERNED_CODE_KEYCLOAK_PROVISIONER_CLIENT_ID: governedcode-provisioner
-      GOVERNED_CODE_KEYCLOAK_PROVISIONER_CLIENT_SECRET: ${GOVERNED_CODE_KEYCLOAK_PROVISIONER_CLIENT_SECRET:?run deploy/scripts/install.sh}
-      GOVERNED_CODE_BOOTSTRAP_ADMIN_EMAIL: ${GOVERNED_CODE_BOOTSTRAP_ADMIN_EMAIL:?run deploy/scripts/install.sh}
+      GOVERNED_CODE_KEYCLOAK_PROVISIONER_CLIENT_ID: ${GOVERNED_CODE_KEYCLOAK_PROVISIONER_CLIENT_ID:-governedcode-provisioner}
+      GOVERNED_CODE_KEYCLOAK_PROVISIONER_CLIENT_SECRET: ${GOVERNED_CODE_KEYCLOAK_PROVISIONER_CLIENT_SECRET:?not set - new install run deploy/scripts/install.sh, upgrade from PATHOS 3.x run deploy/scripts/upgrade.sh (docs/UPGRADING-4.0.md)}
+      GOVERNED_CODE_BOOTSTRAP_ADMIN_EMAIL: ${GOVERNED_CODE_BOOTSTRAP_ADMIN_EMAIL:?not set - new install run deploy/scripts/install.sh, upgrade from PATHOS 3.x run deploy/scripts/upgrade.sh (docs/UPGRADING-4.0.md)}
       # Multi-tenancy (docs/MULTI_TENANCY.md; off until governedcodectl multi-tenancy enable).
       GOVERNED_CODE_INSTALLATION_ADMIN_EMAIL: ${GOVERNED_CODE_INSTALLATION_ADMIN_EMAIL:-}
       GOVERNED_CODE_OIDC_ORGANIZATION_CLAIM: ${GOVERNED_CODE_OIDC_ORGANIZATION_CLAIM:-groups}
@@ -185,7 +195,7 @@ services:
       # Outbound proxy for SCM API calls (optional).
       HTTPS_PROXY: ${GOVERNED_CODE_HTTPS_PROXY:-}
       NO_PROXY: keycloak,clamav,localhost
-      GOVERNED_CODE_WORKER_BOOTSTRAP_TOKEN: ${GOVERNED_CODE_WORKER_BOOTSTRAP_TOKEN:?run deploy/scripts/install.sh}
+      GOVERNED_CODE_WORKER_BOOTSTRAP_TOKEN: ${GOVERNED_CODE_WORKER_BOOTSTRAP_TOKEN:?not set - new install run deploy/scripts/install.sh, upgrade from PATHOS 3.x run deploy/scripts/upgrade.sh (docs/UPGRADING-4.0.md)}
       # Multiplies all API rate limits (0 disables; see docs/SECURITY.md).
       GOVERNED_CODE_RATE_LIMIT_SCALE: ${GOVERNED_CODE_RATE_LIMIT_SCALE:-1}
       # Aggregate pages (dashboard, executive report, posture, reports):
@@ -332,6 +342,8 @@ services:
     restart: "no"
     entrypoint: ["/bin/bash", "/opt/governedcode/keycloak-setup.sh"]
     environment:
+      GOVERNED_CODE_KEYCLOAK_REALM: ${GOVERNED_CODE_KEYCLOAK_REALM:-governedcode}
+      GOVERNED_CODE_OIDC_CLIENT_ID: ${GOVERNED_CODE_OIDC_CLIENT_ID:-governedcode-web}
       KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN_USER:-kcadmin}
       KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?run deploy/scripts/install.sh}
     volumes:
@@ -368,11 +380,17 @@ services:
       KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN_USER:-kcadmin}
       KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?run deploy/scripts/install.sh}
       # Placeholders substituted into deploy/keycloak/governedcode-realm.json on import.
+      # The import is skipped when the realm exists, so an installation
+      # upgraded from PATHOS 3.x (GOVERNED_CODE_KEYCLOAK_REALM=pathos) keeps
+      # its realm, users and settings.
+      GOVERNED_CODE_KEYCLOAK_REALM: ${GOVERNED_CODE_KEYCLOAK_REALM:-governedcode}
+      GOVERNED_CODE_OIDC_CLIENT_ID: ${GOVERNED_CODE_OIDC_CLIENT_ID:-governedcode-web}
+      GOVERNED_CODE_KEYCLOAK_PROVISIONER_CLIENT_ID: ${GOVERNED_CODE_KEYCLOAK_PROVISIONER_CLIENT_ID:-governedcode-provisioner}
       GOVERNED_CODE_PUBLIC_URL: ${GOVERNED_CODE_PUBLIC_URL:-https://localhost}
       GOVERNED_CODE_OIDC_CLIENT_SECRET: ${GOVERNED_CODE_OIDC_CLIENT_SECRET}
       GOVERNED_CODE_KEYCLOAK_PROVISIONER_CLIENT_SECRET: ${GOVERNED_CODE_KEYCLOAK_PROVISIONER_CLIENT_SECRET}
       GOVERNED_CODE_BOOTSTRAP_ADMIN_EMAIL: ${GOVERNED_CODE_BOOTSTRAP_ADMIN_EMAIL}
-      GOVERNED_CODE_BOOTSTRAP_ADMIN_PASSWORD: ${GOVERNED_CODE_BOOTSTRAP_ADMIN_PASSWORD:?run deploy/scripts/install.sh}
+      GOVERNED_CODE_BOOTSTRAP_ADMIN_PASSWORD: ${GOVERNED_CODE_BOOTSTRAP_ADMIN_PASSWORD:?not set - new install run deploy/scripts/install.sh, upgrade from PATHOS 3.x run deploy/scripts/upgrade.sh (docs/UPGRADING-4.0.md)}
       GOVERNED_CODE_SMTP_HOST: ${GOVERNED_CODE_SMTP_HOST:-mailpit}
       GOVERNED_CODE_SMTP_PORT: ${GOVERNED_CODE_SMTP_PORT:-1025}
       GOVERNED_CODE_SMTP_FROM: ${GOVERNED_CODE_SMTP_FROM:-governedcode@localhost}
@@ -952,7 +970,13 @@ networks:
     internal: true
 
 volumes:
+  # Persistent volumes have explicit names: ${GOVERNED_CODE_VOLUME_PREFIX}_<volume>
+  # (default "governedcode"). An installation upgraded from PATHOS 3.x keeps
+  # its volumes (pathos_pg_data, ...) because deploy/scripts/upgrade.sh sets
+  # GOVERNED_CODE_VOLUME_PREFIX to the old Compose project name; no data is
+  # copied (docs/UPGRADING-4.0.md).
   sources:
+    name: ${GOVERNED_CODE_VOLUME_PREFIX:-governedcode}_sources
   # Shared by worker-fuzz (owner) and worker-fuzz-sandbox: a size-limited
   # tmpfs, so a run cannot fill a disk and nothing survives a restart.
   fuzz_sandbox:
@@ -975,23 +999,42 @@ volumes:
       device: tmpfs
       o: size=${GOVERNED_CODE_REVM_SANDBOX_TMPFS:-4g},uid=10001,gid=10001,mode=0750
   import_work:
+    name: ${GOVERNED_CODE_VOLUME_PREFIX:-governedcode}_import_work
   clamav_db:
+    name: ${GOVERNED_CODE_VOLUME_PREFIX:-governedcode}_clamav_db
   ollama_models:
+    name: ${GOVERNED_CODE_VOLUME_PREFIX:-governedcode}_ollama_models
   s3_data:
+    name: ${GOVERNED_CODE_VOLUME_PREFIX:-governedcode}_s3_data
   # Scanner caches, one per worker family (vulnerability databases and
   # tool caches; about 3 GB each for the families that run Trivy and Grype).
   scanner_cache_core:
+    name: ${GOVERNED_CODE_VOLUME_PREFIX:-governedcode}_scanner_cache_core
   scanner_cache_sast:
+    name: ${GOVERNED_CODE_VOLUME_PREFIX:-governedcode}_scanner_cache_sast
   scanner_cache_iac:
+    name: ${GOVERNED_CODE_VOLUME_PREFIX:-governedcode}_scanner_cache_iac
   scanner_cache_sca:
+    name: ${GOVERNED_CODE_VOLUME_PREFIX:-governedcode}_scanner_cache_sca
   scanner_cache_dast:
+    name: ${GOVERNED_CODE_VOLUME_PREFIX:-governedcode}_scanner_cache_dast
   scanner_cache_mobile:
+    name: ${GOVERNED_CODE_VOLUME_PREFIX:-governedcode}_scanner_cache_mobile
   scanner_cache_binary:
+    name: ${GOVERNED_CODE_VOLUME_PREFIX:-governedcode}_scanner_cache_binary
   scanner_cache_ai:
+    name: ${GOVERNED_CODE_VOLUME_PREFIX:-governedcode}_scanner_cache_ai
   scanner_cache_graph:
+    name: ${GOVERNED_CODE_VOLUME_PREFIX:-governedcode}_scanner_cache_graph
   scanner_cache_fuzz:
+    name: ${GOVERNED_CODE_VOLUME_PREFIX:-governedcode}_scanner_cache_fuzz
   egress_logs:
+    name: ${GOVERNED_CODE_VOLUME_PREFIX:-governedcode}_egress_logs
   pg_data:
+    name: ${GOVERNED_CODE_VOLUME_PREFIX:-governedcode}_pg_data
   redis_data:
+    name: ${GOVERNED_CODE_VOLUME_PREFIX:-governedcode}_redis_data
   caddy_data:
+    name: ${GOVERNED_CODE_VOLUME_PREFIX:-governedcode}_caddy_data
   caddy_config:
+    name: ${GOVERNED_CODE_VOLUME_PREFIX:-governedcode}_caddy_config
