@@ -78,9 +78,9 @@ func DailySource(org string) string {
 		WHERE ar.organization_id = ` + org + ` AND ar.archived_at IS NOT NULL AND f.organization_id = ` + org + `)`
 }
 
-// utcDay is the UTC day of the timestamp expression t, and dayStart the
+// utcDay is the UTC day of the timestamp expression t, and nextDayStart the
 // start of the next one.
-func utcDay(t string) string      { return "((" + t + ") AT TIME ZONE 'UTC')::date" }
+func utcDay(t string) string       { return "((" + t + ") AT TIME ZONE 'UTC')::date" }
 func nextDayStart(t string) string { return "((" + utcDay(t) + " + 1)::timestamp AT TIME ZONE 'UTC')" }
 
 // FixedSince is a subquery (columns fixed bigint, ttr numeric, in_sla

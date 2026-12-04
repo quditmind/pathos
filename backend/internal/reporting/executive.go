@@ -199,7 +199,7 @@ func (s *Service) executive(w http.ResponseWriter, r *http.Request) {
 	trend := `WITH weeks AS (
 		  SELECT generate_series(date_trunc('week', now() - make_interval(days => $2)), date_trunc('week', now()), interval '1 week') AS w),
 		lo AS (SELECT min(w) AS w FROM weeks),
-		base AS (SELECT f.status, f.first_seen_at, f.resolved_at`+from+`),
+		base AS (SELECT f.status, f.first_seen_at, f.resolved_at` + from + `),
 		ev AS (
 		  SELECT date_trunc('week', b.first_seen_at) AS wk, 1 AS new, 0 AS fixed, 0 AS delta FROM base b
 		  UNION ALL

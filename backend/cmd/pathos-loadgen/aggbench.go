@@ -253,10 +253,15 @@ func aggCompare(ctx context.Context, base string, app uuid.UUID, o aggbenchOptio
 			if o.Only != "" && !slices.Contains(only, ep[0]) {
 				continue
 			}
-			var res [2][]byte
-			var codes [2]int
-			var ms [2]float64
-			for i, on := range []bool{false, true} {
+			// Live, rollups, live again. "now" moves between the requests
+			// (several seconds each on large data), so findings cross SLA
+			// and period boundaries meanwhile; a response that is not
+			// identical passes only if every value of the rollup response
+			// lies between the two live ones.
+			var res [3][]byte
+			var codes [3]int
+			var ms [3]float64
+			for i, on := range []bool{false, true, false} {
 				rollup.SetEnabled(on)
 				t := time.Now()
 				code, body, err := benchGet(ctx, base, ep[1], pn)
@@ -266,13 +271,18 @@ func aggCompare(ctx context.Context, base string, app uuid.UUID, o aggbenchOptio
 				ms[i] = float64(time.Since(t).Microseconds()) / 1000
 				res[i], codes[i] = body, code
 			}
-			same := codes[0] == codes[1] && reflect.DeepEqual(stripTimes(res[0]), stripTimes(res[1]))
+			l1, r, l2 := stripTimes(res[0]), stripTimes(res[1]), stripTimes(res[2])
 			verdict := "identical"
-			if !same {
+			switch {
+			case codes[0] == codes[1] && reflect.DeepEqual(l1, r):
+			case codes[0] == codes[1] && codes[1] == codes[2] && between(l1, r, l2):
+				verdict = "between the two live responses (time moved)"
+			default:
 				verdict = "DIFFERENT"
 				diffs++
 				_ = os.WriteFile(fmt.Sprintf("compare-%s-%s-live.json", pn, ep[0]), res[0], 0o644)
 				_ = os.WriteFile(fmt.Sprintf("compare-%s-%s-rollups.json", pn, ep[0]), res[1], 0o644)
+				_ = os.WriteFile(fmt.Sprintf("compare-%s-%s-live2.json", pn, ep[0]), res[2], 0o644)
 			}
 			fmt.Printf("%-6s %-24s live %9.1f ms (HTTP %d)  rollups %9.1f ms (HTTP %d)  %s\n", pn, ep[0], ms[0], codes[0], ms[1], codes[1], verdict)
 		}
@@ -281,6 +291,43 @@ func aggCompare(ctx context.Context, base string, app uuid.UUID, o aggbenchOptio
 		return fmt.Errorf("%d responses differ (written to compare-*.json)", diffs)
 	}
 	return nil
+}
+
+// between reports whether every value of r lies between the values of a
+// and b at the same place (numbers in the closed interval, anything else
+// equal to one of them).
+func between(a, r, b any) bool {
+	switch rv := r.(type) {
+	case map[string]any:
+		av, ok1 := a.(map[string]any)
+		bv, ok2 := b.(map[string]any)
+		if !ok1 || !ok2 || len(av) != len(rv) || len(bv) != len(rv) {
+			return false
+		}
+		for k := range rv {
+			if !between(av[k], rv[k], bv[k]) {
+				return false
+			}
+		}
+		return true
+	case []any:
+		av, ok1 := a.([]any)
+		bv, ok2 := b.([]any)
+		if !ok1 || !ok2 || len(av) != len(rv) || len(bv) != len(rv) {
+			return false
+		}
+		for i := range rv {
+			if !between(av[i], rv[i], bv[i]) {
+				return false
+			}
+		}
+		return true
+	case float64:
+		x, ok1 := a.(float64)
+		y, ok2 := b.(float64)
+		return ok1 && ok2 && min(x, y) <= rv && rv <= max(x, y)
+	}
+	return reflect.DeepEqual(a, r) || reflect.DeepEqual(b, r)
 }
 
 // aggBurst fires o.Burst concurrent requests per endpoint (first

@@ -205,7 +205,7 @@ Migration 00072 adds pre-counted findings ("rollups"), kept exact by triggers on
 - **Folding.** The `jobs` service folds the log into the tables every 10 seconds (`pathos_compact_finding_rollups`). If `jobs` is stopped, the numbers stay right but the log grows and the pages slow down until it runs again.
 - **Same numbers as before.** Per-repository rollups are joined to `repositories` with the caller's scope and filters, exactly like the live queries, so scoped users and the business-unit/region/country filters see the same values. The per-day rollup covers every repository of an organization; it is used only for callers with organization-wide `findings.read` and no geo filter, with archived repositories' findings subtracted live, and only when the database session runs in UTC (the default of the PATHOS PostgreSQL image). Integration tests compare every page with the live queries for organization-wide, business-unit and repository-scoped callers, before and after folding and after a rebuild.
 - **Tenant isolation.** The rollup tables have `organization_id` and get the standard tenant policy ([MULTI_TENANCY.md](MULTI_TENANCY.md)); the `*_v` views read them with the caller's rights (`security_invoker`).
-- **Upgrade.** Migration 00072 fills the rollups from the findings table in its transaction (writes to `findings` wait): about 2–3 minutes with 10 million findings on the test machine, seconds below a million. Migration 00073 adds four indexes concurrently (no write lock; several minutes at 10 million findings).
+- **Upgrade.** Migration 00072 fills the rollups from the findings table in its transaction (writes to `findings` wait): 29 s with 10 million findings on the test machine, a few seconds below a million. Migration 00073 builds five indexes concurrently (no write lock; about 2 minutes and 2.3 GB at 10 million findings). Migration 00074 makes autovacuum process `findings` after 2 % of its rows changed instead of 20 %: the aggregate pages use index-only scans, which slow down when many rows changed since the last vacuum.
 
 Commands (as the schema owner, like `migrate`):
 
@@ -215,7 +215,7 @@ docker compose run --rm --entrypoint pathosctl migrate rollups rebuild   # recom
 docker compose run --rm --entrypoint pathosctl migrate rollups compact   # fold the log now
 ```
 
-`rebuild` takes a SHARE lock on `findings` (scans and triage wait until it commits; pages keep showing the previous rollups) and replaces every rollup. Run `verify` after restoring a backup taken with a tool that skips triggers, after manual SQL changes to findings with triggers disabled, or if a page shows numbers that differ from the findings list; `rebuild` if it reports differences. `PATHOS_FINDING_ROLLUPS=off` (api) makes the pages read the findings table again, for comparison or as a fallback.
+`verify` read the 10 million test findings in 22 s to 7 minutes (cache state); `rebuild` took 29 s. `rebuild` takes a SHARE lock on `findings` (scans and triage wait until it commits; pages keep showing the previous rollups) and replaces every rollup. Run `verify` after restoring a backup taken with a tool that skips triggers, after manual SQL changes to findings with triggers disabled, or if a page shows numbers that differ from the findings list; `rebuild` if it reports differences. `PATHOS_FINDING_ROLLUPS=off` (api) makes the pages read the findings table again, for comparison or as a fallback.
 
 ### Admission control
 
@@ -224,7 +224,7 @@ At most `PATHOS_AGGREGATE_CONCURRENCY` aggregate requests (default 4) are comput
 | Situation | Response |
 |---|---|
 | No slot free within `PATHOS_AGGREGATE_QUEUE_WAIT` (default 10 s) | `503`, `PTH-PLAT-1014`, `Retry-After` |
-| A database statement of the page runs longer than `PATHOS_AGGREGATE_TIMEOUT` (default 30 s) | PostgreSQL cancels it (`statement_timeout`); `503`, `PTH-PLAT-1015` |
+| A database statement of the page runs longer than `PATHOS_AGGREGATE_TIMEOUT` (default 30 s; the limit is per statement, a page runs several) | PostgreSQL cancels it (`statement_timeout`); `503`, `PTH-PLAT-1015` |
 
 The timeout is set per connection checkout for these requests only and reset for the next user of the connection. `PATHOS_AGGREGATE_CONCURRENCY=0` removes the limit and `PATHOS_AGGREGATE_TIMEOUT=0` the timeout. Each dashboard request runs up to four queries at once, so the database sees up to four times `PATHOS_AGGREGATE_CONCURRENCY` connections from these pages; keep that well below the pool size. Several API replicas each have their own slots.
 
