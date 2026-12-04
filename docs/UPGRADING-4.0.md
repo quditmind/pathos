@@ -179,6 +179,22 @@ These are deprecated and will be removed in 5.0:
 - **Error codes**: `PTH-...` codes are now `GC-...`. The troubleshooting
   lookup accepts both forms.
 
+## What changes for integrations
+
+- **CLI**: the binary is `governedcode-cli`. Use `GOVERNED_CODE_URL` and
+  `GOVERNED_CODE_TOKEN`; the old variable names still work.
+- **IDE plugins** (VS Code, JetBrains): they have new plugin IDs. Install the
+  Governed Code plugin, enter the URL and token again (the setting keys
+  changed with the plugin ID), and remove the PATHOS plugin.
+- **Exported documents** (SBOM, VEX, AI-BOM) name their custom properties
+  `governedcode:*`, which were `pathos:*`. Documents exported before the
+  upgrade keep the old names.
+- **Rule IDs in exports and tickets** use the new spelling:
+  `GOVERNEDCODE-K8S-001`, and `governedcode.*` for Opengrep rules.
+  Fingerprints do not change, so ticket and suppression matching by
+  fingerprint keeps working.
+- **Webhook receivers**: see the headers above.
+
 ## Keycloak
 
 **The upgrade keeps your realm.** It does not rename it.
