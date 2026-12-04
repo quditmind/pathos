@@ -111,7 +111,7 @@ func (s *Service) finish(ctx context.Context, table string, id, runID uuid.UUID,
 	msg := ""
 	switch {
 	case err != nil:
-		status, msg = "failed", truncate(logging.RedactString(err.Error()), 2000)
+		status, msg = "failed", truncate(logging.RedactString(scm.WithCAHint(err).Error()), 2000)
 	case len(st.Warnings) > 0:
 		status = "partial"
 	}
@@ -422,7 +422,7 @@ func (s *Service) syncRegistry(ctx context.Context, id uuid.UUID, st *SyncStats)
 		for _, t := range tags {
 			img, err := rc.Image(cctx, repo, t)
 			if err != nil {
-				st.warn(repo + ":" + t + ": " + err.Error())
+				st.warn(repo + ":" + t + ": " + scm.WithCAHint(err).Error())
 				if img.Digest == "" {
 					continue
 				}

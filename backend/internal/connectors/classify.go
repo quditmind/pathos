@@ -39,6 +39,7 @@ func Classify(err error) string {
 		dns *net.DNSError
 		op  *net.OpError
 		pe  *ai.ProviderStatusError
+		cae *scm.CAUntrustedError
 	)
 	switch {
 	case errors.Is(err, crypto.ErrDecrypt):
@@ -52,6 +53,10 @@ func Classify(err error) string {
 		return c
 	}
 	switch {
+	case errors.As(err, &cae):
+		// The connection takes a private CA bundle (scm.WithCAHint): name
+		// that fix rather than the generic TLS code.
+		return scm.DiagCAUntrusted
 	case errors.As(err, &ua), errors.As(err, &sys):
 		return "PTH-CONN-1004"
 	case errors.As(err, &ci), errors.As(err, &hn):

@@ -3,12 +3,15 @@ package tickets
 import (
 	"context"
 	"encoding/pem"
+	"errors"
 	"net"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
 	"time"
+
+	"pathos/internal/scm"
 )
 
 func loopbackOnly(c *http.Client) *http.Client {
@@ -38,5 +41,21 @@ func TestTicketPrivateCA(t *testing.T) {
 	}
 	if _, err := c.Check(context.Background()); err != nil {
 		t.Fatalf("with the CA bundle: %v", err)
+	}
+}
+
+// Jira and ServiceNow errors on a private CA carry PTH-CONN-1702 (ticket
+// creation used to report the generic PTH-CONN-1250).
+func TestTicketPrivateCAErrorCode(t *testing.T) {
+	srv := httptest.NewTLSServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {}))
+	defer srv.Close()
+	for _, kind := range []string{"jira", "servicenow"} {
+		c := Conn{Kind: kind, BaseURL: srv.URL, AuthType: "bearer", Secret: "t", Config: Config{ProjectKey: "SEC"}}
+		c.HTTP = loopbackOnly(connClient(false, ""))
+		_, err := c.Check(context.Background())
+		var hinted *scm.CAUntrustedError
+		if !errors.As(err, &hinted) || scm.TLSDiagCode(err, "PTH-CONN-1250") != scm.DiagCAUntrusted {
+			t.Errorf("%s: %v", kind, err)
+		}
 	}
 }

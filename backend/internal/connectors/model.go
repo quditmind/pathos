@@ -193,7 +193,9 @@ type WebhookCheck struct {
 	LastStatus   string
 	LastAt       *time.Time
 	LastResponse int
-	Failed24h    int
+	// LastError is the last failed delivery's recorded (redacted) error.
+	LastError string
+	Failed24h int
 	// TriggerAuth (Teams): an Entra app is configured, and whether a
 	// token was obtained now ("" when not configured).
 	TriggerAuth      bool
