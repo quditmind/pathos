@@ -144,7 +144,7 @@ func SPDXDocument(name string, comps []invComponent, edges map[string][]string, 
 	doc := map[string]any{
 		"spdxVersion": "SPDX-2.3", "dataLicense": "CC0-1.0", "SPDXID": "SPDXRef-DOCUMENT", "name": name,
 		"documentNamespace": "urn:uuid:" + uuid.NewString(),
-		"creationInfo": map[string]any{"created": now.UTC().Format(time.RFC3339), "creators": []string{"Tool: " + buildinfo.Product + "-" + buildinfo.Version},
+		"creationInfo": map[string]any{"created": now.UTC().Format(time.RFC3339), "creators": []string{"Tool: " + buildinfo.ProductID + "-" + buildinfo.Version},
 			"comment": buildinfo.Stamp(now)},
 		"packages": pkgs, "relationships": rels,
 	}

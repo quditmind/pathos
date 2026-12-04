@@ -1,15 +1,26 @@
+// Governed Code mark: a navy shield with a gold civic portico (pediment,
+// architrave and base) framing a code glyph. The brand colours are fixed so
+// the mark looks the same in light and dark themes.
+const NAVY = "#14305E";
+const GOLD = "#C9A227";
+const SHIELD = "M16 2 4 6.5v8.2c0 7.3 5.1 13.6 12 15.3 6.9-1.7 12-8 12-15.3V6.5L16 2Z";
+
 export function LogoMark({ className = "size-7" }: { className?: string }) {
   return (
     <svg viewBox="0 0 32 32" className={className} aria-hidden>
-      <path d="M16 2 4 6.5v8.2c0 7.3 5.1 13.6 12 15.3 6.9-1.7 12-8 12-15.3V6.5L16 2Z" fill="var(--primary)" />
+      <path d={SHIELD} fill={NAVY} />
+      <path d={SHIELD} transform="translate(16 16) scale(.86) translate(-16 -16)" fill="none" stroke={GOLD} strokeWidth="1" />
+      <path d="M9 12.6 16 8.6l7 4Z" fill={GOLD} />
+      <rect x="9" y="13.4" width="14" height="1.3" fill={GOLD} />
       <path
-        d="M11 22V10h5.2a3.9 3.9 0 0 1 0 7.8H13.4"
+        d="M12.6 16.4 10.4 18.7l2.2 2.3M19.4 16.4l2.2 2.3-2.2 2.3M17.1 16l-2.2 5.4"
         fill="none"
-        stroke="var(--primary-foreground)"
-        strokeWidth="2.4"
+        stroke="#fff"
+        strokeWidth="1.5"
         strokeLinecap="round"
         strokeLinejoin="round"
       />
+      <rect x="9" y="22.5" width="14" height="1.3" fill={GOLD} />
     </svg>
   );
 }
