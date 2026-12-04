@@ -9,8 +9,8 @@ import (
 
 	"github.com/google/uuid"
 
-	"pathos/internal/authz"
-	"pathos/internal/scm"
+	"governedcode/internal/authz"
+	"governedcode/internal/scm"
 )
 
 type fakeStatuses struct {
@@ -50,7 +50,7 @@ func TestPullRequestChecks(t *testing.T) {
 	h.svc.StatusWriter = func(context.Context, uuid.UUID, uuid.UUID) (scm.StatusWriter, scm.RepoRef, error) {
 		return statuses, scm.RepoRef{FullName: "acme/x"}, nil
 	}
-	h.svc.PublicURL = "https://pathos.example"
+	h.svc.PublicURL = "https://governedcode.example"
 	admin := principalWithRole(t, authz.RoleSuperAdmin)
 	repo := createRepo(t, "prcheck-"+uuid.NewString()[:6])
 	_, reg := h.worker(bootstrap, "POST", "/internal/worker/v1/register", map[string]any{"name": "pr-" + uuid.NewString()[:6], "family": "core"})
@@ -81,7 +81,7 @@ func TestPullRequestChecks(t *testing.T) {
 	if code, _ := h.user(viewer, "PUT", "/api/v1/repositories/"+repo.String()+"/pr-settings", map[string]any{"enabled": true, "gate_severity": "low"}); code != 403 {
 		t.Errorf("viewer cannot change PR settings: %d", code)
 	}
-	// Decision C6 (PATHOS 3.0 M8): enabling needs an explicit block or warn.
+	// Decision C6 (Governed Code 3.0 M8): enabling needs an explicit block or warn.
 	if code, _ := h.user(admin, "PUT", "/api/v1/repositories/"+repo.String()+"/pr-settings", map[string]any{"enabled": true, "gate_severity": "low"}); code != 422 {
 		t.Errorf("enable without block or warn: %d", code)
 	}
@@ -139,7 +139,7 @@ func TestPullRequestChecks(t *testing.T) {
 			t.Errorf("existing finding linked: %v", fm)
 		}
 	}
-	if len(statuses.got) != 2 || statuses.got[1].State != scm.CommitFailure || statuses.got[1].TargetURL != "https://pathos.example/pull-requests?check="+c["id"].(string) {
+	if len(statuses.got) != 2 || statuses.got[1].State != scm.CommitFailure || statuses.got[1].TargetURL != "https://governedcode.example/pull-requests?check="+c["id"].(string) {
 		t.Fatalf("final status: %+v", statuses.got)
 	}
 	if c["status_posted"] != "final" {

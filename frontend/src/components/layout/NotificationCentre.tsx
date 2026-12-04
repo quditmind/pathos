@@ -49,7 +49,7 @@ export function NotificationCentre() {
                     <button onClick={() => open(n)} className={cn("flex w-full gap-2.5 px-4 py-2.5 text-left hover:bg-surface-muted", !n.read_at && "bg-primary/5")}>
                       <span className={cn("mt-1.5 size-2 shrink-0 rounded-full", n.read_at ? "bg-transparent" : "bg-primary")} aria-hidden />
                       <span className="min-w-0">
-                        <span className="line-clamp-2 text-[13px] font-medium">{n.subject.replace(/^\[PATHOS\]\s*/, "")}</span>
+                        <span className="line-clamp-2 text-[13px] font-medium">{n.subject.replace(/^\[Governed Code\]\s*/, "")}</span>
                         <span className="block text-[11.5px] text-muted-foreground">{formatDateTime(n.created_at)}</span>
                       </span>
                     </button>

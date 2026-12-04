@@ -12,7 +12,7 @@ import (
 	"strings"
 	"testing"
 
-	"pathos/internal/scanners"
+	"governedcode/internal/scanners"
 )
 
 // The worker-mobile, -binary, -ai and -fuzz manifests (workers/<family>/
@@ -21,20 +21,20 @@ import (
 // manifest's command in the family image built from this repository, with
 // the worker's workspace layout (/work/fixture/...):
 //
-//   - mobile (docker run --network none): pathos-mobile mobsfscan|apkleaks|
-//     quark|checks on workers/mobile/test/apk/pathos-test.apk (built from
+//   - mobile (docker run --network none): governedcode-mobile mobsfscan|apkleaks|
+//     quark|checks on workers/mobile/test/apk/governedcode-test.apk (built from
 //     workers/mobile/test/apk with build.sh), and checks on an IPA built with
 //     workers/mobile/test/ipa/build_ipa.py (mobile-checks-ipa.json)
-//   - binary (--network none): pathos-binary yara|capa|cve-bin-tool on a
+//   - binary (--network none): governedcode-binary yara|capa|cve-bin-tool on a
 //     directory with the ELF built from workers/binary/test/sample.c and an
 //     EICAR test file; CVE Binary Tool used a database built with
 //     `cve-bin-tool -u now -n json-mirror` (NVD JSON 2.0 mirror) on
 //     2026-11-19, copied into the cache volume
-//   - ai: pathos-ai modelscan on a directory with a pickle whose __reduce__
+//   - ai: governedcode-ai modelscan on a directory with a pickle whose __reduce__
 //     calls os.system (--network none); garak and promptfoo against
 //     workers/ai/test/stub_llm.py on an internal docker network (no other
 //     route), with GARAK_PROMPT_CAP=8 to keep the fixture small
-//   - fuzz (--network none): pathos-fuzz go|atheris on workers/fuzz/test/
+//   - fuzz (--network none): governedcode-fuzz go|atheris on workers/fuzz/test/
 //     sample (a Go fuzz target and an Atheris harness with planted bugs),
 //     FUZZ_SECONDS=20
 
@@ -51,19 +51,19 @@ type familyCase struct {
 var familyCases = []familyCase{
 	{"mobile", "mobsfscan.yaml", "mobile-mobsfscan.sarif", "mobsfscan", "mobile", "sarif", []string{"mobile-app"}, "none", false,
 		[]string{"android_manifest_debugging_enabled", "android_manifest_allow_backup", "webview_javascript_interface", "aes_ecb_mode", "weak_hash"}, 15,
-		[]string{"sources/org/pathos/testapp/MainActivity.java"}},
+		[]string{"sources/org/governedcode/testapp/MainActivity.java"}},
 	{"mobile", "apkleaks.yaml", "mobile-apkleaks.json", "apkleaks", "mobile", "import:apkleaks", []string{"mobile-app"}, "none", false,
 		[]string{"apkleaks:Generic_API_Key", "apkleaks:Authorization_Bearer"}, 3, nil},
 	{"mobile", "quark-engine.yaml", "mobile-quark.json", "quark-engine", "malware", "jsonmap", []string{"mobile-app"}, "none", false,
-		[]string{"pathos-0001.json", "pathos-0002.json", "pathos-0003.json", "pathos-0009.json"}, 4, []string{"pathos-test.apk"}},
+		[]string{"governedcode-0001.json", "governedcode-0002.json", "governedcode-0003.json", "governedcode-0009.json"}, 4, []string{"governedcode-test.apk"}},
 	{"mobile", "mobile-app-checks.yaml", "mobile-checks-apk.json", scanners.MobileAppChecks, "mobile", "jsonmap", []string{"mobile-app"}, "none", false,
 		[]string{"ANDROID-DEBUGGABLE", "ANDROID-ALLOW-BACKUP", "ANDROID-CLEARTEXT-TRAFFIC", "ANDROID-EXPORTED-PROVIDER", "ANDROID-SIGNING-V1-ONLY"}, 8,
-		[]string{"pathos-test.apk!/AndroidManifest.xml"}},
+		[]string{"governedcode-test.apk!/AndroidManifest.xml"}},
 	{"mobile", "mobile-app-checks.yaml", "mobile-checks-ipa.json", scanners.MobileAppChecks, "mobile", "jsonmap", []string{"mobile-app"}, "none", false,
 		[]string{"IOS-ATS-ARBITRARY-LOADS", "IOS-ATS-EXCEPTION-DOMAIN", "IOS-URL-SCHEME", "IOS-GET-TASK-ALLOW"}, 7,
-		[]string{"pathos-test.ipa!/Payload/PathosTest.app/Info.plist"}},
+		[]string{"governedcode-test.ipa!/Payload/GovernedCodeTest.app/Info.plist"}},
 	{"binary", "yara-x.yaml", "binary-yara.json", "yara-x", "malware", "jsonmap", []string{"repository", "binary", "mobile-app"}, "none", false,
-		[]string{"PATHOS_EICAR_Test_File"}, 1, []string{"docs/eicar.com"}},
+		[]string{"GOVERNED_CODE_EICAR_Test_File"}, 1, []string{"docs/eicar.com"}},
 	{"binary", "capa.yaml", "binary-capa.json", "capa", "binary", "jsonmap", []string{"binary"}, "none", false,
 		[]string{"create reverse shell on Linux", "create TCP socket"}, 10, []string{"bin/sample"}},
 	{"binary", "cve-bin-tool.yaml", "binary-cve-bin-tool.json", "cve-bin-tool", "sca", "jsonmap", []string{"binary"}, "none", false,
@@ -195,7 +195,7 @@ func TestFamilyFindingDetails(t *testing.T) {
 	}
 	// APKLeaks: secret values are never in titles or descriptions.
 	for _, f := range parse("mobile", "apkleaks.yaml", "mobile-apkleaks.json") {
-		if strings.Contains(f.Title+f.Description, "pathosTestApiKeyValue0123456789abcd") {
+		if strings.Contains(f.Title+f.Description, "governedCodeTestApiKeyValue0123456789abcd") {
 			t.Errorf("unredacted secret: %+v", f)
 		}
 	}

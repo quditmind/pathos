@@ -109,14 +109,14 @@ func TestRegistryClientFake(t *testing.T) {
 }
 
 // TestRegistryClientLive runs against a real registry:2 container when
-// PATHOS_TEST_REGISTRY_URL is set (scripts in the PR: docker run --name
+// GOVERNED_CODE_TEST_REGISTRY_URL is set (scripts in the PR: docker run --name
 // c4-registry registry:2, then push an image with OCI labels as
 // acme/shop:1.0). It is skipped otherwise; it never contacts a public
 // registry.
 func TestRegistryClientLive(t *testing.T) {
-	base := os.Getenv("PATHOS_TEST_REGISTRY_URL")
+	base := os.Getenv("GOVERNED_CODE_TEST_REGISTRY_URL")
 	if base == "" {
-		t.Skip("PATHOS_TEST_REGISTRY_URL not set")
+		t.Skip("GOVERNED_CODE_TEST_REGISTRY_URL not set")
 	}
 	u, err := url.Parse(base)
 	if err != nil {
@@ -138,7 +138,7 @@ func TestRegistryClientLive(t *testing.T) {
 	if !ValidDigest(img.Digest) || img.SourceURL != "https://github.com/acme-test/shop" || img.Revision != "0123456789abcdef0123456789abcdef01234567" {
 		t.Errorf("live image: %+v", img)
 	}
-	if want := os.Getenv("PATHOS_TEST_REGISTRY_DIGEST"); want != "" && img.Digest != want {
+	if want := os.Getenv("GOVERNED_CODE_TEST_REGISTRY_DIGEST"); want != "" && img.Digest != want {
 		t.Errorf("digest %s, want %s (docker push output)", img.Digest, want)
 	}
 }

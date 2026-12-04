@@ -24,12 +24,12 @@ export function FindingRuntime({ findingId }: { findingId: string }) {
       <div className="space-y-2 rounded-md border border-border p-3 text-[12.5px]">
         {r.clusters_connected === 0 ? (
           <p className="text-muted-foreground">
-            No Kubernetes cluster is connected, so PATHOS cannot tell whether this runs in production. An administrator can connect a cluster
+            No Kubernetes cluster is connected, so Governed Code cannot tell whether this runs in production. An administrator can connect a cluster
             (read-only) under <Link to="/runtime" className="text-primary hover:underline">Runtime</Link>.
           </p>
         ) : r.status === "" ? (
           <p className="text-muted-foreground">
-            Unknown: PATHOS does not know which container image ships this finding (no image scan target for it, and no registry image whose
+            Unknown: Governed Code does not know which container image ships this finding (no image scan target for it, and no registry image whose
             source label names its repository), or the finding type is not part of an image.
           </p>
         ) : r.status === "not_deployed" ? (

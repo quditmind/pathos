@@ -1,5 +1,5 @@
 // Package feedback wires the lifecycle feedback loops that span modules
-// (PATHOS 3.0 M9, docs/user-guide/monitoring.md). Loops owned by one
+// (Governed Code 3.0 M9, docs/user-guide/monitoring.md). Loops owned by one
 // module live there and record their own feed events:
 //
 //  1. new commit → rediscovery: internal/codegraph (OnScanFinished)
@@ -32,10 +32,10 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"pathos/internal/monitoring"
-	"pathos/internal/platform/tenant"
-	"pathos/internal/releases"
-	"pathos/internal/threatmodel"
+	"governedcode/internal/monitoring"
+	"governedcode/internal/platform/tenant"
+	"governedcode/internal/releases"
+	"governedcode/internal/threatmodel"
 )
 
 // Loops runs the cross-module feedback loops.
@@ -90,7 +90,7 @@ func (l *Loops) OnSnapshotReady(ctx context.Context, orgID, appID, snapshotID uu
 	if on {
 		if d, err = l.loadDrift(ctx, orgID, snapshotID); err != nil {
 			// The drift was not computed (logged by CodeGraph with
-			// PTH-MON-1103); the threat model loop still runs.
+			// GC-MON-1103); the threat model loop still runs.
 			d = nil
 		}
 	}
@@ -221,7 +221,7 @@ func (l *Loops) reassessDependencies(ctx context.Context, orgID, appID, snapshot
 		summary += fmt.Sprintf(" %d new or changed components are not in the scanned SBOM yet; the next repository scan assesses them.", unscanned)
 	}
 	if perr != nil || rerr != nil {
-		summary += " Part of the reassessment failed (PTH-MON-1104); see the jobs log."
+		summary += " Part of the reassessment failed (GC-MON-1104); see the jobs log."
 	}
 	repo := d.repoID
 	if _, err := monitoring.Record(ctx, l.DB, monitoring.Event{OrgID: orgID, ApplicationID: &appID, RepositoryID: &repo,

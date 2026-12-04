@@ -1,0 +1,80 @@
+# Governed Code GitLab CI template: import results, start a scan and enforce the
+# security gate with the Governed Code CLI. Documented in
+# docs/user-guide/ci-cd-integration.md.
+#
+# Include it (pin the tag) and set the variables:
+#
+#   include:
+#     - remote: https://raw.githubusercontent.com/quditmind/pathos/v3.0.2/integrations/gitlab/governedcode.gitlab-ci.yml
+#
+#   variables:
+#     GOVERNED_CODE_URL: https://governedcode.example.com
+#     GOVERNED_CODE_REPOSITORY: acme/payments-api
+#     GOVERNED_CODE_CLI_VERSION: "3.0.2"
+#   # GOVERNED_CODE_TOKEN: a masked, protected CI/CD variable (Settings > CI/CD > Variables)
+#
+#   governedcode-import:
+#     extends: .governedcode-import
+#     needs: [semgrep]            # the job that produced the report
+#     variables:
+#       GOVERNED_CODE_IMPORT_FILE: semgrep.json
+#
+#   governedcode-gate:
+#     extends: .governedcode-gate
+#     needs: [governedcode-import]
+#     variables:
+#       GOVERNED_CODE_FAIL_ON: high
+
+variables:
+  GOVERNED_CODE_CLI_REPO: quditmind/pathos
+  GOVERNED_CODE_FAIL_ON: "none"
+  GOVERNED_CODE_SCOPE: "new"
+
+.governedcode-cli:
+  image: alpine:3.22
+  before_script:
+    - apk add --no-cache curl ca-certificates >/dev/null
+    - |
+      set -eu
+      test -n "${GOVERNED_CODE_CLI_VERSION:-}" || { echo "set GOVERNED_CODE_CLI_VERSION"; exit 2; }
+      v="${GOVERNED_CODE_CLI_VERSION#v}"
+      case "$(uname -m)" in x86_64) arch=amd64 ;; aarch64) arch=arm64 ;; *) echo "unsupported architecture"; exit 2 ;; esac
+      asset="governedcode_${v}_linux_${arch}"
+      base="https://github.com/${GOVERNED_CODE_CLI_REPO}/releases/download/v${v}"
+      curl -fsSL --proto '=https' -o "$asset" "$base/$asset"
+      curl -fsSL --proto '=https' -o checksums.txt "$base/checksums.txt"
+      grep " ${asset}\$" checksums.txt | sha256sum -c -
+      install -m 0755 "$asset" /usr/local/bin/governedcode
+      rm -f "$asset" checksums.txt
+
+# Import a results file (any supported format) into Governed Code.
+.governedcode-import:
+  extends: .governedcode-cli
+  variables:
+    GOVERNED_CODE_IMPORT_FILE: ""
+    GOVERNED_CODE_IMPORT_FORMAT: ""
+    GOVERNED_CODE_IMPORT_TOOL: ""
+    GOVERNED_CODE_IMPORT_CATEGORY: ""
+    GOVERNED_CODE_COMPLETE: "false"
+  script:
+    - |
+      set -eu
+      set -- import --repo "$GOVERNED_CODE_REPOSITORY" --file "$GOVERNED_CODE_IMPORT_FILE"
+      [ -n "$GOVERNED_CODE_IMPORT_FORMAT" ] && set -- "$@" --format "$GOVERNED_CODE_IMPORT_FORMAT"
+      [ -n "$GOVERNED_CODE_IMPORT_TOOL" ] && set -- "$@" --tool "$GOVERNED_CODE_IMPORT_TOOL"
+      [ -n "$GOVERNED_CODE_IMPORT_CATEGORY" ] && set -- "$@" --category "$GOVERNED_CODE_IMPORT_CATEGORY"
+      [ "$GOVERNED_CODE_COMPLETE" = "true" ] && set -- "$@" --complete
+      governedcode "$@"
+
+# Start a Governed Code scan of the repository and wait for it.
+.governedcode-scan:
+  extends: .governedcode-cli
+  script:
+    - governedcode scan --repo "$GOVERNED_CODE_REPOSITORY"
+
+# Fail the pipeline when the latest execution's security gate fails or
+# findings at or above GOVERNED_CODE_FAIL_ON exist (exit code 1).
+.governedcode-gate:
+  extends: .governedcode-cli
+  script:
+    - governedcode gate --repo "$GOVERNED_CODE_REPOSITORY" --fail-on "$GOVERNED_CODE_FAIL_ON" --scope "$GOVERNED_CODE_SCOPE"

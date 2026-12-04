@@ -1,4 +1,4 @@
-// Command pathos-graph builds the CodeGraph of a source tree (PATHOS
+// Command pathos-graph builds the CodeGraph of a source tree (Governed Code
 // worker-graph family). It reads source files only: repository code is
 // never built or executed, and nothing is fetched from the network. The
 // helper engines (Opengrep, Syft) run as separate processes with a
@@ -22,7 +22,7 @@ import (
 )
 
 const (
-	defaultRules    = "/opt/pathos/graph/rules"
+	defaultRules    = "/opt/governedcode/graph/rules"
 	defaultOpengrep = "/usr/local/bin/opengrep"
 	defaultSyft     = "/usr/local/bin/syft"
 )
@@ -68,7 +68,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 	}
 	fs := flag.NewFlagSet("discover", flag.ContinueOnError)
 	fs.SetOutput(stderr)
-	rules := fs.String("rules", defaultRules, "directory of the PATHOS graph rules (Opengrep)")
+	rules := fs.String("rules", defaultRules, "directory of the Governed Code graph rules (Opengrep)")
 	og := fs.String("opengrep", defaultOpengrep, "opengrep binary (empty: skip rule-based extraction)")
 	syft := fs.String("syft", defaultSyft, "syft binary (empty: skip SBOM components)")
 	maxFiles := fs.Int("max-files", 50000, "maximum number of files considered")

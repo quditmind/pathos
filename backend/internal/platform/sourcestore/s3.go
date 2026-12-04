@@ -7,8 +7,8 @@ import (
 	"os"
 	"strings"
 
-	"pathos/internal/platform/crypto"
-	"pathos/internal/platform/objstore"
+	"governedcode/internal/platform/crypto"
+	"governedcode/internal/platform/objstore"
 )
 
 // blobAPI is the subset of objstore.S3 used here (a fake in tests).
@@ -64,7 +64,7 @@ func (s *S3) Put(ctx context.Context, key string, r io.Reader) (int64, error) {
 	if err != nil {
 		return 0, err
 	}
-	tmp, err := os.CreateTemp(s.TempDir, "pathos-source-*") // mode 0600
+	tmp, err := os.CreateTemp(s.TempDir, "governedcode-source-*") // mode 0600
 	if err != nil {
 		return 0, err
 	}

@@ -4,28 +4,28 @@ section: troubleshooting
 order: 107
 version: "1.0"
 updated: 2026-11-20
-summary: The code graph store and views (5 codes, PTH-GRAPH-*)
+summary: The code graph store and views (5 codes, GC-GRAPH-*)
 ---
 
 # Troubleshooting: CodeGraph
 
-Quditmind PATHOS · status: Production-ready
+Quditmind Governed Code · status: Production-ready
 
-> Generated from the PATHOS error catalogue (`backend/internal/platform/diag`) by `make docs-errors`. Do not edit by hand; change the catalogue and regenerate.
+> Generated from the Governed Code error catalogue (`backend/internal/platform/diag`) by `make docs-errors`. Do not edit by hand; change the catalogue and regenerate.
 
 The code graph store and views.
 
 | Code | Title | Severity |
 |---|---|---|
-| [PTH-GRAPH-1001](#PTH-GRAPH-1001) | The snapshot is not ready | info |
-| [PTH-GRAPH-1002](#PTH-GRAPH-1002) | The graph could not be stored | error |
-| [PTH-GRAPH-1003](#PTH-GRAPH-1003) | Invalid graph query | warning |
-| [PTH-GRAPH-1004](#PTH-GRAPH-1004) | Snapshots of different repositories cannot be compared | warning |
-| [PTH-GRAPH-1005](#PTH-GRAPH-1005) | The snapshot is archived | info |
+| [GC-GRAPH-1001](#GC-GRAPH-1001) | The snapshot is not ready | info |
+| [GC-GRAPH-1002](#GC-GRAPH-1002) | The graph could not be stored | error |
+| [GC-GRAPH-1003](#GC-GRAPH-1003) | Invalid graph query | warning |
+| [GC-GRAPH-1004](#GC-GRAPH-1004) | Snapshots of different repositories cannot be compared | warning |
+| [GC-GRAPH-1005](#GC-GRAPH-1005) | The snapshot is archived | info |
 
-<a id="PTH-GRAPH-1001"></a>
+<a id="GC-GRAPH-1001"></a>
 
-## PTH-GRAPH-1001: The snapshot is not ready
+## GC-GRAPH-1001: The snapshot is not ready
 
 | | |
 |---|---|
@@ -57,9 +57,9 @@ The code graph store and views.
 1. The snapshot list shows status ready.
 
 
-<a id="PTH-GRAPH-1002"></a>
+<a id="GC-GRAPH-1002"></a>
 
-## PTH-GRAPH-1002: The graph could not be stored
+## GC-GRAPH-1002: The graph could not be stored
 
 | | |
 |---|---|
@@ -90,9 +90,9 @@ The code graph store and views.
 1. A new build ends with status ready.
 
 
-<a id="PTH-GRAPH-1003"></a>
+<a id="GC-GRAPH-1003"></a>
 
-## PTH-GRAPH-1003: Invalid graph query
+## GC-GRAPH-1003: Invalid graph query
 
 | | |
 |---|---|
@@ -124,9 +124,9 @@ The code graph store and views.
 1. The request answers 200.
 
 
-<a id="PTH-GRAPH-1004"></a>
+<a id="GC-GRAPH-1004"></a>
 
-## PTH-GRAPH-1004: Snapshots of different repositories cannot be compared
+## GC-GRAPH-1004: Snapshots of different repositories cannot be compared
 
 | | |
 |---|---|
@@ -156,9 +156,9 @@ The code graph store and views.
 1. The diff answers 200.
 
 
-<a id="PTH-GRAPH-1005"></a>
+<a id="GC-GRAPH-1005"></a>
 
-## PTH-GRAPH-1005: The snapshot is archived
+## GC-GRAPH-1005: The snapshot is archived
 
 | | |
 |---|---|

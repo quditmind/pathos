@@ -9,4 +9,4 @@ pluginManagement {
     }
 }
 
-rootProject.name = "pathos-jetbrains"
+rootProject.name = "governedcode-jetbrains"

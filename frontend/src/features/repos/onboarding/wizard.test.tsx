@@ -162,7 +162,7 @@ describe("onboarding wizard", () => {
     await toClassification();
     expect(screen.getByRole("radiogroup", { name: /publicly exposed to the internet/ })).toBeInTheDocument();
     for (const r of ["Yes", "No", "Unknown"]) expect(screen.getByRole("radio", { name: new RegExp(`^${r}`) })).not.toBeChecked();
-    expect(screen.getByText(/PATHOS does not crawl or scan these addresses/)).toBeInTheDocument();
+    expect(screen.getByText(/Governed Code does not crawl or scan these addresses/)).toBeInTheDocument();
 
     // No default: Next is blocked until the question is answered.
     next();
@@ -274,7 +274,7 @@ describe("onboarding wizard", () => {
     mockApi(baseRoutes(() => ({ valid: true, fields: {}, items: [] })));
     renderApp(<OnboardingWizard source="git" onSubmitted={() => undefined} />, { permissions: ["repos.manage"] });
     await toGeneral();
-    expect(screen.getByText(/PATHOS records them as metadata and never contacts them/)).toBeInTheDocument();
+    expect(screen.getByText(/Governed Code records them as metadata and never contacts them/)).toBeInTheDocument();
     fireEvent.change(screen.getByRole("textbox", { name: /^Description/ }), { target: { value: "Payments API" } });
     const staging = screen.getByRole("textbox", { name: "Staging URL" });
     expect(staging).toHaveAttribute("placeholder", "https://");

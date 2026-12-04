@@ -106,14 +106,14 @@ func TestBitbucketDataCenter(t *testing.T) {
 
 	// A user token: Basic with the user name.
 	u, _ := New(Config{Provider: BitbucketDataCenter, BaseURL: srv.URL + "/ctx", AuthType: AuthAPIToken,
-		Secret: []byte(`{"username":"svc-pathos","token":"t"}`), HTTP: srv.Client()})
-	if cred, _ := u.CloneCredential(ctx); cred.Username != "svc-pathos" || cred.Scheme != "" {
+		Secret: []byte(`{"username":"svc-governedcode","token":"t"}`), HTTP: srv.Client()})
+	if cred, _ := u.CloneCredential(ctx); cred.Username != "svc-governedcode" || cred.Scheme != "" {
 		t.Fatalf("user token clone credential %+v", cred)
 	}
 
-	// Rejected token: PTH-CONN-1007.
+	// Rejected token: GC-CONN-1007.
 	bad, _ := New(Config{Provider: BitbucketDataCenter, BaseURL: srv.URL + "/ctx", AuthType: AuthPAT, Secret: []byte("nope"), HTTP: srv.Client()})
-	if _, err := bad.Check(ctx); DiagCode(err) != "PTH-CONN-1007" {
+	if _, err := bad.Check(ctx); DiagCode(err) != "GC-CONN-1007" {
 		t.Fatalf("bad token: %s %v", DiagCode(err), err)
 	}
 }
@@ -122,13 +122,13 @@ func TestBitbucketDataCenterPermissionAndVersion(t *testing.T) {
 	ctx := context.Background()
 	srv := bbdcFake(t, "9.4.3", true)
 	c, _ := New(Config{Provider: BitbucketDataCenter, BaseURL: srv.URL + "/ctx", AuthType: AuthPAT, Secret: []byte("bbdc-token"), HTTP: srv.Client()})
-	if _, err := c.Check(ctx); DiagCode(err) != "PTH-CONN-1124" || !errors.Is(err, ErrForbidden) {
+	if _, err := c.Check(ctx); DiagCode(err) != "GC-CONN-1124" || !errors.Is(err, ErrForbidden) {
 		t.Fatalf("403 with an access token: %s %v", DiagCode(err), err)
 	}
 	old := bbdcFake(t, "8.9.0", false)
 	c, _ = New(Config{Provider: BitbucketDataCenter, BaseURL: old.URL + "/ctx", AuthType: AuthPAT, Secret: []byte("bbdc-token"), HTTP: old.Client()})
 	msg, err := c.Check(ctx)
-	if DiagCode(err) != "PTH-CONN-1123" || msg == "" {
+	if DiagCode(err) != "GC-CONN-1123" || msg == "" {
 		t.Fatalf("old version must warn but still connect: %q %s %v", msg, DiagCode(err), err)
 	}
 }

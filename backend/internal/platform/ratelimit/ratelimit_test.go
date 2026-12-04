@@ -99,10 +99,10 @@ func TestMiddlewareClassesAndHeaders(t *testing.T) {
 		t.Errorf("first write should pass despite exhausted reads: %d", rec.Code)
 	}
 	// MCP tokens are separate buckets.
-	if rec := do("POST", "/mcp", false, "Authorization", "Bearer pathos_pat_a"); rec.Code != 204 {
+	if rec := do("POST", "/mcp", false, "Authorization", "Bearer governedcode_pat_a"); rec.Code != 204 {
 		t.Error("mcp token a")
 	}
-	if rec := do("POST", "/mcp", false, "Authorization", "Bearer pathos_pat_b"); rec.Code != 204 {
+	if rec := do("POST", "/mcp", false, "Authorization", "Bearer governedcode_pat_b"); rec.Code != 204 {
 		t.Error("mcp token b")
 	}
 	// Static assets and health checks are never limited.

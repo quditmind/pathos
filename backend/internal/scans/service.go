@@ -5,21 +5,21 @@ package scans
 import (
 	"context"
 	"errors"
+	"governedcode/internal/platform/objstore"
 	"io"
 	"log/slog"
 	"net/http"
-	"pathos/internal/platform/objstore"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"pathos/internal/authz"
-	"pathos/internal/org"
-	"pathos/internal/platform/db"
-	"pathos/internal/platform/httpx"
-	"pathos/internal/scm"
-	"pathos/internal/secrets"
+	"governedcode/internal/authz"
+	"governedcode/internal/org"
+	"governedcode/internal/platform/db"
+	"governedcode/internal/platform/httpx"
+	"governedcode/internal/scm"
+	"governedcode/internal/secrets"
 )
 
 // Service holds shared dependencies.
@@ -30,7 +30,7 @@ type Service struct {
 	Principal func(context.Context) *authz.Principal
 	// CloneCredential resolves a clone credential for a connection.
 	CloneCredential func(ctx context.Context, orgID, connectionID uuid.UUID, repoFullName string) (scm.Credential, error)
-	// BootstrapToken lets workers register (PATHOS_WORKER_BOOTSTRAP_TOKEN).
+	// BootstrapToken lets workers register (GOVERNED_CODE_WORKER_BOOTSTRAP_TOKEN).
 	BootstrapToken string
 	OrgID          uuid.UUID
 	// Artifacts stores raw reports and SBOMs; nil keeps them in PostgreSQL.
@@ -53,13 +53,13 @@ type Service struct {
 	// FixPRTarget resolves the SCM writer of a repository for fix pull
 	// requests; nil disables creating them.
 	FixPRTarget FixPRTargetFunc
-	// PublicURL links commit statuses back to PATHOS ("" = no link).
+	// PublicURL links commit statuses back to Governed Code ("" = no link).
 	PublicURL string
 	// ClamAVAddress (host:port) scans uploaded build artifacts for malware;
 	// ClamAVRequired refuses uploads while the scanner is unavailable.
 	ClamAVAddress  string
 	ClamAVRequired bool
-	// Offline (PATHOS_OFFLINE=true): declared endpoint verification, which
+	// Offline (GOVERNED_CODE_OFFLINE=true): declared endpoint verification, which
 	// contacts the endpoints, is disabled.
 	Offline bool
 	// AIFix proposes code fixes (the AI service); ReadSource reads the
@@ -67,7 +67,7 @@ type Service struct {
 	AIFix      AIFixer
 	ReadSource SourceFileFunc
 	// WorkerRoutes mounts other modules' routes on the authenticated
-	// worker API (remediation fix verification, PATHOS 3.0 M8).
+	// worker API (remediation fix verification, Governed Code 3.0 M8).
 	WorkerRoutes []func(mux *http.ServeMux)
 }
 
@@ -79,7 +79,7 @@ type GraphResult struct {
 	Error   string // redacted tool error
 	Version string // tool version
 	Commit  string // the execution's commit
-	Raw     []byte // the graph JSON (pathos.codegraph/v1)
+	Raw     []byte // the graph JSON (governedcode.codegraph/v1)
 }
 
 // REAResult is one uploaded reverse-engineering result.
@@ -87,7 +87,7 @@ type REAResult struct {
 	Status  string // succeeded | failed | skipped | timed_out
 	Error   string // redacted tool error
 	Version string // tool version
-	Raw     []byte // the analysis document (pathos.rea/v1)
+	Raw     []byte // the analysis document (governedcode.rea/v1)
 }
 
 // Register mounts the user-facing API.

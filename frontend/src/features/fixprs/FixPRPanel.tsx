@@ -130,8 +130,8 @@ export function FindingFixPR({ findingId, category }: { findingId: string; categ
       ) : (
         <div className="space-y-2">
           <p className="text-muted-foreground">
-            PATHOS {d.support.edits ?? "edits the manifest"}. A worker edits the files as text — no package manager, build or repository code
-            runs — and PATHOS opens a pull request from a new <span className="font-mono">pathos/fix/…</span> branch. It never pushes to the default branch.
+            Governed Code {d.support.edits ?? "edits the manifest"}. A worker edits the files as text — no package manager, build or repository code
+            runs — and Governed Code opens a pull request from a new <span className="font-mono">governedcode/fix/…</span> branch. It never pushes to the default branch.
           </p>
           <div className="flex flex-wrap items-center gap-2">
             <Input aria-label="Target version" className="w-32 font-mono" placeholder={d.target_version} value={target} onChange={(e) => setTarget(e.target.value)} />

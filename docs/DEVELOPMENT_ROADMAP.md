@@ -2,7 +2,7 @@
 
 **Status: complete.** This is the plan and the milestone reports of the original platform build, delivered in eight phases on 2026-11-15. To keep them apart from the later ASPM programme, they are called **platform phases P1 to P8** here.
 
-The ASPM programme that followed has its own phases 1 to 10, all done, with completion reports in [aspm/PATHOS_IMPLEMENTATION_ROADMAP.md](aspm/PATHOS_IMPLEMENTATION_ROADMAP.md). The two numberings are unrelated: platform phase P7 (scheduling and notifications) is not ASPM phase 7 (supply chain). New work is planned against the ASPM register ([aspm/PATHOS_FEATURE_GAP_ANALYSIS.md](aspm/PATHOS_FEATURE_GAP_ANALYSIS.md)), not here.
+The ASPM programme that followed has its own phases 1 to 10, all done, with completion reports in [aspm/GOVERNED_CODE_IMPLEMENTATION_ROADMAP.md](aspm/GOVERNED_CODE_IMPLEMENTATION_ROADMAP.md). The two numberings are unrelated: platform phase P7 (scheduling and notifications) is not ASPM phase 7 (supply chain). New work is planned against the ASPM register ([aspm/GOVERNED_CODE_FEATURE_GAP_ANALYSIS.md](aspm/GOVERNED_CODE_FEATURE_GAP_ANALYSIS.md)), not here.
 
 Each phase ended with working features, automated tests passing, `docker compose up -d` validated, docs updated, and a milestone report (implemented / files / tests / open issues / verify commands / next). The reports are kept as written: what they call open, deferred or "not verified" describes the state at that milestone, and much of it was delivered later (see the CHANGELOG).
 
@@ -19,10 +19,10 @@ Each phase ended with working features, automated tests passing, `docker compose
 | P8 Enterprise hardening | Done (2026-11-15) |
 
 ## P1: Foundation
-- Go module skeleton (`cmd/pathos` roles, `pathosctl`), config loading with validation, slog JSON logging with secret redaction, health/readiness endpoints.
+- Go module skeleton (`cmd/governedcode` roles, `governedcodectl`), config loading with validation, slog JSON logging with secret redaction, health/readiness endpoints.
 - PostgreSQL + goose migrations: organizations, regions/countries/BUs (seeded), users, teams, roles, permissions, role_assignments, secrets, audit_logs.
 - Envelope encryption package plus master-key handling.
-- Keycloak realm import (`pathos` realm, `pathos-web` confidential client, bootstrap admin with forced password change). BFF OIDC login/logout, Redis-backed sessions, CSRF.
+- Keycloak realm import (`governedcode` realm, `governedcode-web` confidential client, bootstrap admin with forced password change). BFF OIDC login/logout, Redis-backed sessions, CSRF.
 - RBAC engine: 9 seeded roles, permission catalog, scoped assignments, middleware + SQL scope filters. User management API (list, invite/provision, deactivate, assign roles). Audit logging on every mutation.
 - React app shell (Vite/TS/Tailwind/shadcn), login redirect, user management screens.
 - `docker-compose.yml` with proxy, api, migrate, postgres, valkey, keycloak, seaweedfs, mailpit(dev). Health checks, networks, volumes, `.env.example`, `install.sh`.
@@ -39,7 +39,7 @@ SCM connections (GitHub App / PAT, GHE base URL, Azure DevOps Services/Server), 
 Catalog seeding from SCANNER_CATALOG, Adapter interface, shared SARIF parser, worker agent + lease API, `worker-core` image (Gitleaks, Opengrep, Trivy, Syft, Grype, OSV-Scanner, Checkov), egress proxy, scan profiles with versioning (Gitleaks locked on), result normalization and fingerprinting, raw report storage. Then the remaining worker families.
 
 ## P5: AI & MCP
-Provider interface and Anthropic / OpenAI / xAI adapters, AI configurations (versioned), redaction, prompt-injection-resistant prompt assembly, JSON-schema-validated output, review pipeline as background jobs, human approval queue, PATHOS MCP server (interactive mode), MCP server registry with approval and tool allow-lists.
+Provider interface and Anthropic / OpenAI / xAI adapters, AI configurations (versioned), redaction, prompt-injection-resistant prompt assembly, JSON-schema-validated output, review pipeline as background jobs, human approval queue, Governed Code MCP server (interactive mode), MCP server registry with approval and tool allow-lists.
 
 ## P6: Vulnerability management
 Findings UI, lifecycle state machine and history, assignment, SLA policies and deadlines, accepted-risk workflow with expiry, recurrence tracking, SBOM inventory and component search.
@@ -48,7 +48,7 @@ Findings UI, lifecycle state machine and history, assignment, SLA policies and d
 Leader-elected scheduler, cadence by repo / region / BU / profile, priorities, retries, cancellation, missed-schedule detection, worker health. SMTP settings, templates, rules, delivery history.
 
 ## P8: Enterprise hardening
-Load tests (k6), security tests (gosec, Trivy on our images, ZAP baseline against PATHOS itself), production compose overrides, backup/restore/upgrade scripts validated, OTel exporters, final documentation.
+Load tests (k6), security tests (gosec, Trivy on our images, ZAP baseline against Governed Code itself), production compose overrides, backup/restore/upgrade scripts validated, OTel exporters, final documentation.
 
 ## P1 milestone report (2026-11-15)
 
@@ -64,7 +64,7 @@ Load tests (k6), security tests (gosec, Trivy on our images, ZAP baseline agains
 
 **Tests:**
 - Go unit tests (config, logging redaction, envelope crypto, RBAC, RBAC doc sync, HTTP helpers, open-redirect guard).
-- Go integration tests against PostgreSQL 18: idempotent migrations, `pathos_app` privilege denials, JIT provisioning rules, BU-hierarchy scoping, secret AAD binding and rotation, audit pagination.
+- Go integration tests against PostgreSQL 18: idempotent migrations, `governedcode_app` privilege denials, JIT provisioning rules, BU-hierarchy scoping, secret AAD binding and rotation, audit pagination.
 - Vitest frontend tests.
 - End-to-end smoke test: 35 checks through the real proxy and Keycloak.
 - Playwright run of the UI with no runtime errors.
@@ -89,9 +89,9 @@ docker compose up -d --build --wait && make smoke
   - ⌘K / Ctrl+K command palette (search, navigation, theme, sign out) and a notification centre shell.
   - `KpiCard` (value, polarity-aware delta, sparkline, drill-down), `FilterBar` and `DataTable` (column chooser saved per browser, CSV export with formula-injection protection, load more).
   - Users and Audit pages rebuilt on `DataTable`, with URL-driven filters so drill-downs and search results deep-link. Charts are lazy-loaded (Recharts kept out of the main bundle).
-- **Keycloak login theme** `pathos` (`deploy/keycloak/themes/pathos`): PATHOS mark and colours over `keycloak.v2`.
+- **Keycloak login theme** `governedcode` (`deploy/keycloak/themes/governedcode`): Governed Code mark and colours over `keycloak.v2`.
 
-**Upgrading a phase P1 install:** the realm import runs only on first start. In the Keycloak admin console set *Realm settings → Themes → Login theme* to `pathos`. After any theme change, run `docker compose up -d --force-recreate keycloak`, because Keycloak keeps a gzip cache of theme files inside the container.
+**Upgrading a phase P1 install:** the realm import runs only on first start. In the Keycloak admin console set *Realm settings → Themes → Login theme* to `governedcode`. After any theme change, run `docker compose up -d --force-recreate keycloak`, because Keycloak keeps a gzip cache of theme files inside the container.
 
 **Tests:** dashboard catalog and filter unit tests; integration tests for dashboard values, permission restrictions and search scoping; frontend tests for KpiCard states, delta polarity, CSV escaping and href splitting; smoke test now has 40 checks; Playwright run of login, dashboard, palette, drill-down, notifications and dark mode.
 
@@ -153,7 +153,7 @@ docker compose up -d --build --wait && make smoke
   - Findings below the threshold and in excluded paths are dropped.
   - Findings no longer reported are auto-fixed, but only when every scanner that detected them succeeded.
 - **Raw reports and SBOMs** stored gzip-compressed and downloadable; a nightly retention prune.
-- **PATHOS baseline Opengrep rules** (12 original rules, Apache-2.0). Community rule packs with Commons Clause terms are not bundled (D5); administrators mount their own at `workers/rules-extra`.
+- **Governed Code baseline Opengrep rules** (12 original rules, Apache-2.0). Community rule packs with Commons Clause terms are not bundled (D5); administrators mount their own at `workers/rules-extra`.
 - **Dashboard:** open/critical/high findings, risk score, exposed secrets, vulnerable dependencies, scan coverage, scans completed and success rate, plus the severity trend, distribution, riskiest repositories and scans-by-scanner charts are live.
 - **UI:** Scans (live polling, per-scanner results, raw downloads, cancel), Findings (read-only, severity summary, filters, sightings), Scan profiles (editor with locked Gitleaks and history), Scanners & workers, and *Scan now* / bulk scan / profile selection on repositories.
 
@@ -191,11 +191,11 @@ docker compose up -d --build --wait && make smoke
   - Code is never sent for secret findings.
 - **Code context:** workers capture ±5 lines around each SAST/IaC result, reading only inside the checkout. The API redacts it again before storing it.
 - **Human approval:** reviews apply automatically only when policy allows. **Critical findings are never closed by AI**: a false-positive verdict goes to a human, and approving it requires a written justification. Interactive reviews need a second person to approve (four-eyes). AI never overrides a human status.
-- **PATHOS MCP server** (`POST /mcp`, JSON-RPC 2.0 over Streamable HTTP):
+- **Governed Code MCP server** (`POST /mcp`, JSON-RPC 2.0 over Streamable HTTP):
   - Tools `list_pending_findings`, `get_finding_evidence` (same redaction and fencing) and `submit_review`.
-  - Authenticated with personal API tokens (`pathos_pat_…`, hashed, 1–90 days, revocable, at most 10 per user). Tokens act with the owner's current permissions and die immediately on deactivation.
+  - Authenticated with personal API tokens (`governedcode_pat_…`, hashed, 1–90 days, revocable, at most 10 per user). Tokens act with the owner's current permissions and die immediately on deactivation.
   - Reviews are attributed to the human with `source=interactive_mcp`.
-- **MCP registry:** request/approve/reject/disable servers and allow-list individual tools (requested tools start disallowed). The built-in PATHOS server is seeded and governed the same way.
+- **MCP registry:** request/approve/reject/disable servers and allow-list individual tools (requested tools start disallowed). The built-in Governed Code server is seeded and governed the same way.
 - **UI:** AI reviews (approval queue), AI settings, MCP registry, API tokens (with the `claude mcp add` command), and an AI section in the finding drawer. The three AI KPIs are live.
 
 **Tests:**
@@ -213,7 +213,7 @@ docker compose up -d --build --wait && make smoke
 ## P6 milestone report (2026-11-15)
 
 **Implemented:**
-- **Lifecycle in the database:** the `pathos_finding_lifecycle` trigger records every status change in an append-only history, with actor, source (`user` / `scanner` / `ai` / `expiry` / `system`) and reason. It sets SLA deadlines at detection, counts recurrences (fixed → open) and maintains `resolved_at` / `accepted_until`. Scanner auto-fix, AI decisions and manual triage all pass through it.
+- **Lifecycle in the database:** the `governedcode_finding_lifecycle` trigger records every status change in an append-only history, with actor, source (`user` / `scanner` / `ai` / `expiry` / `system`) and reason. It sets SLA deadlines at detection, counts recurrences (fixed → open) and maintains `resolved_at` / `accepted_until`. Scanner auto-fix, AI decisions and manual triage all pass through it.
 - **Triage:** a manual transition map (accepted risk only via the workflow), reasons required for false positive and fixed, Critical false positives require `findings.accept_risk`, assignment, and atomic bulk status/assign of up to 1000 findings within scope.
 - **Risk acceptance:** request with justification and an expiry of at most 365 days, then approval or rejection by a different person (service check plus DB CHECK constraint), revocation, withdrawal, and automatic expiry that reopens the finding.
 - **Policies:** SLA days per severity (7/30/90/180/none by default, with deadline recomputation) and a license policy (deny AGPL/SSPL/CC-BY-NC, review GPL/LGPL-3/BUSL by default).
@@ -248,7 +248,7 @@ docker compose up -d --build --wait && make smoke
   - Triggers on `scan_jobs`, `risk_acceptances` and `findings.assignee_id` write a `notification_events` outbox; the SLA detector feeds it too.
   - The dispatcher in `jobs` matches rules by event, severity and scope (repository, business-unit ancestry, region) and resolves recipients: roles at a covering scope, users, external addresses, and dynamic assignee, requester, eligible approvers (excluding the requester) and application owners. It renders templates (organization override, falling back to the default if broken) and writes deduplicated in-app and email deliveries.
   - The sender claims emails with a lease, sends one recipient per message and retries with backoff. STARTTLS is strict, and credentials are never sent without TLS.
-  - SMTP is seeded from the same `PATHOS_SMTP_*` variables as Keycloak.
+  - SMTP is seeded from the same `GOVERNED_CODE_SMTP_*` variables as Keycloak.
 - **SCM metadata re-sync:** names, URLs, default branch, visibility, description, upstream archive state and last push are refreshed nightly or on demand. Placement and classification are never touched.
 - **UI:**
   - New pages: Scan schedules (with scheduler, worker and queue health) and Administration → Notifications (rules, SMTP with test email, templates with live preview, delivery history with retry and message view).
@@ -280,10 +280,10 @@ docker compose up -d --build --wait && make smoke
 - **Rate limiting:**
   - GCRA buckets in Valkey (an atomic Lua script on server time, shared by replicas), with an in-memory fallback.
   - Classes: login per IP, anonymous per IP, reads and writes per user, webhooks per connection, MCP per token.
-  - Throttled requests get `429` with `Retry-After`. The limiter fails open if Valkey is down, and `PATHOS_RATE_LIMIT_SCALE` tunes all limits.
+  - Throttled requests get `429` with `Retry-After`. The limiter fails open if Valkey is down, and `GOVERNED_CODE_RATE_LIMIT_SCALE` tunes all limits.
 - **Identity hardening:**
   - The Keycloak admin console, admin REST API and master realm are reachable only from `KEYCLOAK_ADMIN_ALLOW` (private networks by default; required in production mode).
-  - `PATHOS_REQUIRE_MFA` makes new users enrol TOTP.
+  - `GOVERNED_CODE_REQUIRE_MFA` makes new users enrol TOTP.
 - **Production override** (`docker-compose.prod.yml`): resource limits, log rotation, PostgreSQL tuning, a hot-standby scheduler, and an explicit admin allow-list.
 - **Operations scripts:** `backup.sh` (online dumps, certificates, object storage, manifest with checksums, retention), `restore.sh` (verify → stop → recreate → restore → migrate → start) and `upgrade.sh` (validate → backup → build or pull → migrate → health → rollback hint), with `docs/OPERATIONS.md` as the runbook.
 - **OpenTelemetry:**
@@ -294,7 +294,7 @@ docker compose up -d --build --wait && make smoke
   - Scan artifacts can live in S3-compatible storage (aws-sdk-go-v2, path-style, checksums only when required), with SeaweedFS 4.51 as an opt-in profile.
   - A DB constraint guarantees exactly one location per artifact.
   - Objects written by a failed ingest are deleted; retention deletes the row first, then the object.
-  - `pathosctl migrate-artifacts` moves existing blobs and can be resumed.
+  - `governedcodectl migrate-artifacts` moves existing blobs and can be resumed.
 - **Security self-tests** (`make security`): gosec, govulncheck, npm audit, Trivy on our three images and an OWASP ZAP baseline, with a gate.
 
 **Found and fixed by this phase's testing:**

@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"pathos/internal/authz"
-	"pathos/migrations"
+	"governedcode/internal/authz"
+	"governedcode/migrations"
 )
 
 // The findings list is fast only while its ORDER BY expressions are the

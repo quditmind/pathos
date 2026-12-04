@@ -161,7 +161,7 @@ func verifyAssertion(e *entraFake, jwt, aud string) error {
 func selfSignedCert(t *testing.T) (*rsa.PrivateKey, []byte, []byte) {
 	t.Helper()
 	key, _ := rsa.GenerateKey(rand.Reader, 2048)
-	tpl := &x509.Certificate{SerialNumber: big.NewInt(1), Subject: pkix.Name{CommonName: "pathos"}, NotBefore: time.Now().Add(-time.Hour), NotAfter: time.Now().Add(time.Hour)}
+	tpl := &x509.Certificate{SerialNumber: big.NewInt(1), Subject: pkix.Name{CommonName: "governedcode"}, NotBefore: time.Now().Add(-time.Hour), NotAfter: time.Now().Add(time.Hour)}
 	der, err := x509.CreateCertificate(rand.Reader, tpl, tpl, &key.PublicKey, key)
 	if err != nil {
 		t.Fatal(err)
@@ -252,7 +252,7 @@ func TestAzureDevOpsOrganizationless(t *testing.T) {
 				t.Fatalf("details: %+v %v", d, err)
 			}
 			cred, err := c.CloneCredential(ctx)
-			if err != nil || cred.Username != "pathos" || cred.Token != tc.token {
+			if err != nil || cred.Username != "governedcode" || cred.Token != tc.token {
 				t.Errorf("clone: %+v %v", cred, err)
 			}
 			if err := c.Revoke(ctx); err != nil {

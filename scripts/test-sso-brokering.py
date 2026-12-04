@@ -2,9 +2,9 @@
 """End-to-end test of single sign-on through external identity providers.
 
 Creates a throwaway realm in the stack's Keycloak that plays an external
-identity provider (OIDC and SAML 2.0), registers it in the PATHOS realm the
-way docs/user-guide/authentication.md describes, signs in to PATHOS through
-each provider like a browser, checks that PATHOS provisions the user, and
+identity provider (OIDC and SAML 2.0), registers it in the Governed Code realm the
+way docs/user-guide/authentication.md describes, signs in to Governed Code through
+each provider like a browser, checks that Governed Code provisions the user, and
 removes everything it created (identity providers, realm, users).
 
   scripts/test-sso-brokering.py            # run against the local stack
@@ -28,8 +28,8 @@ spec.loader.exec_module(smoke)
 
 ENV = smoke.ENV
 BASE = smoke.BASE
-EXT = "pathos-sso-test-" + uuid.uuid4().hex[:6]
-REALM = "pathos"
+EXT = "governedcode-sso-test-" + uuid.uuid4().hex[:6]
+REALM = "governedcode"
 PW = "Ext-" + uuid.uuid4().hex[:10] + "!A1"
 INTERNAL = "http://localhost:8080/auth"  # Keycloak calling itself (back channel)
 failures = []
@@ -65,22 +65,22 @@ def setup():
             "firstName": "Sso", "lastName": name.upper(), "enabled": True}).strip()
         kc("set-password", "-r", EXT, "--userid", uid, "--new-password", PW)
     # OIDC: a confidential client in the external realm; an OIDC identity
-    # provider in the PATHOS realm pointing at it.
+    # provider in the Governed Code realm pointing at it.
     secret = uuid.uuid4().hex
     kc("create", "clients", "-r", EXT, body={
-        "clientId": "pathos-broker", "protocol": "openid-connect", "publicClient": False, "secret": secret,
+        "clientId": "governedcode-broker", "protocol": "openid-connect", "publicClient": False, "secret": secret,
         "standardFlowEnabled": True, "redirectUris": [f"{BASE}/auth/realms/{REALM}/broker/{EXT}-oidc/endpoint"]})
     ext = f"{BASE}/auth/realms/{EXT}/protocol/openid-connect"
     back = f"{INTERNAL}/realms/{EXT}/protocol/openid-connect"
     kc("create", "identity-provider/instances", "-r", REALM, body={
         "alias": f"{EXT}-oidc", "displayName": "Partner OIDC (test)", "providerId": "oidc", "enabled": True,
         "trustEmail": False, "firstBrokerLoginFlowAlias": "first broker login",
-        "config": {"clientId": "pathos-broker", "clientSecret": secret, "clientAuthMethod": "client_secret_post",
+        "config": {"clientId": "governedcode-broker", "clientSecret": secret, "clientAuthMethod": "client_secret_post",
                    "authorizationUrl": f"{ext}/auth", "tokenUrl": f"{back}/token", "userInfoUrl": f"{back}/userinfo",
                    "jwksUrl": f"{back}/certs", "validateSignature": "true", "useJwksUrl": "true",
                    "issuer": f"{BASE}/auth/realms/{EXT}", "defaultScope": "openid email profile", "syncMode": "IMPORT",
                    "pkceEnabled": "true", "pkceMethod": "S256"}})
-    # SAML: the PATHOS realm is the service provider; a SAML client for it in
+    # SAML: the Governed Code realm is the service provider; a SAML client for it in
     # the external realm sends the e-mail and names as attributes.
     sp = f"{BASE}/auth/realms/{REALM}"
     acs = f"{BASE}/auth/realms/{REALM}/broker/{EXT}-saml/endpoint"
@@ -116,11 +116,11 @@ def hidden(page):
 
 
 def broker_login(kind):
-    """Sign in to PATHOS through the external provider like a browser."""
+    """Sign in to Governed Code through the external provider like a browser."""
     c = smoke.Client()
     st, url, page = c.req("GET", "/api/auth/login?return_to=/")
     link = re.search(r'href="([^"]*/broker/' + re.escape(f"{EXT}-{kind}") + r'/login[^"]*)"', page)
-    ok(bool(link), f"{kind}: the PATHOS sign-in page offers the provider")
+    ok(bool(link), f"{kind}: the Governed Code sign-in page offers the provider")
     if not link:
         return None, None
     st, url, page = c.req("GET", html.unescape(link.group(1)))
@@ -138,16 +138,16 @@ def broker_login(kind):
             st, url, page = c.req("POST", smoke.form_action(page), f, form=True)
         else:
             break
-    ok(url.rstrip("/") == BASE or url.startswith(BASE + "/?") or url.startswith(BASE + "/#"), f"{kind}: back in PATHOS ({url[:80]})")
+    ok(url.rstrip("/") == BASE or url.startswith(BASE + "/?") or url.startswith(BASE + "/#"), f"{kind}: back in Governed Code ({url[:80]})")
     st, me = c.api("GET", "/api/v1/me")
     email = me.get("user", {}).get("email") if isinstance(me, dict) else None
-    ok(st == 200 and email == f"sso-{kind}-{EXT}@partner.test", f"{kind}: PATHOS session for the brokered user ({st} {email})")
+    ok(st == 200 and email == f"sso-{kind}-{EXT}@partner.test", f"{kind}: Governed Code session for the brokered user ({st} {email})")
     perms = (me.get("permissions") or []) if isinstance(me, dict) else []
     ok(st == 200 and not [p for p in perms if p not in ("users.read",)], f"{kind}: a new brokered user has no access until a role is granted")
     return c, (me.get("user", {}).get("id") if isinstance(me, dict) else None)
 
 
-def cleanup(pathos_users):
+def cleanup(governedcode_users):
     admin = smoke.Client()
     good, _ = smoke.login(admin, smoke.ADMIN, [smoke.NEW_PW, smoke.TEMP_PW])
     if good:
@@ -156,7 +156,7 @@ def cleanup(pathos_users):
         # By this run's unique realm name, so users from an interrupted
         # sign-in are found too.
         _, page = admin.api("GET", f"/api/v1/users?q={EXT}&status=active")
-        ids = {u["id"] for u in (page or {}).get("items", []) if EXT in u.get("email", "")} | {u for u in pathos_users if u}
+        ids = {u["id"] for u in (page or {}).get("items", []) if EXT in u.get("email", "")} | {u for u in governedcode_users if u}
         for uid in ids:
             admin.api("POST", f"/api/v1/users/{uid}/deactivate")
     for kind in ("oidc", "saml"):

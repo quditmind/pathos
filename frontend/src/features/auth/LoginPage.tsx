@@ -8,7 +8,7 @@ import { PreReleaseTag } from "@/features/shell/Brand";
 import { renderDoc } from "@/features/help/content";
 import { catalogueSection } from "@/features/help/troubleshooting";
 
-/** The bundled catalogue entry of a sign-in error code (?code=PTH-AUTH-…), shown without the API. */
+/** The bundled catalogue entry of a sign-in error code (?code=GC-AUTH-…), shown without the API. */
 function SignInCode({ code }: { code: string }) {
   const entry = catalogueSection(code);
   return (
@@ -23,7 +23,7 @@ function SignInCode({ code }: { code: string }) {
           <article className="help-prose mt-2 text-[13px]" dangerouslySetInnerHTML={{ __html: renderDoc({ section: "troubleshooting", body: entry.body, headings: [] }) }} />
         </details>
       ) : (
-        <p className="mt-1 text-muted-foreground">Give this code to your PATHOS administrator.</p>
+        <p className="mt-1 text-muted-foreground">Give this code to your Governed Code administrator.</p>
       )}
     </div>
   );
@@ -49,11 +49,11 @@ function useLoginVersion(): string {
 }
 
 const errors: Record<string, string> = {
-  deactivated: "Your account is deactivated. Contact your PATHOS administrator.",
+  deactivated: "Your account is deactivated. Contact your Governed Code administrator.",
   idp_unavailable: "The identity provider is not reachable. Try again in a moment.",
   expired: "The sign-in attempt expired. Please try again.",
   invalid_state: "The sign-in attempt could not be verified. Please try again.",
-  provisioning_failed: "Your account could not be set up. Contact your PATHOS administrator.",
+  provisioning_failed: "Your account could not be set up. Contact your Governed Code administrator.",
 };
 
 export function LoginPage() {
@@ -83,7 +83,7 @@ export function LoginPage() {
           {error && (
             <div className="mb-4">
               <Alert>{errors[error] ?? "Sign-in failed. Please try again."}</Alert>
-              {/^PTH-[A-Z]+-\d{4}$/.test(code) && <SignInCode code={code} />}
+              {/^GC-[A-Z]+-\d{4}$/.test(code) && <SignInCode code={code} />}
             </div>
           )}
           {loggedOut && !error && (

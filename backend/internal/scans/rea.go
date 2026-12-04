@@ -12,11 +12,11 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"pathos/internal/platform/db"
-	"pathos/internal/scanners"
+	"governedcode/internal/platform/db"
+	"governedcode/internal/scanners"
 )
 
-// Reverse-engineering executions (PATHOS 3.0 M10, package rea): a scan
+// Reverse-engineering executions (Governed Code 3.0 M10, package rea): a scan
 // execution with trigger "rea" of an artifact target, using the
 // organization's reverse-engineering system profile, whose only scanner is
 // pathos-rea with the analysis configuration recorded in the execution's
@@ -80,7 +80,7 @@ func EnqueueREA(ctx context.Context, q db.Querier, orgID uuid.UUID, in REAEnqueu
 	if len(cfg) == 0 {
 		cfg = json.RawMessage(`{}`)
 	}
-	m["scanners"] = []map[string]any{{"key": scanners.PathosREA, "config": cfg}}
+	m["scanners"] = []map[string]any{{"key": scanners.GovernedCodeREA, "config": cfg}}
 	delete(m, "custom_rules")
 	if in.TimeoutSeconds > 0 {
 		m["timeout_seconds"] = in.TimeoutSeconds
@@ -129,7 +129,7 @@ func (s *Service) leaseREA(ctx context.Context, tx pgx.Tx, orgID, targetID uuid.
 		}
 	}
 	if len(job.Scanners) == 0 {
-		job.Scanners = []ProfileScanner{{Key: scanners.PathosREA}}
+		job.Scanners = []ProfileScanner{{Key: scanners.GovernedCodeREA}}
 	}
 	if cs.TimeoutSeconds > 0 {
 		job.TimeoutSeconds = cs.TimeoutSeconds

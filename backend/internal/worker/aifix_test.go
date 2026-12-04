@@ -11,7 +11,7 @@ import (
 	"strings"
 	"testing"
 
-	"pathos/internal/scanners"
+	"governedcode/internal/scanners"
 )
 
 // Verified AI fixes: the worker phases with a stub scanner (no real AI
@@ -176,7 +176,7 @@ func TestVerifyAIFix(t *testing.T) {
 	}
 }
 
-// stubFixTest stands in for pathos-fixtest (run by the sandbox runner with
+// stubFixTest stands in for governedcode-fixtest (run by the sandbox runner with
 // runner {source} {output} {tmp}): the "tests" fail when a file contains
 // BROKEN, and the runner does not apply without a go.mod.
 const stubFixTest = `#!/bin/sh
@@ -189,7 +189,7 @@ exit 0
 
 func TestTestAIFix(t *testing.T) {
 	dir := t.TempDir()
-	helper := filepath.Join(dir, "pathos-fixtest")
+	helper := filepath.Join(dir, "governedcode-fixtest")
 	if err := os.WriteFile(helper, []byte(stubFixTest), 0o700); err != nil {
 		t.Fatal(err)
 	}

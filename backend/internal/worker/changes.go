@@ -9,7 +9,7 @@ import (
 	"strings"
 	"time"
 
-	"pathos/internal/material"
+	"governedcode/internal/material"
 )
 
 // ChangeReport describes what changed between the previously scanned
@@ -90,7 +90,7 @@ func gitAuthEnv(job Job) ([]string, func(), error) {
 	if c.SSHPrivateKey == "" && c.CABundle == "" {
 		return withGitConfig(env, cfg), noop, nil
 	}
-	dir, err := os.MkdirTemp("", "pathos-git-cred-")
+	dir, err := os.MkdirTemp("", "governedcode-git-cred-")
 	if err != nil {
 		return nil, noop, err
 	}

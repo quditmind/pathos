@@ -8,7 +8,7 @@ summary: Read, review and reproduce the AI evidence record of every AI decision;
 ---
 # AI evidence, model per task and correlation
 
-PATHOS writes an **AI evidence record** for every call it makes to a model (AI review, Human Eye assistance, analyst answer, report narrative, fix proposal, troubleshooting, threat suggestion, correlation explanation, replay), and for an AI review a person submits through MCP. The records are written whatever the feature flag; the endpoints below answer `404` with `PTH-PLAT-1007` (`feature_disabled`) while the organization's `ai_intelligence` flag is off. The user view is in the [user guide](../user-guide/ai-security-intelligence.md); the design is [PATHOS_AI_SECURITY_INTELLIGENCE.md](../aspm/PATHOS_AI_SECURITY_INTELLIGENCE.md).
+Governed Code writes an **AI evidence record** for every call it makes to a model (AI review, Human Eye assistance, analyst answer, report narrative, fix proposal, troubleshooting, threat suggestion, correlation explanation, replay), and for an AI review a person submits through MCP. The records are written whatever the feature flag; the endpoints below answer `404` with `GC-PLAT-1007` (`feature_disabled`) while the organization's `ai_intelligence` flag is off. The user view is in the [user guide](../user-guide/ai-security-intelligence.md); the design is [GOVERNED_CODE_AI_SECURITY_INTELLIGENCE.md](../aspm/GOVERNED_CODE_AI_SECURITY_INTELLIGENCE.md).
 
 No endpoint closes, suppresses or accepts a finding from an AI conclusion: a conclusion is `ai_inferred` and only proposes.
 
@@ -84,10 +84,10 @@ Query: `include=prompt,response`. Response `200`:
 Request: `{ "decision": "accepted" | "rejected", "note": "…" }` (note at most 2000 characters). Response `200`: the record.
 
 - A record of an AI review that awaits approval is decided through the AI review flow (same checks as `POST /api/v1/ai/reviews/{id}/approve|reject`; accepting applies the review's status change).
-- A threat-suggestion item: `accepted` keeps the threat in the draft; `rejected` deletes it from the draft. The model version must be a draft (`409`, `PTH-TM-1001`).
+- A threat-suggestion item: `accepted` keeps the threat in the draft; `rejected` deletes it from the draft. The model version must be a draft (`409`, `GC-TM-1001`).
 - Other records: the decision is recorded; the subject is not changed (accepting a *not exploitable* correlation does not close the finding).
 
-Errors: `404`; `409` already decided or not reviewable (`PTH-AI-1103`); `422` invalid decision (`PTH-AI-1102`). Audit: `ai_evidence.review`.
+Errors: `404`; `409` already decided or not reviewable (`GC-AI-1103`); `422` invalid decision (`GC-AI-1102`). Audit: `ai_evidence.review`.
 
 ### `POST /api/v1/ai/evidence/{id}/replay`
 
@@ -102,7 +102,7 @@ No body. Re-sends the stored prompt, schema and parameters to the record's AI co
                   "original_confidence": 0.7, "replay_confidence": 0.7 } }
 ```
 
-`502` with the same body and `error: {code, message}` when the provider failed (the failed replay is recorded). Errors: `409` provider or configuration gone (`PTH-AI-1201`), prompt purged or not stored (`PTH-AI-1202`), MCP review (`PTH-AI-1204`), code no longer allowed (`PTH-AI-1101`); `429` more than 30 replays in an hour (`PTH-AI-1203`). Audit: `ai_evidence.replay`.
+`502` with the same body and `error: {code, message}` when the provider failed (the failed replay is recorded). Errors: `409` provider or configuration gone (`GC-AI-1201`), prompt purged or not stored (`GC-AI-1202`), MCP review (`GC-AI-1204`), code no longer allowed (`GC-AI-1101`); `429` more than 30 replays in an hour (`GC-AI-1203`). Audit: `ai_evidence.replay`.
 
 ### `GET /api/v1/ai/task-assignments`
 
@@ -121,11 +121,11 @@ Response `200`:
 
 ### `PUT /api/v1/ai/task-assignments`
 
-Request: `{ "assignments": { "<task>": "<configuration_id>" | null } }` (`null` returns the task to automatic). Response `200`: as GET. Errors: `422` unknown task, or a configuration that does not exist or is archived (`PTH-AI-1102`). Audit: `ai_task_assignment.update`.
+Request: `{ "assignments": { "<task>": "<configuration_id>" | null } }` (`null` returns the task to automatic). Response `200`: as GET. Errors: `422` unknown task, or a configuration that does not exist or is archived (`GC-AI-1102`). Audit: `ai_task_assignment.update`.
 
 ### `PUT /api/v1/ai/evidence-settings`
 
-Request: `{ "retention_days": 180, "store_payloads": true }` (1–3650 days). Response `200`: the settings. Errors: `422` (`PTH-AI-1102`). Audit: `ai_evidence_settings.update`. The jobs service purges payloads older than the retention (measured from each record's creation).
+Request: `{ "retention_days": 180, "store_payloads": true }` (1–3650 days). Response `200`: the settings. Errors: `422` (`GC-AI-1102`). Audit: `ai_evidence_settings.update`. The jobs service purges payloads older than the retention (measured from each record's creation).
 
 ### `GET /api/v1/findings/{id}/correlation`
 
@@ -159,7 +159,7 @@ No body. Asks the correlation task's model to explain and prioritise the correla
   "note": "AI-inferred: a proposal only. The finding is unchanged; a person decides in triage or Human Eye." }
 ```
 
-The finding is not changed. Errors: `404`; `409` no AI configuration (`PTH-AI-1001`); `429` provider rate limit (`PTH-AI-1004`); `502` provider error or invalid answer (`PTH-AI-1006`); `503` AI not available (`PTH-AI-1007`). Audit: `ai.correlation_explain`.
+The finding is not changed. Errors: `404`; `409` no AI configuration (`GC-AI-1001`); `429` provider rate limit (`GC-AI-1004`); `502` provider error or invalid answer (`GC-AI-1006`); `503` AI not available (`GC-AI-1007`). Audit: `ai.correlation_explain`.
 
 ### `POST /api/v1/threat-models/{id}/suggest`
 
@@ -167,7 +167,7 @@ Request: `{ "max_threats": 10 }` (optional, 1–20). The version must be a draft
 
 Response `200`: `{ "items": [threat…], "evidence_record_id": "<call record>", "dropped": 1, "model": "…", "label": "AI-inferred", "note": "…" }`.
 
-Errors: `404`; `409` not a draft (`PTH-TM-1001`), no diagram elements (`PTH-AI-1301`), no AI configuration (`PTH-AI-1001`), code not allowed (`PTH-AI-1101`); `422` invalid `max_threats`; `429`/`502` as above. Submitting a version with pending suggestions answers `422` `PTH-AI-1302`. Threats gain `ai_evidence_id` and `ai_review`; model counts gain `ai_pending`. Audit: `threat_model.ai_suggest`.
+Errors: `404`; `409` not a draft (`GC-TM-1001`), no diagram elements (`GC-AI-1301`), no AI configuration (`GC-AI-1001`), code not allowed (`GC-AI-1101`); `422` invalid `max_threats`; `429`/`502` as above. Submitting a version with pending suggestions answers `422` `GC-AI-1302`. Threats gain `ai_evidence_id` and `ai_review`; model counts gain `ai_pending`. Audit: `threat_model.ai_suggest`.
 
 ## Changes to existing endpoints
 

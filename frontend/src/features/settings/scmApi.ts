@@ -111,7 +111,7 @@ export const oauthHints: Record<OAuthApp["provider"], { scopes: string; where: s
   bitbucket: {
     scopes: "repository account",
     where: "Bitbucket → Workspace settings → OAuth consumers → Add consumer (private, with callback URL)",
-    note: "Add the webhook scope if PATHOS should create webhooks.",
+    note: "Add the webhook scope if Governed Code should create webhooks.",
   },
   azure_devops: {
     scopes: "499b84ac-1321-427f-aa17-267ca6975798/.default offline_access",

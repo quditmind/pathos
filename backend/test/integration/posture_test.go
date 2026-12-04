@@ -12,16 +12,16 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"pathos/internal/auth"
-	"pathos/internal/authz"
-	"pathos/internal/org"
-	"pathos/internal/platform/crypto"
-	"pathos/internal/platform/db"
-	"pathos/internal/posture"
-	"pathos/internal/repos"
-	"pathos/internal/scm"
-	"pathos/internal/secrets"
-	"pathos/internal/vuln"
+	"governedcode/internal/auth"
+	"governedcode/internal/authz"
+	"governedcode/internal/org"
+	"governedcode/internal/platform/crypto"
+	"governedcode/internal/platform/db"
+	"governedcode/internal/posture"
+	"governedcode/internal/repos"
+	"governedcode/internal/scm"
+	"governedcode/internal/secrets"
+	"governedcode/internal/vuln"
 )
 
 func TestPosture(t *testing.T) {

@@ -46,7 +46,7 @@ func (l *limitedBuffer) Write(p []byte) (int, error) {
 // toolEnv is the environment of every tool: no proxy settings, no
 // inherited secrets.
 func toolEnv(extra ...string) []string {
-	env := []string{"PATH=/opt/pathos/rea/bin:/usr/local/bin:/usr/bin:/bin", "LANG=C.UTF-8", "LC_ALL=C.UTF-8"}
+	env := []string{"PATH=/opt/governedcode/rea/bin:/usr/local/bin:/usr/bin:/bin", "LANG=C.UTF-8", "LC_ALL=C.UTF-8"}
 	for _, k := range []string{"HOME", "TMPDIR"} {
 		if v := os.Getenv(k); v != "" {
 			env = append(env, k+"="+v)

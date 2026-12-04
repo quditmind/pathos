@@ -20,16 +20,18 @@ const (
 
 func TestValidFixBranch(t *testing.T) {
 	for b, want := range map[string]bool{
-		"pathos/fix/npm-lodash-4.17.21": true,
-		"pathos/fix/":                   false,
-		"main":                          false,
-		"pathos/fixes/x":                false,
-		"pathos/fix/a..b":               false,
-		"pathos/fix/a b":                false,
-		"pathos/fix/x.lock":             false,
-		"pathos/fix/.hidden":            false,
-		"pathos/fix/a~1":                false,
-		"pathos/fix/a:b":                false,
+		"governedcode/fix/npm-lodash-4.17.21": true,
+		"governedcode/fix/":                   false,
+		"pathos/fix/npm-lodash-4.17.21":       true,
+		"pathos/fix/":                         false,
+		"main":                                false,
+		"governedcode/fixes/x":                false,
+		"governedcode/fix/a..b":               false,
+		"governedcode/fix/a b":                false,
+		"governedcode/fix/x.lock":             false,
+		"governedcode/fix/.hidden":            false,
+		"governedcode/fix/a~1":                false,
+		"governedcode/fix/a:b":                false,
 	} {
 		if got := ValidFixBranch(b); got != want {
 			t.Errorf("ValidFixBranch(%q) = %v, want %v", b, got, want)
@@ -91,7 +93,7 @@ func TestPullRequestWriters(t *testing.T) {
 			jsonResp(w, map[string]string{"sha": "4444444444444444444444444444444444444444"})
 		case r.Method == "POST" && p == "/repos/acme/api/git/commits":
 			jsonResp(w, map[string]string{"sha": prCommit})
-		case r.Method == "PATCH" && strings.HasPrefix(p, "/repos/acme/api/git/refs/heads/pathos/fix/"):
+		case r.Method == "PATCH" && strings.HasPrefix(p, "/repos/acme/api/git/refs/heads/governedcode/fix/"):
 			jsonResp(w, map[string]any{})
 		case r.Method == "POST" && p == "/repos/acme/api/pulls":
 			jsonResp(w, map[string]any{"number": 12, "html_url": "https://github.example/acme/api/pull/12", "state": "open"})
@@ -138,7 +140,7 @@ func TestPullRequestWriters(t *testing.T) {
 	ctx := context.Background()
 	ref := RepoRef{ExternalID: "7", FullName: "acme/api", Project: "acme"}
 	files := []FileChange{{Path: "requirements.txt", Content: []byte("django==4.2.11\n")}, {Path: "sub/pom.xml", Content: []byte("<project/>")}}
-	spec := PullRequestSpec{Branch: "pathos/fix/pypi-django-4.2.11", BaseBranch: "main", Title: "Bump django to 4.2.11", Body: "Fixes CVE-2024-0001"}
+	spec := PullRequestSpec{Branch: "governedcode/fix/pypi-django-4.2.11", BaseBranch: "main", Title: "Bump django to 4.2.11", Body: "Fixes CVE-2024-0001"}
 	cases := []struct {
 		cfg       Config
 		wantURL   string
@@ -197,7 +199,7 @@ func TestPullRequestWriters(t *testing.T) {
 		bad := spec
 		bad.Branch = "develop"
 		if _, err := w.CreatePullRequest(ctx, r, bad); err == nil {
-			t.Errorf("%s: PR from a non-PATHOS branch accepted", c.cfg.Provider)
+			t.Errorf("%s: PR from a non-Governed Code branch accepted", c.cfg.Provider)
 		}
 		if _, err := w.GetPullRequest(ctx, r, "1;drop"); err == nil {
 			t.Errorf("%s: invalid PR id accepted", c.cfg.Provider)
@@ -268,12 +270,12 @@ func TestPullRequestWriterErrors(t *testing.T) {
 	c := mustNew(t, Config{Provider: GitHub, BaseURL: srv.URL, AuthType: AuthPAT, Secret: []byte("tok-secret"), HTTP: srv.Client()}).(PullRequestWriter)
 	ctx := context.Background()
 	ref := RepoRef{FullName: "acme/api"}
-	err := c.CreateBranch(ctx, ref, "pathos/fix/x", prBase)
+	err := c.CreateBranch(ctx, ref, "governedcode/fix/x", prBase)
 	if !errors.Is(err, ErrForbidden) {
 		t.Errorf("want ErrForbidden, got %v", err)
 	}
 	assertNoLeak(t, err, "tok-secret")
-	_, err = c.CreatePullRequest(ctx, ref, PullRequestSpec{Branch: "pathos/fix/x", BaseBranch: "main", Title: "t"})
+	_, err = c.CreatePullRequest(ctx, ref, PullRequestSpec{Branch: "governedcode/fix/x", BaseBranch: "main", Title: "t"})
 	if !errors.Is(err, ErrConflict) {
 		t.Errorf("want ErrConflict, got %v", err)
 	}

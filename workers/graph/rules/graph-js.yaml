@@ -1,4 +1,4 @@
-# PATHOS CodeGraph rules: JavaScript and TypeScript (Express, Fastify,
+# Governed Code CodeGraph rules: JavaScript and TypeScript (Express, Fastify,
 # Koa, NestJS, Prisma, Sequelize, TypeORM, Mongoose, pg, Redis, KafkaJS,
 # amqplib, SQS, outbound HTTP). Graph facts, not findings (see
 # graph-go.yaml).
@@ -7,7 +7,7 @@ rules:
     languages: [javascript, typescript]
     severity: INFO
     message: "route|$M|$PATH|$H"
-    metadata: {pathos_graph: {kind: route, framework: "koa|fastify|express", requires_import: "express|fastify|koa|@koa/router|restify|hono"}}
+    metadata: {governedcode_graph: {kind: route, framework: "koa|fastify|express", requires_import: "express|fastify|koa|@koa/router|restify|hono"}}
     patterns:
       - pattern: $APP.$M("$PATH", ..., $H)
       - metavariable-regex: {metavariable: $M, regex: ^(get|post|put|delete|patch|head|options|all)$}
@@ -15,7 +15,7 @@ rules:
     languages: [typescript]
     severity: INFO
     message: "route|$D|$PATH|$M"
-    metadata: {pathos_graph: {kind: route, framework: nestjs}}
+    metadata: {governedcode_graph: {kind: route, framework: nestjs}}
     patterns:
       - pattern-either:
           - pattern: |
@@ -29,7 +29,7 @@ rules:
     languages: [typescript]
     severity: INFO
     message: "prefix|$PATH"
-    metadata: {pathos_graph: {kind: route_prefix, framework: nestjs}}
+    metadata: {governedcode_graph: {kind: route_prefix, framework: nestjs}}
     pattern: |
       @Controller("$PATH")
       class $C { ... }
@@ -37,7 +37,7 @@ rules:
     languages: [javascript, typescript]
     severity: INFO
     message: "db|$OP"
-    metadata: {pathos_graph: {kind: db, technology: sql, requires_import: "@prisma/client|prisma"}}
+    metadata: {governedcode_graph: {kind: db, technology: sql, requires_import: "@prisma/client|prisma"}}
     patterns:
       - pattern: $P.$MODEL.$OP(...)
       - metavariable-regex: {metavariable: $P, regex: (?i)prisma}
@@ -46,7 +46,7 @@ rules:
     languages: [javascript, typescript]
     severity: INFO
     message: "db|$OP"
-    metadata: {pathos_graph: {kind: db, technology: sql, requires_import: "sequelize|typeorm|knex|objection|mikro-orm|drizzle-orm|models"}}
+    metadata: {governedcode_graph: {kind: db, technology: sql, requires_import: "sequelize|typeorm|knex|objection|mikro-orm|drizzle-orm|models"}}
     patterns:
       - pattern: $M.$OP(...)
       - metavariable-regex: {metavariable: $OP, regex: ^(findAll|findOne|findByPk|findAndCountAll|findOneBy|findBy|findOneOrFail|bulkCreate|destroy|upsert|save|insert|createQueryBuilder|getRepository)$}
@@ -54,7 +54,7 @@ rules:
     languages: [javascript, typescript]
     severity: INFO
     message: "db|$OP"
-    metadata: {pathos_graph: {kind: db, technology: mongodb, requires_import: "mongoose|mongodb"}}
+    metadata: {governedcode_graph: {kind: db, technology: mongodb, requires_import: "mongoose|mongodb"}}
     patterns:
       - pattern: $M.$OP(...)
       - metavariable-regex: {metavariable: $M, regex: '^[A-Z]|collection'}
@@ -63,7 +63,7 @@ rules:
     languages: [javascript, typescript]
     severity: INFO
     message: "db|$M"
-    metadata: {pathos_graph: {kind: db, technology: sql, operation: read}}
+    metadata: {governedcode_graph: {kind: db, technology: sql, operation: read}}
     patterns:
       - pattern-either:
           - pattern: $C.$M("$SQL", ...)
@@ -74,7 +74,7 @@ rules:
     languages: [javascript, typescript]
     severity: INFO
     message: "db|$M"
-    metadata: {pathos_graph: {kind: db, technology: sql, operation: write}}
+    metadata: {governedcode_graph: {kind: db, technology: sql, operation: write}}
     patterns:
       - pattern-either:
           - pattern: $C.$M("$SQL", ...)
@@ -85,7 +85,7 @@ rules:
     languages: [javascript, typescript]
     severity: INFO
     message: "db|$M"
-    metadata: {pathos_graph: {kind: db, technology: redis, requires_import: "redis|ioredis|valkey"}}
+    metadata: {governedcode_graph: {kind: db, technology: redis, requires_import: "redis|ioredis|valkey"}}
     patterns:
       - pattern: $R.$M(...)
       - metavariable-regex: {metavariable: $R, regex: (?i)(redis|cache|valkey)}
@@ -94,13 +94,13 @@ rules:
     languages: [javascript, typescript]
     severity: INFO
     message: "queue|$T"
-    metadata: {pathos_graph: {kind: queue_publish, technology: kafka, requires_import: "kafkajs|node-rdkafka"}}
+    metadata: {governedcode_graph: {kind: queue_publish, technology: kafka, requires_import: "kafkajs|node-rdkafka"}}
     pattern: '$P.send({topic: "$T", ...})'
   - id: pathos-graph-js-queue-kafka-consume
     languages: [javascript, typescript]
     severity: INFO
     message: "queue|$T"
-    metadata: {pathos_graph: {kind: queue_consume, technology: kafka, requires_import: "kafkajs|node-rdkafka"}}
+    metadata: {governedcode_graph: {kind: queue_consume, technology: kafka, requires_import: "kafkajs|node-rdkafka"}}
     pattern-either:
       - pattern: '$C.subscribe({topic: "$T", ...})'
       - pattern: '$C.subscribe({topics: ["$T", ...], ...})'
@@ -108,7 +108,7 @@ rules:
     languages: [javascript, typescript]
     severity: INFO
     message: "queue|$Q"
-    metadata: {pathos_graph: {kind: queue_publish, technology: rabbitmq, requires_import: "amqplib|amqp-connection-manager"}}
+    metadata: {governedcode_graph: {kind: queue_publish, technology: rabbitmq, requires_import: "amqplib|amqp-connection-manager"}}
     pattern-either:
       - pattern: $CH.sendToQueue("$Q", ...)
       - pattern: $CH.publish($EX, "$Q", ...)
@@ -116,13 +116,13 @@ rules:
     languages: [javascript, typescript]
     severity: INFO
     message: "queue|$Q"
-    metadata: {pathos_graph: {kind: queue_consume, technology: rabbitmq, requires_import: "amqplib|amqp-connection-manager"}}
+    metadata: {governedcode_graph: {kind: queue_consume, technology: rabbitmq, requires_import: "amqplib|amqp-connection-manager"}}
     pattern: $CH.consume("$Q", ...)
   - id: pathos-graph-js-queue-sqs
     languages: [javascript, typescript]
     severity: INFO
     message: "queue|$M"
-    metadata: {pathos_graph: {kind: queue_publish, technology: sqs, requires_import: "client-sqs|aws-sdk"}}
+    metadata: {governedcode_graph: {kind: queue_publish, technology: sqs, requires_import: "client-sqs|aws-sdk"}}
     pattern-either:
       - pattern: new SendMessageCommand(...)
       - pattern: new SendMessageBatchCommand(...)
@@ -130,13 +130,13 @@ rules:
     languages: [javascript, typescript]
     severity: INFO
     message: "queue|$M"
-    metadata: {pathos_graph: {kind: queue_consume, technology: sqs, requires_import: "client-sqs|aws-sdk"}}
+    metadata: {governedcode_graph: {kind: queue_consume, technology: sqs, requires_import: "client-sqs|aws-sdk"}}
     pattern: new ReceiveMessageCommand(...)
   - id: pathos-graph-js-http-call
     languages: [javascript, typescript]
     severity: INFO
     message: "http|$URL"
-    metadata: {pathos_graph: {kind: external_call}}
+    metadata: {governedcode_graph: {kind: external_call}}
     patterns:
       - pattern-either:
           - pattern: fetch("$URL", ...)

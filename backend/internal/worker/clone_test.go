@@ -74,7 +74,7 @@ func TestShallowCloneReportsCommit(t *testing.T) {
 
 func TestAnonymousCloneError(t *testing.T) {
 	err := anonymousCloneError(errors.New("fatal: could not read Username for 'https://github.com': terminal prompts disabled"))
-	if !strings.Contains(err.Error(), "PTH-ONB-1102") {
+	if !strings.Contains(err.Error(), "GC-ONB-1102") {
 		t.Errorf("refused anonymous clone: %v", err)
 	}
 	other := errors.New("fatal: unable to access: Could not resolve host")

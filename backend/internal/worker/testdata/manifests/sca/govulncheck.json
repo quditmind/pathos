@@ -15,7 +15,7 @@
     "go_version": "go1.27.4",
     "modules": [
       {
-        "path": "example.com/pathos-sca-sample"
+        "path": "example.com/governedcode-sca-sample"
       },
       {
         "path": "golang.org/x/text",
@@ -27,7 +27,7 @@
       }
     ],
     "roots": [
-      "example.com/pathos-sca-sample/cmd/app"
+      "example.com/governedcode-sca-sample/cmd/app"
     ]
   }
 }

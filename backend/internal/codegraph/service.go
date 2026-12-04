@@ -16,13 +16,13 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"pathos/internal/audit"
-	"pathos/internal/authz"
-	"pathos/internal/featureflags"
-	"pathos/internal/org"
-	"pathos/internal/platform/db"
-	"pathos/internal/platform/httpx"
-	"pathos/internal/platform/objstore"
+	"governedcode/internal/audit"
+	"governedcode/internal/authz"
+	"governedcode/internal/featureflags"
+	"governedcode/internal/org"
+	"governedcode/internal/platform/db"
+	"governedcode/internal/platform/httpx"
+	"governedcode/internal/platform/objstore"
 )
 
 // Service serves the CodeGraph API (behind the codegraph feature flag).

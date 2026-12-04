@@ -6,7 +6,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"pathos/internal/gates"
+	"governedcode/internal/gates"
 )
 
 // The pull request check keeps its wording with the gates engine.

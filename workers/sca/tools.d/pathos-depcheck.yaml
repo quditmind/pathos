@@ -3,16 +3,16 @@
 # requirements*.txt, pyproject.toml), offline: dependencies one edit away
 # from a popular npm or PyPI package, pip --extra-index-url, and npm scopes
 # that are not mapped to the private registry other scopes use. Written for
-# PATHOS (backend/internal/depcheck); its JSON report is mapped with jsonmap.
+# Governed Code (backend/internal/depcheck); its JSON report is mapped with jsonmap.
 name: pathos-depcheck
-display_name: PATHOS dependency confusion and typosquatting check
+display_name: Governed Code dependency confusion and typosquatting check
 category: supply-chain
 scan_types: [supply-chain]
 license_spdx: Apache-2.0
 homepage: https://github.com/quditmind/pathos
 family: sca
 targets: [repository]
-command: /opt/pathos/sca/bin/pathos-sca
+command: /opt/governedcode/sca/bin/governedcode-sca
 version_args: ["depcheck", "--version"]
 args: ["depcheck", "{source}", "{output}", "{tmp}"]
 timeout: 10m

@@ -11,11 +11,11 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"pathos/internal/monitoring"
-	"pathos/internal/platform/db"
+	"governedcode/internal/monitoring"
+	"governedcode/internal/platform/db"
 )
 
-// Architecture drift (PATHOS 3.0 M9, flag continuous_monitoring): every new
+// Architecture drift (Governed Code 3.0 M9, flag continuous_monitoring): every new
 // snapshot is compared with the previous ready snapshot of the same
 // repository. Only architectural elements count: routes, API operations,
 // external services, datastores, queues, internet exposure (an edge that

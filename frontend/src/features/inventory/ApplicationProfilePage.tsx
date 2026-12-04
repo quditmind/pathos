@@ -101,7 +101,7 @@ export function ApplicationProfile({ id }: { id: string }) {
       </nav>
       <PageHeader
         title={a.name}
-        description={a.description || "Application profile: everything PATHOS knows about this application across the lifecycle."}
+        description={a.description || "Application profile: everything Governed Code knows about this application across the lifecycle."}
         actions={
           <>
             <Button variant="ghost" asChild>

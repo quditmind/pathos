@@ -27,7 +27,7 @@ application only through the egress proxy):
 ```sh
 docker run --rm --network b3-scan --read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges \
   -u 10001:10001 -e HOME=/tmp/home -e HTTP_PROXY=http://b3-egress:3128 -e HTTPS_PROXY=http://b3-egress:3128 \
-  -e PATHOS_TARGET_RATE_LIMIT=20 -v $PWD/out:/out --entrypoint /opt/pathos/dast/bin/dast-run pathos-worker-dast \
+  -e GOVERNED_CODE_TARGET_RATE_LIMIT=20 -v $PWD/out:/out --entrypoint /opt/governedcode/dast/bin/dast-run governedcode-worker-dast \
   <tool> <target URL> /out/<report> /tmp/work [/out/openapi.json]
 ```
 
@@ -47,4 +47,4 @@ docker run --rm --network b3-scan --read-only --tmpfs /tmp --cap-drop ALL --secu
 | `arjun.json` | `arjun` | `http://b3-vulnapp/hidden` |
 
 `openapi.json` is the application's `/openapi.json` with its `servers` set
-to the absolute URL, as PATHOS requires for API targets.
+to the absolute URL, as Governed Code requires for API targets.

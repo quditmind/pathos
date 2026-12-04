@@ -92,7 +92,7 @@ func Protected(p string) string {
 		return manifest
 	case strings.HasPrefix(base, "dockerfile"), strings.HasSuffix(base, ".dockerfile"), strings.HasPrefix(base, "containerfile"):
 		return build
-	case strings.HasPrefix(base, ".pathos"):
+	case strings.HasPrefix(base, ".governedcode"):
 		return control
 	}
 	return ""

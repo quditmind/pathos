@@ -12,12 +12,12 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"pathos/internal/audit"
-	"pathos/internal/authz"
-	"pathos/internal/org"
-	"pathos/internal/platform/db"
-	"pathos/internal/platform/httpx"
-	"pathos/internal/scm"
+	"governedcode/internal/audit"
+	"governedcode/internal/authz"
+	"governedcode/internal/org"
+	"governedcode/internal/platform/db"
+	"governedcode/internal/platform/httpx"
+	"governedcode/internal/scm"
 )
 
 // Service queues, runs and reports push scans.
@@ -31,7 +31,7 @@ type Service struct {
 	Diff func(ctx context.Context, orgID, repoID uuid.UUID) (scm.DiffReader, scm.RepoRef, error)
 }
 
-// Providers whose push diffs PATHOS can read.
+// Providers whose push diffs Governed Code can read.
 var supportedProviders = []string{scm.GitHub, scm.GitHubEnterprise, scm.GitLab}
 
 const (

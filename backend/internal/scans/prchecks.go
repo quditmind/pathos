@@ -13,15 +13,15 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"pathos/internal/audit"
-	"pathos/internal/authz"
-	"pathos/internal/gates"
-	"pathos/internal/org"
-	"pathos/internal/platform/db"
-	"pathos/internal/platform/httpx"
-	"pathos/internal/platform/logging"
-	"pathos/internal/scanners"
-	"pathos/internal/scm"
+	"governedcode/internal/audit"
+	"governedcode/internal/authz"
+	"governedcode/internal/gates"
+	"governedcode/internal/org"
+	"governedcode/internal/platform/db"
+	"governedcode/internal/platform/httpx"
+	"governedcode/internal/platform/logging"
+	"governedcode/internal/scanners"
+	"governedcode/internal/scm"
 )
 
 // Pull request checks: when enabled for a repository, a pull request event
@@ -32,7 +32,7 @@ import (
 // that is not fixed (open, in progress, accepted risk, false positive):
 // what was already known, triaged or accepted does not fail the PR.
 
-const prStatusContext = "PATHOS / security"
+const prStatusContext = "Governed Code / security"
 
 var severityOrder = []string{"critical", "high", "medium", "low", "info"}
 

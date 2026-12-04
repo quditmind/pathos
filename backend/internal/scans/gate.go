@@ -9,10 +9,10 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"pathos/internal/authz"
-	"pathos/internal/platform/httpx"
-	"pathos/internal/policy"
-	"pathos/internal/scanners"
+	"governedcode/internal/authz"
+	"governedcode/internal/platform/httpx"
+	"governedcode/internal/policy"
+	"governedcode/internal/scanners"
 )
 
 // Gate is the evaluation of an execution's security gate for CI
@@ -36,7 +36,7 @@ type Gate struct {
 	Passed           bool           `json:"passed"`
 	Reasons          []string       `json:"reasons"`
 	// ErrorCode is the error catalogue code when the gate does not pass:
-	// PTH-GATE-1002 when the scan did not succeed, else PTH-GATE-1001.
+	// GC-GATE-1002 when the scan did not succeed, else GC-GATE-1001.
 	ErrorCode string `json:"error_code,omitempty"`
 }
 
@@ -137,12 +137,12 @@ func (s *Service) evaluateGate(ctx context.Context, j Job, failOn, scope string,
 	switch {
 	case !g.Finished:
 		g.Reasons = append(g.Reasons, "scan has not finished")
-		g.ErrorCode = "PTH-GATE-1002"
+		g.ErrorCode = "GC-GATE-1002"
 	case j.Status == "succeeded":
 	case j.Status == "partial" && allowPartial:
 	default:
 		g.Reasons = append(g.Reasons, "scan status is "+j.Status)
-		g.ErrorCode = "PTH-GATE-1002"
+		g.ErrorCode = "GC-GATE-1002"
 	}
 	if g.GateFailed {
 		g.Reasons = append(g.Reasons, "the execution's security gate failed")
@@ -159,7 +159,7 @@ func (s *Service) evaluateGate(ctx context.Context, j Job, failOn, scope string,
 	}
 	g.Passed = len(g.Reasons) == 0
 	if !g.Passed && g.ErrorCode == "" {
-		g.ErrorCode = "PTH-GATE-1001"
+		g.ErrorCode = "GC-GATE-1001"
 	}
 	return g, nil
 }

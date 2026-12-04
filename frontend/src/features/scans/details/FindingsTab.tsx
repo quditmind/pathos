@@ -66,7 +66,7 @@ export function FindingsTab({ job }: { job: ScanJob }) {
     <Card>
       <DataTable
         tableId="scan-findings"
-        exportName={`pathos-${job.scan_key}-findings`}
+        exportName={`governedcode-${job.scan_key}-findings`}
         columns={columns}
         rows={rows}
         rowKey={(x) => x.id}

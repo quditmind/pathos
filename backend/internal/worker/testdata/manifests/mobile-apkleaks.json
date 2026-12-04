@@ -1,17 +1,17 @@
 {
-    "package": "org.pathos.testapp",
+    "package": "org.governedcode.testapp",
     "results": [
         {
             "name": "Authorization_Bearer",
             "matches": [
-                "bearer pathos-test-session-value",
-                "bearer pathos-test-session-value10.20.30.40"
+                "bearer governedcode-test-session-value",
+                "bearer governedcode-test-session-value10.20.30.40"
             ]
         },
         {
             "name": "Generic_API_Key",
             "matches": [
-                "API_KEY = \"pathosTestApiKeyValue0123456789abcd\""
+                "API_KEY = \"governedCodeTestApiKeyValue0123456789abcd\""
             ]
         },
         {
@@ -24,8 +24,8 @@
             "name": "LinkFinder",
             "matches": [
                 "\"AES/ECB/PKCS5Padding\"",
-                "\"http://api.pathos-test.invalid/v1/login\"",
-                "\"http://api.pathos-test.invalid/v1/login?device=\"",
+                "\"http://api.governedcode-test.invalid/v1/login\"",
+                "\"http://api.governedcode-test.invalid/v1/login?device=\"",
                 "\"http://schemas.android.com/apk/res/android\""
             ]
         }

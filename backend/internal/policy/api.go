@@ -13,11 +13,11 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"pathos/internal/audit"
-	"pathos/internal/authz"
-	"pathos/internal/org"
-	"pathos/internal/platform/db"
-	"pathos/internal/platform/httpx"
+	"governedcode/internal/audit"
+	"governedcode/internal/authz"
+	"governedcode/internal/org"
+	"governedcode/internal/platform/db"
+	"governedcode/internal/platform/httpx"
 )
 
 // Service serves the security policies API.
@@ -58,7 +58,7 @@ type View struct {
 	UpdatedAt      time.Time  `json:"updated_at"`
 	EvaluatedAt    *time.Time `json:"evaluated_at"`
 	// ManagedBy is "repository_pr_gate" for a policy generated from a
-	// repository's pull request settings (read-only here; PATHOS 3.0 M8).
+	// repository's pull request settings (read-only here; Governed Code 3.0 M8).
 	ManagedBy           string     `json:"managed_by"`
 	ManagedRepositoryID *uuid.UUID `json:"managed_repository_id"`
 	// Gates counts the security gates that use the policy.
@@ -102,9 +102,9 @@ func (s *Service) fail(w http.ResponseWriter, r *http.Request, err error) {
 }
 
 // ErrManaged refuses changes to a policy generated from a repository's
-// pull request settings (PTH-GATE-1105).
+// pull request settings (GC-GATE-1105).
 var ErrManaged = httpx.E(http.StatusConflict, "managed_policy",
-	"this policy is generated from a repository's pull request settings; change it there").WithDiag("PTH-GATE-1105")
+	"this policy is generated from a repository's pull request settings; change it there").WithDiag("GC-GATE-1105")
 
 func (s *Service) requireRead(r *http.Request) (*authz.Principal, error) {
 	p := s.Principal(r.Context())
@@ -324,7 +324,7 @@ func (s *Service) remove(w http.ResponseWriter, r *http.Request) {
 		if gates > 0 {
 			// A gate cannot exist without its policy (rule 7): remove or
 			// re-point the gates first.
-			return httpx.E(http.StatusConflict, "policy_in_use", "the policy is used by security gates; delete or change those gates first").WithDiag("PTH-GATE-1108")
+			return httpx.E(http.StatusConflict, "policy_in_use", "the policy is used by security gates; delete or change those gates first").WithDiag("GC-GATE-1108")
 		}
 		if err := RestoreSLA(r.Context(), tx, id); err != nil {
 			return err

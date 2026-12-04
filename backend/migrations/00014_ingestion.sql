@@ -1,7 +1,7 @@
 -- +goose Up
--- ASPM phase 2a: importing results (SARIF, Grype JSON, PATHOS findings JSON)
--- and SBOMs (CycloneDX, SPDX) from tools PATHOS does not run, a DAST
--- finding category, and custom detection rules managed in PATHOS.
+-- ASPM phase 2a: importing results (SARIF, Grype JSON, Governed Code findings JSON)
+-- and SBOMs (CycloneDX, SPDX) from tools Governed Code does not run, a DAST
+-- finding category, and custom detection rules managed in Governed Code.
 
 -- DAST and imported web findings get their own category.
 ALTER TABLE findings DROP CONSTRAINT findings_category_check;
@@ -19,7 +19,7 @@ ALTER TABLE scan_jobs ADD CONSTRAINT scan_jobs_trigger_check
 -- The scanner catalog stays owned by migrations; the only rows the
 -- application may add are imported tools, through this function.
 -- +goose StatementBegin
-CREATE FUNCTION pathos_register_import_tool(p_key text, p_name text, p_category text) RETURNS void
+CREATE FUNCTION governedcode_register_import_tool(p_key text, p_name text, p_category text) RETURNS void
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
 BEGIN
     IF p_key !~ '^import-(sast|sca|secrets|iac|container|license|dast|other)-[a-z0-9][a-z0-9-]{0,22}$' THEN
@@ -94,7 +94,7 @@ CREATE TABLE custom_rule_versions (
     PRIMARY KEY (rule_id, version)
 );
 
-SELECT pathos_apply_app_grants();
+SELECT governedcode_apply_app_grants();
 
 -- +goose Down
 DROP TABLE IF EXISTS custom_rule_versions;
@@ -103,7 +103,7 @@ DELETE FROM sbom_components WHERE scan_job_id IS NULL;
 ALTER TABLE sbom_components ALTER COLUMN scan_job_id SET NOT NULL;
 ALTER TABLE sbom_components DROP COLUMN IF EXISTS source;
 DROP TABLE IF EXISTS import_jobs;
-DROP FUNCTION IF EXISTS pathos_register_import_tool(text, text, text);
+DROP FUNCTION IF EXISTS governedcode_register_import_tool(text, text, text);
 DELETE FROM scan_jobs WHERE trigger = 'import';
 ALTER TABLE scan_jobs DROP CONSTRAINT scan_jobs_trigger_check;
 ALTER TABLE scan_jobs ADD CONSTRAINT scan_jobs_trigger_check

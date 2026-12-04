@@ -13,7 +13,7 @@ import { FLAG } from "./shared";
 const openStatuses: ItemStatus[] = ["open", "planned", "in_progress", "fix_submitted", "verifying"];
 
 /**
- * Application hub tab (PATHOS 3.0 M8): the application's remediation items,
+ * Application hub tab (Governed Code 3.0 M8): the application's remediation items,
  * soonest due first, with a link to the workspace filtered to the
  * application. Behind the remediation_workspace flag; needs remediation.read.
  */

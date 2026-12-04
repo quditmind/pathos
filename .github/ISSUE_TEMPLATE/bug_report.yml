@@ -1,5 +1,5 @@
 name: Bug report
-description: Something in PATHOS does not work as documented
+description: Something in Governed Code does not work as documented
 labels: [bug]
 body:
   - type: markdown
@@ -40,5 +40,5 @@ body:
     id: logs
     attributes:
       label: Relevant logs
-      description: For example `docker compose logs api --tail 100`. Remove secrets first (PATHOS redacts most of them, but check).
+      description: For example `docker compose logs api --tail 100`. Remove secrets first (Governed Code redacts most of them, but check).
       render: text

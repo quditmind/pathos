@@ -8,12 +8,12 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"governedcode/internal/ingest"
 	"io"
 	"net/http"
 	"net/url"
 	"os"
 	"path/filepath"
-	"pathos/internal/ingest"
 	"regexp"
 	"strconv"
 	"strings"
@@ -109,7 +109,7 @@ func (a *Agent) prepareTarget(ctx context.Context, job Job, dir string) (string,
 		return writeLLMTarget(t, filepath.Join(dir, "llm-target.json"))
 	case "endpoints":
 		if a.cfg.Offline {
-			return "", errors.New("endpoint verification is disabled in offline mode (PATHOS_OFFLINE=true)")
+			return "", errors.New("endpoint verification is disabled in offline mode (GOVERNED_CODE_OFFLINE=true)")
 		}
 		// The URL list Nuclei reads (authorized endpoints only).
 		p := filepath.Join(dir, "endpoints.txt")
@@ -270,7 +270,7 @@ func proxyURL() string {
 }
 
 // nucleiTemplates is where the image installs the reviewed template sets.
-var nucleiTemplates = "/opt/pathos/nuclei-templates"
+var nucleiTemplates = "/opt/governedcode/nuclei-templates"
 
 // nucleiArgs builds a Nuclei command line. DAST never runs denial-of-service,
 // brute-force or intrusive templates. URL scans skip fuzzing; API scans fuzz

@@ -15,7 +15,7 @@ type SecretProvider struct {
 	Hosts []string `json:"hosts"`
 	// Endpoint is the request the check makes (documentation).
 	Endpoint string `json:"endpoint"`
-	// Checkable is false for credentials PATHOS recognizes but cannot
+	// Checkable is false for credentials Governed Code recognizes but cannot
 	// check without side effects (they are reported as not checked).
 	Checkable bool   `json:"checkable"`
 	Note      string `json:"note,omitempty"`

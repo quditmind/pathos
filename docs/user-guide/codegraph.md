@@ -9,9 +9,9 @@ summary: The CodeGraph of an application — modules, functions, calls, routes, 
 ---
 # CodeGraph
 
-The **CodeGraph** shows an application as one graph: what its repositories contain (modules, files, classes, functions), how they are connected (calls and imports), what they expose (routes and API operations), what they touch (data stores, queues, secrets, external services), how they are deployed (containers, Kubernetes and Terraform resources), what they depend on (SBOM components) and the trust boundaries around them. Every edge says **how PATHOS knows it**. The graph is the base for threat modelling and for seeing which code a finding sits in and what can reach it.
+The **CodeGraph** shows an application as one graph: what its repositories contain (modules, files, classes, functions), how they are connected (calls and imports), what they expose (routes and API operations), what they touch (data stores, queues, secrets, external services), how they are deployed (containers, Kubernetes and Terraform resources), what they depend on (SBOM components) and the trust boundaries around them. Every edge says **how Governed Code knows it**. The graph is the base for threat modelling and for seeing which code a finding sits in and what can reach it.
 
-The CodeGraph is behind the feature flag `codegraph` (off by default). An administrator turns it on under **Administration › Feature flags**. Until then the sidebar items **CodeGraph** and **API & endpoints** are shown disabled with an **Off** badge ("not enabled"), the application profile's CodeGraph tab says the module is not enabled, and the API answers "feature disabled" (`PTH-PLAT-1007`).
+The CodeGraph is behind the feature flag `codegraph` (off by default). An administrator turns it on under **Administration › Feature flags**. Until then the sidebar items **CodeGraph** and **API & endpoints** are shown disabled with an **Off** badge ("not enabled"), the application profile's CodeGraph tab says the module is not enabled, and the API answers "feature disabled" (`GC-PLAT-1007`).
 
 Open it from **3 · Discover › CodeGraph** and choose an application, or go to `/codegraph/<application id>`. The same screen is the **CodeGraph** tab of the application profile.
 
@@ -21,7 +21,7 @@ Each edge carries an evidence label and at least one evidence reference you can 
 
 | Line | Evidence | Meaning | Example evidence |
 |---|---|---|---|
-| Solid green | **Verified** | Found statically in the source, the SBOM, a scan or the PATHOS inventory | `api/orders.go:42` (the call site), `pkg:npm/express@4.21.2` (the SBOM), the application record (registry) |
+| Solid green | **Verified** | Found statically in the source, the SBOM, a scan or the Governed Code inventory | `api/orders.go:42` (the call site), `pkg:npm/express@4.21.2` (the SBOM), the application record (registry) |
 | Dashed blue | **Observed** | Seen at runtime | A Kubernetes workload running an image built from the repository |
 | Dotted purple | **AI-inferred** | Proposed by an AI model from an evidence record. It needs confirmation and is never shown as verified | Not produced by discovery: CodeGraph discovery uses static evidence only |
 
@@ -44,7 +44,7 @@ Snapshot states: **queued**, **building**, **ready**, **partial** (the repositor
 | Area | How |
 |---|---|
 | Modules, files, classes, functions, calls and imports | Go: the Go parser. Java, Python, JavaScript/TypeScript, C#, PHP and Ruby: tree-sitter grammars. Calls are kept only when the called function is found in the repository |
-| Routes | PATHOS rules for net/http, chi, gin, Spring, Flask, Django, FastAPI, Express, NestJS, ASP.NET, Laravel and Rails |
+| Routes | Governed Code rules for net/http, chi, gin, Spring, Flask, Django, FastAPI, Express, NestJS, ASP.NET, Laravel and Rails |
 | API operations | OpenAPI and Swagger files, matched to the routes that implement them |
 | Data stores, queues, external services | Database, ORM and queue access rules in code (an edge only where a code site exists), and service definitions in Compose files and configuration |
 | Containers and infrastructure | Dockerfiles, Docker Compose, Kubernetes manifests, Terraform |
@@ -112,7 +112,7 @@ Every build is a saved **snapshot**. Choose another snapshot in the **Snapshot**
 
 ## Export
 
-**Export** offers a PNG or SVG image of the whole graph (drawn in your browser) and the snapshot as JSON (from the server, stamped with the PATHOS version). File names carry the PATHOS version and the time. JSON export needs the **findings.export** permission.
+**Export** offers a PNG or SVG image of the whole graph (drawn in your browser) and the snapshot as JSON (from the server, stamped with the Governed Code version). File names carry the Governed Code version and the time. JSON export needs the **findings.export** permission.
 
 ## Keyboard and accessibility
 
@@ -127,7 +127,7 @@ Every build is a saved **snapshot**. Choose another snapshot in the **Snapshot**
 
 ## Retention
 
-PATHOS keeps the 10 newest snapshots of each repository (setting `keep_snapshots`). The jobs service archives older ones: with object storage configured, the snapshot's JSON export is kept there and can still be downloaded; without it, only the snapshot's summary remains. Failed snapshots beyond the limit are deleted.
+Governed Code keeps the 10 newest snapshots of each repository (setting `keep_snapshots`). The jobs service archives older ones: with object storage configured, the snapshot's JSON export is kept there and can still be downloaded; without it, only the snapshot's summary remains. Failed snapshots beyond the limit are deleted.
 
 ## Permissions
 
@@ -137,25 +137,25 @@ Viewing a graph needs **findings.read** on the repository; exporting JSON needs 
 
 | Code or symptom | What you see | What to do |
 |---|---|---|
-| PTH-PLAT-1007 / "CodeGraph is not enabled" | The `codegraph` feature flag is off for the organization | An administrator with `settings.manage` turns it on under Administration › Feature flags |
+| GC-PLAT-1007 / "CodeGraph is not enabled" | The `codegraph` feature flag is off for the organization | An administrator with `settings.manage` turns it on under Administration › Feature flags |
 | "No CodeGraph yet" | No build has run for the application | Select **Build CodeGraph** (needs `scans.run`). The application needs at least one repository |
 | No **Build** or **Rebuild** button | You do not have the `scans.run` permission | Ask someone who can run scans to build the graph |
 | The build stays queued | No graph worker is online | Check **Configurations › Scanners & workers**; start the graph worker (`COMPOSE_PROFILES=graph docker compose up -d worker-graph`) |
-| [PTH-DISC-1001](../troubleshooting/disc.md#PTH-DISC-1001) | Build refused: no CodeGraph worker is online | Start the graph worker and check Configurations › Scanners & workers |
-| [PTH-DISC-1002](../troubleshooting/disc.md#PTH-DISC-1002) | Snapshot failed: the discovery tool did not succeed | Open the execution's log; if the tool was skipped, start the graph worker; if it ran out of memory or time, raise the worker limits |
-| [PTH-DISC-1003](../troubleshooting/disc.md#PTH-DISC-1003) | Snapshot failed: the execution ended without a graph | Open the execution: clone errors, cancellation or worker restarts |
-| [PTH-DISC-1004](../troubleshooting/disc.md#PTH-DISC-1004) | Snapshot failed: the discovery output was refused | Run worker images of the same PATHOS version as the server |
-| [PTH-DISC-1005](../troubleshooting/disc.md#PTH-DISC-1005) | Build refused: no repository to build | Assign repositories to the application |
-| [PTH-DISC-1006](../troubleshooting/disc.md#PTH-DISC-1006) | Build refused: the repository cannot be built | Enable scanning, set a branch, or upload a snapshot |
-| [PTH-DISC-1007](../troubleshooting/disc.md#PTH-DISC-1007) | Snapshot partial | The repository exceeded the discovery limits; see the skipped list |
-| [PTH-GRAPH-1001](../troubleshooting/graph.md#PTH-GRAPH-1001) | Snapshot not ready | Wait for the build, or open a ready snapshot |
-| [PTH-GRAPH-1002](../troubleshooting/graph.md#PTH-GRAPH-1002) | Snapshot failed: the graph could not be stored | Build again; report the request ID if it repeats |
-| [PTH-GRAPH-1003](../troubleshooting/graph.md#PTH-GRAPH-1003) | Invalid graph query | Correct the view, filter or limit |
-| [PTH-GRAPH-1004](../troubleshooting/graph.md#PTH-GRAPH-1004) | Cannot compare | Compare two snapshots of the same repository |
-| [PTH-GRAPH-1005](../troubleshooting/graph.md#PTH-GRAPH-1005) | Snapshot archived | Download its export, or keep more snapshots |
+| [GC-DISC-1001](../troubleshooting/disc.md#GC-DISC-1001) | Build refused: no CodeGraph worker is online | Start the graph worker and check Configurations › Scanners & workers |
+| [GC-DISC-1002](../troubleshooting/disc.md#GC-DISC-1002) | Snapshot failed: the discovery tool did not succeed | Open the execution's log; if the tool was skipped, start the graph worker; if it ran out of memory or time, raise the worker limits |
+| [GC-DISC-1003](../troubleshooting/disc.md#GC-DISC-1003) | Snapshot failed: the execution ended without a graph | Open the execution: clone errors, cancellation or worker restarts |
+| [GC-DISC-1004](../troubleshooting/disc.md#GC-DISC-1004) | Snapshot failed: the discovery output was refused | Run worker images of the same Governed Code version as the server |
+| [GC-DISC-1005](../troubleshooting/disc.md#GC-DISC-1005) | Build refused: no repository to build | Assign repositories to the application |
+| [GC-DISC-1006](../troubleshooting/disc.md#GC-DISC-1006) | Build refused: the repository cannot be built | Enable scanning, set a branch, or upload a snapshot |
+| [GC-DISC-1007](../troubleshooting/disc.md#GC-DISC-1007) | Snapshot partial | The repository exceeded the discovery limits; see the skipped list |
+| [GC-GRAPH-1001](../troubleshooting/graph.md#GC-GRAPH-1001) | Snapshot not ready | Wait for the build, or open a ready snapshot |
+| [GC-GRAPH-1002](../troubleshooting/graph.md#GC-GRAPH-1002) | Snapshot failed: the graph could not be stored | Build again; report the request ID if it repeats |
+| [GC-GRAPH-1003](../troubleshooting/graph.md#GC-GRAPH-1003) | Invalid graph query | Correct the view, filter or limit |
+| [GC-GRAPH-1004](../troubleshooting/graph.md#GC-GRAPH-1004) | Cannot compare | Compare two snapshots of the same repository |
+| [GC-GRAPH-1005](../troubleshooting/graph.md#GC-GRAPH-1005) | Snapshot archived | Download its export, or keep more snapshots |
 | "Nothing in the … view" | The snapshot has no elements of that kind (for example no deployment files) | Try another view, or add the repositories that hold them and rebuild |
 | Group nodes instead of single nodes | The view is larger than the server's limit | Expand a group, narrow the view or use filters |
 | "The server truncated this view" | The view hit the server's node limit | Expand groups or choose a narrower view |
 | "Nothing to compare yet" in Change impact | Only one finished snapshot exists | Rebuild after the next commit, then compare |
-| Export fails | The browser blocked the download, the graph is empty, or (JSON) you lack `findings.export` | Allow downloads for PATHOS; for very large graphs export JSON instead of an image |
+| Export fails | The browser blocked the download, the graph is empty, or (JSON) you lack `findings.export` | Allow downloads for Governed Code; for very large graphs export JSON instead of an image |
 | An edge is dotted purple | It is AI-inferred and needs confirmation | Open it in the inspector to see the AI evidence record; it turns green only with static or runtime evidence |

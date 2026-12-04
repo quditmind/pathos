@@ -36,7 +36,7 @@ Executions are never deleted. The findings an execution observed are known throu
 
 The classification (new, recurring, unchanged, fixed, not covered) is described in the [user guide](user-guide/scanning.md#scan-comparison) and the [API reference](api-reference/scans.md#comparison). The design rule behind it: a finding is only counted as **fixed** when the later execution completed and a scanner that covers the finding succeeded. A failed or cancelled execution, or a failed covering scanner, gives **not covered**, never fixed. Automatic resolution of findings after a scan follows the same rule.
 
-Search and comparison cover 360 days. Execution logs and stage events are kept for `PATHOS_SCAN_LOG_RETENTION_DAYS` (default 400, minimum 360; read by the `jobs` role).
+Search and comparison cover 360 days. Execution logs and stage events are kept for `GOVERNED_CODE_SCAN_LOG_RETENTION_DAYS` (default 400, minimum 360; read by the `jobs` role).
 
 ## Schedules
 

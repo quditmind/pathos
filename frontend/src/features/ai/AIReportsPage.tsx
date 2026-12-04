@@ -48,7 +48,7 @@ export function AIReportsPage() {
     <>
       <PageHeader
         title="AI reports"
-        description="Technical and executive security reports. PATHOS computes every figure for your scope; AI only writes the narrative from those figures (or the report has the figures alone)."
+        description="Technical and executive security reports. Governed Code computes every figure for your scope; AI only writes the narrative from those figures (or the report has the figures alone)."
       />
       <Card className="mb-4 p-4">
         <div className="flex flex-wrap items-end gap-3">

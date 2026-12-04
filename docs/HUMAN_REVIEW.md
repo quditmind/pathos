@@ -1,6 +1,6 @@
 # Human Eye module: design notes
 
-Human Eye is the manual security assessment workflow of PATHOS: analysts investigate findings, document exploitability, risk and evidence, and decide a final disposition. Automated triage and AI review feed the queue; a person always makes the decision. This page explains how it is built and which rules the server enforces.
+Human Eye is the manual security assessment workflow of Governed Code: analysts investigate findings, document exploitability, risk and evidence, and decide a final disposition. Automated triage and AI review feed the queue; a person always makes the decision. This page explains how it is built and which rules the server enforces.
 
 - How to use it (pages, workspace tabs, deciding, independent review, AI assistant): [user guide: Human Eye](user-guide/human-review.md), also in the in-app Help Center.
 - Endpoints: [API reference: Human Eye reviews](api-reference/human-reviews.md).
@@ -37,7 +37,7 @@ Dispositions and their rules (all need a documented reason of at least 10 charac
 |---|---|---|
 | Confirmed | — (optional remediation owner, date, priority) | `needs_review` → `open`; an AI false positive is reopened; remediation status `open`; the owner becomes the finding assignee |
 | False positive | Explanation of why the detection is wrong (≥ 30 characters) | Status `false_positive` (recorded in the finding lifecycle) |
-| Duplicate | Primary finding (or explicitly not in PATHOS) | Leaves `needs_review` |
+| Duplicate | Primary finding (or explicitly not in Governed Code) | Leaves `needs_review` |
 | Not exploitable | Evidence or an exploitability justification | Leaves `needs_review` |
 | Accepted risk | Risk owner, expiry (≤ 3 years); always independently approved by someone with `findings.accept_risk` | A pending **risk acceptance** is opened and approved by the independent reviewer; the finding becomes `accepted_risk` until expiry |
 | Mitigated, Out of scope | — | Leaves `needs_review` |
@@ -66,7 +66,7 @@ AI suggestions (`human_review_recommendations`) are immutable, with their proven
 
 - **Patch proposals** are unified diffs of the reviewed file. The server checks that the patch touches exactly that file, has well-formed hunks, changes more than whitespace and is at most 16 KB.
 - A person approves or rejects a patch with a note. The application role may update only the four patch-decision columns (`patch_status`, `patch_decided_by`, `patch_decided_at`, `patch_note`); everything else in a suggestion is immutable.
-- Approved patches can be downloaded. PATHOS never applies them.
+- Approved patches can be downloaded. Governed Code never applies them.
 
 ## Ingestion
 
@@ -108,13 +108,13 @@ Events `review.assigned`, `review.independent_requested` (to eligible independen
 
 ## Reports and exports
 
-The overview and reports aggregate the database (no stored metrics). CSV export (`findings.export`) streams up to 50,000 reviews with formula-injection protection. PDF: the reports page has a print layout (browser **Print → Save as PDF**); PATHOS does not generate PDFs on the server.
+The overview and reports aggregate the database (no stored metrics). CSV export (`findings.export`) streams up to 50,000 reviews with formula-injection protection. PDF: the reports page has a print layout (browser **Print → Save as PDF**); Governed Code does not generate PDFs on the server.
 
 ## Limitations and dependencies
 
-- CVSS 4.0 scores are entered from the FIRST calculator; PATHOS validates 4.0 vectors and computes CVSS 3.x base scores.
+- CVSS 4.0 scores are entered from the FIRST calculator; Governed Code validates 4.0 vectors and computes CVSS 3.x base scores.
 - Reference search covers the open file; cross-file navigation is by path (no repository-wide code index).
 - Data flow depends on the scanner: Opengrep taint rules report code flows; most other scanners do not.
 - Source retrieval needs a working SCM credential that can read the repository; an expired token shows *credential rejected*.
 - AI assistance needs a default AI configuration (Administration → AI settings).
-- Remediation links point to external trackers; PATHOS does not change code or open pull requests.
+- Remediation links point to external trackers; Governed Code does not change code or open pull requests.

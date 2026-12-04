@@ -11,7 +11,7 @@ import (
 
 func TestChangeSummaryInNotifications(t *testing.T) {
 	def, _ := LookupEvent("findings.new")
-	d := Sample("findings.new", "https://pathos.example")
+	d := Sample("findings.new", "https://governedcode.example")
 	_, body, err := Render(def.Subject, def.Body, d)
 	if err != nil {
 		t.Fatal(err)
@@ -26,7 +26,7 @@ func TestChangeSummaryInNotifications(t *testing.T) {
 		t.Errorf("summary without data:\n%s", body)
 	}
 	// Webhooks carry the summary in scan.changes.
-	d = Sample("findings.new", "https://pathos.example")
+	d = Sample("findings.new", "https://governedcode.example")
 	raw, err := webhookPayload("json", uuid.New(), "findings.new", time.Now(), d)
 	if err != nil {
 		t.Fatal(err)

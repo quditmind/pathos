@@ -12,7 +12,7 @@ import (
 )
 
 // The Kubernetes client is a small read-only REST client: it only issues
-// GET list requests for the resources in deploy/kubernetes/pathos-reader-clusterrole.yaml.
+// GET list requests for the resources in deploy/kubernetes/governedcode-reader-clusterrole.yaml.
 // It never reads Secrets or ConfigMaps.
 
 // KubeClient lists objects from one API server.
@@ -110,7 +110,7 @@ func (c *KubeClient) List(ctx context.Context, r resource, ns string) ([]json.Ra
 			return out, err
 		}
 		req.Header.Set("Accept", "application/json")
-		req.Header.Set("User-Agent", "pathos-runtime-inventory")
+		req.Header.Set("User-Agent", "governedcode-runtime-inventory")
 		if c.Token != "" {
 			req.Header.Set("Authorization", "Bearer "+c.Token)
 		}

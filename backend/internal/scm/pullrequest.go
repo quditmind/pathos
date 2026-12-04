@@ -13,13 +13,17 @@ import (
 	"strings"
 )
 
-// Fix pull requests: PATHOS creates a branch, commits changed files to it
+// Fix pull requests: Governed Code creates a branch, commits changed files to it
 // and opens a pull (merge) request. It only ever writes to branches under
 // FixBranchPrefix, so it can never push to a default or protected branch;
 // every write method enforces this.
 
-// FixBranchPrefix prefixes every branch PATHOS creates.
-const FixBranchPrefix = "pathos/fix/"
+// FixBranchPrefix prefixes every branch Governed Code creates.
+const FixBranchPrefix = "governedcode/fix/"
+
+// LegacyFixBranchPrefix prefixed the branches PATHOS 3.x created. Fix pull
+// requests opened before the upgrade can still be updated.
+const LegacyFixBranchPrefix = "pathos/fix/"
 
 // Limits for one change set.
 const (
@@ -75,10 +79,14 @@ type PullRequestWriter interface {
 	GetPullRequest(ctx context.Context, ref RepoRef, id string) (PullRequest, error)
 }
 
-// ValidFixBranch reports whether b is a branch PATHOS may write to: under
+// ValidFixBranch reports whether b is a branch Governed Code may write to: under
 // FixBranchPrefix and a valid git ref name.
 func ValidFixBranch(b string) bool {
-	if !strings.HasPrefix(b, FixBranchPrefix) || len(b) > 200 || len(b) == len(FixBranchPrefix) {
+	prefix := FixBranchPrefix
+	if strings.HasPrefix(b, LegacyFixBranchPrefix) {
+		prefix = LegacyFixBranchPrefix
+	}
+	if !strings.HasPrefix(b, prefix) || len(b) > 200 || len(b) == len(prefix) {
 		return false
 	}
 	if strings.Contains(b, "..") || strings.Contains(b, "//") || strings.Contains(b, "@{") ||
@@ -114,7 +122,7 @@ func fullCommit(s string) bool { return ValidCommit(s) && (len(s) == 40 || len(s
 
 func checkCommitArgs(branch, parent, message string, files []FileChange) error {
 	if !ValidFixBranch(branch) {
-		return errors.New("scm: PATHOS only writes to " + FixBranchPrefix + "* branches")
+		return errors.New("scm: Governed Code only writes to " + FixBranchPrefix + "* branches")
 	}
 	if !fullCommit(parent) {
 		return errors.New("scm: invalid parent commit")
@@ -140,7 +148,7 @@ func checkCommitArgs(branch, parent, message string, files []FileChange) error {
 
 func checkPRSpec(s PullRequestSpec) error {
 	if !ValidFixBranch(s.Branch) {
-		return errors.New("scm: PATHOS only opens pull requests from " + FixBranchPrefix + "* branches")
+		return errors.New("scm: Governed Code only opens pull requests from " + FixBranchPrefix + "* branches")
 	}
 	if !validBaseBranch(s.BaseBranch) || s.BaseBranch == s.Branch {
 		return errors.New("scm: invalid target branch")

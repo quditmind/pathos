@@ -98,7 +98,7 @@ export function ReaSettingsPage() {
           ) : (
             <>
               {!tools.data.worker_online && (
-                <Alert tone="warning">No reverse-engineering worker is online, so installed versions are unknown and analyses wait in the queue (PTH-REA-1002).</Alert>
+                <Alert tone="warning">No reverse-engineering worker is online, so installed versions are unknown and analyses wait in the queue (GC-REA-1002).</Alert>
               )}
               <Table>
                 <thead>

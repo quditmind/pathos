@@ -4,7 +4,7 @@ package diag
 
 var aiEntries = []Entry{
 	{
-		Code: "PTH-AI-1001", Area: "AI", Category: "configuration", Severity: SevInfo, HTTPStatus: 409,
+		Code: "GC-AI-1001", Area: "AI", Category: "configuration", Severity: SevInfo, HTTPStatus: 409,
 		Title:          "No AI configuration",
 		Description:    "The organization has no default AI configuration (provider and model), so AI features cannot run.",
 		ConfirmedCause: "No default AI configuration exists.",
@@ -17,7 +17,7 @@ var aiEntries = []Entry{
 		Source:         "internal/ai/assist.go (ErrNotConfigured), internal/analyst/service.go, internal/review/aiassist.go",
 	},
 	{
-		Code: "PTH-AI-1002", Area: "AI", Category: "configuration", Severity: SevInfo, HTTPStatus: 409,
+		Code: "GC-AI-1002", Area: "AI", Category: "configuration", Severity: SevInfo, HTTPStatus: 409,
 		Title:          "AI assistance disabled",
 		Description:    "AI assistance is switched off in the Human Eye settings of the organization.",
 		ConfirmedCause: "AI assistance is disabled by the organization's settings.",
@@ -30,7 +30,7 @@ var aiEntries = []Entry{
 		Source:         "internal/review/aiassist.go",
 	},
 	{
-		Code: "PTH-AI-1003", Area: "AI", Category: "authentication", Severity: SevError, HTTPStatus: 502,
+		Code: "GC-AI-1003", Area: "AI", Category: "authentication", Severity: SevError, HTTPStatus: 502,
 		Title:          "AI provider rejected the API key",
 		Description:    "The AI provider answered that the API key is invalid or not allowed.",
 		ConfirmedCause: "The provider rejected the configured API key.",
@@ -42,7 +42,7 @@ var aiEntries = []Entry{
 		Source:         "internal/ai/provider.go (ErrAuth), internal/ai/service.go",
 	},
 	{
-		Code: "PTH-AI-1004", Area: "AI", Category: "capacity", Severity: SevWarning, HTTPStatus: 502,
+		Code: "GC-AI-1004", Area: "AI", Category: "capacity", Severity: SevWarning, HTTPStatus: 502,
 		Title:          "AI provider rate limit reached",
 		Description:    "The AI provider refused the request because of its rate limit.",
 		ConfirmedCause: "The provider's rate limit for this key is exhausted.",
@@ -54,7 +54,7 @@ var aiEntries = []Entry{
 		Source:         "internal/ai/provider.go (ErrRateLimited), internal/ai/service.go",
 	},
 	{
-		Code: "PTH-AI-1005", Area: "AI", Category: "provider", Severity: SevInfo, HTTPStatus: 422,
+		Code: "GC-AI-1005", Area: "AI", Category: "provider", Severity: SevInfo, HTTPStatus: 422,
 		Title:          "AI model declined to answer",
 		Description:    "The model refused the request (safety refusal).",
 		ConfirmedCause: "The provider reported a refusal.",
@@ -67,7 +67,7 @@ var aiEntries = []Entry{
 		Source:         "internal/ai/provider.go (ErrRefused), internal/analyst/service.go, internal/review/aiassist.go",
 	},
 	{
-		Code: "PTH-AI-1006", Area: "AI", Category: "provider", Severity: SevError, HTTPStatus: 502,
+		Code: "GC-AI-1006", Area: "AI", Category: "provider", Severity: SevError, HTTPStatus: 502,
 		Title:          "AI request failed",
 		Description:    "The AI request failed: network error, provider error, a response truncated at the token limit, or output that failed validation.",
 		ConfirmedCause: "The AI call did not return a valid answer.",
@@ -79,7 +79,7 @@ var aiEntries = []Entry{
 		Source: "internal/analyst/service.go, internal/review/aiassist.go, internal/ai/service.go, internal/ai/provider.go (ErrTruncated)",
 	},
 	{
-		Code: "PTH-AI-1007", Area: "AI", Category: "availability", Severity: SevWarning, HTTPStatus: 503,
+		Code: "GC-AI-1007", Area: "AI", Category: "availability", Severity: SevWarning, HTTPStatus: 503,
 		Title:          "AI service not available on this server",
 		Description:    "The API instance was started without the AI service.",
 		ConfirmedCause: "The AI service is not wired on this server.",
@@ -92,7 +92,7 @@ var aiEntries = []Entry{
 		Source:         "internal/review/aiassist.go",
 	},
 	{
-		Code: "PTH-AI-1008", Area: "AI", Category: "capacity", Severity: SevInfo, HTTPStatus: 429,
+		Code: "GC-AI-1008", Area: "AI", Category: "capacity", Severity: SevInfo, HTTPStatus: 429,
 		Title:          "AI daily limit reached",
 		Description:    "The AI configuration's daily request limit for this feature is used up.",
 		ConfirmedCause: "The configuration's daily limit is reached.",
@@ -104,7 +104,7 @@ var aiEntries = []Entry{
 		Source:         "internal/analyst/service.go, internal/review/aiassist.go, internal/scans/aifixes.go",
 	},
 	{
-		Code: "PTH-AI-1009", Area: "AI", Category: "validation", Severity: SevWarning, HTTPStatus: 502,
+		Code: "GC-AI-1009", Area: "AI", Category: "validation", Severity: SevWarning, HTTPStatus: 502,
 		Title:          "AI patch could not be applied",
 		Description:    "The AI proposed a patch that does not apply to the source it was given.",
 		ConfirmedCause: "The proposed patch failed validation against the source.",
@@ -117,7 +117,7 @@ var aiEntries = []Entry{
 		Source:         "internal/review/aiassist.go",
 	},
 	{
-		Code: "PTH-AI-1010", Area: "AI", Category: "configuration", Severity: SevInfo, HTTPStatus: 409,
+		Code: "GC-AI-1010", Area: "AI", Category: "configuration", Severity: SevInfo, HTTPStatus: 409,
 		Title:          "AI request needs more context",
 		Description:    "The AI request needs the finding's source code or score, which is not available or not allowed to be sent.",
 		ConfirmedCause: "The required source context or score is missing for this item.",
@@ -130,9 +130,9 @@ var aiEntries = []Entry{
 		Source:         "internal/review/aiassist.go",
 	},
 	{
-		Code: "PTH-AI-1011", Area: "AI", Category: "validation", Severity: SevWarning, HTTPStatus: 413,
+		Code: "GC-AI-1011", Area: "AI", Category: "validation", Severity: SevWarning, HTTPStatus: 413,
 		Title:          "AI request too large",
-		Description:    "The redacted request payload exceeds the size PATHOS sends to a model.",
+		Description:    "The redacted request payload exceeds the size Governed Code sends to a model.",
 		ConfirmedCause: "The payload after redaction is above the limit.",
 		Proven:         true,
 		ProbableCauses: []string{"A report over many findings", "Very long evidence"},
@@ -141,12 +141,12 @@ var aiEntries = []Entry{
 		Verify:         []string{"The narrower request completes."},
 		Source:         "internal/ai/generate.go",
 	},
-	// PATHOS 3.0 M7: AI evidence records, model per task, replay, threat
-	// suggestions (docs/aspm/PATHOS_AI_SECURITY_INTELLIGENCE.md).
+	// Governed Code 3.0 M7: AI evidence records, model per task, replay, threat
+	// suggestions (docs/aspm/GOVERNED_CODE_AI_SECURITY_INTELLIGENCE.md).
 	{
-		Code: "PTH-AI-1101", Area: "AI", Category: "policy", Severity: SevInfo, HTTPStatus: 409,
+		Code: "GC-AI-1101", Area: "AI", Category: "policy", Severity: SevInfo, HTTPStatus: 409,
 		Title:          "Source code may not be sent to this AI configuration",
-		Description:    "The request needs source code, and the AI configuration chosen for the task does not allow sending code (\"Send code context\" is off). For a cloud model this is the administrator's explicit permission; PATHOS never sends code to a cloud model without it. The refusal is recorded as an AI evidence record with status disabled.",
+		Description:    "The request needs source code, and the AI configuration chosen for the task does not allow sending code (\"Send code context\" is off). For a cloud model this is the administrator's explicit permission; Governed Code never sends code to a cloud model without it. The refusal is recorded as an AI evidence record with status disabled.",
 		ConfirmedCause: "The task's AI configuration has send code context off.",
 		Proven:         true,
 		ProbableCauses: []string{"The task uses a cloud configuration that does not allow code (the safe default)", "No self-hosted configuration exists for code-bearing tasks", "A replayed record sent code and its configuration no longer allows it"},
@@ -157,7 +157,7 @@ var aiEntries = []Entry{
 		Source:         "internal/ai/evidence.go (invoke), internal/ai/fix.go, internal/ai/evidence_api.go",
 	},
 	{
-		Code: "PTH-AI-1102", Area: "AI", Category: "validation", Severity: SevInfo, HTTPStatus: 422,
+		Code: "GC-AI-1102", Area: "AI", Category: "validation", Severity: SevInfo, HTTPStatus: 422,
 		Title:          "Invalid AI task assignment, evidence setting or review",
 		Description:    "A model-per-task assignment names an unknown task or a configuration that does not exist or is archived, the evidence retention is outside 1 to 3650 days, or an evidence review decision is not accepted or rejected.",
 		ConfirmedCause: "The request failed validation (the message names the field).",
@@ -170,7 +170,7 @@ var aiEntries = []Entry{
 		Source:         "internal/ai/tasks.go, internal/ai/evidence_api.go",
 	},
 	{
-		Code: "PTH-AI-1103", Area: "AI", Category: "conflict", Severity: SevInfo, HTTPStatus: 409,
+		Code: "GC-AI-1103", Area: "AI", Category: "conflict", Severity: SevInfo, HTTPStatus: 409,
 		Title:          "AI conclusion already decided or not reviewable",
 		Description:    "A person already accepted or rejected this AI evidence record, or the record proposes nothing to decide (a failed or refused call, a replay, or the call record of threat suggestions, whose items are decided one by one).",
 		ConfirmedCause: "The record's review decision is final or the record is not reviewable.",
@@ -183,7 +183,7 @@ var aiEntries = []Entry{
 		Source:         "internal/ai/evidence_api.go",
 	},
 	{
-		Code: "PTH-AI-1201", Area: "AI", Category: "dependency", Severity: SevWarning, HTTPStatus: 409,
+		Code: "GC-AI-1201", Area: "AI", Category: "dependency", Severity: SevWarning, HTTPStatus: 409,
 		Title:          "Replay impossible: the model's configuration or provider is gone",
 		Description:    "A replay re-sends the stored prompt to the same AI configuration version and provider. The provider was deleted or the record names no configuration version, so the same model cannot be called.",
 		ConfirmedCause: "The record's configuration version or provider no longer exists.",
@@ -195,7 +195,7 @@ var aiEntries = []Entry{
 		Source:         "internal/ai/evidence_api.go",
 	},
 	{
-		Code: "PTH-AI-1202", Area: "AI", Category: "retention", Severity: SevInfo, HTTPStatus: 409,
+		Code: "GC-AI-1202", Area: "AI", Category: "retention", Severity: SevInfo, HTTPStatus: 409,
 		Title:          "Replay impossible: the prompt is no longer stored",
 		Description:    "The redacted prompt and response are kept for the organization's AI evidence retention (180 days by default) and then deleted; with prompt storage off they are never kept. The record keeps its hashes, model, steps, conclusion and review.",
 		ConfirmedCause: "The record's payload was purged by retention or never stored.",
@@ -208,7 +208,7 @@ var aiEntries = []Entry{
 		Source:         "internal/ai/evidence_api.go, internal/ai/tasks.go (Retain)",
 	},
 	{
-		Code: "PTH-AI-1203", Area: "AI", Category: "capacity", Severity: SevInfo, HTTPStatus: 429,
+		Code: "GC-AI-1203", Area: "AI", Category: "capacity", Severity: SevInfo, HTTPStatus: 429,
 		Title:          "Replay limit reached",
 		Description:    "Replays send the stored prompt again and cost tokens, so an organization can replay at most 30 records per hour.",
 		ConfirmedCause: "30 replays were made in the organization in the last hour.",
@@ -220,30 +220,30 @@ var aiEntries = []Entry{
 		Source:         "internal/ai/evidence_api.go",
 	},
 	{
-		Code: "PTH-AI-1204", Area: "AI", Category: "validation", Severity: SevInfo, HTTPStatus: 409,
-		Title:          "Replay impossible: produced outside PATHOS",
-		Description:    "The record holds an AI review a person submitted through the MCP server with their own assistant. PATHOS never saw the prompt, so it cannot replay it.",
+		Code: "GC-AI-1204", Area: "AI", Category: "validation", Severity: SevInfo, HTTPStatus: 409,
+		Title:          "Replay impossible: produced outside Governed Code",
+		Description:    "The record holds an AI review a person submitted through the MCP server with their own assistant. Governed Code never saw the prompt, so it cannot replay it.",
 		ConfirmedCause: "The record's provider is the person's own assistant (location user).",
 		Proven:         true,
 		ProbableCauses: []string{"An interactive MCP review"},
 		Impact:         "The record shows the conclusion and its author only.",
-		Actions:        []string{"Request an AI review in PATHOS for a replayable record, or decide the finding manually."},
+		Actions:        []string{"Request an AI review in Governed Code for a replayable record, or decide the finding manually."},
 		Verify:         []string{"Not applicable."},
 		Source:         "internal/ai/evidence_api.go",
 	},
 	{
-		Code: "PTH-AI-1205", Area: "AI", Category: "retention", Severity: SevError,
+		Code: "GC-AI-1205", Area: "AI", Category: "retention", Severity: SevError,
 		Title:          "AI evidence retention job failed",
 		Description:    "The background job that deletes redacted AI prompts and responses past the organization's retention failed; payloads past retention stay until the next successful run.",
 		ConfirmedCause: "The retention query failed (see the jobs log).",
 		ProbableCauses: []string{"The database was unavailable", "A long-running lock on ai_evidence_payloads"},
 		Impact:         "Prompts may be kept longer than the retention period until the job succeeds.",
 		Actions:        []string{"Check the jobs container log for the error and the database health.", "The job runs every maintenance tick; confirm the next run logs no error."},
-		Verify:         []string{"The jobs log shows no PTH-AI-1205 and old records show \"prompt deleted (retention)\"."},
-		Source:         "cmd/pathos/main.go (runJobs), internal/ai/tasks.go (Retain)",
+		Verify:         []string{"The jobs log shows no GC-AI-1205 and old records show \"prompt deleted (retention)\"."},
+		Source:         "cmd/governedcode/main.go (runJobs), internal/ai/tasks.go (Retain)",
 	},
 	{
-		Code: "PTH-AI-1301", Area: "AI", Category: "dependency", Severity: SevInfo, HTTPStatus: 409,
+		Code: "GC-AI-1301", Area: "AI", Category: "dependency", Severity: SevInfo, HTTPStatus: 409,
 		Title:          "No diagram to suggest threats from",
 		Description:    "AI threat suggestions reason over the draft's data-flow diagram (CodeGraph elements, flows and trust boundaries), and the draft has no diagram elements.",
 		ConfirmedCause: "The threat model draft has no elements.",
@@ -256,7 +256,7 @@ var aiEntries = []Entry{
 		Source:         "internal/threatmodel/suggest.go",
 	},
 	{
-		Code: "PTH-AI-1302", Area: "AI", Category: "workflow", Severity: SevInfo, HTTPStatus: 422,
+		Code: "GC-AI-1302", Area: "AI", Category: "workflow", Severity: SevInfo, HTTPStatus: 422,
 		Title:          "AI-suggested threats await a decision",
 		Description:    "A threat model version cannot be submitted for review while it holds AI-suggested threats no person has accepted: every AI conclusion stays a proposal until a person decides it.",
 		ConfirmedCause: "The draft has AI-inferred threats whose evidence record is pending.",
@@ -272,7 +272,7 @@ var aiEntries = []Entry{
 
 var remEntries = []Entry{
 	{
-		Code: "PTH-REM-1001", Area: "REM", Category: "configuration", Severity: SevInfo, HTTPStatus: 422,
+		Code: "GC-REM-1001", Area: "REM", Category: "configuration", Severity: SevInfo, HTTPStatus: 422,
 		Title:          "Fix pull request not available",
 		Description:    "A fix pull request cannot be opened for this item: no applicable fix, the repository's provider cannot open pull requests, or fix PRs are off for the repository.",
 		ConfirmedCause: "The item does not qualify for an automated fix pull request (see the message).",
@@ -285,7 +285,7 @@ var remEntries = []Entry{
 		Source:         "internal/scans/fixprs.go, internal/scans/aifixes.go",
 	},
 	{
-		Code: "PTH-REM-1002", Area: "REM", Category: "configuration", Severity: SevInfo, HTTPStatus: 422,
+		Code: "GC-REM-1002", Area: "REM", Category: "configuration", Severity: SevInfo, HTTPStatus: 422,
 		Title:          "Verified AI fix not available",
 		Description:    "Verified AI fixes are not available for this finding (category, settings or missing source).",
 		ConfirmedCause: "The finding does not qualify for a verified AI fix.",
@@ -298,7 +298,7 @@ var remEntries = []Entry{
 		Source:         "internal/scans/aifixes.go",
 	},
 	{
-		Code: "PTH-REM-1003", Area: "REM", Category: "integrity", Severity: SevWarning, HTTPStatus: 422,
+		Code: "GC-REM-1003", Area: "REM", Category: "integrity", Severity: SevWarning, HTTPStatus: 422,
 		Title:          "AI fix not verified",
 		Description:    "Only a fix whose verification passed (tests and re-scan in the worker sandbox) can be turned into a pull request.",
 		ConfirmedCause: "The fix's verification did not pass.",
@@ -311,7 +311,7 @@ var remEntries = []Entry{
 		Source:         "internal/scans/aifixes.go",
 	},
 	{
-		Code: "PTH-REM-1004", Area: "REM", Category: "provider", Severity: SevError, HTTPStatus: 502,
+		Code: "GC-REM-1004", Area: "REM", Category: "provider", Severity: SevError, HTTPStatus: 502,
 		Title:          "Fix pull request could not be created",
 		Description:    "Creating the branch, commit or pull request at the provider failed.",
 		ConfirmedCause: "The provider refused or failed the pull request (see the message).",
@@ -323,7 +323,7 @@ var remEntries = []Entry{
 		Source:         "internal/scans/fixprs.go, internal/scm/pullrequest.go (ErrConflict)",
 	},
 	{
-		Code: "PTH-REM-1005", Area: "REM", Category: "availability", Severity: SevWarning, HTTPStatus: 502,
+		Code: "GC-REM-1005", Area: "REM", Category: "availability", Severity: SevWarning, HTTPStatus: 502,
 		Title:          "Source not available for the fix",
 		Description:    "The source file needed for the AI fix could not be read from the provider or snapshot.",
 		ConfirmedCause: "Reading the source for the fix failed.",
@@ -335,7 +335,7 @@ var remEntries = []Entry{
 		Source:         "internal/scans/aifixes.go",
 	},
 	{
-		Code: "PTH-REM-1101", Area: "REM", Category: "workflow", Severity: SevInfo, HTTPStatus: 409,
+		Code: "GC-REM-1101", Area: "REM", Category: "workflow", Severity: SevInfo, HTTPStatus: 409,
 		Title:          "Remediation status change not allowed",
 		Description:    "The requested status change of a remediation item is not allowed. An item closes only when a verification proves the fix; while a verification runs the status cannot be changed by hand.",
 		ConfirmedCause: "The transition is not in the allowed set (closed is set only by a verification that proved the fix).",
@@ -348,9 +348,9 @@ var remEntries = []Entry{
 		Source:         "internal/remediation/items.go",
 	},
 	{
-		Code: "PTH-REM-1102", Area: "REM", Category: "configuration", Severity: SevInfo, HTTPStatus: 409,
+		Code: "GC-REM-1102", Area: "REM", Category: "configuration", Severity: SevInfo, HTTPStatus: 409,
 		Title:          "Fix cannot be verified",
-		Description:    "PATHOS cannot verify this item's fix: a targeted rescan needs a finding with a file, a scanner a worker can re-run, a recorded commit and an SCM connection; a verification with an existing scan needs a succeeded scan of the scan branch.",
+		Description:    "Governed Code cannot verify this item's fix: a targeted rescan needs a finding with a file, a scanner a worker can re-run, a recorded commit and an SCM connection; a verification with an existing scan needs a succeeded scan of the scan branch.",
 		ConfirmedCause: "A precondition of the verification is missing (named in the message).",
 		Proven:         true,
 		ProbableCauses: []string{"The finding comes only from an imported report", "The repository is an upload without an SCM connection", "The finding has no file location", "The given scan did not succeed or is a pull request scan"},
@@ -361,7 +361,7 @@ var remEntries = []Entry{
 		Source:         "internal/remediation/verify.go",
 	},
 	{
-		Code: "PTH-REM-1103", Area: "REM", Category: "conflict", Severity: SevInfo, HTTPStatus: 409,
+		Code: "GC-REM-1103", Area: "REM", Category: "conflict", Severity: SevInfo, HTTPStatus: 409,
 		Title:          "Finding already in an open remediation item",
 		Description:    "Each finding belongs to at most one active remediation item.",
 		ConfirmedCause: "One of the findings is linked to an item that is not closed or won't fix.",
@@ -374,7 +374,7 @@ var remEntries = []Entry{
 		Source:         "internal/remediation/items.go",
 	},
 	{
-		Code: "PTH-REM-1104", Area: "REM", Category: "conflict", Severity: SevInfo, HTTPStatus: 409,
+		Code: "GC-REM-1104", Area: "REM", Category: "conflict", Severity: SevInfo, HTTPStatus: 409,
 		Title:          "Verification already running",
 		Description:    "A verification of this item is queued or running; one runs at a time.",
 		ConfirmedCause: "The item has a verification with status queued or running.",
@@ -387,7 +387,7 @@ var remEntries = []Entry{
 		Source:         "internal/remediation/verify.go",
 	},
 	{
-		Code: "PTH-REM-1105", Area: "REM", Category: "worker", Severity: SevWarning,
+		Code: "GC-REM-1105", Area: "REM", Category: "worker", Severity: SevWarning,
 		Title:          "Fix verification failed in the worker",
 		Description:    "The targeted rescan could not run: cloning, the scanner or the result upload failed, or the worker lease expired three times.",
 		ConfirmedCause: "The verification ended with status failed (reason recorded on it).",
@@ -399,7 +399,7 @@ var remEntries = []Entry{
 		Source:         "internal/remediation/verify.go, internal/worker/remediation.go",
 	},
 	{
-		Code: "PTH-REM-1106", Area: "REM", Category: "evidence", Severity: SevInfo,
+		Code: "GC-REM-1106", Area: "REM", Category: "evidence", Severity: SevInfo,
 		Title:          "Rescan inconclusive",
 		Description:    "The scanner did not report the finding on the code before the fix, so its absence afterwards proves nothing; the item is not closed.",
 		ConfirmedCause: "The verification result is inconclusive: a finding was not reproduced on the before commit.",
@@ -413,7 +413,7 @@ var remEntries = []Entry{
 
 var repEntries = []Entry{
 	{
-		Code: "PTH-REP-1001", Area: "REP", Category: "authorization", Severity: SevInfo, HTTPStatus: 403,
+		Code: "GC-REP-1001", Area: "REP", Category: "authorization", Severity: SevInfo, HTTPStatus: 403,
 		Title:          "Export permission required",
 		Description:    "Exporting or scheduling report data needs the findings.export permission.",
 		ConfirmedCause: "You lack findings.export.",
@@ -425,19 +425,19 @@ var repEntries = []Entry{
 		Source:         "internal/reporting/reports.go",
 	},
 	{
-		Code: "PTH-REP-1002", Area: "REP", Category: "provider", Severity: SevWarning,
+		Code: "GC-REP-1002", Area: "REP", Category: "provider", Severity: SevWarning,
 		Title:          "AI narrative not generated",
 		Description:    "The AI analyst report was created with figures only, because the narrative could not be generated.",
 		ConfirmedCause: "The narrative step failed or AI is not available (reason stored on the report).",
 		ProbableCauses: []string{"No AI provider is configured", "The AI request failed", "The requester lacks ai.review"},
 		Impact:         "The report has figures but no narrative.",
-		Actions:        []string{"Fix the AI configuration (see PTH-AI codes) and create the report again."},
+		Actions:        []string{"Fix the AI configuration (see GC-AI codes) and create the report again."},
 		Verify:         []string{"A new report has a narrative."},
 		AIHelp:         true,
 		Source:         "internal/analyst/reports.go",
 	},
 	{
-		Code: "PTH-REP-1003", Area: "REP", Category: "configuration", Severity: SevInfo, HTTPStatus: 409,
+		Code: "GC-REP-1003", Area: "REP", Category: "configuration", Severity: SevInfo, HTTPStatus: 409,
 		Title:          "Developer attribution disabled",
 		Description:    "Developer insights by person need attribution, which is off for the organization.",
 		ConfirmedCause: "Attribution is disabled.",
@@ -450,7 +450,7 @@ var repEntries = []Entry{
 		Source:         "internal/insights/api.go",
 	},
 	{
-		Code: "PTH-REP-1004", Area: "REP", Category: "internal", Severity: SevError,
+		Code: "GC-REP-1004", Area: "REP", Category: "internal", Severity: SevError,
 		Title:          "Scheduled report could not be queued",
 		Description:    "The scheduler could not create the notifications of due scheduled reports.",
 		ConfirmedCause: "Queuing the due reports failed (see the scheduler log).",
@@ -465,7 +465,7 @@ var repEntries = []Entry{
 
 var monEntries = []Entry{
 	{
-		Code: "PTH-MON-1001", Area: "MON", Category: "connectivity", Severity: SevError,
+		Code: "GC-MON-1001", Area: "MON", Category: "connectivity", Severity: SevError,
 		Title:          "Runtime sync failed",
 		Description:    "Synchronising a Kubernetes cluster or container registry connection failed.",
 		ConfirmedCause: "The sync ended with an error (stored as the connection's last error).",
@@ -477,7 +477,7 @@ var monEntries = []Entry{
 		Source:         "internal/runtimectx/sync.go",
 	},
 	{
-		Code: "PTH-MON-1002", Area: "MON", Category: "internal", Severity: SevError,
+		Code: "GC-MON-1002", Area: "MON", Category: "internal", Severity: SevError,
 		Title:          "SLA breach detection failed",
 		Description:    "The periodic SLA breach detection could not run.",
 		ConfirmedCause: "SLA breach detection returned an error (see the jobs log).",
@@ -489,7 +489,7 @@ var monEntries = []Entry{
 		Source:         "internal/notify/dispatch.go",
 	},
 	{
-		Code: "PTH-MON-1003", Area: "MON", Category: "internal", Severity: SevError,
+		Code: "GC-MON-1003", Area: "MON", Category: "internal", Severity: SevError,
 		Title:          "Notification dispatch failed",
 		Description:    "Turning events into notifications (in-app, e-mail, webhooks) failed in the jobs role.",
 		ConfirmedCause: "The dispatcher returned an error (see the jobs log).",
@@ -503,7 +503,7 @@ var monEntries = []Entry{
 }
 
 // catalogue is every entry.
-var catalogue = concat(platEntries, authEntries, connEntries, connM2Entries, connKindEntries, syncEntries, onbEntries, discEntries, graphEntries, tmEntries, reaEntries, scanEntries, workEntries,
+var catalogue = concat(platEntries, upgradeEntries, authEntries, connEntries, connM2Entries, connKindEntries, syncEntries, onbEntries, discEntries, graphEntries, tmEntries, reaEntries, scanEntries, workEntries,
 	gateEntries, aiEntries, remEntries, repEntries, monEntries, m9Entries, entries22x)
 
 func concat(parts ...[]Entry) []Entry {

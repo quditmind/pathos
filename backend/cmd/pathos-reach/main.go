@@ -20,7 +20,7 @@ import (
 	"fmt"
 	"os"
 
-	"pathos/internal/reachscan"
+	"governedcode/internal/reachscan"
 )
 
 var version = "dev"

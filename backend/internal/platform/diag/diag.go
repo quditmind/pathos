@@ -1,5 +1,5 @@
-// Package diag is the PATHOS diagnostic engine: the error catalogue (the
-// single source of truth for every PTH-<AREA>-<NNNN> code), the structured
+// Package diag is the Governed Code diagnostic engine: the error catalogue (the
+// single source of truth for every GC-<AREA>-<NNNN> code), the structured
 // error details added to API error responses, the generated troubleshooting
 // documentation (docs/troubleshooting/*.md, `make docs-errors`) and the
 // catalogue fallback of AI troubleshooting.
@@ -8,7 +8,7 @@
 // (httpx.Error.WithDiag, a log attribute "error_code") or through the
 // legacy short code the error already carried ("not_found",
 // "invalid_token", ...), which the catalogue maps (Entry.Legacy). Every
-// API error therefore carries a code; PTH-PLAT-0001 is the fallback.
+// API error therefore carries a code; GC-PLAT-0001 is the fallback.
 package diag
 
 import (
@@ -20,7 +20,7 @@ import (
 )
 
 // Fallback is the code of an unexpected error with no closer match.
-const Fallback = "PTH-PLAT-0001"
+const Fallback = "GC-PLAT-0001"
 
 // Severity values.
 const (
@@ -101,7 +101,7 @@ func (e Entry) DocsSlug() string { return strings.ToLower(e.Area) + "#" + e.Code
 func (e Entry) DocsURL() string { return "/help/troubleshooting/" + e.DocsSlug() }
 
 // CodeRe is the code format.
-var CodeRe = regexp.MustCompile(`^PTH-(PLAT|AUTH|CONN|SYNC|ONB|DISC|GRAPH|TM|REA|SCAN|WORK|AI|GATE|REM|REP|MON)-[0-9]{4}$`)
+var CodeRe = regexp.MustCompile(`^GC-(PLAT|AUTH|CONN|SYNC|ONB|DISC|GRAPH|TM|REA|SCAN|WORK|AI|GATE|REM|REP|MON)-[0-9]{4}$`)
 
 var (
 	byCode   map[string]Entry
@@ -132,7 +132,7 @@ func (e Entry) check() error {
 	switch {
 	case !CodeRe.MatchString(e.Code):
 		return fmt.Errorf("diag: invalid code %q", e.Code)
-	case !strings.HasPrefix(e.Code, "PTH-"+e.Area+"-"):
+	case !strings.HasPrefix(e.Code, "GC-"+e.Area+"-"):
 		return fmt.Errorf("diag: %s: area %q does not match the code", e.Code, e.Area)
 	case !slices.Contains([]string{SevInfo, SevWarning, SevError, SevCritical}, e.Severity):
 		return fmt.Errorf("diag: %s: invalid severity %q", e.Code, e.Severity)
@@ -145,7 +145,12 @@ func (e Entry) check() error {
 }
 
 // Lookup returns the entry of code.
+// Codes written by PATHOS 3.x (PTH-<AREA>-<NNNN>) resolve to the same
+// entry (GC-<AREA>-<NNNN>).
 func Lookup(code string) (Entry, bool) {
+	if rest, ok := strings.CutPrefix(code, "PTH-"); ok {
+		code = "GC-" + rest
+	}
 	e, ok := byCode[code]
 	return e, ok
 }
@@ -183,27 +188,27 @@ func All() []Entry {
 func ForStatus(status int) string {
 	switch status {
 	case 400:
-		return "PTH-PLAT-0002"
+		return "GC-PLAT-0002"
 	case 401:
-		return "PTH-AUTH-1001"
+		return "GC-AUTH-1001"
 	case 403:
-		return "PTH-AUTH-1002"
+		return "GC-AUTH-1002"
 	case 404, 405:
-		return "PTH-PLAT-0004"
+		return "GC-PLAT-0004"
 	case 409:
-		return "PTH-PLAT-0005"
+		return "GC-PLAT-0005"
 	case 410:
-		return "PTH-PLAT-0010"
+		return "GC-PLAT-0010"
 	case 413:
-		return "PTH-PLAT-0007"
+		return "GC-PLAT-0007"
 	case 415:
-		return "PTH-PLAT-0006"
+		return "GC-PLAT-0006"
 	case 422:
-		return "PTH-PLAT-0003"
+		return "GC-PLAT-0003"
 	case 429:
-		return "PTH-PLAT-0008"
+		return "GC-PLAT-0008"
 	case 502, 503, 504:
-		return "PTH-PLAT-0009"
+		return "GC-PLAT-0009"
 	}
 	return Fallback
 }
@@ -228,7 +233,7 @@ type Cause struct {
 }
 
 // Detail is the diagnostic part of an API error ("error" object fields
-// added by PATHOS 3.0; the legacy "code" and "message" stay as they were).
+// added by Governed Code 3.0; the legacy "code" and "message" stay as they were).
 type Detail struct {
 	ErrorCode      string   `json:"error_code"`
 	Title          string   `json:"title"`

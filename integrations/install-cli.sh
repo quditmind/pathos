@@ -1,19 +1,19 @@
 #!/bin/sh
-# Installs the PATHOS CLI ("pathos") from a GitHub release and verifies it
+# Installs the Governed Code CLI ("governedcode") from a GitHub release and verifies it
 # against the release's sha256 checksums (and, when cosign is installed,
 # the keyless signature of the checksum file).
 #
-#   PATHOS_CLI_VERSION   release version, e.g. 3.0.2 (required)
-#   PATHOS_CLI_REPO      GitHub repository of the release (default quditmind/pathos)
-#   PATHOS_CLI_DIR       install directory (default ./.pathos-cli)
+#   GOVERNED_CODE_CLI_VERSION   release version, e.g. 3.0.2 (required)
+#   GOVERNED_CODE_CLI_REPO      GitHub repository of the release (default quditmind/pathos)
+#   GOVERNED_CODE_CLI_DIR       install directory (default ./.governedcode-cli)
 #
 # Prints the path of the installed binary on the last line.
 set -eu
 
-version="${PATHOS_CLI_VERSION:?set PATHOS_CLI_VERSION, e.g. 3.0.2}"
+version="${GOVERNED_CODE_CLI_VERSION:?set GOVERNED_CODE_CLI_VERSION, e.g. 3.0.2}"
 version="${version#v}"
-repo="${PATHOS_CLI_REPO:-quditmind/pathos}"
-dir="${PATHOS_CLI_DIR:-./.pathos-cli}"
+repo="${GOVERNED_CODE_CLI_REPO:-quditmind/pathos}"
+dir="${GOVERNED_CODE_CLI_DIR:-./.governedcode-cli}"
 
 case "$(uname -s)" in
   Linux) os=linux ;;
@@ -28,7 +28,7 @@ case "$(uname -m)" in
 esac
 ext=""
 [ "$os" = windows ] && ext=".exe"
-asset="pathos_${version}_${os}_${arch}${ext}"
+asset="governedcode_${version}_${os}_${arch}${ext}"
 base="https://github.com/${repo}/releases/download/v${version}"
 
 mkdir -p "$dir"
@@ -59,7 +59,7 @@ if command -v cosign >/dev/null 2>&1; then
     --certificate-oidc-issuer https://token.actions.githubusercontent.com >&2
 fi
 
-mv "$asset" "pathos${ext}"
-chmod +x "pathos${ext}"
-echo "PATHOS CLI ${version} (${os}/${arch}) verified" >&2
-echo "$(pwd)/pathos${ext}"
+mv "$asset" "governedcode${ext}"
+chmod +x "governedcode${ext}"
+echo "Governed Code CLI ${version} (${os}/${arch}) verified" >&2
+echo "$(pwd)/governedcode${ext}"

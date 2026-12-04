@@ -14,7 +14,7 @@
    "extra": {
     "message": "route|Get|/api/products/{id}|h.getProduct",
     "metadata": {
-     "pathos_graph": {
+     "governedcode_graph": {
       "kind": "route",
       "framework": "chi",
       "requires_import": "go-chi/chi"
@@ -34,7 +34,7 @@
    "extra": {
     "message": "route|Get|/api/products/{id}|h.getProduct",
     "metadata": {
-     "pathos_graph": {
+     "governedcode_graph": {
       "kind": "route",
       "framework": "echo|fiber|gin",
       "requires_import": "gin-gonic/gin|labstack/echo|gofiber/fiber"
@@ -54,7 +54,7 @@
    "extra": {
     "message": "route|Post|/api/products|h.addProduct",
     "metadata": {
-     "pathos_graph": {
+     "governedcode_graph": {
       "kind": "route",
       "framework": "chi",
       "requires_import": "go-chi/chi"
@@ -74,7 +74,7 @@
    "extra": {
     "message": "route|Post|/api/products|h.addProduct",
     "metadata": {
-     "pathos_graph": {
+     "governedcode_graph": {
       "kind": "route",
       "framework": "echo|fiber|gin",
       "requires_import": "gin-gonic/gin|labstack/echo|gofiber/fiber"
@@ -94,7 +94,7 @@
    "extra": {
     "message": "route|Get|/healthz|health",
     "metadata": {
-     "pathos_graph": {
+     "governedcode_graph": {
       "kind": "route",
       "framework": "chi",
       "requires_import": "go-chi/chi"
@@ -114,7 +114,7 @@
    "extra": {
     "message": "route|Get|/healthz|health",
     "metadata": {
-     "pathos_graph": {
+     "governedcode_graph": {
       "kind": "route",
       "framework": "echo|fiber|gin",
       "requires_import": "gin-gonic/gin|labstack/echo|gofiber/fiber"
@@ -134,7 +134,7 @@
    "extra": {
     "message": "http|https://search.partner-api.net/v1/reindex",
     "metadata": {
-     "pathos_graph": {
+     "governedcode_graph": {
       "kind": "external_call"
      }
     }
@@ -152,7 +152,7 @@
    "extra": {
     "message": "db|QueryRowContext",
     "metadata": {
-     "pathos_graph": {
+     "governedcode_graph": {
       "kind": "db",
       "technology": "sql",
       "operation": "read"
@@ -172,7 +172,7 @@
    "extra": {
     "message": "db|Scan",
     "metadata": {
-     "pathos_graph": {
+     "governedcode_graph": {
       "kind": "db",
       "technology": "sql",
       "requires_import": "gorm.io/gorm"
@@ -192,7 +192,7 @@
    "extra": {
     "message": "db|Scan",
     "metadata": {
-     "pathos_graph": {
+     "governedcode_graph": {
       "kind": "db",
       "technology": "redis",
       "requires_import": "redis/go-redis|go-redis/redis|valkey-io/valkey-go"
@@ -212,7 +212,7 @@
    "extra": {
     "message": "db|ExecContext",
     "metadata": {
-     "pathos_graph": {
+     "governedcode_graph": {
       "kind": "db",
       "technology": "sql",
       "operation": "write"
@@ -232,7 +232,7 @@
    "extra": {
     "message": "db|ExecContext",
     "metadata": {
-     "pathos_graph": {
+     "governedcode_graph": {
       "kind": "db",
       "technology": "sql",
       "operation": "write"
@@ -252,7 +252,7 @@
    "extra": {
     "message": "http|https://cdn.partner-api.net/catalog.json",
     "metadata": {
-     "pathos_graph": {
+     "governedcode_graph": {
       "kind": "external_call"
      }
     }
@@ -270,7 +270,7 @@
    "extra": {
     "message": "route|get|/store/products|async (req, res) => {\n  res.json(await listProducts());\n}",
     "metadata": {
-     "pathos_graph": {
+     "governedcode_graph": {
       "kind": "route",
       "framework": "koa|fastify|express",
       "requires_import": "express|fastify|koa|@koa/router|restify|hono"
@@ -290,7 +290,7 @@
    "extra": {
     "message": "route|get|/api/prices/{product_id}|get_price",
     "metadata": {
-     "pathos_graph": {
+     "governedcode_graph": {
       "kind": "route",
       "framework": "flask|fastapi",
       "requires_import": "flask|fastapi|quart|sanic|starlette"
@@ -310,7 +310,7 @@
    "extra": {
     "message": "db|get",
     "metadata": {
-     "pathos_graph": {
+     "governedcode_graph": {
       "kind": "db",
       "technology": "redis",
       "requires_import": "redis|aioredis|valkey"
@@ -330,7 +330,7 @@
    "extra": {
     "message": "db|set",
     "metadata": {
-     "pathos_graph": {
+     "governedcode_graph": {
       "kind": "db",
       "technology": "redis",
       "requires_import": "redis|aioredis|valkey"

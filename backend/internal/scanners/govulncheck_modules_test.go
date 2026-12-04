@@ -25,7 +25,7 @@ func TestGovulncheckModuleDirectories(t *testing.T) {
 		}
 	}
 	mod := func(dir string) string {
-		return strings.Replace(string(raw), `"scanner_name"`, `"pathos_module_dir": "`+dir+`", "scanner_name"`, 1)
+		return strings.Replace(string(raw), `"scanner_name"`, `"governedcode_module_dir": "`+dir+`", "scanner_name"`, 1)
 	}
 	two, err := ParseImport("govulncheck", "govulncheck", []byte(mod("services/api")+"\n"+mod("../../etc/web")))
 	if err != nil {

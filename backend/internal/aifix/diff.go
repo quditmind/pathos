@@ -15,7 +15,7 @@ import (
 	"strconv"
 	"strings"
 
-	"pathos/internal/scm"
+	"governedcode/internal/scm"
 )
 
 // Limits on one proposed diff.

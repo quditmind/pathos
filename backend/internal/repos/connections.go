@@ -15,13 +15,13 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"pathos/internal/audit"
-	"pathos/internal/authz"
-	"pathos/internal/featureflags"
-	"pathos/internal/platform/db"
-	"pathos/internal/platform/httpx"
-	"pathos/internal/scm"
-	"pathos/internal/secrets"
+	"governedcode/internal/audit"
+	"governedcode/internal/authz"
+	"governedcode/internal/featureflags"
+	"governedcode/internal/platform/db"
+	"governedcode/internal/platform/httpx"
+	"governedcode/internal/scm"
+	"governedcode/internal/secrets"
 )
 
 func (s *Service) registerConnections(mux *http.ServeMux) {
@@ -148,7 +148,7 @@ func validKnownHosts(text, fingerprint string) (string, error) {
 			return text, nil
 		}
 	}
-	return "", httpx.BadRequest("ssh_host_key_fingerprint does not match any key in ssh_known_hosts").WithDiag("PTH-CONN-1140")
+	return "", httpx.BadRequest("ssh_host_key_fingerprint does not match any key in ssh_known_hosts").WithDiag("GC-CONN-1140")
 }
 
 // validCABundle checks a PEM bundle ("" clears it).
@@ -773,7 +773,7 @@ func (s *Service) rotateWebhookSecret(w http.ResponseWriter, r *http.Request) {
 // setWebhookSigningToken stores (PUT {"token": "whsec_..."}) or removes
 // (DELETE) the GitLab webhook signing token. GitLab generates the token
 // (webhook settings → Generate signing token) and shows it once; with it
-// set, PATHOS requires signed deliveries (Standard Webhooks HMAC-SHA256).
+// set, Governed Code requires signed deliveries (Standard Webhooks HMAC-SHA256).
 func (s *Service) setWebhookSigningToken(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	p, err := s.requireOrg(r, authz.PermSCMManage)

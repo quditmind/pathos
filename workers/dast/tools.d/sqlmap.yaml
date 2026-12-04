@@ -12,7 +12,7 @@ license_spdx: GPL-2.0-or-later
 homepage: https://sqlmap.org
 family: dast
 targets: [url]
-command: /opt/pathos/dast/bin/dast-run
+command: /opt/governedcode/dast/bin/dast-run
 version_args: ["sqlmap", "--version"]
 args: ["sqlmap", "{target_url}", "{output}", "{tmp}"]
 ok_exit_codes: [0]

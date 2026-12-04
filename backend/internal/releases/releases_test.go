@@ -51,13 +51,13 @@ func TestOpenVEXRoundTrip(t *testing.T) {
 		{Vulnerability: "CVE-2024-1", PackageName: "lodash", PackageVersion: "4.17.20", PURL: "pkg:npm/lodash@4.17.20", Status: "false_positive"},
 		{Vulnerability: "CVE-2024-4", PackageName: "b", PackageVersion: "1", PURL: "pkg:pypi/b@1", Status: "fixed"},
 	})
-	raw, err := OpenVEXDocument("PATHOS", "https://pathos.local/vex/1", st, time.Now())
+	raw, err := OpenVEXDocument("Governed Code", "https://governedcode.local/vex/1", st, time.Now())
 	if err != nil {
 		t.Fatal(err)
 	}
 	var doc map[string]any
 	_ = json.Unmarshal(raw, &doc)
-	if doc["@context"] != "https://openvex.dev/ns/v0.2.0" || doc["author"] != "PATHOS" || len(doc["statements"].([]any)) != 2 {
+	if doc["@context"] != "https://openvex.dev/ns/v0.2.0" || doc["author"] != "Governed Code" || len(doc["statements"].([]any)) != 2 {
 		t.Fatalf("document: %s", raw)
 	}
 	s0 := doc["statements"].([]any)[0].(map[string]any)
@@ -65,7 +65,7 @@ func TestOpenVEXRoundTrip(t *testing.T) {
 		t.Errorf("statement: %v", s0)
 	}
 	format, author, parsed, err := ParseVEX(raw)
-	if err != nil || format != "openvex" || author != "PATHOS" || len(parsed) != 2 || parsed[0].Status != VEXNotAffected {
+	if err != nil || format != "openvex" || author != "Governed Code" || len(parsed) != 2 || parsed[0].Status != VEXNotAffected {
 		t.Fatalf("parse: %s %s %+v %v", format, author, parsed, err)
 	}
 	if _, err := OpenVEXDocument("a", "b", []Statement{{Vulnerability: "X", Products: []string{"p"}, Status: VEXNotAffected}}, time.Now()); err == nil {

@@ -14,13 +14,13 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"pathos/internal/audit"
-	"pathos/internal/authz"
-	"pathos/internal/platform/buildinfo"
-	"pathos/internal/platform/db"
-	"pathos/internal/platform/httpx"
-	"pathos/internal/scanners"
-	"pathos/internal/scans"
+	"governedcode/internal/audit"
+	"governedcode/internal/authz"
+	"governedcode/internal/platform/buildinfo"
+	"governedcode/internal/platform/db"
+	"governedcode/internal/platform/httpx"
+	"governedcode/internal/scanners"
+	"governedcode/internal/scans"
 )
 
 // Definition describes a custom report over findings.
@@ -243,7 +243,7 @@ func (s *Service) validateInput(ctx context.Context, p *authz.Principal, in *rep
 			return httpx.BadRequest("schedule must be daily, weekly or monthly")
 		}
 		if !p.HasAnywhere(authz.PermFindingsExport) {
-			return httpx.E(http.StatusForbidden, "forbidden", "scheduling reports needs the findings.export permission").WithDiag("PTH-REP-1001")
+			return httpx.E(http.StatusForbidden, "forbidden", "scheduling reports needs the findings.export permission").WithDiag("GC-REP-1001")
 		}
 		if len(in.Recipients) == 0 {
 			in.Recipients = []uuid.UUID{p.UserID}
@@ -429,7 +429,7 @@ type Result struct {
 	Truncated bool       `json:"truncated"`
 	RunAt     time.Time  `json:"run_at"`
 	// GeneratedBy is the version stamp of the export
-	// ("Quditmind PATHOS v… · build … · generated …").
+	// ("Quditmind Governed Code v… · build … · generated …").
 	GeneratedBy string `json:"generated_by"`
 }
 
@@ -571,7 +571,7 @@ func (s *Service) runReport(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if !p.HasAnywhere(authz.PermFindingsExport) {
-		s.fail(w, r, httpx.ErrForbidden.WithDiag("PTH-REP-1001"))
+		s.fail(w, r, httpx.ErrForbidden.WithDiag("GC-REP-1001"))
 		return
 	}
 	_ = audit.Write(r.Context(), s.DB, audit.Entry{OrganizationID: p.OrganizationID, ActorID: &p.UserID, ActorEmail: p.Email,

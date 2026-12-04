@@ -1,5 +1,5 @@
 -- +goose Up
--- PATHOS 3.0 M10: the facts of a reverse-engineering analysis are stored in
+-- Governed Code 3.0 M10: the facts of a reverse-engineering analysis are stored in
 -- the CodeGraph store as a binary graph (snapshot kind "binary"): node types
 -- binary (the artifact), binary_function, import, string_ref and section;
 -- edges defines, calls, imports and references; every edge verified, with
@@ -72,7 +72,7 @@ ALTER TABLE rea_analyses ADD FOREIGN KEY (organization_id, snapshot_id)
 ALTER TABLE rea_analyses ADD FOREIGN KEY (organization_id, source_snapshot_id)
     REFERENCES codegraph_snapshots(organization_id, id) ON DELETE SET NULL (source_snapshot_id);
 
-SELECT pathos_apply_app_grants();
+SELECT governedcode_apply_app_grants();
 
 -- +goose Down
 DROP TABLE IF EXISTS rea_code;

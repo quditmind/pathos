@@ -21,7 +21,7 @@ const flagsKey = ["admin", "feature-flags"] as const;
 
 /**
  * Administration › Feature flags: per-organization switches for the modules
- * of the PATHOS 3.0 roadmap (all off by default; every change is audited).
+ * of the Governed Code 3.0 roadmap (all off by default; every change is audited).
  */
 export function FeatureFlagsPage() {
   const { canOrgWide } = useSession();
@@ -45,7 +45,7 @@ export function FeatureFlagsPage() {
   const header = (
     <PageHeader
       title="Feature flags"
-      description="Turn the modules of the PATHOS 3.0 roadmap on or off for this organization. All are off by default; every change is recorded in the audit log."
+      description="Turn the modules of the Governed Code 3.0 roadmap on or off for this organization. All are off by default; every change is recorded in the audit log."
     />
   );
   if (!allowed || (q.error instanceof ApiError && q.error.status === 403)) {

@@ -4,30 +4,30 @@ section: troubleshooting
 order: 104
 version: "1.0"
 updated: 2026-11-20
-summary: Repository inventory, metadata re-sync, intelligence feeds and outbound deliveries (7 codes, PTH-SYNC-*)
+summary: Repository inventory, metadata re-sync, intelligence feeds and outbound deliveries (7 codes, GC-SYNC-*)
 ---
 
 # Troubleshooting: Synchronisation
 
-Quditmind PATHOS · status: Production-ready
+Quditmind Governed Code · status: Production-ready
 
-> Generated from the PATHOS error catalogue (`backend/internal/platform/diag`) by `make docs-errors`. Do not edit by hand; change the catalogue and regenerate.
+> Generated from the Governed Code error catalogue (`backend/internal/platform/diag`) by `make docs-errors`. Do not edit by hand; change the catalogue and regenerate.
 
 Repository inventory, metadata re-sync, intelligence feeds and outbound deliveries.
 
 | Code | Title | Severity |
 |---|---|---|
-| [PTH-SYNC-1002](#PTH-SYNC-1002) | Repository no longer visible to the connection | warning |
-| [PTH-SYNC-1003](#PTH-SYNC-1003) | Page token invalid or expired | info |
-| [PTH-SYNC-1005](#PTH-SYNC-1005) | Outbound delivery failed after all retries | error |
-| [PTH-SYNC-1011](#PTH-SYNC-1011) | Repository inventory refresh failed | error |
-| [PTH-SYNC-1020](#PTH-SYNC-1020) | Intelligence feed download failed | warning |
-| [PTH-SYNC-1021](#PTH-SYNC-1021) | Feed file format not recognised | warning |
-| [PTH-SYNC-1022](#PTH-SYNC-1022) | Feed data older than twice its interval | warning |
+| [GC-SYNC-1002](#GC-SYNC-1002) | Repository no longer visible to the connection | warning |
+| [GC-SYNC-1003](#GC-SYNC-1003) | Page token invalid or expired | info |
+| [GC-SYNC-1005](#GC-SYNC-1005) | Outbound delivery failed after all retries | error |
+| [GC-SYNC-1011](#GC-SYNC-1011) | Repository inventory refresh failed | error |
+| [GC-SYNC-1020](#GC-SYNC-1020) | Intelligence feed download failed | warning |
+| [GC-SYNC-1021](#GC-SYNC-1021) | Feed file format not recognised | warning |
+| [GC-SYNC-1022](#GC-SYNC-1022) | Feed data older than twice its interval | warning |
 
-<a id="PTH-SYNC-1002"></a>
+<a id="GC-SYNC-1002"></a>
 
-## PTH-SYNC-1002: Repository no longer visible to the connection
+## GC-SYNC-1002: Repository no longer visible to the connection
 
 | | |
 |---|---|
@@ -51,16 +51,16 @@ Repository inventory, metadata re-sync, intelligence feeds and outbound deliveri
 **How to fix**
 
 1. Check the repository at the provider.
-2. Restore access, or archive the repository in PATHOS.
+2. Restore access, or archive the repository in Governed Code.
 
 **Verify**
 
 1. Re-sync the repository; its metadata updates.
 
 
-<a id="PTH-SYNC-1003"></a>
+<a id="GC-SYNC-1003"></a>
 
-## PTH-SYNC-1003: Page token invalid or expired
+## GC-SYNC-1003: Page token invalid or expired
 
 | | |
 |---|---|
@@ -90,9 +90,9 @@ Repository inventory, metadata re-sync, intelligence feeds and outbound deliveri
 1. The listing loads.
 
 
-<a id="PTH-SYNC-1005"></a>
+<a id="GC-SYNC-1005"></a>
 
-## PTH-SYNC-1005: Outbound delivery failed after all retries
+## GC-SYNC-1005: Outbound delivery failed after all retries
 
 | | |
 |---|---|
@@ -124,9 +124,9 @@ Repository inventory, metadata re-sync, intelligence feeds and outbound deliveri
 1. A test delivery shows status delivered.
 
 
-<a id="PTH-SYNC-1011"></a>
+<a id="GC-SYNC-1011"></a>
 
-## PTH-SYNC-1011: Repository inventory refresh failed
+## GC-SYNC-1011: Repository inventory refresh failed
 
 | | |
 |---|---|
@@ -143,7 +143,7 @@ Repository inventory, metadata re-sync, intelligence feeds and outbound deliveri
 
 **Probable causes**
 
-1. The connection's credential failed (see PTH-CONN-1007 to 1010)
+1. The connection's credential failed (see GC-CONN-1007 to 1010)
 2. The provider is unreachable
 
 **Impact.** The inventory shows the previous state; new repositories do not appear.
@@ -158,9 +158,9 @@ Repository inventory, metadata re-sync, intelligence feeds and outbound deliveri
 1. The inventory run succeeds and lists new repositories.
 
 
-<a id="PTH-SYNC-1020"></a>
+<a id="GC-SYNC-1020"></a>
 
-## PTH-SYNC-1020: Intelligence feed download failed
+## GC-SYNC-1020: Intelligence feed download failed
 
 | | |
 |---|---|
@@ -193,9 +193,9 @@ Repository inventory, metadata re-sync, intelligence feeds and outbound deliveri
 1. Run the feed now; the run shows succeeded.
 
 
-<a id="PTH-SYNC-1021"></a>
+<a id="GC-SYNC-1021"></a>
 
-## PTH-SYNC-1021: Feed file format not recognised
+## GC-SYNC-1021: Feed file format not recognised
 
 | | |
 |---|---|
@@ -226,9 +226,9 @@ Repository inventory, metadata re-sync, intelligence feeds and outbound deliveri
 1. The import run shows succeeded.
 
 
-<a id="PTH-SYNC-1022"></a>
+<a id="GC-SYNC-1022"></a>
 
-## PTH-SYNC-1022: Feed data older than twice its interval
+## GC-SYNC-1022: Feed data older than twice its interval
 
 | | |
 |---|---|
@@ -244,7 +244,7 @@ Repository inventory, metadata re-sync, intelligence feeds and outbound deliveri
 
 **Probable causes**
 
-1. Recent runs failed (see PTH-SYNC-1020)
+1. Recent runs failed (see GC-SYNC-1020)
 2. The installation is offline and no file was imported recently
 3. The jobs service was stopped
 

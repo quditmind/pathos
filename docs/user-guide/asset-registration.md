@@ -90,7 +90,7 @@ Owners are chosen with a people search; you see users of your organization (name
 
 Notes:
 
-- *Answering Yes records metadata only; PATHOS does not crawl or scan these addresses.* Registering a URL, domain or IP does not create any network traffic. Verifying exposure is a separate, authorised assessment.
+- *Answering Yes records metadata only; Governed Code does not crawl or scan these addresses.* Registering a URL, domain or IP does not create any network traffic. Verifying exposure is a separate, authorised assessment.
 - Choosing **No** or **Unknown** after entering endpoints removes them when you save (*The public endpoints entered earlier are removed when you save. Choose Yes to keep them.*).
 - **Unknown** is a valid answer and is counted on dashboards as *Unknown exposure*, so that unassessed assets stay visible.
 - **Compliance scope indicates applicability, not certification.** Ticking PCI DSS records that the regime applies to the asset; it does not state that the asset is certified or compliant.

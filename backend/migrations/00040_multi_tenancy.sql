@@ -54,7 +54,7 @@ CREATE INDEX installation_audit_logs_time_idx ON installation_audit_logs (create
 -- tenant tables), up to 20 passes. Callers must check that the
 -- organization is suspended first (the platform API does).
 -- +goose StatementBegin
-CREATE FUNCTION pathos_delete_organization(org uuid) RETURNS bigint
+CREATE FUNCTION governedcode_delete_organization(org uuid) RETURNS bigint
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
 DECLARE
     t        text;
@@ -95,23 +95,23 @@ BEGIN
 END;
 $$;
 -- +goose StatementEnd
-REVOKE ALL ON FUNCTION pathos_delete_organization(uuid) FROM PUBLIC;
+REVOKE ALL ON FUNCTION governedcode_delete_organization(uuid) FROM PUBLIC;
 -- +goose StatementBegin
 DO $$
 BEGIN
-    IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'pathos_app') THEN
-        GRANT EXECUTE ON FUNCTION pathos_delete_organization(uuid) TO pathos_app;
+    IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'governedcode_app') THEN
+        GRANT EXECUTE ON FUNCTION governedcode_delete_organization(uuid) TO governedcode_app;
     END IF;
 END $$;
 -- +goose StatementEnd
 
-SELECT pathos_apply_app_grants();
+SELECT governedcode_apply_app_grants();
 
 -- +goose Down
 -- Rolling back keeps only the first rows per subject linkable: it fails if
 -- one subject is a member of several organizations (remove the extra
 -- memberships first).
-DROP FUNCTION IF EXISTS pathos_delete_organization(uuid);
+DROP FUNCTION IF EXISTS governedcode_delete_organization(uuid);
 DROP TABLE IF EXISTS installation_audit_logs;
 DROP TABLE IF EXISTS installation_admins;
 DROP INDEX IF EXISTS users_keycloak_subject_idx;

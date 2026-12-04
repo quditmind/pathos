@@ -13,8 +13,8 @@ import (
 
 	"github.com/google/uuid"
 
-	"pathos/internal/platform/buildinfo"
-	"pathos/internal/platform/db"
+	"governedcode/internal/platform/buildinfo"
+	"governedcode/internal/platform/db"
 )
 
 // Item is a finding as shown in a message.
@@ -614,7 +614,7 @@ func Render(subject, body string, d *Data) (string, string, error) {
 		return "", "", fmt.Errorf("body: %w", err)
 	}
 	out := strings.TrimSpace(bw.buf.String())
-	out += "\n\n—\nPATHOS · " + d.Org + "\nManage notifications: " + d.BaseURL + "/admin/notifications\n" + buildinfo.Stamp(time.Now())
+	out += "\n\n—\nGoverned Code · " + d.Org + "\nManage notifications: " + d.BaseURL + "/admin/notifications\n" + buildinfo.Stamp(time.Now())
 	return SanitizeHeader(sw.buf.String(), 200), out, nil
 }
 

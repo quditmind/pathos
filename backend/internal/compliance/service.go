@@ -12,12 +12,12 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"pathos/internal/audit"
-	"pathos/internal/authz"
-	"pathos/internal/lifecycle"
-	"pathos/internal/org"
-	"pathos/internal/platform/buildinfo"
-	"pathos/internal/platform/httpx"
+	"governedcode/internal/audit"
+	"governedcode/internal/authz"
+	"governedcode/internal/lifecycle"
+	"governedcode/internal/org"
+	"governedcode/internal/platform/buildinfo"
+	"governedcode/internal/platform/httpx"
 )
 
 // Service serves compliance views over the caller's findings.
@@ -58,7 +58,7 @@ type Summary struct {
 	Attention      int             `json:"attention"`
 	Passing        int             `json:"passing"`
 	Controls       []ControlStatus `json:"controls,omitempty"`
-	// LifecycleEvidence (PATHOS 3.0 M9): CodeGraph, threat models,
+	// LifecycleEvidence (Governed Code 3.0 M9): CodeGraph, threat models,
 	// remediation and gates for the framework's repositories, each section
 	// stating its evidence (framework detail and export only).
 	LifecycleEvidence []lifecycle.Section `json:"lifecycle_evidence,omitempty"`
@@ -198,7 +198,7 @@ func (s *Service) export(w http.ResponseWriter, r *http.Request) {
 		format = "json"
 	}
 	if format != "json" && format != "csv" {
-		s.fail(w, r, httpx.E(http.StatusBadRequest, "unsupported_format", "format must be json or csv").WithDiag("PTH-REP-1101"))
+		s.fail(w, r, httpx.E(http.StatusBadRequest, "unsupported_format", "format must be json or csv").WithDiag("GC-REP-1101"))
 		return
 	}
 	p, sum, err := s.detail(r)
@@ -207,17 +207,17 @@ func (s *Service) export(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if !p.HasAnywhere(authz.PermFindingsExport) {
-		s.fail(w, r, httpx.ErrForbidden.WithDiag("PTH-REP-1001"))
+		s.fail(w, r, httpx.ErrForbidden.WithDiag("GC-REP-1001"))
 		return
 	}
 	now := time.Now().UTC()
 	_ = audit.Write(r.Context(), s.DB, audit.Entry{OrganizationID: p.OrganizationID, ActorID: &p.UserID, ActorEmail: p.Email,
 		Action: "compliance.export", TargetType: "compliance_framework", TargetID: sum.Key, Metadata: map[string]any{"format": format}})
-	name := "pathos-compliance-" + sum.Key + "-" + now.Format("20060102")
+	name := "governedcode-compliance-" + sum.Key + "-" + now.Format("20060102")
 	if format == "json" {
 		httpx.Download(w, "application/json", name+".json")
-		_ = json.NewEncoder(w).Encode(map[string]any{"generated_by": buildinfo.Stamp(now), "pathos_version": buildinfo.Version,
-			"pathos_build": buildinfo.Commit, "generated_at": now, "note": complianceNote, "framework": sum})
+		_ = json.NewEncoder(w).Encode(map[string]any{"generated_by": buildinfo.Stamp(now), "governedcode_version": buildinfo.Version,
+			"governedcode_build": buildinfo.Commit, "generated_at": now, "note": complianceNote, "framework": sum})
 		return
 	}
 	httpx.Download(w, "text/csv; charset=utf-8", name+".csv")

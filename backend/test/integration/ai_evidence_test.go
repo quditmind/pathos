@@ -13,13 +13,13 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"pathos/internal/ai"
-	"pathos/internal/auth"
-	"pathos/internal/authz"
-	"pathos/internal/correlation"
-	"pathos/internal/platform/crypto"
-	"pathos/internal/secrets"
-	"pathos/internal/threatmodel"
+	"governedcode/internal/ai"
+	"governedcode/internal/auth"
+	"governedcode/internal/authz"
+	"governedcode/internal/correlation"
+	"governedcode/internal/platform/crypto"
+	"governedcode/internal/secrets"
+	"governedcode/internal/threatmodel"
 )
 
 // aiEvidenceCallPaths names every AI call path of the backend; the unit
@@ -249,7 +249,7 @@ func TestAIEvidence(t *testing.T) {
 		id := uuid.Must(uuid.NewV7())
 		if _, err := appPool.Exec(ctx, `INSERT INTO findings (id, organization_id, repository_id, fingerprint, category, scanner_keys, rule_id,
 			title, description, severity, file_path, start_line, snippet, snippet_start_line, package_name)
-			VALUES ($1, $2, $3, $4, 'sast', '{opengrep}', 'pathos.python.eval-injection', 'eval() on input', 'eval of user data', $5,
+			VALUES ($1, $2, $3, $4, 'sast', '{opengrep}', 'governedcode.python.eval-injection', 'eval() on input', 'eval of user data', $5,
 			'internal/store/store.go', 38, 'x = request.args[\"q\"]\neval(x)\n', 37, '')`, id, orgID, repo, uuid.NewString(), sev); err != nil {
 			t.Fatal(err)
 		}
@@ -300,7 +300,7 @@ func TestAIEvidence(t *testing.T) {
 
 	// --- flag off: the API is absent, but records are still written ------------
 	setFlag(t, "ai_intelligence", false)
-	if code, b := gh.user(admin, "GET", "/api/v1/ai/evidence", nil); code != 404 || errCode(b) != "PTH-PLAT-1007" {
+	if code, b := gh.user(admin, "GET", "/api/v1/ai/evidence", nil); code != 404 || errCode(b) != "GC-PLAT-1007" {
 		t.Fatalf("flag off: %d %v", code, b)
 	}
 	f0 := newFinding("high")
@@ -373,7 +373,7 @@ func TestAIEvidence(t *testing.T) {
 	if st != "false_positive" || aiSt != "applied" {
 		t.Errorf("after the person's acceptance: finding %s, review %s", st, aiSt)
 	}
-	if code, b := gh.user(analyst2, "POST", "/api/v1/ai/evidence/"+revRec.String()+"/review", map[string]any{"decision": "rejected"}); code != 409 || errCode(b) != "PTH-AI-1103" {
+	if code, b := gh.user(analyst2, "POST", "/api/v1/ai/evidence/"+revRec.String()+"/review", map[string]any{"decision": "rejected"}); code != 409 || errCode(b) != "GC-AI-1103" {
 		t.Errorf("second decision: %d %v", code, b)
 	}
 	// Records are immutable except the review.
@@ -392,7 +392,7 @@ func TestAIEvidence(t *testing.T) {
 	if rr := b["record"].(map[string]any); code != 200 || rr["provider_location"] != "user" || rr["replayable"] != false || rr["verdict"] != "true_positive" {
 		t.Errorf("MCP record: %d %v", code, b)
 	}
-	if code, b := gh.user(analyst, "POST", "/api/v1/ai/evidence/"+mcpRec.String()+"/replay", nil); code != 409 || errCode(b) != "PTH-AI-1204" {
+	if code, b := gh.user(analyst, "POST", "/api/v1/ai/evidence/"+mcpRec.String()+"/replay", nil); code != 409 || errCode(b) != "GC-AI-1204" {
 		t.Errorf("MCP replay: %d %v", code, b)
 	}
 
@@ -416,7 +416,7 @@ func TestAIEvidence(t *testing.T) {
 
 	// 5. Service.Troubleshoot (troubleshooting task: local model).
 	tctx := ai.WithSubject(ctx, ai.Subject{Kind: "error", RequestedBy: &analyst.UserID})
-	if res, err := aiSvc.Troubleshoot(tctx, orgID, ai.TroubleshootInput{Code: "PTH-AI-1003", Title: "key", Description: "d", Actions: []string{"a"}}); err != nil ||
+	if res, err := aiSvc.Troubleshoot(tctx, orgID, ai.TroubleshootInput{Code: "GC-AI-1003", Title: "key", Description: "d", Actions: []string{"a"}}); err != nil ||
 		res.EvidenceID == uuid.Nil {
 		t.Fatalf("troubleshoot: %v", err)
 	}
@@ -456,7 +456,7 @@ func TestAIEvidence(t *testing.T) {
 	}
 	var refusedStatus, refusedCode string
 	_ = appPool.QueryRow(ctx, `SELECT status, error_code FROM ai_evidence_records WHERE operation = 'fix_proposal' ORDER BY created_at DESC LIMIT 1`).Scan(&refusedStatus, &refusedCode)
-	if refusedStatus != "disabled" || refusedCode != "PTH-AI-1101" {
+	if refusedStatus != "disabled" || refusedCode != "GC-AI-1101" {
 		t.Errorf("the refusal is recorded: %s %s", refusedStatus, refusedCode)
 	}
 	// Triage on the cloud model: the code is left out.
@@ -476,7 +476,7 @@ func TestAIEvidence(t *testing.T) {
 		t.Error("record must say no code was sent")
 	}
 	if code, b := gh.user(admin, "PUT", "/api/v1/ai/task-assignments", map[string]any{"assignments": map[string]any{"fix_proposal": nil, "finding_validation": localCfg,
-		"nonsense": localCfg}}); code != 422 || errCode(b) != "PTH-AI-1102" {
+		"nonsense": localCfg}}); code != 422 || errCode(b) != "GC-AI-1102" {
 		t.Errorf("unknown task: %d %v", code, b)
 	}
 	if code, _ := gh.user(admin, "PUT", "/api/v1/ai/task-assignments", map[string]any{"assignments": map[string]any{"fix_proposal": nil, "finding_validation": nil}}); code != 200 {
@@ -559,7 +559,7 @@ func TestAIEvidence(t *testing.T) {
 	}
 	// Submission waits for a person's decision on every suggestion.
 	code, b = gh.user(manager, "POST", "/api/v1/threat-models/"+modelID+"/submit", map[string]any{})
-	if code != 422 || errCode(b) != "PTH-AI-1302" {
+	if code != 422 || errCode(b) != "GC-AI-1302" {
 		t.Errorf("submit with pending suggestions: %d %v", code, b)
 	}
 	if code, b := gh.user(analyst, "POST", "/api/v1/ai/evidence/"+item.String()+"/review", map[string]any{"decision": "accepted", "note": "real risk"}); code != 200 ||
@@ -635,7 +635,7 @@ func TestAIEvidence(t *testing.T) {
 	}
 
 	// --- 10. Retention ---------------------------------------------------------------
-	if code, b := gh.user(admin, "PUT", "/api/v1/ai/evidence-settings", map[string]any{"retention_days": 0}); code != 422 || errCode(b) != "PTH-AI-1102" {
+	if code, b := gh.user(admin, "PUT", "/api/v1/ai/evidence-settings", map[string]any{"retention_days": 0}); code != 422 || errCode(b) != "GC-AI-1102" {
 		t.Errorf("retention 0: %d %v", code, b)
 	}
 	if code, b := gh.user(admin, "PUT", "/api/v1/ai/evidence-settings", map[string]any{"retention_days": 30}); code != 200 || b["retention_days"].(float64) != 30 {
@@ -663,14 +663,14 @@ func TestAIEvidence(t *testing.T) {
 		rr["conclusion"] == "" || rr["input_sha256"] == "" {
 		t.Errorf("purged record keeps its hashes and conclusion, not its prompt: %v", b)
 	}
-	if code, b := gh.user(analyst, "POST", "/api/v1/ai/evidence/"+corrRec.String()+"/replay", nil); code != 409 || errCode(b) != "PTH-AI-1202" {
+	if code, b := gh.user(analyst, "POST", "/api/v1/ai/evidence/"+corrRec.String()+"/replay", nil); code != 409 || errCode(b) != "GC-AI-1202" {
 		t.Errorf("replay after retention: %d %v", code, b)
 	}
 	// Prompt storage off: new records keep hashes only.
 	if code, _ := gh.user(admin, "PUT", "/api/v1/ai/evidence-settings", map[string]any{"retention_days": 30, "store_payloads": false}); code != 200 {
 		t.Fatal("store_payloads off")
 	}
-	if _, err := aiSvc.Troubleshoot(tctx, orgID, ai.TroubleshootInput{Code: "PTH-AI-1004", Actions: []string{"a"}}); err != nil {
+	if _, err := aiSvc.Troubleshoot(tctx, orgID, ai.TroubleshootInput{Code: "GC-AI-1004", Actions: []string{"a"}}); err != nil {
 		t.Fatal(err)
 	}
 	var hasPayload bool
@@ -695,7 +695,7 @@ func TestAIEvidence(t *testing.T) {
 	}
 	var fStatus, fCode string
 	_ = appPool.QueryRow(ctx, `SELECT status, error_code FROM ai_evidence_records WHERE operation = 'analyst_answer' ORDER BY created_at DESC LIMIT 1`).Scan(&fStatus, &fCode)
-	if fStatus != "failed" || fCode != "PTH-AI-1004" {
+	if fStatus != "failed" || fCode != "GC-AI-1004" {
 		t.Errorf("failed call record: %s %s", fStatus, fCode)
 	}
 	// Master key rotation rewraps the payloads too.

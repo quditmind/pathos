@@ -1,5 +1,5 @@
 AWSTemplateFormatVersion: "2010-09-09"
-Description: PATHOS fixture template with deliberate misconfigurations
+Description: Governed Code fixture template with deliberate misconfigurations
 Resources:
   DataBucket:
     Type: AWS::S3::Bucket

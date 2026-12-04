@@ -11,7 +11,7 @@ license_spdx: Apache-2.0
 homepage: https://github.com/ossf/scorecard
 family: iac
 targets: [repository]
-command: /opt/pathos/iac/bin/scorecard
+command: /opt/governedcode/iac/bin/scorecard
 version_args: ["version"]
 args: ["--local", "{source}", "--format", "json", "--show-details",
        "--checks", "Binary-Artifacts,Dangerous-Workflow,Dependency-Update-Tool,License,Packaging,Pinned-Dependencies,SAST,Security-Policy,Token-Permissions"]

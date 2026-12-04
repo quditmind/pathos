@@ -31,7 +31,7 @@ type srcPkg struct {
 }
 
 type bodyIndex struct {
-	pkgs map[string]*srcPkg // by import path (pathos/internal/...)
+	pkgs map[string]*srcPkg // by import path (governedcode/internal/...)
 	// route ("METHOD /path") -> decoded type and the file it is resolved in
 	routes map[string]routeBody
 }
@@ -62,7 +62,7 @@ func buildBodyIndex(t *testing.T) *bodyIndex {
 			return err
 		}
 		rel, _ := filepath.Rel(root, filepath.Dir(path))
-		pkgPath := "pathos/internal/" + filepath.ToSlash(rel)
+		pkgPath := "governedcode/internal/" + filepath.ToSlash(rel)
 		p := idx.pkgs[pkgPath]
 		if p == nil {
 			p = &srcPkg{funcs: map[string][]*ast.FuncDecl{}, types: map[string]ast.Expr{}, file: map[ast.Node]*ast.File{}}
@@ -245,7 +245,7 @@ var refTables = map[string]string{
 	"rule_id": "custom_rules", "policy_id": "security_policies", "upload_id": "source_uploads",
 	"conversation_id": "ai_conversations", "classification_id": "asset_classifications", "oauth_app_id": "scm_oauth_apps",
 	"source_snapshot_id": "codegraph_snapshots",
-	// PATHOS 3.0 M9: remediation items reference an M5 threat.
+	// Governed Code 3.0 M9: remediation items reference an M5 threat.
 	"threat_id": "threats",
 }
 
@@ -480,7 +480,7 @@ var writeFixtures = map[string]map[string]any{
 		"auth_username": nil, "auth_header_name": nil, "auth_secret": nil, "signature_material": nil, "intrusive_authorized": nil,
 		"intrusive_authorization_note": nil, "authorized": true},
 	"PUT /api/v1/ticket-connections/{id}": {"kind": "jira", "auth_type": "bearer", "config": map[string]any{"project_key": "ISO"}},
-	// PATHOS 3.0 M3 (inventory).
+	// Governed Code 3.0 M3 (inventory).
 	"POST /api/v1/tag-rules":                      {"target_type": "repository", "condition": "path_pattern", "field": nil, "value": "iso/*"},
 	"PATCH /api/v1/tag-rules/{id}":                {"target_type": "repository", "condition": "path_pattern", "field": nil, "value": "iso/*"},
 	"PATCH /api/v1/tag-categories/{id}/framework": {"color": "#336699", "mandatory_asset_types": nil},
@@ -495,7 +495,7 @@ var writeFixtures = map[string]map[string]any{
 		"mappings_add": nil, "mappings_remove": nil, "unlink_findings": nil, "title": nil, "description": nil, "clear_owner": nil},
 	"POST /api/v1/threat-models/{id}/reject":   {"decision": "changes_requested", "note": "isolation probe"},
 	"POST /api/v1/threat-models/{id}/generate": {"engines": nil},
-	// PATHOS 3.0 M8: remediation workspace and security gates.
+	// Governed Code 3.0 M8: remediation workspace and security gates.
 	"PUT /api/v1/repositories/{id}/pr-settings":    {"gate_mode": "warn", "gate_severity": "high", "enabled": false},
 	"POST /api/v1/gates":                           {"stage": "deploy", "mode": "warn", "application_id": nil},
 	"PUT /api/v1/gates/{id}":                       {"stage": "deploy", "mode": "warn", "application_id": nil},

@@ -1,8 +1,8 @@
-// Package threatmodel is the threat-modelling module (PATHOS 3.0 M5,
-// ADR-007, docs/aspm/PATHOS_THREAT_MODELLING.md): a deterministic STRIDE
+// Package threatmodel is the threat-modelling module (Governed Code 3.0 M5,
+// ADR-007, docs/aspm/GOVERNED_CODE_THREAT_MODELLING.md): a deterministic STRIDE
 // rule engine over CodeGraph snapshots, attack-path integration, framework
 // mappings (ATT&CK, CAPEC, CWE, D3FEND; LINDDUN categories), editable and
-// approvable versioned models, and Threat Dragon / PATHOS / pytm import and
+// approvable versioned models, and Threat Dragon / Governed Code / pytm import and
 // export. Behind the threat_models feature flag.
 //
 // No AI takes part in generation (rule 4 and 5): every generated threat

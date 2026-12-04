@@ -94,7 +94,7 @@ export function AIEvidencePage() {
   const header = (
     <PageHeader
       title="AI evidence log"
-      description="Every AI decision or conclusion PATHOS stored, with its model, prompt, reasoning, confidence and the person who decided it. AI conclusions are labelled AI-inferred until a person confirms them; none closes or suppresses anything by itself."
+      description="Every AI decision or conclusion Governed Code stored, with its model, prompt, reasoning, confidence and the person who decided it. AI conclusions are labelled AI-inferred until a person confirms them; none closes or suppresses anything by itself."
     />
   );
   if (isPending) return <LoadingSkeleton rows={4} />;
@@ -133,7 +133,7 @@ export function AIEvidencePage() {
         )
       ) : items.length === 0 ? (
         <EmptyStateCard icon={<ScrollText />} title="No AI evidence yet">
-          Records appear here when PATHOS asks a model for a review, a suggestion, a fix, a troubleshooting answer, a threat or a correlation. Change the
+          Records appear here when Governed Code asks a model for a review, a suggestion, a fix, a troubleshooting answer, a threat or a correlation. Change the
           filters if you set any.
         </EmptyStateCard>
       ) : (

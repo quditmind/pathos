@@ -73,7 +73,7 @@ func TestREAE2E(t *testing.T) {
 		if err := json.Unmarshal(raw, &doc); err != nil {
 			t.Fatal(err)
 		}
-		if doc["schema"] != "pathos.rea/v1" {
+		if doc["schema"] != "governedcode.rea/v1" {
 			t.Fatalf("%s: schema %v", name, doc["schema"])
 		}
 		art := doc["artifact"].(map[string]any)
@@ -214,7 +214,7 @@ func TestREAE2E(t *testing.T) {
 		t.Errorf("root filesystem write: %q", st.RootWrite)
 	}
 	for _, k := range st.EnvKeys {
-		if strings.HasPrefix(k, "PATHOS_") || strings.HasSuffix(k, "_PROXY") || strings.HasSuffix(k, "_proxy") {
+		if strings.HasPrefix(k, "GOVERNED_CODE_") || strings.HasSuffix(k, "_PROXY") || strings.HasSuffix(k, "_proxy") {
 			t.Errorf("environment variable %s in the sandbox", k)
 		}
 	}

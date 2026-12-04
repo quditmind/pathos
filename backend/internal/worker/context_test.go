@@ -43,7 +43,7 @@ func TestEnrichSARIF(t *testing.T) {
 	}
 	_ = json.Unmarshal(b, &doc)
 	p := doc.Runs[0].Results[0].Properties
-	if p["pathos_context_start"].(float64) != 5 || strings.Count(p["pathos_context"].(string), "\n") != 12 {
+	if p["governedcode_context_start"].(float64) != 5 || strings.Count(p["governedcode_context"].(string), "\n") != 12 {
 		t.Errorf("unexpected context: %v", p)
 	}
 }

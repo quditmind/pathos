@@ -5,8 +5,8 @@ import (
 	"slices"
 	"strings"
 
-	"pathos/internal/posture"
-	"pathos/internal/threatmodel/frameworks"
+	"governedcode/internal/posture"
+	"governedcode/internal/threatmodel/frameworks"
 )
 
 // AttackPathRule turns an attack path of the application (internal/posture:

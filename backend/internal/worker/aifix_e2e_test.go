@@ -11,7 +11,7 @@ import (
 	"testing"
 )
 
-// TestAIFixSandboxE2E runs the AI fix test step (pathos-fixtest) through the
+// TestAIFixSandboxE2E runs the AI fix test step (governedcode-fixtest) through the
 // real sandbox runner of the built worker-fuzz image, on the samples in
 // workers/fuzz/test/fixtest: a change that keeps the tests passing and one
 // that breaks them, for Go and Python. Run it with

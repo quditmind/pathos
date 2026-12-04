@@ -4,7 +4,7 @@ import (
 	"slices"
 	"testing"
 
-	"pathos/internal/scanners"
+	"governedcode/internal/scanners"
 )
 
 func TestTierSettings(t *testing.T) {

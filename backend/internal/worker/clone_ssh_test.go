@@ -126,7 +126,7 @@ func TestCloneOverSSHPinnedHostKey(t *testing.T) {
 		t.Fatal("checkout content")
 	}
 	// Credential files are gone after the clone.
-	if m, _ := filepath.Glob(filepath.Join(os.TempDir(), "pathos-git-cred-*")); len(m) != 0 {
+	if m, _ := filepath.Glob(filepath.Join(os.TempDir(), "governedcode-git-cred-*")); len(m) != 0 {
 		t.Fatalf("credential files left behind: %v", m)
 	}
 

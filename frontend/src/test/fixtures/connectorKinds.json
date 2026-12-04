@@ -281,14 +281,14 @@
       "secret_refs": true
     },
     {
-      "kind": "jetbrains",
+      "kind": "governedcode_cli",
       "category": "scm_ide",
-      "label": "JetBrains IDEs plugin",
+      "label": "Governed Code CLI",
       "status": "existing",
       "auth_methods": [
         "api_token"
       ],
-      "docs_slug": "connectors#jetbrains",
+      "docs_slug": "connectors#governedcode_cli",
       "offline_ok": true,
       "direction": "inbound",
       "managed_at": "/settings/tokens",
@@ -297,14 +297,14 @@
       "secret_refs": false
     },
     {
-      "kind": "pathos_cli",
+      "kind": "jetbrains",
       "category": "scm_ide",
-      "label": "PATHOS CLI",
+      "label": "JetBrains IDEs plugin",
       "status": "existing",
       "auth_methods": [
         "api_token"
       ],
-      "docs_slug": "connectors#pathos_cli",
+      "docs_slug": "connectors#jetbrains",
       "offline_ok": true,
       "direction": "inbound",
       "managed_at": "/settings/tokens",
@@ -586,7 +586,7 @@
       "direction": "platform",
       "creatable": false,
       "checked_by": "jobs",
-      "note": "Configured by environment (PATHOS_EGRESS_PROXY_URL).",
+      "note": "Configured by environment (GOVERNED_CODE_EGRESS_PROXY_URL).",
       "secret_refs": false
     },
     {
@@ -779,7 +779,7 @@
           "label": "Allowed path prefix",
           "type": "text",
           "required": false,
-          "help": "e.g. secret/pathos; references outside it are refused."
+          "help": "e.g. secret/governedcode; references outside it are refused."
         },
         {
           "key": "canary_ref",
@@ -854,6 +854,22 @@
       "secret_refs": false
     },
     {
+      "kind": "mcp_api",
+      "category": "apis",
+      "label": "Governed Code REST API and MCP",
+      "status": "existing",
+      "auth_methods": [
+        "api_token"
+      ],
+      "docs_slug": "connectors#mcp_api",
+      "offline_ok": true,
+      "direction": "inbound",
+      "managed_at": "/settings/tokens",
+      "creatable": false,
+      "checked_by": "",
+      "secret_refs": false
+    },
+    {
       "kind": "graphql",
       "category": "apis",
       "label": "GraphQL schema",
@@ -903,22 +919,6 @@
       "creatable": false,
       "checked_by": "",
       "note": "File upload for API scan targets.",
-      "secret_refs": false
-    },
-    {
-      "kind": "mcp_api",
-      "category": "apis",
-      "label": "PATHOS REST API and MCP",
-      "status": "existing",
-      "auth_methods": [
-        "api_token"
-      ],
-      "docs_slug": "connectors#mcp_api",
-      "offline_ok": true,
-      "direction": "inbound",
-      "managed_at": "/settings/tokens",
-      "creatable": false,
-      "checked_by": "",
       "secret_refs": false
     },
     {

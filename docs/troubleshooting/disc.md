@@ -4,30 +4,30 @@ section: troubleshooting
 order: 106
 version: "1.0"
 updated: 2026-11-20
-summary: Code discovery (CodeGraph worker) (7 codes, PTH-DISC-*)
+summary: Code discovery (CodeGraph worker) (7 codes, GC-DISC-*)
 ---
 
 # Troubleshooting: Discovery
 
-Quditmind PATHOS · status: Production-ready
+Quditmind Governed Code · status: Production-ready
 
-> Generated from the PATHOS error catalogue (`backend/internal/platform/diag`) by `make docs-errors`. Do not edit by hand; change the catalogue and regenerate.
+> Generated from the Governed Code error catalogue (`backend/internal/platform/diag`) by `make docs-errors`. Do not edit by hand; change the catalogue and regenerate.
 
 Code discovery (CodeGraph worker).
 
 | Code | Title | Severity |
 |---|---|---|
-| [PTH-DISC-1001](#PTH-DISC-1001) | No CodeGraph worker is online | warning |
-| [PTH-DISC-1002](#PTH-DISC-1002) | The discovery tool did not succeed | error |
-| [PTH-DISC-1003](#PTH-DISC-1003) | The discovery execution ended without a graph | error |
-| [PTH-DISC-1004](#PTH-DISC-1004) | The discovery output was refused | error |
-| [PTH-DISC-1005](#PTH-DISC-1005) | The application has no repository to build | warning |
-| [PTH-DISC-1006](#PTH-DISC-1006) | The repository cannot be built | warning |
-| [PTH-DISC-1007](#PTH-DISC-1007) | The graph is incomplete (size limits) | warning |
+| [GC-DISC-1001](#GC-DISC-1001) | No CodeGraph worker is online | warning |
+| [GC-DISC-1002](#GC-DISC-1002) | The discovery tool did not succeed | error |
+| [GC-DISC-1003](#GC-DISC-1003) | The discovery execution ended without a graph | error |
+| [GC-DISC-1004](#GC-DISC-1004) | The discovery output was refused | error |
+| [GC-DISC-1005](#GC-DISC-1005) | The application has no repository to build | warning |
+| [GC-DISC-1006](#GC-DISC-1006) | The repository cannot be built | warning |
+| [GC-DISC-1007](#GC-DISC-1007) | The graph is incomplete (size limits) | warning |
 
-<a id="PTH-DISC-1001"></a>
+<a id="GC-DISC-1001"></a>
 
-## PTH-DISC-1001: No CodeGraph worker is online
+## GC-DISC-1001: No CodeGraph worker is online
 
 | | |
 |---|---|
@@ -46,7 +46,7 @@ Code discovery (CodeGraph worker).
 
 1. The worker-graph service is not started (Compose profile graph)
 2. The worker-graph container exits at start (see its log)
-3. The worker serves another organization (PATHOS_WORKER_ORGANIZATION)
+3. The worker serves another organization (GOVERNED_CODE_WORKER_ORGANIZATION)
 
 **Impact.** Nothing was queued; no snapshot was created.
 
@@ -61,9 +61,9 @@ Code discovery (CodeGraph worker).
 1. The build answers 202 and the snapshot reaches "building".
 
 
-<a id="PTH-DISC-1002"></a>
+<a id="GC-DISC-1002"></a>
 
-## PTH-DISC-1002: The discovery tool did not succeed
+## GC-DISC-1002: The discovery tool did not succeed
 
 | | |
 |---|---|
@@ -89,16 +89,16 @@ Code discovery (CodeGraph worker).
 
 1. Open the execution (scan_job_id) and read the pathos-graph log.
 2. If skipped: start worker-graph and build again.
-3. If out of memory or time: raise PATHOS_WORKER_MEMORY or exclude generated directories, then build again.
+3. If out of memory or time: raise GOVERNED_CODE_WORKER_MEMORY or exclude generated directories, then build again.
 
 **Verify**
 
 1. A new build ends with status ready.
 
 
-<a id="PTH-DISC-1003"></a>
+<a id="GC-DISC-1003"></a>
 
-## PTH-DISC-1003: The discovery execution ended without a graph
+## GC-DISC-1003: The discovery execution ended without a graph
 
 | | |
 |---|---|
@@ -123,16 +123,16 @@ Code discovery (CodeGraph worker).
 **How to fix**
 
 1. Open the execution and read its source and worker events.
-2. Fix the cause (see PTH-SCAN and PTH-WORK codes) and build again.
+2. Fix the cause (see GC-SCAN and GC-WORK codes) and build again.
 
 **Verify**
 
 1. A new build ends with status ready.
 
 
-<a id="PTH-DISC-1004"></a>
+<a id="GC-DISC-1004"></a>
 
-## PTH-DISC-1004: The discovery output was refused
+## GC-DISC-1004: The discovery output was refused
 
 | | |
 |---|---|
@@ -142,13 +142,13 @@ Code discovery (CodeGraph worker).
 | AI help | offered |
 | Raised in | internal/codegraph/model.go (Validate) |
 
-**What it means.** The graph document the worker uploaded does not satisfy the contract (schema pathos.codegraph/v1): unknown types, a missing node, a containment cycle, or an edge without static evidence.
+**What it means.** The graph document the worker uploaded does not satisfy the contract (schema governedcode.codegraph/v1): unknown types, a missing node, a containment cycle, or an edge without static evidence.
 
 **Confirmed cause.** Validation of the uploaded graph failed (the snapshot error names the first problem). Confirmed automatically when this code is raised.
 
 **Probable causes**
 
-1. The worker-graph image and the API are different PATHOS versions
+1. The worker-graph image and the API are different Governed Code versions
 2. A discovery engine bug
 
 **Impact.** Nothing of the graph was stored; the snapshot is failed.
@@ -163,9 +163,9 @@ Code discovery (CodeGraph worker).
 1. A new build ends with status ready.
 
 
-<a id="PTH-DISC-1005"></a>
+<a id="GC-DISC-1005"></a>
 
-## PTH-DISC-1005: The application has no repository to build
+## GC-DISC-1005: The application has no repository to build
 
 | | |
 |---|---|
@@ -197,9 +197,9 @@ Code discovery (CodeGraph worker).
 1. The build answers 202.
 
 
-<a id="PTH-DISC-1006"></a>
+<a id="GC-DISC-1006"></a>
 
-## PTH-DISC-1006: The repository cannot be built
+## GC-DISC-1006: The repository cannot be built
 
 | | |
 |---|---|
@@ -232,9 +232,9 @@ Code discovery (CodeGraph worker).
 1. The build answers 202.
 
 
-<a id="PTH-DISC-1007"></a>
+<a id="GC-DISC-1007"></a>
 
-## PTH-DISC-1007: The graph is incomplete (size limits)
+## GC-DISC-1007: The graph is incomplete (size limits)
 
 | | |
 |---|---|

@@ -161,7 +161,7 @@ Executions are ordered by time and each is compared with the previous one:
 | **Recurring** | Found now, missing in the previous execution, found earlier |
 | **Unchanged** | Found in both |
 | **Fixed** | Found before and gone now, and this execution completed with a scanner that reports it |
-| **Not covered** | Gone now, but this execution failed or was cancelled, or its covering scanner did not succeed. PATHOS never counts these as fixed |
+| **Not covered** | Gone now, but this execution failed or was cancelled, or its covering scanner did not succeed. Governed Code never counts these as fixed |
 
 The comparison also shows severity counts, duration and its change, whether the profile or its version changed, and scanner engine changes (added, removed, new versions), with trend charts and a finding-by-execution matrix.
 
@@ -178,9 +178,9 @@ The comparison also shows severity counts, duration and its change, whether the 
 | **API (OpenAPI)** | Nuclei (injection testing only when intrusive testing is authorized on the target) | Injection and similar flaws in each operation of your OpenAPI document |
 | **SBOM** | Grype | Vulnerabilities in software you receive but cannot scan as source (vendor products, appliances). CycloneDX JSON or SPDX 2.x JSON |
 | **Build artifact** | Trivy, binary hardening | Vulnerable components inside a release file (up to 200 MiB): a zip, tar or tar.gz archive, a Java archive (`.jar`, `.war`, `.ear`) or a binary, and missing hardening of the executables and libraries in it ([Binary hardening](security-scanning.md#binary-hardening)). Archives are checked and unpacked safely on a worker; nothing in them is run |
-| **Mobile app (APK, AAB, IPA)** | Binary hardening; mobsfscan, APKLeaks, Quark-Engine and the PATHOS mobile app checks when the `worker-mobile` family worker runs and you select them | An Android or iOS package (up to 200 MiB): insecure manifest and Info.plist settings (debuggable builds, backups, cleartext traffic, exported components, App Transport Security exceptions, URL schemes), weak signing, debug entitlements, hard-coded secrets and endpoints, insecure code and malware behaviour. The package is read on a worker, never run |
+| **Mobile app (APK, AAB, IPA)** | Binary hardening; mobsfscan, APKLeaks, Quark-Engine and the Governed Code mobile app checks when the `worker-mobile` family worker runs and you select them | An Android or iOS package (up to 200 MiB): insecure manifest and Info.plist settings (debuggable builds, backups, cleartext traffic, exported components, App Transport Security exceptions, URL schemes), weak signing, debug entitlements, hard-coded secrets and endpoints, insecure code and malware behaviour. The package is read on a worker, never run |
 | **LLM endpoint** | garak and promptfoo (the `worker-ai` family worker), selected on the target | An LLM application's chat completions API (OpenAI-compatible): prompt injection, jailbreaks, system prompt and secret disclosure, unsafe output. Needs the authorization statement and intrusive testing |
-| **Declared public endpoints** | PATHOS endpoint checks (and optionally Nuclei exposure templates) | The repository's declared public URLs, domains and IPs: DNS, reachability, TLS and security headers. Enabled and authorized from the repository, see [Verify declared public endpoints](repository-management.md#verify-declared-public-endpoints) |
+| **Declared public endpoints** | Governed Code endpoint checks (and optionally Nuclei exposure templates) | The repository's declared public URLs, domains and IPs: DNS, reachability, TLS and security headers. Enabled and authorized from the repository, see [Verify declared public endpoints](repository-management.md#verify-declared-public-endpoints) |
 
 Container images, build artifacts and mobile apps can also have their **Sigstore signature** (and, for images, an in-toto attestation) verified with cosign on every scan; see [Signature and provenance verification](supply-chain.md#signature-and-provenance-verification).
 
@@ -188,7 +188,7 @@ Each target belongs to a repository, so its findings reach that repository's app
 
 ### Step-by-step: scan a staging application
 
-1. Ask your PATHOS administrator to allow the application's host in the egress proxy (see the installation guide). Without that, the scan fails and says which host to add.
+1. Ask your Governed Code administrator to allow the application's host in the egress proxy (see the installation guide). Without that, the scan fails and says which host to add.
 2. Select **Add target**, choose **Web application (DAST)**, the repository, a name and the base URL.
 3. If the application needs a login, choose **Request header** and enter, for example, `Authorization` with a test account's token. The value is encrypted and never shown again.
 4. Tick **I am authorized to security-test this application** and add a reference (change ticket, owner's approval). Your name and the time are recorded.
@@ -202,7 +202,7 @@ When a family worker or an operator plugin provides tools for a kind of target, 
 
 1. Agree a test window with the application's owner.
 2. Edit the target, select the tool under **Additional tools**, tick **Intrusive testing of this application is authorized** and enter a reference (for example the penetration test ticket).
-3. Select **Scan**. Without the flag, PATHOS refuses the scan and says which tool needs it.
+3. Select **Scan**. Without the flag, Governed Code refuses the scan and says which tool needs it.
 4. Untick the flag when the window ends. Setting and removing it are recorded in the audit log with your name; changing the target's address removes it.
 
 ### Step-by-step: red-team an LLM application
@@ -225,15 +225,15 @@ garak sends one request at a time; promptfoo waits between requests when **Reque
 
 ## Importing results from other tools
 
-**Scanning → Import Results** brings in findings from tools PATHOS does not run: other SAST or SCA products, DAST and IAST tools, fuzzers, or your CI pipeline. Importing needs `scans.run` on the repository.
+**Scanning → Import Results** brings in findings from tools Governed Code does not run: other SAST or SCA products, DAST and IAST tools, fuzzers, or your CI pipeline. Importing needs `scans.run` on the repository.
 
-1. Choose **Scanner results** and the repository. Leave **Format** on *Detect from the file* or pick the tool's format; tool-specific formats fill in the tool name and category, generic ones (SARIF, PATHOS findings JSON, CSV) need the **Tool** name. Optionally enter the **Branch** and **Commit SHA** the report belongs to.
-2. Upload the report. PATHOS reads SARIF 2.1 and the native output of Semgrep, Snyk, SonarQube, OWASP ZAP, Burp Suite, Trivy, Gitleaks, TruffleHog, Checkov, Bandit, Gosec, ESLint, npm audit, pip-audit, OSV-Scanner, Grype, Nessus, OpenVAS, Nuclei, Dependency-Check and Checkmarx, plus a generic CSV and the PATHOS findings JSON ([supported formats](../api-reference/result-imports.md#supported-formats)). Secret values in Gitleaks, TruffleHog and Trivy reports are removed before the report is stored.
+1. Choose **Scanner results** and the repository. Leave **Format** on *Detect from the file* or pick the tool's format; tool-specific formats fill in the tool name and category, generic ones (SARIF, Governed Code findings JSON, CSV) need the **Tool** name. Optionally enter the **Branch** and **Commit SHA** the report belongs to.
+2. Upload the report. Governed Code reads SARIF 2.1 and the native output of Semgrep, Snyk, SonarQube, OWASP ZAP, Burp Suite, Trivy, Gitleaks, TruffleHog, Checkov, Bandit, Gosec, ESLint, npm audit, pip-audit, OSV-Scanner, Grype, Nessus, OpenVAS, Nuclei, Dependency-Check and Checkmarx, plus a generic CSV and the Governed Code findings JSON ([supported formats](../api-reference/result-imports.md#supported-formats)). Secret values in Gitleaks, TruffleHog and Trivy reports are removed before the report is stored.
 3. If the file is the tool's complete result, tick **This file is the tool's complete result**. Findings the tool no longer reports are then marked fixed. Partial results never close anything.
 
 Each import appears as a scan execution. Its findings are de-duplicated, risk-scored and reviewable like any other, and they keep the tool's name.
 
-To import from a build pipeline, use the [`pathos` CLI and the CI templates](ci-cd-integration.md).
+To import from a build pipeline, use the [`governedcode` CLI and the CI templates](ci-cd-integration.md).
 
 The same page imports a **Software bill of materials** (CycloneDX or SPDX JSON). An imported SBOM replaces the repository's component inventory, and license policies apply immediately. **Import history** on the page lists earlier imports with their execution.
 

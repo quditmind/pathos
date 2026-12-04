@@ -138,7 +138,7 @@ export function EndpointVerificationSection({ r }: { r: Repository }) {
           )}
         </div>
       </div>
-      {v.offline && <Alert tone="warning">PATHOS runs offline (PATHOS_OFFLINE=true): declared endpoints are not contacted, so verification is disabled.</Alert>}
+      {v.offline && <Alert tone="warning">Governed Code runs offline (GOVERNED_CODE_OFFLINE=true): declared endpoints are not contacted, so verification is disabled.</Alert>}
       {run.error && <ErrorPanel error={run.error} />}
       {toggle.error && <ErrorPanel error={toggle.error} />}
       {run.data && (

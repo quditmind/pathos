@@ -2,7 +2,7 @@
 -- archived (inert) SCM connection named "loadtest". Repositories are not
 -- scan-enabled, so schedules and webhooks ignore them. Remove with
 -- cleanup.sql. Run as the database superuser:
---   docker compose exec -T postgres psql -U postgres -d pathos -f - < scripts/load/seed.sql
+--   docker compose exec -T postgres psql -U postgres -d governedcode -f - < scripts/load/seed.sql
 \set ON_ERROR_STOP on
 \set repos 300
 \set findings 100000
@@ -50,7 +50,7 @@ FROM lt_org o,
      -- be evaluated only once).
      CROSS JOIN LATERAL (SELECT ((g::bigint * 2654435761) % 1000) / 1000.0 AS r) rr
      CROSS JOIN LATERAL (SELECT * FROM (VALUES
-        (0, 'sast', 'opengrep', 'pathos.ts.injection', 'Possible injection in handler'),
+        (0, 'sast', 'opengrep', 'governedcode.ts.injection', 'Possible injection in handler'),
         (1, 'sca', 'osv-scanner', 'osv', 'Vulnerable dependency'),
         (2, 'secrets', 'gitleaks', 'generic-api-key', 'Hard-coded credential'),
         (3, 'iac', 'checkov', 'CKV_K8S', 'Insecure Kubernetes setting'),

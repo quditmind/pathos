@@ -39,11 +39,11 @@ function ConnectHelp({ canManage, onAdd }: { canManage: boolean; onAdd: () => vo
       <div className="mx-auto max-w-2xl space-y-2 text-left text-[12.5px]">
         <p>
           Connect a cluster to see which images run where, which workloads are reachable from the internet, and to rank findings by what is
-          actually deployed. PATHOS only reads (get, list, watch); it never reads Secrets or ConfigMaps.
+          actually deployed. Governed Code only reads (get, list, watch); it never reads Secrets or ConfigMaps.
         </p>
         <ol className="list-decimal space-y-1 pl-5">
-          <li>Apply the read-only role shipped with PATHOS: <code className="font-mono">kubectl apply -f deploy/kubernetes/pathos-reader-clusterrole.yaml</code></li>
-          <li>Copy its token and CA certificate: <code className="font-mono">kubectl -n pathos-reader get secret pathos-reader-token -o jsonpath=&apos;&#123;.data.token&#125;&apos; | base64 -d</code></li>
+          <li>Apply the read-only role shipped with Governed Code: <code className="font-mono">kubectl apply -f deploy/kubernetes/governedcode-reader-clusterrole.yaml</code></li>
+          <li>Copy its token and CA certificate: <code className="font-mono">kubectl -n governedcode-reader get secret governedcode-reader-token -o jsonpath=&apos;&#123;.data.token&#125;&apos; | base64 -d</code></li>
           <li>{canManage ? "Add the cluster here with the API server URL, the token and the CA certificate (or a kubeconfig with inline credentials)." : "Ask an administrator (settings.manage) to add the cluster."}</li>
           <li>The jobs service reads the cluster on a schedule (hourly by default) and links running images to image scan findings.</li>
         </ol>
@@ -85,7 +85,7 @@ function ClusterDialog({ open, onClose, cluster }: { open: boolean; onClose: () 
   const missing = !f.name.trim() || (token ? !f.api_server.trim() || (!cluster && !f.token) : !cluster && !f.kubeconfig.trim());
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onClose()} size="lg" title={cluster ? `Edit ${cluster.name}` : "Add Kubernetes cluster"}
-      description="Read-only inventory. The credentials are stored encrypted; the jobs service contacts the API server, never the PATHOS API server."
+      description="Read-only inventory. The credentials are stored encrypted; the jobs service contacts the API server, never the Governed Code API server."
       footer={<><Button variant="secondary" onClick={onClose}>Cancel</Button><Button disabled={missing || save.isPending} onClick={() => save.mutate()}>{save.isPending ? "Saving…" : "Save"}</Button></>}>
       <div className="space-y-3 text-[13px]">
         {save.error && <ErrorPanel error={save.error} />}

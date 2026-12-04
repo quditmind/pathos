@@ -76,7 +76,7 @@ export function CreateModelDialog({ open, onOpenChange, applicationId }: { open:
       open={open}
       onOpenChange={onOpenChange}
       title="New threat model"
-      description="PATHOS builds the model from the application's latest CodeGraph snapshots and its attack paths. You can edit and approve it afterwards."
+      description="Governed Code builds the model from the application's latest CodeGraph snapshots and its attack paths. You can edit and approve it afterwards."
       footer={
         <>
           <Button variant="secondary" onClick={() => onOpenChange(false)}>
@@ -188,7 +188,7 @@ export function ImportModelDialog({ open, onOpenChange, applicationId }: { open:
               </option>
             ))}
           </Select>
-          <p className="mt-1 text-[12px] text-muted-foreground">pytm models are Python code; PATHOS exports them but never runs them, so they cannot be imported.</p>
+          <p className="mt-1 text-[12px] text-muted-foreground">pytm models are Python code; Governed Code exports them but never runs them, so they cannot be imported.</p>
         </div>
         <div>
           <Label htmlFor={`${ids}-file`}>File (JSON, up to 10 MB)</Label>

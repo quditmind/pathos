@@ -8,7 +8,7 @@ export default defineConfig({
   root: __dirname,
   base: "./",
   plugins: [react(), tailwindcss()],
-  define: { __PATHOS_BUNDLE_VERSION__: JSON.stringify("bench") },
+  define: { __GOVERNED_CODE_BUNDLE_VERSION__: JSON.stringify("bench") },
   resolve: { alias: { "@": `${__dirname}/../src` } },
   build: { outDir: `${__dirname}/dist`, emptyOutDir: true, target: "es2022", sourcemap: false },
   worker: { format: "es" },

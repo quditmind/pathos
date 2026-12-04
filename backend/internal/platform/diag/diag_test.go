@@ -62,27 +62,27 @@ func sourcePaths(s string) []string {
 }
 
 func TestResolveAndDetail(t *testing.T) {
-	if got := Resolve("", "not_found", 404); got != "PTH-PLAT-0004" {
+	if got := Resolve("", "not_found", 404); got != "GC-PLAT-0004" {
 		t.Errorf("legacy mapping: %s", got)
 	}
-	if got := Resolve("PTH-AI-1008", "rate_limited", 429); got != "PTH-AI-1008" {
+	if got := Resolve("GC-AI-1008", "rate_limited", 429); got != "GC-AI-1008" {
 		t.Errorf("explicit code wins: %s", got)
 	}
-	if got := Resolve("PTH-NOPE-0001", "never_seen", 418); got != Fallback {
+	if got := Resolve("GC-NOPE-0001", "never_seen", 418); got != Fallback {
 		t.Errorf("unknown: %s", got)
 	}
-	if got := Resolve("", "never_seen", 403); got != "PTH-AUTH-1002" {
+	if got := Resolve("", "never_seen", 403); got != "GC-AUTH-1002" {
 		t.Errorf("status fallback: %s", got)
 	}
-	d := DetailFor("PTH-AUTH-1004", "", "req1")
-	if !d.Cause.Confirmed || d.Cause.Text == "" || d.RequestID != "req1" || d.DocsURL != "/help/troubleshooting/auth#PTH-AUTH-1004" || len(d.Actions) == 0 {
+	d := DetailFor("GC-AUTH-1004", "", "req1")
+	if !d.Cause.Confirmed || d.Cause.Text == "" || d.RequestID != "req1" || d.DocsURL != "/help/troubleshooting/auth#GC-AUTH-1004" || len(d.Actions) == 0 {
 		t.Errorf("proven entry: %+v", d)
 	}
-	d = DetailFor("PTH-CONN-1001", "", "")
+	d = DetailFor("GC-CONN-1001", "", "")
 	if d.Cause.Confirmed {
 		t.Errorf("an unproven entry must not report a confirmed cause: %+v", d.Cause)
 	}
-	d = DetailFor("PTH-CONN-1001", "dial tcp: connection refused", "")
+	d = DetailFor("GC-CONN-1001", "dial tcp: connection refused", "")
 	if !d.Cause.Confirmed || d.Cause.Text != "dial tcp: connection refused" {
 		t.Errorf("raise-site cause: %+v", d.Cause)
 	}
@@ -121,9 +121,9 @@ func backendFiles(t *testing.T) map[string]*ast.File {
 	return out
 }
 
-// Every PTH code written in the backend source exists in the catalogue.
+// Every GC code written in the backend source exists in the catalogue.
 func TestCodesUsedInSourceExist(t *testing.T) {
-	lit := regexp.MustCompile(`PTH-[A-Z]+-[0-9]{4}`)
+	lit := regexp.MustCompile(`GC-[A-Z]+-[0-9]{4}`)
 	used := 0
 	for p, f := range backendFiles(t) {
 		ast.Inspect(f, func(n ast.Node) bool {
@@ -248,7 +248,7 @@ func TestGeneratedDocsMatchCatalogue(t *testing.T) {
 		if !strings.HasPrefix(content, "---\ntitle: ") || !strings.Contains(content, "\nsection: troubleshooting\n") {
 			t.Errorf("%s: front matter missing", name)
 		}
-		for _, c := range regexp.MustCompile(`## (PTH-[A-Z]+-[0-9]{4}): `).FindAllStringSubmatch(content, -1) {
+		for _, c := range regexp.MustCompile(`## (GC-[A-Z]+-[0-9]{4}): `).FindAllStringSubmatch(content, -1) {
 			if _, ok := Lookup(c[1]); !ok {
 				t.Errorf("%s documents %s, which is not in the catalogue", name, c[1])
 			}

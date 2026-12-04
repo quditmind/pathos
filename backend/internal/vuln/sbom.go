@@ -6,9 +6,9 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"governedcode/internal/platform/objstore"
 	"io"
 	"net/http"
-	"pathos/internal/platform/objstore"
 	"slices"
 	"strings"
 	"time"
@@ -16,12 +16,12 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"pathos/internal/platform/db"
+	"governedcode/internal/platform/db"
 
-	"pathos/internal/authz"
-	"pathos/internal/org"
-	"pathos/internal/platform/httpx"
-	"pathos/internal/scanners"
+	"governedcode/internal/authz"
+	"governedcode/internal/org"
+	"governedcode/internal/platform/httpx"
+	"governedcode/internal/scanners"
 )
 
 // Component is one SBOM entry.

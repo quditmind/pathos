@@ -15,15 +15,15 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"pathos/internal/authz"
-	"pathos/internal/scanners"
-	"pathos/internal/scm"
-	"pathos/internal/tickets"
+	"governedcode/internal/authz"
+	"governedcode/internal/scanners"
+	"governedcode/internal/scm"
+	"governedcode/internal/tickets"
 )
 
-// The kinds PATHOS 2.2 already connects to, with the permissions of their
+// The kinds Governed Code 2.2 already connects to, with the permissions of their
 // existing pages and their health checks. Statuses follow
-// docs/aspm/PATHOS_INTEGRATION_TECHNICAL_SPEC.md (connector inventory).
+// docs/aspm/GOVERNED_CODE_INTEGRATION_TECHNICAL_SPEC.md (connector inventory).
 
 var (
 	scmRead      = anywhere(authz.PermReposRead)
@@ -130,19 +130,19 @@ func init() {
 			OfflineOK: true, Direction: Platform, CheckedBy: RunsInAPI, Note: "Static access keys only (no IAM role); configured by environment.",
 			Source: tableObjectStore, Checker: CheckFunc(checkObjectStore), CanRead: settings, CanManage: settings},
 		{Kind: "egress_proxy", Category: "security", Label: "Egress proxy (scanner allowlist)", Status: KindExisting, AuthMethods: []string{"none"},
-			OfflineOK: true, Direction: Platform, CheckedBy: RunsInJobs, Note: "Configured by environment (PATHOS_EGRESS_PROXY_URL).",
+			OfflineOK: true, Direction: Platform, CheckedBy: RunsInJobs, Note: "Configured by environment (GOVERNED_CODE_EGRESS_PROXY_URL).",
 			Source: tableEgressProxy, Checker: CheckFunc(checkEgress), CanRead: settings, CanManage: settings},
 	} {
 		RegisterKind(k)
 	}
 
 	// Inbound and catalogue-only integrations: listed in the hub, no
-	// connector rows (they call PATHOS, or have no health check yet).
+	// connector rows (they call Governed Code, or have no health check yet).
 	inbound := func(kind, cat, label, managed string, auth ...string) Kind {
 		return Kind{Kind: kind, Category: cat, Label: label, Status: KindExisting, AuthMethods: auth, OfflineOK: true, Direction: Inbound, ManagedAt: managed}
 	}
 	for _, k := range []Kind{
-		inbound("pathos_cli", "scm_ide", "PATHOS CLI", "/settings/tokens", "api_token"),
+		inbound("governedcode_cli", "scm_ide", "Governed Code CLI", "/settings/tokens", "api_token"),
 		inbound("vscode", "scm_ide", "VS Code extension", "/settings/tokens", "api_token"),
 		inbound("jetbrains", "scm_ide", "JetBrains IDEs plugin", "/settings/tokens", "api_token"),
 		inbound("github_actions", "cicd", "GitHub Actions", "/settings/tokens", "api_token"),
@@ -151,7 +151,7 @@ func init() {
 		inbound("jenkins", "cicd", "Jenkins", "/settings/tokens", "api_token"),
 		inbound("pre_commit", "cicd", "pre-commit and pre-receive hooks", "/settings/tokens", "api_token"),
 		inbound("scanner_import", "security", "Scanner result import", "/scans/imports", "api_token"),
-		inbound("mcp_api", "apis", "PATHOS REST API and MCP", "/settings/tokens", "api_token"),
+		inbound("mcp_api", "apis", "Governed Code REST API and MCP", "/settings/tokens", "api_token"),
 		{Kind: "mcp_registry", Category: "apis", Label: "MCP registry (outbound MCP servers)", Status: KindExisting, AuthMethods: []string{"bearer", "none"},
 			OfflineOK: true, Direction: Outbound, ManagedAt: "/admin/mcp", Note: "Approval and per-tool allow lists; no health check yet."},
 		{Kind: "keycloak_sso", Category: "iam_secrets", Label: "Keycloak sign-in and SAML/OIDC SSO", Status: KindExisting, AuthMethods: []string{"oidc", "saml"},
@@ -168,7 +168,7 @@ func init() {
 		RegisterKind(k)
 	}
 
-	// Planned kinds (docs/aspm/PATHOS_ARCHITECTURE_ASSESSMENT.md §8.6). A
+	// Planned kinds (docs/aspm/GOVERNED_CODE_ARCHITECTURE_ASSESSMENT.md §8.6). A
 	// builder implementing one registers it again (RegisterKind replaces a
 	// planned entry).
 	planned := func(kind, cat, label, note string, offline bool, auth ...string) Kind {
@@ -226,9 +226,9 @@ func expiryStep(now time.Time, exp *time.Time) (Step, bool) {
 	left := exp.Sub(now)
 	switch {
 	case left <= 0:
-		return Step{Check: "credential_expiry", Status: StepFail, ErrorCode: "PTH-CONN-1008", Detail: "the credential expired " + exp.UTC().Format(time.DateOnly)}, true
+		return Step{Check: "credential_expiry", Status: StepFail, ErrorCode: "GC-CONN-1008", Detail: "the credential expired " + exp.UTC().Format(time.DateOnly)}, true
 	case left < 14*24*time.Hour:
-		return Step{Check: "credential_expiry", Status: StepWarn, ErrorCode: "PTH-CONN-1021", Detail: "the credential expires " + exp.UTC().Format(time.DateOnly)}, true
+		return Step{Check: "credential_expiry", Status: StepWarn, ErrorCode: "GC-CONN-1021", Detail: "the credential expires " + exp.UTC().Format(time.DateOnly)}, true
 	}
 	return Step{Check: "credential_expiry", Status: StepPass, Detail: "expires " + exp.UTC().Format(time.DateOnly)}, true
 }
@@ -257,7 +257,7 @@ func summarize(steps []Step, msg string, observed map[string]any) Result {
 
 // infoOnly codes are reported as warnings on a step without degrading the
 // connector (advice, not a fault).
-var infoOnly = map[string]bool{"PTH-CONN-1112": true, "PTH-CONN-1514": true}
+var infoOnly = map[string]bool{"GC-CONN-1112": true, "GC-CONN-1514": true}
 
 func checkSCM(ctx context.Context, env *Env, t Target) Result {
 	if env.SCM == nil {
@@ -277,7 +277,7 @@ func checkSCM(ctx context.Context, env *Env, t Target) Result {
 	}
 	switch res.GitLabWebhookAuth {
 	case "token":
-		steps = append(steps, Step{Check: "webhook", Status: StepWarn, ErrorCode: "PTH-CONN-1112",
+		steps = append(steps, Step{Check: "webhook", Status: StepWarn, ErrorCode: "GC-CONN-1112",
 			Detail: "GitLab deliveries are verified with the legacy secret token; add the webhook signing token (GitLab 19.0+)"})
 	case "signature":
 		steps = append(steps, Step{Check: "webhook", Status: StepPass, Detail: "deliveries must carry a valid signature"})
@@ -309,20 +309,20 @@ func checkTicket(ctx context.Context, env *Env, t Target) Result {
 		// The connection takes a private CA bundle (2.2.2): name that fix.
 		code = scm.DiagCAUntrusted
 	case errors.Is(err, tickets.ErrCloudID):
-		code = "PTH-CONN-1205"
+		code = "GC-CONN-1205"
 	case t.Kind == "jira" && strings.Contains(err.Error(), "project ") && isHTTP && he.Status == http.StatusNotFound:
-		code = "PTH-CONN-1201"
+		code = "GC-CONN-1201"
 	case t.Kind == "servicenow" && isHTTP && he.Status == http.StatusForbidden:
-		code = "PTH-CONN-1210"
+		code = "GC-CONN-1210"
 	case t.Kind == "servicenow" && isHTTP && he.Status == http.StatusTooManyRequests:
-		code = "PTH-CONN-1211"
+		code = "GC-CONN-1211"
 	}
 	res := failed("authentication", err, code)
 	// A Jira Cloud token with scopes is refused by the site URL (401):
 	// say so, without claiming it is the cause.
-	if t.Kind == "jira" && code == "PTH-CONN-1007" && strings.HasSuffix(strings.ToLower(t.Meta["host"]), ".atlassian.net") &&
+	if t.Kind == "jira" && code == "GC-CONN-1007" && strings.HasSuffix(strings.ToLower(t.Meta["host"]), ".atlassian.net") &&
 		!strings.HasPrefix(t.Meta["token_type"], "scoped") {
-		res.Steps = append(res.Steps, Step{Check: "token_type", Status: StepWarn, ErrorCode: "PTH-CONN-1203",
+		res.Steps = append(res.Steps, Step{Check: "token_type", Status: StepWarn, ErrorCode: "GC-CONN-1203",
 			Detail: "if this is an API token with scopes, set the token type to scoped: such tokens only work through api.atlassian.com"})
 	}
 	return res
@@ -345,12 +345,12 @@ func checkWebhook(ctx context.Context, env *Env, t Target) Result {
 	if h.Format == "teams" {
 		host := strings.ToLower(strings.TrimPrefix(t.Meta["host"], "https://"))
 		if host == "outlook.office.com" || strings.HasSuffix(host, "webhook.office.com") {
-			return summarize([]Step{{Check: "configuration", Status: StepFail, ErrorCode: "PTH-CONN-1310",
+			return summarize([]Step{{Check: "configuration", Status: StepFail, ErrorCode: "GC-CONN-1310",
 				Detail: "this is a retired Office 365 connector URL; create a Workflows webhook"}}, "", obs)
 		}
 		if h.TriggerAuth {
 			if h.TriggerAuthError != nil {
-				steps = append(steps, Step{Check: "authentication", Status: StepFail, ErrorCode: "PTH-CONN-1313", Detail: h.TriggerAuthError.Error()})
+				steps = append(steps, Step{Check: "authentication", Status: StepFail, ErrorCode: "GC-CONN-1313", Detail: h.TriggerAuthError.Error()})
 			} else {
 				steps = append(steps, Step{Check: "authentication", Status: StepPass, Detail: "Microsoft Entra issued a token for the Workflows trigger"})
 			}
@@ -362,7 +362,7 @@ func checkWebhook(ctx context.Context, env *Env, t Target) Result {
 			return summarize(steps, "", obs)
 		}
 		return Result{Status: StatusUnknown, Steps: append(steps, Step{Check: "last_delivery", Status: StepSkipped,
-			Detail: "nothing delivered yet; a webhook has no read-only endpoint, so PATHOS does not post a message to check it (use Send test)"}),
+			Detail: "nothing delivered yet; a webhook has no read-only endpoint, so Governed Code does not post a message to check it (use Send test)"}),
 			Message: "No delivery yet. Use Send test on the Notifications page to check the endpoint.", Observed: obs}
 	case "succeeded":
 		at := ""
@@ -371,25 +371,25 @@ func checkWebhook(ctx context.Context, env *Env, t Target) Result {
 		}
 		steps = append(steps, Step{Check: "last_delivery", Status: StepPass, Detail: "last delivery succeeded" + at})
 		if h.Failed24h > 0 {
-			steps = append(steps, Step{Check: "deliveries_24h", Status: StepWarn, ErrorCode: "PTH-SYNC-1005",
+			steps = append(steps, Step{Check: "deliveries_24h", Status: StepWarn, ErrorCode: "GC-SYNC-1005",
 				Detail: strconv.Itoa(h.Failed24h) + " deliveries failed in the last 24 hours"})
 		}
 	default:
-		code := "PTH-SYNC-1005"
+		code := "GC-SYNC-1005"
 		st := h.LastResponse
 		switch {
 		case h.Format == "slack" && (st == http.StatusNotFound || st == http.StatusGone):
-			code = "PTH-CONN-1301"
+			code = "GC-CONN-1301"
 		case h.Format == "slack" && st == http.StatusBadRequest:
-			code = "PTH-CONN-1303"
+			code = "GC-CONN-1303"
 		case h.Format == "slack" && st == http.StatusForbidden:
-			code = "PTH-CONN-1302"
+			code = "GC-CONN-1302"
 		case h.Format == "teams" && (st == http.StatusUnauthorized || st == http.StatusForbidden):
-			code = "PTH-CONN-1311"
+			code = "GC-CONN-1311"
 		case h.Format == "teams" && st == http.StatusRequestEntityTooLarge:
-			code = "PTH-CONN-1312"
+			code = "GC-CONN-1312"
 		case st >= 400 && st < 500 && st != 408 && st != 429:
-			code = "PTH-CONN-1330"
+			code = "GC-CONN-1330"
 		}
 		obs["last_response_status"] = st
 		steps = append(steps, Step{Check: "last_delivery", Status: StepFail, ErrorCode: code, Detail: fmt.Sprintf("the last delivery failed (HTTP %d)", st)})
@@ -415,13 +415,13 @@ func checkSMTP(ctx context.Context, env *Env, t Target) Result {
 	case err == nil && !p.Enabled:
 		return Result{Status: StatusDisabled, Message: "e-mail delivery is turned off"}
 	case errors.Is(err, ErrSMTPNoSTARTTLS):
-		return failed("tls", err, "PTH-CONN-1320")
+		return failed("tls", err, "GC-CONN-1320")
 	case errors.Is(err, ErrSMTPAuth):
-		return failed("authentication", err, "PTH-CONN-1321")
+		return failed("authentication", err, "GC-CONN-1321")
 	case err != nil:
 		return failed("connect", err, "")
 	}
-	steps := []Step{{Check: "reachability", Status: StepPass, Detail: "the server greeted PATHOS (no message sent)"}}
+	steps := []Step{{Check: "reachability", Status: StepPass, Detail: "the server greeted Governed Code (no message sent)"}}
 	if p.TLS != "none" {
 		steps = append(steps, Step{Check: "tls", Status: StepPass, Detail: p.TLS})
 	} else {
@@ -455,7 +455,7 @@ func checkCluster(ctx context.Context, env *Env, t Target) Result {
 	obs := map[string]any{"server_version": h.ServerVersion, "readable": h.Readable, "denied": h.Denied}
 	if m := k8sMinor.FindStringSubmatch(h.ServerVersion); m != nil {
 		if minor, _ := strconv.Atoi(m[1]); minor < OldestSupportedKubernetesMinor {
-			steps = append(steps, Step{Check: "api_version", Status: StepWarn, ErrorCode: "PTH-CONN-1513",
+			steps = append(steps, Step{Check: "api_version", Status: StepWarn, ErrorCode: "GC-CONN-1513",
 				Detail: "Kubernetes " + h.ServerVersion + " is out of upstream support"})
 		} else {
 			steps = append(steps, Step{Check: "api_version", Status: StepPass, Detail: h.ServerVersion})
@@ -463,16 +463,16 @@ func checkCluster(ctx context.Context, env *Env, t Target) Result {
 	}
 	switch {
 	case len(h.Readable) == 0 && len(h.Denied) > 0:
-		steps = append(steps, Step{Check: "scopes", Status: StepFail, ErrorCode: "PTH-CONN-1009", Detail: "the role cannot list any of the resource kinds"})
+		steps = append(steps, Step{Check: "scopes", Status: StepFail, ErrorCode: "GC-CONN-1009", Detail: "the role cannot list any of the resource kinds"})
 	case len(h.Denied) > 0:
-		steps = append(steps, Step{Check: "scopes", Status: StepWarn, ErrorCode: "PTH-CONN-1512",
+		steps = append(steps, Step{Check: "scopes", Status: StepWarn, ErrorCode: "GC-CONN-1512",
 			Detail: "the role does not grant: " + strings.Join(h.Denied, ", ") + " (the inventory is partial)"})
 	default:
 		steps = append(steps, Step{Check: "scopes", Status: StepPass, Detail: "every resource kind is readable"})
 	}
 	if h.LongLived {
-		steps = append(steps, Step{Check: "credential_expiry", Status: StepWarn, ErrorCode: "PTH-CONN-1514",
-			Detail: "a service-account token without an expiry PATHOS can see; prefer a bound token and rotate it"})
+		steps = append(steps, Step{Check: "credential_expiry", Status: StepWarn, ErrorCode: "GC-CONN-1514",
+			Detail: "a service-account token without an expiry Governed Code can see; prefer a bound token and rotate it"})
 	}
 	return summarize(steps, "", obs)
 }
@@ -496,8 +496,8 @@ func checkRegistry(ctx context.Context, env *Env, t Target) Result {
 		case scm.UntrustedCertificate(err):
 			// The registry connection takes a private CA bundle (2.2.2).
 			code = scm.DiagCAUntrusted
-		case Classify(err) == "PTH-CONN-1010" && strings.Contains(t.Meta["host"], "docker.io"):
-			code = "PTH-CONN-1502"
+		case Classify(err) == "GC-CONN-1010" && strings.Contains(t.Meta["host"], "docker.io"):
+			code = "GC-CONN-1502"
 		}
 		res := failed("authentication", err, code)
 		res.Observed = obs
@@ -508,7 +508,7 @@ func checkRegistry(ctx context.Context, env *Env, t Target) Result {
 		steps = append(steps, Step{Check: "authentication", Status: StepPass, Detail: "listed tags of " + h.Repository})
 	}
 	if strings.HasPrefix(h.RateLimit, "0;") || h.RateLimit == "0" {
-		steps = append(steps, Step{Check: "rate_limit", Status: StepWarn, ErrorCode: "PTH-CONN-1502", Detail: "the Docker Hub pull limit is used up"})
+		steps = append(steps, Step{Check: "rate_limit", Status: StepWarn, ErrorCode: "GC-CONN-1502", Detail: "the Docker Hub pull limit is used up"})
 	}
 	return summarize(steps, "", obs)
 }
@@ -527,7 +527,7 @@ func checkAI(ctx context.Context, env *Env, t Target) Result {
 	}
 	steps := []Step{{Check: "authentication", Status: StepPass, Detail: "the model list was returned (no tokens used)"}}
 	if n == 0 {
-		steps = append(steps, Step{Check: "models", Status: StepWarn, ErrorCode: "PTH-CONN-1022", Detail: "the provider lists no models (for a local server, pull one)"})
+		steps = append(steps, Step{Check: "models", Status: StepWarn, ErrorCode: "GC-CONN-1022", Detail: "the provider lists no models (for a local server, pull one)"})
 	}
 	return summarize(steps, fmt.Sprintf("%d models available", n), map[string]any{"models": n})
 }
@@ -557,10 +557,10 @@ func checkFeed(ctx context.Context, env *Env, t Target) Result {
 		return Result{Status: StatusUnknown, Message: "the feed has not run yet", Observed: obs,
 			Steps: []Step{{Check: "last_sync", Status: StepSkipped, Detail: "no run recorded"}}}
 	case status == "failed":
-		return summarize([]Step{{Check: "last_sync", Status: StepFail, ErrorCode: "PTH-SYNC-1020", Detail: "the last run failed: " + msg}}, "", obs)
+		return summarize([]Step{{Check: "last_sync", Status: StepFail, ErrorCode: "GC-SYNC-1020", Detail: "the last run failed: " + msg}}, "", obs)
 	}
 	if lastOK != nil && env.now().Sub(*lastOK) > 2*time.Duration(interval)*time.Hour {
-		return summarize([]Step{{Check: "last_sync", Status: StepWarn, ErrorCode: "PTH-SYNC-1022",
+		return summarize([]Step{{Check: "last_sync", Status: StepWarn, ErrorCode: "GC-SYNC-1022",
 			Detail: "the data is older than twice the feed interval (last success " + lastOK.UTC().Format(time.RFC3339) + ")"}}, "", obs)
 	}
 	return summarize([]Step{{Check: "last_sync", Status: StepPass, Detail: "the last run succeeded"}}, "", obs)
@@ -581,9 +581,9 @@ func checkSecretValidation(ctx context.Context, env *Env, t Target) Result {
 		p, ok := scanners.LookupSecretProvider(id)
 		switch {
 		case !ok:
-			steps = append(steps, Step{Check: "configuration", Status: StepFail, ErrorCode: "PTH-CONN-1532", Detail: "unknown provider " + id})
+			steps = append(steps, Step{Check: "configuration", Status: StepFail, ErrorCode: "GC-CONN-1532", Detail: "unknown provider " + id})
 		case !p.Checkable:
-			steps = append(steps, Step{Check: "configuration", Status: StepWarn, ErrorCode: "PTH-CONN-1532", Detail: p.Name + " is recognised but never checked"})
+			steps = append(steps, Step{Check: "configuration", Status: StepWarn, ErrorCode: "GC-CONN-1532", Detail: p.Name + " is recognised but never checked"})
 		default:
 			hosts = append(hosts, p.Hosts...)
 		}
@@ -611,12 +611,12 @@ func checkObjectStore(ctx context.Context, env *Env, t Target) Result {
 	code := ""
 	switch {
 	case errors.Is(err, ErrObjectStoreDenied):
-		code = "PTH-CONN-1431"
+		code = "GC-CONN-1431"
 	case errors.Is(err, ErrBucketNotFound):
-		code = "PTH-CONN-1430"
+		code = "GC-CONN-1430"
 	default:
-		if c := Classify(err); c == "PTH-CONN-1012" {
-			code = "PTH-CONN-1430"
+		if c := Classify(err); c == "GC-CONN-1012" {
+			code = "GC-CONN-1430"
 		}
 	}
 	return failed("reachability", err, code)
@@ -633,11 +633,11 @@ var egressDial = (&net.Dialer{Timeout: 5 * time.Second}).DialContext
 
 func checkEgress(ctx context.Context, env *Env, t Target) Result {
 	if env.EgressProxy == "" {
-		return Result{Status: StatusDisabled, Message: "no egress proxy is configured (PATHOS_EGRESS_PROXY_URL)"}
+		return Result{Status: StatusDisabled, Message: "no egress proxy is configured (GOVERNED_CODE_EGRESS_PROXY_URL)"}
 	}
 	u, err := url.Parse(env.EgressProxy)
 	if err != nil || u.Host == "" {
-		return failed("configuration", errors.New("PATHOS_EGRESS_PROXY_URL is not a URL"), "PTH-CONN-1531")
+		return failed("configuration", errors.New("GOVERNED_CODE_EGRESS_PROXY_URL is not a URL"), "GC-CONN-1531")
 	}
 	addr := u.Host
 	if u.Port() == "" {
@@ -646,14 +646,14 @@ func checkEgress(ctx context.Context, env *Env, t Target) Result {
 	start := time.Now()
 	conn, err := egressDial(ctx, "tcp", addr)
 	if err != nil {
-		return failed("reachability", err, "PTH-CONN-1531")
+		return failed("reachability", err, "GC-CONN-1531")
 	}
 	defer conn.Close()
 	_ = conn.SetDeadline(time.Now().Add(5 * time.Second))
 	// A request for a reserved name (RFC 2606): the proxy answers with an
 	// error page (denied by the allowlist) without contacting anything.
-	if _, err := conn.Write([]byte("HEAD http://pathos-egress-check.invalid/ HTTP/1.1\r\nHost: pathos-egress-check.invalid\r\nConnection: close\r\n\r\n")); err != nil {
-		return failed("reachability", err, "PTH-CONN-1531")
+	if _, err := conn.Write([]byte("HEAD http://governedcode-egress-check.invalid/ HTTP/1.1\r\nHost: governedcode-egress-check.invalid\r\nConnection: close\r\n\r\n")); err != nil {
+		return failed("reachability", err, "GC-CONN-1531")
 	}
 	buf := make([]byte, 64)
 	n, err := conn.Read(buf)
@@ -661,7 +661,7 @@ func checkEgress(ctx context.Context, env *Env, t Target) Result {
 		if err == nil {
 			err = errors.New("the egress proxy did not answer HTTP")
 		}
-		return failed("reachability", err, "PTH-CONN-1531")
+		return failed("reachability", err, "GC-CONN-1531")
 	}
 	status := strings.Fields(string(buf[:n]))
 	obs := map[string]any{"latency_ms": time.Since(start).Milliseconds()}

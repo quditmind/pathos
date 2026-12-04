@@ -8,7 +8,7 @@ import { changelogFor, parseChangelog, changelogText, noticeText } from "./bundl
 import { bundleVersion, displayVersion, isPreRelease, useFeatureFlag, versionMismatch, type Meta } from "./meta";
 
 const meta = (over: Partial<Meta> = {}): Meta => ({
-  product: "PATHOS",
+  product: "Governed Code",
   vendor: "Quditmind",
   version: bundleVersion,
   commit: "abc1234",
@@ -83,13 +83,13 @@ describe("bundled files", () => {
 });
 
 describe("brand header", () => {
-  it("shows Quditmind | PATHOS and the backend version, which opens About", async () => {
+  it("shows Quditmind | Governed Code and the backend version, which opens About", async () => {
     shell(meta({ version: "9.9.9" }));
-    const chip = await screen.findByRole("button", { name: /PATHOS version v9\.9\.9/ });
+    const chip = await screen.findByRole("button", { name: /Governed Code version v9\.9\.9/ });
     expect(chip).toHaveTextContent("v9.9.9");
     expect(screen.getByText("Quditmind")).toBeInTheDocument();
     await userEvent.click(chip);
-    const about = await screen.findByRole("dialog", { name: "About PATHOS" });
+    const about = await screen.findByRole("dialog", { name: "About Governed Code" });
     for (const t of ["v9.9.9", "abc1234", "2026-11-20T10:00:00Z", "v1", "Apache License 2.0", "Quditmind"]) {
       expect(within(about).getAllByText(new RegExp(t.replace(/[.]/g, "\\."))).length).toBeGreaterThan(0);
     }
@@ -97,7 +97,7 @@ describe("brand header", () => {
     expect(within(about).getByText(/worker-core-1 v3\.0\.0/)).toBeInTheDocument();
     // Scanner tool names stay on Configurations › Scanners & workers.
     expect(within(about).queryByText(/semgrep/i)).toBeNull();
-    expect(within(about).getByText(/Copyright 2026 The PATHOS Authors/)).toBeInTheDocument();
+    expect(within(about).getByText(/Copyright 2026 The Governed Code Authors/)).toBeInTheDocument();
   });
 
   it("shows a Pre-release tag for dev and rc builds", async () => {
@@ -107,28 +107,28 @@ describe("brand header", () => {
 
   it("offers a reload when the server runs another version, and not otherwise", async () => {
     shell(meta({ version: "99.0.0" }));
-    expect(await screen.findByText(/A newer PATHOS version is available/)).toBeInTheDocument();
+    expect(await screen.findByText(/A newer Governed Code version is available/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Reload" })).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Dismiss version notice" }));
-    expect(screen.queryByText(/A newer PATHOS version is available/)).toBeNull();
+    expect(screen.queryByText(/A newer Governed Code version is available/)).toBeNull();
   });
 
   it("shows no banner when versions match", async () => {
     shell(meta());
-    await screen.findByRole("button", { name: new RegExp(`PATHOS version v${bundleVersion.replace(/\./g, "\\.")}`) });
-    expect(screen.queryByText(/A newer PATHOS version/)).toBeNull();
+    await screen.findByRole("button", { name: new RegExp(`Governed Code version v${bundleVersion.replace(/\./g, "\\.")}`) });
+    expect(screen.queryByText(/A newer Governed Code version/)).toBeNull();
   });
 
   it("collapsed sidebar shows the logo with the version in its tooltip", async () => {
     shell(meta({ version: "9.9.9" }));
-    await screen.findByRole("button", { name: /PATHOS version v9\.9\.9/ });
+    await screen.findByRole("button", { name: /Governed Code version v9\.9\.9/ });
     await userEvent.click(screen.getByRole("button", { name: "Collapse navigation" }));
-    expect(screen.getByRole("button", { name: /Quditmind PATHOS v9\.9\.9/ })).toHaveAttribute("title", "Quditmind PATHOS v9.9.9");
+    expect(screen.getByRole("button", { name: /Quditmind Governed Code v9\.9\.9/ })).toHaveAttribute("title", "Quditmind Governed Code v9.9.9");
   });
 
   it("degrades when /api/v1/meta fails", async () => {
     shell(jsonResponse({ error: { code: "not_found", message: "nope" } }, 404));
-    await waitFor(() => expect(screen.getByRole("button", { name: "About PATHOS" })).toHaveTextContent("v?"), { timeout: 4000 });
+    await waitFor(() => expect(screen.getByRole("button", { name: "About Governed Code" })).toHaveTextContent("v?"), { timeout: 4000 });
   });
 });
 
@@ -153,7 +153,7 @@ describe("help menu and drawer", () => {
       "API reference",
       "System status",
       "Report a problem",
-      "About PATHOS",
+      "About Governed Code",
     ]);
     expect(within(menu).getByRole("menuitem", { name: "Troubleshooting centre" })).toHaveAttribute("href", "/help/troubleshooting");
     expect(within(menu).getByRole("menuitem", { name: "API reference" })).toHaveAttribute("href", "/help/api-reference/index");
@@ -215,13 +215,13 @@ describe("help menu and drawer", () => {
     vi.stubGlobal("URL", Object.assign(URL, { createObjectURL: (b: Blob) => (created.push(b), "blob:x"), revokeObjectURL: () => undefined }));
     const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => undefined);
     shell();
-    await screen.findByRole("button", { name: /PATHOS version/ });
+    await screen.findByRole("button", { name: /Governed Code version/ });
     screen.getByRole("button", { name: "Help" }).focus();
     await userEvent.keyboard("{Enter}");
     await userEvent.click(await screen.findByRole("menuitem", { name: "Report a problem" }));
     expect(click).toHaveBeenCalled();
     const bundle = JSON.parse(await created[0]!.text());
-    expect(bundle.kind).toBe("pathos-diagnostic-bundle");
+    expect(bundle.kind).toBe("governedcode-diagnostic-bundle");
     expect(bundle.backend.commit).toBe("abc1234");
     expect(bundle.feature_flags).toEqual({ connectors: false, codegraph: true });
     expect(bundle.recent_requests.some((r: { path: string }) => r.path === "/api/v1/meta")).toBe(true);
@@ -242,7 +242,7 @@ describe("feature flags", () => {
   });
 
   it("is off when the server sends no flags (unauthenticated meta)", async () => {
-    mockApi({ "GET /api/v1/meta": () => ({ product: "PATHOS", vendor: "Quditmind", version: "1" }) });
+    mockApi({ "GET /api/v1/meta": () => ({ product: "Governed Code", vendor: "Quditmind", version: "1" }) });
     renderApp(<Flag />);
     await act(async () => undefined);
     expect(await screen.findByText("off-off")).toBeInTheDocument();

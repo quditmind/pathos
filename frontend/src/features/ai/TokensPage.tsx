@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { Copy, KeyRound, Trash2 } from "lucide-react";
+import { Copy, KeyRound, RefreshCw, Trash2 } from "lucide-react";
 import { api } from "@/api/client";
 import type { ApiToken } from "@/api/types";
 import { Button } from "@/components/ui/button";
@@ -18,19 +18,22 @@ export function TokensPage() {
   const create = useAIMutation((body: unknown) => api<{ secret: string; mcp_url: string; api_url: string; token: ApiToken }>("/api/v1/me/tokens", { method: "POST", body }));
   const toggleScope = (sc: string) => setScopes((x) => (x.includes(sc) ? x.filter((y) => y !== sc) : [...x, sc]));
   const revoke = useAIMutation((id: string) => api(`/api/v1/me/tokens/${id}`, { method: "DELETE" }));
+  // Rotation: same name, scopes and expiry, new secret with the current prefix; the old token is revoked.
+  const rotate = useAIMutation((id: string) => api<{ secret: string; mcp_url: string; api_url: string; token: ApiToken }>(`/api/v1/me/tokens/${id}/rotate`, { method: "POST" }));
   const submit = (e: FormEvent) => {
     e.preventDefault();
     create.mutate({ name: name.trim(), days: Number(days), scopes }, { onSuccess: (r) => { setCreated({ secret: r.secret, url: r.mcp_url, api: r.api_url, scopes: r.token.scopes }); setName(""); } });
   };
   const now = Date.now();
-  const command = created ? `claude mcp add --transport http pathos ${created.url} --header "Authorization: Bearer ${created.secret}"` : "";
+  const command = created ? `claude mcp add --transport http governedcode ${created.url} --header "Authorization: Bearer ${created.secret}"` : "";
 
   return (
     <>
-      <PageHeader title="API tokens" description="Personal tokens for the PATHOS MCP server (review findings from your own AI assistant) and for the REST API (scripts, CI, integrations). Tokens act with your current permissions, never more, and stop working when you are deactivated." />
+      <PageHeader title="API tokens" description="Personal tokens for the Governed Code MCP server (review findings from your own AI assistant) and for the REST API (scripts, CI, integrations). Tokens act with your current permissions, never more, and stop working when you are deactivated." />
       <Card className="mb-4 p-4">
         <form onSubmit={submit} className="flex flex-wrap items-end gap-3">
           {create.isError && <div className="w-full"><ErrorPanel error={create.error} /></div>}
+          {rotate.isError && <div className="w-full"><ErrorPanel error={rotate.error} /></div>}
           <div><Label htmlFor="t-name">Name</Label><Input id="t-name" required maxLength={100} placeholder="Claude Code on laptop" value={name} onChange={(e) => setName(e.target.value)} className="w-64" /></div>
           <div><Label htmlFor="t-days">Expires in</Label>
             <Select id="t-days" value={days} onChange={(e) => setDays(e.target.value)}>{["7", "30", "90"].map((d) => <option key={d} value={d}>{d} days</option>)}</Select></div>
@@ -53,12 +56,16 @@ export function TokensPage() {
                 return (
                   <tr key={t.id}>
                     <Td className="font-medium">{t.name}</Td>
-                    <Td className="font-mono text-[12px]">{t.prefix}…</Td>
+                    <Td className="font-mono text-[12px]">{t.prefix}…{t.legacy_prefix && !t.revoked_at && <> <span title="Created by PATHOS 3.x. It still works; rotate it to get a token with the current prefix (GC-PLAT-1402)."><Badge tone="warning">old prefix</Badge></span></>}</Td>
                     <Td className="text-[12px]">{t.scopes.map((sc) => ({ mcp: "MCP", "api:read": "REST read", "api:write": "REST write" } as Record<string, string>)[sc] ?? sc).join(", ")}</Td>
                     <Td>{t.revoked_at ? <Badge>revoked</Badge> : expired ? <Badge tone="warning">expired</Badge> : <Badge tone="success">active</Badge>}</Td>
                     <Td className="tabular text-[12px] text-muted-foreground">{formatDateTime(t.last_used_at)}</Td>
                     <Td className="tabular text-[12px] text-muted-foreground">{formatDateTime(t.expires_at)}</Td>
-                    <Td>{!t.revoked_at && !expired && <Button size="icon" variant="ghost" aria-label={`Revoke ${t.name}`} onClick={() => revoke.mutate(t.id)}><Trash2 /></Button>}</Td>
+                    <Td className="whitespace-nowrap">{!t.revoked_at && !expired && <>
+                      <Button size="icon" variant="ghost" aria-label={`Rotate ${t.name}`} title="Rotate: new secret, same name, permissions and expiry; the old secret stops working"
+                        onClick={() => rotate.mutate(t.id, { onSuccess: (r) => setCreated({ secret: r.secret, url: r.mcp_url, api: r.api_url, scopes: r.token.scopes }) })}><RefreshCw /></Button>
+                      <Button size="icon" variant="ghost" aria-label={`Revoke ${t.name}`} onClick={() => revoke.mutate(t.id)}><Trash2 /></Button>
+                    </>}</Td>
                   </tr>
                 );
               })}
@@ -74,7 +81,7 @@ export function TokensPage() {
               <Button variant="secondary" size="icon" aria-label="Copy token" onClick={() => void navigator.clipboard?.writeText(created.secret)}><Copy /></Button></div>
             {created.scopes.includes("mcp") && (
               <>
-                <p className="text-muted-foreground">Add PATHOS to Claude Code:</p>
+                <p className="text-muted-foreground">Add Governed Code to Claude Code:</p>
                 <pre className="overflow-x-auto rounded-md bg-surface-muted p-2 text-[11.5px]">{command}</pre>
               </>
             )}
@@ -85,12 +92,12 @@ export function TokensPage() {
                 <p className="text-[12px] text-muted-foreground">Tokens cannot manage tokens, sign-in or MFA. Every change made with a token is in the audit log with the token's id.</p>
               </>
             )}
-            <p className="text-[12px] text-muted-foreground">Then ask, for example: “List my pending high-severity findings in PATHOS and review them.” Your reviews are attributed to you and follow the approval policy.</p>
+            <p className="text-[12px] text-muted-foreground">Then ask, for example: “List my pending high-severity findings in Governed Code and review them.” Your reviews are attributed to you and follow the approval policy.</p>
             <p className="text-[12px] text-muted-foreground">
-              Works with a Claude Pro or Max plan: Claude Code does the review on your subscription; PATHOS only stores the result.
-              If PATHOS uses its own local certificate (the default <code>https://localhost</code> install), start Claude Code with
-              <code className="mx-1">NODE_EXTRA_CA_CERTS=pathos-local-ca.crt claude</code> after exporting the CA with
-              <code className="mx-1">docker compose cp proxy:/data/caddy/pki/authorities/local/root.crt pathos-local-ca.crt</code>.
+              Works with a Claude Pro or Max plan: Claude Code does the review on your subscription; Governed Code only stores the result.
+              If Governed Code uses its own local certificate (the default <code>https://localhost</code> install), start Claude Code with
+              <code className="mx-1">NODE_EXTRA_CA_CERTS=governedcode-local-ca.crt claude</code> after exporting the CA with
+              <code className="mx-1">docker compose cp proxy:/data/caddy/pki/authorities/local/root.crt governedcode-local-ca.crt</code>.
             </p>
           </div>
         )}

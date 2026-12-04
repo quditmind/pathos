@@ -28,14 +28,14 @@ export function NotificationsPage() {
     const linked = new URLSearchParams(window.location.search).get("tab");
     if (tabs.some((t) => t.key === linked)) return linked as Tab;
     try {
-      return (localStorage.getItem("pathos.notify.tab") as Tab) || "rules";
+      return (localStorage.getItem("governedcode.notify.tab") as Tab) || "rules";
     } catch {
       return "rules";
     }
   });
   useEffect(() => {
     try {
-      localStorage.setItem("pathos.notify.tab", tab);
+      localStorage.setItem("governedcode.notify.tab", tab);
     } catch { /* storage unavailable */ }
   }, [tab]);
   return (
@@ -108,7 +108,7 @@ function RulesTab() {
     <>
       {(toggle.error ?? del.error) && <div className="mb-3"><Alert>{(toggle.error ?? del.error)!.message}</Alert></div>}
       <Card>
-        <DataTable tableId="notify-rules" exportName="pathos-notification-rules" columns={columns} rows={rules.data ?? []} rowKey={(r) => r.id}
+        <DataTable tableId="notify-rules" exportName="governedcode-notification-rules" columns={columns} rows={rules.data ?? []} rowKey={(r) => r.id}
           isPending={rules.isPending} error={rules.error}
           onRowClick={(r) => setDraft({ ...r, emailsText: r.recipients.emails.join("\n") })}
           toolbar={<Button size="sm" className="ml-auto" onClick={() => setDraft({ ...blankRule })}><Plus /> New rule</Button>}
@@ -258,7 +258,7 @@ function SmtpTab({ onTest }: { onTest: () => void }) {
           </div>
         </div>
         <div className="grid grid-cols-2 gap-3">
-          <div><Label htmlFor="m-from">From address</Label><Input id="m-from" value={d.from_address} placeholder="pathos@example.com" onChange={(e) => setD({ ...d, from_address: e.target.value })} /></div>
+          <div><Label htmlFor="m-from">From address</Label><Input id="m-from" value={d.from_address} placeholder="governedcode@example.com" onChange={(e) => setD({ ...d, from_address: e.target.value })} /></div>
           <div><Label htmlFor="m-name">From name</Label><Input id="m-name" value={d.from_name} onChange={(e) => setD({ ...d, from_name: e.target.value })} /></div>
         </div>
         <div className="flex items-center gap-2">
@@ -383,7 +383,7 @@ function HistoryTab() {
       )}
       {retry.isError && <div className="mb-3"><ErrorPanel error={retry.error} /></div>}
       <Card>
-        <DataTable tableId="notify-history" exportName="pathos-notification-deliveries" columns={columns} rows={list.data?.items ?? []} rowKey={(d) => d.id}
+        <DataTable tableId="notify-history" exportName="governedcode-notification-deliveries" columns={columns} rows={list.data?.items ?? []} rowKey={(d) => d.id}
           isPending={list.isPending} error={list.error} onRowClick={(d) => setOpen(d.id)}
           empty={<EmptyState icon={<Mail />} title="No deliveries match" />}
           toolbar={<>

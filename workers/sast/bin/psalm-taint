@@ -6,7 +6,7 @@
 #   psalm-taint <directory> <report> <tmp>
 # Exit status: 0 no issues, 2 issues found, other values on errors.
 set -eu
-if [ "${1:-}" = "--version" ]; then exec /opt/pathos/sast/bin/psalm --version; fi
+if [ "${1:-}" = "--version" ]; then exec /opt/governedcode/sast/bin/psalm --version; fi
 [ "$#" -eq 3 ] && [ -d "$1" ] && [ -d "$3" ] || { echo "usage: psalm-taint <directory> <report> <tmp>" >&2; exit 2; }
 src="$(cd "$1" && pwd)"
 case "$src" in *'"'*|*'<'*|*'&'*) echo "psalm-taint: unsupported directory name" >&2; exit 2 ;; esac
@@ -29,7 +29,7 @@ cd "$src"
 # writes to report.json in the temporary directory, copied to <report>
 # (the worker's output name has no .json extension).
 status=0
-/usr/bin/php -d memory_limit=2G /opt/pathos/sast/bin/psalm --config="$conf" --root="$src" --taint-analysis --no-cache \
+/usr/bin/php -d memory_limit=2G /opt/governedcode/sast/bin/psalm --config="$conf" --root="$src" --taint-analysis --no-cache \
   --no-progress --threads=1 --output-format=json --report="$3/report.json" --report-show-info=false || status=$?
 if [ -f "$3/report.json" ]; then cp "$3/report.json" "$2"; fi
 exit "$status"

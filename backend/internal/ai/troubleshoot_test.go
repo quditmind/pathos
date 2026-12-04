@@ -26,13 +26,13 @@ func TestValidateTroubleshoot(t *testing.T) {
 
 func TestAIDiagCode(t *testing.T) {
 	for err, want := range map[error]string{
-		ErrNotConfigured:                 "PTH-AI-1001",
-		fmt.Errorf("x: %w", ErrAuth):     "PTH-AI-1003",
-		ErrRateLimited:                   "PTH-AI-1004",
-		ErrRefused:                       "PTH-AI-1005",
-		ErrTruncated:                     "PTH-AI-1006",
-		ErrTooLarge{Bytes: 1}:            "PTH-AI-1011",
-		errors.New("connection refused"): "PTH-AI-1006",
+		ErrNotConfigured:                 "GC-AI-1001",
+		fmt.Errorf("x: %w", ErrAuth):     "GC-AI-1003",
+		ErrRateLimited:                   "GC-AI-1004",
+		ErrRefused:                       "GC-AI-1005",
+		ErrTruncated:                     "GC-AI-1006",
+		ErrTooLarge{Bytes: 1}:            "GC-AI-1011",
+		errors.New("connection refused"): "GC-AI-1006",
 	} {
 		if got := DiagCode(err); got != want {
 			t.Errorf("%v: %s, want %s", err, got, want)

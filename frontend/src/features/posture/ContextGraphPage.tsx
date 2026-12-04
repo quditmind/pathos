@@ -27,7 +27,7 @@ const W = 210, H = 48, COL = 260, ROW = 58, TOP = 28;
 
 /** Splits a node link ("/findings?finding=…") into a route and its search. */
 function target(link: string) {
-  const u = new URL(link, "https://pathos.invalid");
+  const u = new URL(link, "https://governedcode.invalid");
   return { to: u.pathname, search: Object.fromEntries(u.searchParams) };
 }
 

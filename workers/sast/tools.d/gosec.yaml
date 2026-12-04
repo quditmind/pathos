@@ -2,7 +2,7 @@
 # every Go package of the repository with the image's Go toolchain, offline
 # (modules that are not vendored are not downloaded; their packages are
 # reported as errors in the report, not as findings). JSON report parsed with
-# the PATHOS gosec import parser. 2.2.2: scanned per module and top-level
+# the Governed Code gosec import parser. 2.2.2: scanned per module and top-level
 # directory with GOMEMLIMIT below the container limit (gosec ./... was
 # OOM-killed at 4 GB on mid-size repositories); a chunk that still fails is
 # named and the other chunks' findings are kept (result partial).
@@ -14,7 +14,7 @@ license_spdx: Apache-2.0
 homepage: https://github.com/securego/gosec
 family: sast
 targets: [repository]
-command: /opt/pathos/sast/bin/gosec-tree
+command: /opt/governedcode/sast/bin/gosec-tree
 version_args: ["--version"]
 # {tmp}: Go build and module caches of this run.
 args: ["{source}", "{output}", "{tmp}"]

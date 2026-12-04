@@ -7,7 +7,7 @@ import (
 	"strings"
 )
 
-// ScanType is one kind of security testing PATHOS reports on. Each type
+// ScanType is one kind of security testing Governed Code reports on. Each type
 // names the finding categories its findings are recorded under and the
 // catalog tools that cover it; the API adds what is runnable in a
 // deployment (GET /api/v1/scan-types) from the workers that are online.
@@ -121,13 +121,13 @@ var ScanTypes = []ScanType{
 	{ID: "license-policy", Name: "Licence policy", Description: "The organization's licence policy applied to the SBOM inventory",
 		Categories: []string{"license"},
 		Tools:      []string{LicensePolicy},
-		Note:       "Evaluated by the PATHOS server, not by a worker"},
+		Note:       "Evaluated by the Governed Code server, not by a worker"},
 	{ID: "database", Name: "Database security", Description: "Configuration and access of database systems",
 		Categories: []string{"database"}},
 	{ID: "manual", Name: "Manual review", Description: "Findings from manual testing and code review",
 		Categories:    []string{},
 		ImportFormats: []string{"hackerone", "hackerone-csv", "bugcrowd", "intigriti"},
-		Note:          "Recorded through result imports (PATHOS findings JSON, CSV, SARIF, bug-bounty and pentest platform exports) and Human Eye reviews"},
+		Note:          "Recorded through result imports (Governed Code findings JSON, CSV, SARIF, bug-bounty and pentest platform exports) and Human Eye reviews"},
 }
 
 // LookupScanType returns a scan type by id.
@@ -183,10 +183,10 @@ func WithScanTypes(sc Scanner) Scanner {
 	return sc
 }
 
-// --- Kinds of check (PATHOS 3.0 M6) -----------------------------------------
+// --- Kinds of check (Governed Code 3.0 M6) -----------------------------------------
 //
 // The build prompt (§7) groups security testing into 20 kinds of check of
-// about 10 tools each. PATHOS keeps its 25 scan types (decision C8): a kind
+// about 10 tools each. Governed Code keeps its 25 scan types (decision C8): a kind
 // of check is a display grouping of scan types, and the UI shows the kind
 // of check and "confirmed by N engines" instead of tool names everywhere
 // except Configurations › Scan profiles, Configurations › Scanners &
@@ -201,19 +201,19 @@ const ToolsPerKind = 10
 type KindTool struct {
 	// Name is the tool as the §7 table names it.
 	Name string `json:"name"`
-	// Key is the catalog key when PATHOS catalogues the tool ("" when it
-	// is on the gap list, an intelligence feed or a PATHOS engine).
+	// Key is the catalog key when Governed Code catalogues the tool ("" when it
+	// is on the gap list, an intelligence feed or a Governed Code engine).
 	Key string `json:"key,omitempty"`
 	// Source: catalog (a catalogued integration), feed (a vulnerability
-	// intelligence feed of the server), pathos (a PATHOS engine or view)
-	// or gap (not in PATHOS yet; docs/SCANNER_CATALOG.md has its licence
+	// intelligence feed of the server), governedcode (a Governed Code engine or view)
+	// or gap (not in Governed Code yet; docs/SCANNER_CATALOG.md has its licence
 	// and maintenance status).
 	Source string `json:"source"`
-	// Mode names the part of a catalogued tool the kind needs when PATHOS
+	// Mode names the part of a catalogued tool the kind needs when Governed Code
 	// runs the tool for another purpose (for example Trivy's SBOM mode);
 	// such entries are on the gap list until the mode is wired.
 	Mode string `json:"mode,omitempty"`
-	// AfterV2: the prompt schedules the tool after PATHOS 2.0.
+	// AfterV2: the prompt schedules the tool after Governed Code 2.0.
 	AfterV2 bool `json:"after_v2,omitempty"`
 }
 
@@ -231,15 +231,15 @@ type CheckKind struct {
 	// Extra are catalogued tools of the kind's scan types that the §7 table
 	// does not list (they count for profiles but not for "N of 10").
 	Extra []string `json:"extra_tools"`
-	// AfterV2: the whole kind is scheduled after PATHOS 2.0.
+	// AfterV2: the whole kind is scheduled after Governed Code 2.0.
 	AfterV2 bool `json:"after_v2,omitempty"`
 }
 
 func ct(name, key string) KindTool { return KindTool{Name: name, Key: key, Source: "catalog"} }
 func gap(name string) KindTool     { return KindTool{Name: name, Source: "gap"} }
 func feed(name string) KindTool    { return KindTool{Name: name, Source: "feed"} }
-func pathosEngine(name string) KindTool {
-	return KindTool{Name: name, Source: "pathos"}
+func governedCodeEngine(name string) KindTool {
+	return KindTool{Name: name, Source: "governedcode"}
 }
 func modeGap(name, key, mode string) KindTool {
 	return KindTool{Name: name, Key: key, Source: "gap", Mode: mode}
@@ -253,21 +253,21 @@ const KindOutside = "other"
 // CheckKinds are the 20 kinds of check of the build prompt (§7), in its
 // order. Extra is filled from the scan-type registry at init.
 var CheckKinds = []CheckKind{
-	// PATHOS 3.0 M4: pathos-graph (CodeGraph discovery, worker-graph) is the
-	// kind's PATHOS engine; it runs no scan type, so it is named here.
-	{ID: "discovery", Name: "Discovery & CodeGraph", Phase: 3, ScanTypes: []string{}, Extra: []string{PathosGraph},
+	// Governed Code 3.0 M4: pathos-graph (CodeGraph discovery, worker-graph) is the
+	// kind's Governed Code engine; it runs no scan type, so it is named here.
+	{ID: "discovery", Name: "Discovery & CodeGraph", Phase: 3, ScanTypes: []string{}, Extra: []string{GovernedCodeGraph},
 		Tools: []KindTool{gap("tree-sitter"), gap("Joern"), ct("Syft", Syft), modeGap("Opengrep (route & DB rules)", Opengrep, "route and database rules"),
 			gap("go-enry"), gap("scc"), gap("Microsoft Application Inspector"), gap("Universal Ctags"), gap("dependency-cruiser"), gap("kin-openapi")}},
 	{ID: "sbom", Name: "SBOM", Phase: 3, ScanTypes: []string{"sbom"},
 		Tools: []KindTool{ct("Syft", Syft), modeGap("Trivy (SBOM)", TrivyFS, "SBOM output"), ct("cdxgen", CDXGen), gap("Microsoft sbom-tool"),
 			gap("cyclonedx-gomod"), gap("cyclonedx-py"), gap("cyclonedx-npm"), gap("CycloneDX Maven plugin"), gap("CycloneDX CLI"), gap("sbomqs")}},
 	{ID: "threat-modelling", Name: "Threat modelling", Phase: 4, ScanTypes: []string{},
-		Tools: []KindTool{pathosEngine("PATHOS STRIDE engine"), pathosEngine("PATHOS attack paths & blast radius"), gap("OWASP pytm"),
+		Tools: []KindTool{governedCodeEngine("Governed Code STRIDE engine"), governedCodeEngine("Governed Code attack paths & blast radius"), gap("OWASP pytm"),
 			gap("OWASP Threat Dragon (format)"), gap("Threagile"), gap("MITRE ATT&CK"), gap("MITRE CAPEC"), gap("MITRE CWE"), gap("MITRE D3FEND"), gap("LINDDUN")}},
-	// PATHOS 3.0 M10: pathos-rea (worker-rea, static tier) runs radare2,
+	// Governed Code 3.0 M10: pathos-rea (worker-rea, static tier) runs radare2,
 	// binwalk and ILSpy (Ghidra and Jadx when built in) on build artifacts;
 	// it runs no scan type (its own queue lane), so it is named here.
-	{ID: "reverse-engineering", Name: "Reverse engineering", Phase: 5, ScanTypes: []string{}, Extra: []string{PathosREA},
+	{ID: "reverse-engineering", Name: "Reverse engineering", Phase: 5, ScanTypes: []string{}, Extra: []string{GovernedCodeREA},
 		Tools: []KindTool{gap("radare2"), gap("Joern"), gap("Ghidra (headless)"), gap("angr"), gap("Jadx"), gap("ILSpy (ilspycmd)"), gap("binwalk"),
 			later(gap("Frida")), later(gap("Tracee")), later(gap("Qiling"))}},
 	{ID: "sast-deep", Name: "SAST: deep engines", Phase: 6, ScanTypes: []string{"sast", "configuration", "crypto"},
@@ -383,7 +383,7 @@ func KindOfScanType(typeID string) string {
 	return KindOutside
 }
 
-// CatalogKeys are the catalogued tools of the kind (§7 tools PATHOS has,
+// CatalogKeys are the catalogued tools of the kind (§7 tools Governed Code has,
 // then the extra tools of its scan types).
 func (k CheckKind) CatalogKeys() []string {
 	out := []string{}

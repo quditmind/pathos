@@ -117,7 +117,7 @@ export function RemediationTab({ d }: { d: ReviewDetail }) {
             </div>
           ))}
         </div>
-        <p className="mt-2 text-[11.5px] text-muted-foreground">PATHOS does not change repository code or open pull requests.</p>
+        <p className="mt-2 text-[11.5px] text-muted-foreground">Governed Code does not change repository code or open pull requests.</p>
         <div className="mt-3"><SaveBar s={s} editable={d.can.assess} d={d} /></div>
       </Panel>
     </div>

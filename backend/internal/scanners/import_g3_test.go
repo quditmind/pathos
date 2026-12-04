@@ -227,8 +227,8 @@ func TestImportSCADetection(t *testing.T) {
 			t.Errorf("%s: %v %d", f, err, len(fs))
 		}
 	}
-	// npm 6 reports (with runId) stay npm audit; PATHOS findings JSON stays
-	// pathos.
+	// npm 6 reports (with runId) stay npm audit; Governed Code findings JSON stays
+	// governedcode.
 	for doc, f := range map[string]string{
 		`{"actions":[],"advisories":{},"muted":[],"metadata":{},"runId":"x"}`: "npm-audit",
 		`{"tool":"x","findings":[]}`:                                          "pathos",

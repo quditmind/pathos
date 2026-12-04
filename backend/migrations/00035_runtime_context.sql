@@ -1,5 +1,5 @@
 -- +goose Up
--- PATHOS 2.0 runtime context: read-only Kubernetes inventory and container
+-- Governed Code 2.0 runtime context: read-only Kubernetes inventory and container
 -- registry connectors (both optional, nothing is contacted until an
 -- administrator adds a connection), the link from running images to image
 -- scan findings and repositories, and the runtime facts the risk model uses
@@ -146,7 +146,7 @@ CREATE INDEX runtime_workload_images_digest_idx ON runtime_workload_images (orga
 CREATE INDEX runtime_workload_images_repo_idx ON runtime_workload_images (organization_id, registry, repository);
 
 -- Services, Ingresses and NetworkPolicies, kept for the evidence shown in
--- the Runtime view (only the fields PATHOS uses, never annotations values
+-- the Runtime view (only the fields Governed Code uses, never annotations values
 -- other than the internal load balancer markers).
 CREATE TABLE runtime_network_objects (
     organization_id uuid NOT NULL,
@@ -253,7 +253,7 @@ ALTER TABLE findings
 CREATE INDEX findings_runtime_idx ON findings (organization_id, runtime_status) WHERE runtime_status <> '';
 CREATE INDEX findings_runtime_exposed_idx ON findings (organization_id) WHERE runtime_exposed;
 
-SELECT pathos_apply_app_grants();
+SELECT governedcode_apply_app_grants();
 
 -- +goose Down
 DROP INDEX IF EXISTS findings_runtime_exposed_idx;
@@ -270,9 +270,9 @@ DROP TABLE IF EXISTS runtime_workload_images;
 DROP TABLE IF EXISTS runtime_workloads;
 DROP TABLE IF EXISTS runtime_namespaces;
 DROP TABLE IF EXISTS runtime_sync_runs;
-CREATE TEMP TABLE pathos_tmp_runtime_secrets AS
+CREATE TEMP TABLE governedcode_tmp_runtime_secrets AS
     SELECT secret_id AS id FROM runtime_clusters UNION SELECT secret_id FROM registry_connections WHERE secret_id IS NOT NULL;
 DROP TABLE IF EXISTS registry_connections;
 DROP TABLE IF EXISTS runtime_clusters;
-DELETE FROM secrets WHERE id IN (SELECT id FROM pathos_tmp_runtime_secrets);
-DROP TABLE pathos_tmp_runtime_secrets;
+DELETE FROM secrets WHERE id IN (SELECT id FROM governedcode_tmp_runtime_secrets);
+DROP TABLE governedcode_tmp_runtime_secrets;

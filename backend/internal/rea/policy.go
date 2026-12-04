@@ -12,25 +12,25 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"pathos/internal/platform/db"
-	"pathos/internal/platform/httpx"
-	"pathos/internal/scans"
+	"governedcode/internal/platform/db"
+	"governedcode/internal/platform/httpx"
+	"governedcode/internal/scans"
 )
 
 // Error codes (catalogue: internal/platform/diag/catalogue_rea.go).
 const (
-	CodeUntrusted         = "PTH-REA-1001"
-	CodeNoWorker          = "PTH-REA-1002"
-	CodeSandboxFailed     = "PTH-REA-1003"
-	CodeTimedOut          = "PTH-REA-1004"
-	CodeInvalidDoc        = "PTH-REA-1005"
-	CodeNotArtifact       = "PTH-REA-1006"
-	CodeAuthDisabled      = "PTH-REA-1007"
-	CodeNoSourceSnapshot  = "PTH-REA-1008"
-	CodeStoreFailed       = "PTH-REA-1009"
-	CodeCodeWithheld      = "PTH-REA-1010"
-	CodeNotReady          = "PTH-REA-1011"
-	CodeArtifactMismatch  = "PTH-REA-1012"
+	CodeUntrusted         = "GC-REA-1001"
+	CodeNoWorker          = "GC-REA-1002"
+	CodeSandboxFailed     = "GC-REA-1003"
+	CodeTimedOut          = "GC-REA-1004"
+	CodeInvalidDoc        = "GC-REA-1005"
+	CodeNotArtifact       = "GC-REA-1006"
+	CodeAuthDisabled      = "GC-REA-1007"
+	CodeNoSourceSnapshot  = "GC-REA-1008"
+	CodeStoreFailed       = "GC-REA-1009"
+	CodeCodeWithheld      = "GC-REA-1010"
+	CodeNotReady          = "GC-REA-1011"
+	CodeArtifactMismatch  = "GC-REA-1012"
 	PolicyOwnBuildsOrAuth = "own_builds_or_authorized"
 	PolicyOwnBuildsOnly   = "own_builds_only"
 )
@@ -224,7 +224,7 @@ type artifactRow struct {
 }
 
 // evaluate applies the input policy to an artifact target. It reads only
-// verification evidence PATHOS recorded itself: the newest
+// verification evidence Governed Code recorded itself: the newest
 // signature_verifications row of the target (written from the worker's
 // cosign check), the stored provenance statement when that check verified
 // it (and only if it names this artifact's SHA-256), and active

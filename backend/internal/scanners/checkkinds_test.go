@@ -36,7 +36,7 @@ func TestCheckKinds(t *testing.T) {
 				if tool.Key != "" && tool.Mode == "" {
 					t.Errorf("%s: gap %s has a key but no mode", k.ID, tool.Name)
 				}
-			case "feed", "pathos":
+			case "feed", "governedcode":
 			default:
 				t.Errorf("%s: %s has source %q", k.ID, tool.Name, tool.Source)
 			}

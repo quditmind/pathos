@@ -1,4 +1,4 @@
-# PATHOS CodeGraph rules: PHP (Laravel routes, Eloquent, DB facade, PDO,
+# Governed Code CodeGraph rules: PHP (Laravel routes, Eloquent, DB facade, PDO,
 # Laravel queues, outbound HTTP). Graph facts, not findings (see
 # graph-go.yaml).
 rules:
@@ -6,7 +6,7 @@ rules:
     languages: [php]
     severity: INFO
     message: "route|$M|$PATH|$H"
-    metadata: {pathos_graph: {kind: route, framework: laravel}}
+    metadata: {governedcode_graph: {kind: route, framework: laravel}}
     patterns:
       - pattern-either:
           - pattern: Route::$M("$PATH", $H)
@@ -16,7 +16,7 @@ rules:
     languages: [php]
     severity: INFO
     message: "db|$M"
-    metadata: {pathos_graph: {kind: db, technology: sql, operation: read}}
+    metadata: {governedcode_graph: {kind: db, technology: sql, operation: read}}
     patterns:
       - pattern-either:
           - pattern: DB::$M("$SQL", ...)
@@ -27,7 +27,7 @@ rules:
     languages: [php]
     severity: INFO
     message: "db|$M"
-    metadata: {pathos_graph: {kind: db, technology: sql, operation: write}}
+    metadata: {governedcode_graph: {kind: db, technology: sql, operation: write}}
     patterns:
       - pattern-either:
           - pattern: DB::$M("$SQL", ...)
@@ -38,13 +38,13 @@ rules:
     languages: [php]
     severity: INFO
     message: "db|$M"
-    metadata: {pathos_graph: {kind: db, technology: sql}}
+    metadata: {governedcode_graph: {kind: db, technology: sql}}
     pattern: DB::table(...)->$M(...)
   - id: pathos-graph-php-db-eloquent
     languages: [php]
     severity: INFO
     message: "db|$M"
-    metadata: {pathos_graph: {kind: db, technology: sql, requires_import: "Models\\|Illuminate\\Database"}}
+    metadata: {governedcode_graph: {kind: db, technology: sql, requires_import: "Models\\|Illuminate\\Database"}}
     patterns:
       - pattern: $MODEL::$M(...)
       - metavariable-regex: {metavariable: $MODEL, regex: '^[A-Z]'}
@@ -53,7 +53,7 @@ rules:
     languages: [php]
     severity: INFO
     message: "queue|$J"
-    metadata: {pathos_graph: {kind: queue_publish, technology: laravel-queue}}
+    metadata: {governedcode_graph: {kind: queue_publish, technology: laravel-queue}}
     pattern-either:
       - pattern: dispatch(new $J(...))
       - pattern: $J::dispatch(...)
@@ -61,7 +61,7 @@ rules:
     languages: [php]
     severity: INFO
     message: "http|$URL"
-    metadata: {pathos_graph: {kind: external_call}}
+    metadata: {governedcode_graph: {kind: external_call}}
     patterns:
       - pattern-either:
           - pattern: Http::$M("$URL", ...)

@@ -12,15 +12,15 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"pathos/internal/authz"
-	"pathos/internal/platform/db"
-	"pathos/internal/platform/httpx"
+	"governedcode/internal/authz"
+	"governedcode/internal/platform/db"
+	"governedcode/internal/platform/httpx"
 )
 
 // AI patch proposals: an AI suggestion of kind "patch" whose code is a
 // unified diff for the reviewed file. A person approves or rejects it; an
 // approved patch can be downloaded and applied by a developer through the
-// normal change process. PATHOS never applies patches to repositories.
+// normal change process. Governed Code never applies patches to repositories.
 
 var hunkRe = regexp.MustCompile(`^@@ -\d+(?:,\d+)? \+\d+(?:,\d+)? @@`)
 

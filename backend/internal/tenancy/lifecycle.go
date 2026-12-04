@@ -9,11 +9,11 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"pathos/internal/authz"
-	"pathos/internal/identity"
-	"pathos/internal/org"
-	"pathos/internal/platform/db"
-	"pathos/internal/platform/tenant"
+	"governedcode/internal/authz"
+	"governedcode/internal/identity"
+	"governedcode/internal/org"
+	"governedcode/internal/platform/db"
+	"governedcode/internal/platform/tenant"
 )
 
 // ErrSlugTaken means another organization uses the slug.
@@ -96,7 +96,7 @@ func ObjectKeys(ctx context.Context, q db.Querier, orgID uuid.UUID) (artifacts, 
 }
 
 // DeleteOrganization deletes every row of a suspended organization
-// (pathos_delete_organization). The caller removes the object-storage
+// (governedcode_delete_organization). The caller removes the object-storage
 // keys collected with ObjectKeys first.
 func DeleteOrganization(ctx context.Context, q db.Querier, orgID uuid.UUID) (int64, error) {
 	o, err := GetOrganization(ctx, q, orgID)
@@ -107,6 +107,6 @@ func DeleteOrganization(ctx context.Context, q db.Querier, orgID uuid.UUID) (int
 		return 0, errors.New("organization must be suspended before it is deleted")
 	}
 	var n int64
-	err = q.QueryRow(tenant.WithSystem(ctx), `SELECT pathos_delete_organization($1)`, orgID).Scan(&n)
+	err = q.QueryRow(tenant.WithSystem(ctx), `SELECT governedcode_delete_organization($1)`, orgID).Scan(&n)
 	return n, err
 }

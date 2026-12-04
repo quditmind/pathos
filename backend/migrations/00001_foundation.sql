@@ -177,7 +177,7 @@ CREATE INDEX audit_logs_actor_idx ON audit_logs (actor_id, created_at DESC);
 -- Creates monthly partitions from the current month through months_ahead.
 -- SECURITY DEFINER so the runtime role can call it without CREATE rights.
 -- +goose StatementBegin
-CREATE FUNCTION pathos_ensure_audit_partitions(months_ahead int DEFAULT 3)
+CREATE FUNCTION governedcode_ensure_audit_partitions(months_ahead int DEFAULT 3)
 RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
 DECLARE
     m date := date_trunc('month', now())::date;
@@ -195,21 +195,21 @@ BEGIN
 END;
 $$;
 -- +goose StatementEnd
-SELECT pathos_ensure_audit_partitions(3);
+SELECT governedcode_ensure_audit_partitions(3);
 
--- Least-privilege runtime role. deploy/postgres/init creates pathos_app;
+-- Least-privilege runtime role. deploy/postgres/init creates governedcode_app;
 -- in environments without it (some tests) the function is a no-op.
--- Every migration that adds tables ends with SELECT pathos_apply_app_grants().
+-- Every migration that adds tables ends with SELECT governedcode_apply_app_grants().
 -- +goose StatementBegin
-CREATE FUNCTION pathos_apply_app_grants() RETURNS void LANGUAGE plpgsql AS $$
+CREATE FUNCTION governedcode_apply_app_grants() RETURNS void LANGUAGE plpgsql AS $$
 DECLARE
     t text;
 BEGIN
-    IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'pathos_app') THEN
+    IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'governedcode_app') THEN
         RETURN;
     END IF;
-    GRANT USAGE ON SCHEMA public TO pathos_app;
-    GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO pathos_app;
+    GRANT USAGE ON SCHEMA public TO governedcode_app;
+    GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO governedcode_app;
     -- The audit log (parent and every partition) is append-only for the app.
     FOR t IN
         SELECT c.relname FROM pg_class c
@@ -217,20 +217,20 @@ BEGIN
         WHERE c.relname = 'audit_logs'
            OR c.oid IN (SELECT inhrelid FROM pg_inherits WHERE inhparent = 'public.audit_logs'::regclass)
     LOOP
-        EXECUTE format('REVOKE UPDATE, DELETE, TRUNCATE ON %I FROM pathos_app', t);
+        EXECUTE format('REVOKE UPDATE, DELETE, TRUNCATE ON %I FROM governedcode_app', t);
     END LOOP;
     -- Catalog and migration bookkeeping are owned by migrations.
-    REVOKE INSERT, UPDATE, DELETE ON permissions FROM pathos_app;
-    REVOKE INSERT, UPDATE, DELETE ON goose_db_version FROM pathos_app;
-    GRANT EXECUTE ON FUNCTION pathos_ensure_audit_partitions(int) TO pathos_app;
+    REVOKE INSERT, UPDATE, DELETE ON permissions FROM governedcode_app;
+    REVOKE INSERT, UPDATE, DELETE ON goose_db_version FROM governedcode_app;
+    GRANT EXECUTE ON FUNCTION governedcode_ensure_audit_partitions(int) TO governedcode_app;
 END;
 $$;
 -- +goose StatementEnd
-SELECT pathos_apply_app_grants();
+SELECT governedcode_apply_app_grants();
 
 -- +goose Down
-DROP FUNCTION IF EXISTS pathos_apply_app_grants();
-DROP FUNCTION IF EXISTS pathos_ensure_audit_partitions(int);
+DROP FUNCTION IF EXISTS governedcode_apply_app_grants();
+DROP FUNCTION IF EXISTS governedcode_ensure_audit_partitions(int);
 DROP TABLE IF EXISTS audit_logs;
 DROP TABLE IF EXISTS secrets;
 DROP TABLE IF EXISTS role_assignments;

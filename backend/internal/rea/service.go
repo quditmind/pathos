@@ -15,15 +15,15 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"pathos/internal/audit"
-	"pathos/internal/authz"
-	"pathos/internal/codegraph"
-	"pathos/internal/featureflags"
-	"pathos/internal/org"
-	"pathos/internal/platform/db"
-	"pathos/internal/platform/httpx"
-	"pathos/internal/scanners"
-	"pathos/internal/scans"
+	"governedcode/internal/audit"
+	"governedcode/internal/authz"
+	"governedcode/internal/codegraph"
+	"governedcode/internal/featureflags"
+	"governedcode/internal/org"
+	"governedcode/internal/platform/db"
+	"governedcode/internal/platform/httpx"
+	"governedcode/internal/scanners"
+	"governedcode/internal/scans"
 )
 
 // Flag is the feature flag of the module.
@@ -205,7 +205,7 @@ func workerTools(ctx context.Context, q db.Querier, orgID uuid.UUID) (online boo
 	var line string
 	err = q.QueryRow(ctx, `SELECT COALESCE(scanners->>$3, '') FROM workers WHERE organization_id = $1 AND revoked_at IS NULL
 		AND last_seen_at > now() - $2::interval AND scanners ? $3 ORDER BY last_seen_at DESC LIMIT 1`,
-		orgID, scans.WorkerOnlineWindow.String(), scanners.PathosREA).Scan(&line)
+		orgID, scans.WorkerOnlineWindow.String(), scanners.GovernedCodeREA).Scan(&line)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return false, map[string]string{}, nil
 	}
@@ -550,7 +550,7 @@ func ensureSystemProfile(ctx context.Context, tx pgx.Tx, orgID uuid.UUID) (uuid.
 		return uuid.Nil, err
 	}
 	if _, err := tx.Exec(ctx, `INSERT INTO profile_scanners (profile_version_id, scanner_key, config)
-		SELECT $1, key, '{}'::jsonb FROM scanner_catalog WHERE mandatory OR key = $2`, vid, scanners.PathosREA); err != nil {
+		SELECT $1, key, '{}'::jsonb FROM scanner_catalog WHERE mandatory OR key = $2`, vid, scanners.GovernedCodeREA); err != nil {
 		return uuid.Nil, err
 	}
 	if _, err := tx.Exec(ctx, `UPDATE scan_profiles SET current_version_id = $2 WHERE id = $1`, pid, vid); err != nil {
@@ -610,7 +610,7 @@ func (s *Service) start(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if trust.Status == "untrusted" {
-		// The done-when of M10: nothing that PATHOS cannot tie to the
+		// The done-when of M10: nothing that Governed Code cannot tie to the
 		// organization's own builds is analysed without an authorisation.
 		_ = audit.Write(ctx, s.DB, audit.Entry{OrganizationID: p.OrganizationID, ActorID: &p.UserID, ActorEmail: p.Email,
 			Action: "rea.analysis.refused", Outcome: "failure", TargetType: "scan_target", TargetID: a.ID.String(), RequestID: httpx.RequestID(r),

@@ -122,8 +122,8 @@ export class FindingsTreeProvider implements vscode.TreeDataProvider<Node> {
           .filter(Boolean)
           .join("\n");
         item.iconPath = severityIcon(f.severity);
-        item.contextValue = "pathosFinding";
-        item.command = { command: "pathos.openFinding", title: "Open", arguments: [node] };
+        item.contextValue = "governedCodeFinding";
+        item.command = { command: "governedcode.openFinding", title: "Open", arguments: [node] };
         return item;
       }
     }

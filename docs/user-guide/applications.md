@@ -5,7 +5,7 @@ group: inventory
 order: 9
 version: "1.0"
 updated: 2026-11-19
-summary: What an application is in PATHOS, how to create one, link repositories to it and report on it, and what is not available.
+summary: What an application is in Governed Code, how to create one, link repositories to it and report on it, and what is not available.
 ---
 
 # Applications
@@ -25,7 +25,7 @@ A repository is linked to **at most one** application; an application can have *
 
 ## What the Applications page supports
 
-PATHOS 3.0: with the `onboarding` feature flag, the application name opens the [application profile](application-onboarding.md#application-profile), drafts show *Onboarding: N of M fields*, and **Onboard an application** starts the [onboarding flow](application-onboarding.md). Selecting elsewhere in a row still opens the edit dialog.
+Governed Code 3.0: with the `onboarding` feature flag, the application name opens the [application profile](application-onboarding.md#application-profile), drafts show *Onboarding: N of M fields*, and **Onboard an application** starts the [onboarding flow](application-onboarding.md). Selecting elsewhere in a row still opens the edit dialog.
 
 Open **Assets → Applications** (`/applications`).
 

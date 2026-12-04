@@ -172,7 +172,7 @@ func TestImportContainerReports(t *testing.T) {
 	}
 	tk := checkImport(t, "trivy-k8s.json", "trivy-k8s", "import-other-trivy", 3) // the PASS check is skipped
 	if v := tk[0]; v.Category != "container" || v.FilePath != "shop/Deployment/web" || v.CVE != "CVE-2024-6119" || v.FixedVersion != "3.1.7-r0" ||
-		!strings.Contains(v.Description, "nginx:1.25-alpine") || !strings.Contains(v.Description, "kind-pathos") {
+		!strings.Contains(v.Description, "nginx:1.25-alpine") || !strings.Contains(v.Description, "kind-governedcode") {
 		t.Errorf("k8s vulnerability: %+v", v)
 	}
 	if m := tk[1]; m.Category != "iac" || m.RuleID != "AVD-KSV-0012" || *m.StartLine != 132 {

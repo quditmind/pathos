@@ -2,9 +2,9 @@ import { mkdirSync } from "node:fs";
 import type { Page } from "@playwright/test";
 import { test, expect } from "./fixtures";
 
-// PATHOS 3.0 M9: continuous monitoring (flag `continuous_monitoring`).
+// Governed Code 3.0 M9: continuous monitoring (flag `continuous_monitoring`).
 //   1. Flag off: the sidebar item stays a disabled roadmap item, the page
-//      says how to enable it and the API answers 404 (PTH-PLAT-1007).
+//      says how to enable it and the API answers 404 (GC-PLAT-1007).
 //   2. Flag on: the feed (filters reflected in the URL), the architecture
 //      drift timeline and the Drift alerts dialog (opened, nothing saved).
 //   3. The application profile's Overview shows the Monitoring card with the
@@ -73,7 +73,7 @@ test("flag off: continuous monitoring looks absent and says how to enable it", a
   await expect(nav.getByText("Continuous monitoring").locator("xpath=ancestor-or-self::*[@aria-disabled='true'][1]")).toHaveAttribute("aria-disabled", "true");
   const r = await api(page, "GET", "/api/v1/monitoring/events");
   expect(r.status).toBe(404);
-  expect(JSON.stringify(r.json)).toContain("PTH-PLAT-1007");
+  expect(JSON.stringify(r.json)).toContain("GC-PLAT-1007");
   await shot(page, "00-feature-disabled");
 });
 

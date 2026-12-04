@@ -39,7 +39,7 @@ func DocFiles() map[string]string {
 	return out
 }
 
-const generatedNote = "> Generated from the PATHOS error catalogue (`backend/internal/platform/diag`) by `make docs-errors`. Do not edit by hand; change the catalogue and regenerate.\n"
+const generatedNote = "> Generated from the Governed Code error catalogue (`backend/internal/platform/diag`) by `make docs-errors`. Do not edit by hand; change the catalogue and regenerate.\n"
 
 func frontMatter(title string, order int, summary string) string {
 	return fmt.Sprintf("---\ntitle: %s\nsection: %s\norder: %d\nversion: \"1.0\"\nupdated: %s\nsummary: %s\n---\n",
@@ -48,11 +48,11 @@ func frontMatter(title string, order int, summary string) string {
 
 func indexPage() string {
 	var b strings.Builder
-	b.WriteString(frontMatter("Troubleshooting codes", docsOrderBase, "Every PATHOS error code (PTH-<AREA>-<NNNN>) by area, with its cause, impact, fix and how to verify it."))
+	b.WriteString(frontMatter("Troubleshooting codes", docsOrderBase, "Every Governed Code error code (GC-<AREA>-<NNNN>) by area, with its cause, impact, fix and how to verify it."))
 	b.WriteString("\n# Troubleshooting codes\n\n")
-	b.WriteString("Quditmind PATHOS · status: Production-ready\n\n")
+	b.WriteString("Quditmind Governed Code · status: Production-ready\n\n")
 	b.WriteString(generatedNote)
-	b.WriteString("\nEvery error PATHOS reports carries a code of the form `PTH-<AREA>-<NNNN>` and a request ID. API errors return them in `error.error_code` and `error.request_id` (see the API reference, \"Errors\"); the server log lines of the same error carry `error_code` and `request_id`. Search for the code below, or open **Help → Troubleshooting centre**.\n\n")
+	b.WriteString("\nEvery error Governed Code reports carries a code of the form `GC-<AREA>-<NNNN>` and a request ID. API errors return them in `error.error_code` and `error.request_id` (see the API reference, \"Errors\"); the server log lines of the same error carry `error_code` and `request_id`. Search for the code below, or open **Help → Troubleshooting centre**.\n\n")
 	b.WriteString("| Area | Page | Codes |\n|---|---|---|\n")
 	for _, a := range Areas {
 		es := EntriesOf(a.Key)
@@ -70,15 +70,15 @@ func indexPage() string {
 	}
 	b.WriteString(strings.Join(empty, ", ") + ". Their modules are planned; codes are added with them.\n")
 	b.WriteString("\n## Confirmed and probable causes\n\n")
-	b.WriteString("A cause is **confirmed** when the check that raised the error proves it (for example a rejected API token). Otherwise PATHOS lists **probable causes**, most likely first; work through them in order. **Troubleshoot with AI** is offered for codes marked \"AI help: offered\"; it sends only the code, the redacted message and non-secret context, and the catalogue steps below always remain available.\n")
+	b.WriteString("A cause is **confirmed** when the check that raised the error proves it (for example a rejected API token). Otherwise Governed Code lists **probable causes**, most likely first; work through them in order. **Troubleshoot with AI** is offered for codes marked \"AI help: offered\"; it sends only the code, the redacted message and non-secret context, and the catalogue steps below always remain available.\n")
 	return b.String()
 }
 
 func areaPage(i int, a Area, es []Entry) string {
 	var b strings.Builder
-	b.WriteString(frontMatter("Troubleshooting: "+a.Title, docsOrderBase+1+i, fmt.Sprintf("%s (%d codes, PTH-%s-*)", strings.TrimSuffix(a.Summary, "."), len(es), a.Key)))
+	b.WriteString(frontMatter("Troubleshooting: "+a.Title, docsOrderBase+1+i, fmt.Sprintf("%s (%d codes, GC-%s-*)", strings.TrimSuffix(a.Summary, "."), len(es), a.Key)))
 	fmt.Fprintf(&b, "\n# Troubleshooting: %s\n\n", a.Title)
-	b.WriteString("Quditmind PATHOS · status: Production-ready\n\n")
+	b.WriteString("Quditmind Governed Code · status: Production-ready\n\n")
 	b.WriteString(generatedNote)
 	fmt.Fprintf(&b, "\n%s\n\n", a.Summary)
 	b.WriteString("| Code | Title | Severity |\n|---|---|---|\n")

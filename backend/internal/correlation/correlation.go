@@ -1,5 +1,5 @@
 // Package correlation joins a finding to the other phases of the
-// lifecycle (PATHOS 3.0 M7): the CodeGraph elements at its location, the
+// lifecycle (Governed Code 3.0 M7): the CodeGraph elements at its location, the
 // threat-model threats linked to it, the SBOM components of its package,
 // its runtime context and related findings. The join is deterministic
 // (SQL over stored facts, no AI); each item carries its rule 5 evidence
@@ -20,12 +20,12 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"pathos/internal/ai"
-	"pathos/internal/audit"
-	"pathos/internal/authz"
-	"pathos/internal/featureflags"
-	"pathos/internal/org"
-	"pathos/internal/platform/httpx"
+	"governedcode/internal/ai"
+	"governedcode/internal/audit"
+	"governedcode/internal/authz"
+	"governedcode/internal/featureflags"
+	"governedcode/internal/org"
+	"governedcode/internal/platform/httpx"
 )
 
 // Explainer is the AI service's correlation call.
@@ -439,7 +439,7 @@ func (s *Service) explain(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if s.AI == nil {
-		s.fail(w, r, httpx.E(http.StatusServiceUnavailable, "ai_unavailable", "AI is not available on this server").WithDiag("PTH-AI-1007"))
+		s.fail(w, r, httpx.E(http.StatusServiceUnavailable, "ai_unavailable", "AI is not available on this server").WithDiag("GC-AI-1007"))
 		return
 	}
 	c, err := s.Build(ctx, p, f)

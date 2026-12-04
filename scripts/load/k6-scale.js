@@ -1,4 +1,4 @@
-// PATHOS scale test (docs/PERFORMANCE.md): the main read paths against a
+// Governed Code scale test (docs/PERFORMANCE.md): the main read paths against a
 // large dataset (scripts/load/loadgen.sh seed). Run through
 // scripts/load/scale.sh, which signs in and passes the session cookie.
 //
@@ -13,8 +13,8 @@ import http from "k6/http";
 import { check, sleep } from "k6";
 import { Rate, Trend } from "k6/metrics";
 
-const BASE = __ENV.PATHOS_URL || "https://localhost";
-const COOKIE = __ENV.PATHOS_COOKIE;
+const BASE = __ENV.GOVERNED_CODE_URL || "https://localhost";
+const COOKIE = __ENV.GOVERNED_CODE_COOKIE;
 const SCENARIO = __ENV.SCENARIO || "sweep";
 const ITER = Number(__ENV.ITER || 20);
 const RATE = Number(__ENV.RATE || 20);

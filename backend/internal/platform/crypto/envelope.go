@@ -155,3 +155,46 @@ func gcmOpen(key, data, aad []byte) ([]byte, error) {
 	}
 	return gcm.Open(nil, data[:gcm.NonceSize()], data[gcm.NonceSize():], aad)
 }
+
+// OpenAny opens s with the first of aads that authenticates and returns its
+// index. Used to read data written under an earlier associated-data label
+// (PATHOS 3.x) next to data written under the current one.
+func (kr *Keyring) OpenAny(s Sealed, aads ...[]byte) ([]byte, int, error) {
+	err := ErrDecrypt
+	for i, aad := range aads {
+		pt, e := kr.Open(s, aad)
+		if e == nil {
+			return pt, i, nil
+		}
+		if errors.Is(e, ErrUnknownKeyVersion) {
+			return nil, -1, e
+		}
+		err = e
+	}
+	return nil, -1, err
+}
+
+// RewrapAny re-wraps s under the current master key, keeping whichever of
+// aads it was sealed with (returned as an index).
+func (kr *Keyring) RewrapAny(s Sealed, aads ...[]byte) (Sealed, int, error) {
+	err := ErrDecrypt
+	for i, aad := range aads {
+		ns, e := kr.Rewrap(s, aad)
+		if e == nil {
+			if s.KeyVersion == kr.current {
+				// Rewrap does not check a current-version DEK; make sure
+				// this aad is the right one.
+				if _, oe := kr.Open(s, aad); oe != nil {
+					err = oe
+					continue
+				}
+			}
+			return ns, i, nil
+		}
+		if errors.Is(e, ErrUnknownKeyVersion) {
+			return Sealed{}, -1, e
+		}
+		err = e
+	}
+	return Sealed{}, -1, err
+}

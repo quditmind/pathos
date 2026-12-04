@@ -1320,7 +1320,7 @@ export interface ScanTypeTool {
   name: string;
   category: string;
   license_spdx: string;
-  /** catalog, plugin (operator plugin advertised by a worker) or server (evaluated by PATHOS). */
+  /** catalog, plugin (operator plugin advertised by a worker) or server (evaluated by Governed Code). */
   source: "catalog" | "plugin" | "server";
   adapter_available: boolean;
   runnable: boolean;
@@ -1364,7 +1364,7 @@ export interface ScanTypesResponse {
 export interface KindTool {
   name: string;
   key?: string;
-  source: "catalog" | "feed" | "pathos" | "gap";
+  source: "catalog" | "feed" | "governedcode" | "gap";
   mode?: string;
   after_v2?: boolean;
   runnable: boolean;
@@ -1520,6 +1520,8 @@ export interface ApiToken {
   last_used_at: string | null;
   revoked_at: string | null;
   created_at: string;
+  /** Created by PATHOS 3.x (pathos_pat_): still valid; rotate it (GC-PLAT-1402). */
+  legacy_prefix?: boolean;
 }
 
 export interface McpServer {

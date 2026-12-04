@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"pathos/internal/codegraph"
-	"pathos/internal/platform/httpx"
+	"governedcode/internal/codegraph"
+	"governedcode/internal/platform/httpx"
 )
 
 const sha = "4e1f0a6b2c3d4e5f60718293a4b5c6d7e8f90123456789abcdef0123456789ab"
@@ -101,7 +101,7 @@ func TestParseDocRedactsAndValidates(t *testing.T) {
 	if _, err := ParseDoc([]byte(bad), sha); !errors.As(err, &ve) {
 		t.Errorf("dangling call accepted: %v", err)
 	}
-	if _, err := ParseDoc([]byte(`{"schema":"pathos.codegraph/v1"}`), ""); !errors.As(err, &ve) {
+	if _, err := ParseDoc([]byte(`{"schema":"governedcode.codegraph/v1"}`), ""); !errors.As(err, &ve) {
 		t.Error("wrong schema accepted")
 	}
 }

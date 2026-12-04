@@ -327,7 +327,7 @@ func (b *bitbucketDC) Languages(context.Context, RepoRef) (map[string]int64, err
 }
 
 // Revoke: HTTP access tokens are revoked in Bitbucket, not through the API
-// PATHOS uses.
+// Governed Code uses.
 func (b *bitbucketDC) Revoke(context.Context) error { return nil }
 
 func (b *bitbucketDC) ListRepositories(ctx context.Context) ([]RemoteRepo, error) {

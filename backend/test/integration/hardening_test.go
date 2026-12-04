@@ -8,7 +8,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"pathos/internal/scans"
+	"governedcode/internal/scans"
 )
 
 // TestPartialToolReportsAreKept: a tool that timed out or failed but wrote
@@ -100,7 +100,7 @@ func TestSecretDefaultExclusions(t *testing.T) {
 }
 
 // TestMissingFamilyToolsArePartial: an execution whose profile tools no
-// worker has is partial (failed when nothing ran), with PTH-SCAN-1101,
+// worker has is partial (failed when nothing ran), with GC-SCAN-1101,
 // never succeeded (VALIDATION_REPORT O15).
 func TestMissingFamilyToolsArePartial(t *testing.T) {
 	ctx := t.Context()
@@ -129,7 +129,7 @@ func TestMissingFamilyToolsArePartial(t *testing.T) {
 	}
 	ok := map[string]any{"scanner": "grype", "status": "succeeded", "output_gzip": gzB64([]byte(`{"matches":[]}`))}
 	status, msg := run(ok, missing("gosec"), missing("psalm"))
-	if status != "partial" || !strings.Contains(msg, "PTH-SCAN-1101") || !strings.Contains(msg, "2 check(s)") ||
+	if status != "partial" || !strings.Contains(msg, "GC-SCAN-1101") || !strings.Contains(msg, "2 check(s)") ||
 		strings.Contains(msg, "gosec") || strings.Contains(msg, "psalm") { // kinds of check, not tool names (rule 3)
 		t.Errorf("some family tools missing: %s %q", status, msg)
 	}

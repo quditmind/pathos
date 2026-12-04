@@ -24,7 +24,7 @@ The **Human Eye** section in the navigation has six pages:
 
 ## How findings reach the queue
 
-PATHOS adds a finding to the queue when automated triage marks it *needs review*, when AI review cannot decide, or when AI review suggests a false positive (a person must confirm). Administrators can also queue every new finding above a severity. You can add findings yourself from the **Findings** page: select them, choose **Send to Human Eye**, give a reason and select **Add to review queue** (permission `reviews.assign`; see [bulk actions](findings.md#bulk-actions)). A [security policy](policies-and-compliance.md#security-policies) can also require a review. A finding is never queued twice.
+Governed Code adds a finding to the queue when automated triage marks it *needs review*, when AI review cannot decide, or when AI review suggests a false positive (a person must confirm). Administrators can also queue every new finding above a severity. You can add findings yourself from the **Findings** page: select them, choose **Send to Human Eye**, give a reason and select **Add to review queue** (permission `reviews.assign`; see [bulk actions](findings.md#bulk-actions)). A [security policy](policies-and-compliance.md#security-policies) can also require a review. A finding is never queued twice.
 
 Each review has a permanent **Finding ID** such as `QD-HR-000042`.
 
@@ -84,9 +84,9 @@ Review managers and independent reviewers can **Reopen** a completed review with
 The AI assistant can also:
 
 - **Propose a patch.** The AI writes a unified diff for the reviewed file.
-  - PATHOS checks that it is a well-formed patch of exactly that file and that it changes more than whitespace. Anything else is refused.
+  - Governed Code checks that it is a well-formed patch of exactly that file and that it changes more than whitespace. Anything else is refused.
   - The proposal stays **Proposed** until an analyst **approves** it or **rejects** it with a note. Both decisions are recorded in the history.
-  - An approved patch can be downloaded as a `.patch` file for a developer to apply through the normal code review. **PATHOS never changes a repository.**
+  - An approved patch can be downloaded as a `.patch` file for a developer to apply through the normal code review. **Governed Code never changes a repository.**
   - Patch proposals need the source code, so sending code to AI must be allowed.
 - **Explain the risk score.** The AI turns the finding's [contextual risk](vulnerability-intelligence.md#contextual-risk) score and its factors into plain language, including what would lower the score.
 - **Find possible duplicates.** The AI compares the finding with nearby or similar findings in the same repository and says which are likely the same issue. The analyst decides.

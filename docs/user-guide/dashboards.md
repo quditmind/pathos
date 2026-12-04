@@ -10,7 +10,7 @@ summary: The security posture dashboard, the executive overview, saved and sched
 
 # Dashboards and reporting
 
-PATHOS reports in these places:
+Governed Code reports in these places:
 
 | Where | For |
 |---|---|

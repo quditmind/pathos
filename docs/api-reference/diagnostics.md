@@ -9,7 +9,7 @@ summary: GET /api/v1/meta (product, version, build, feature flags, workers), the
 
 # Product metadata, diagnostics and feature flags
 
-Quditmind PATHOS · status: Production-ready
+Quditmind Governed Code · status: Production-ready
 
 All endpoints are under `/api/v1` and follow the [common conventions](index.md#authentication). Errors use the [error envelope](index.md#errors), whose `error.error_code` is a code of the catalogue below.
 
@@ -22,14 +22,14 @@ All endpoints are under `/api/v1` and follow the [common conventions](index.md#a
 Without a session or token, only the product, vendor and backend version are returned:
 
 ```json
-{ "product": "PATHOS", "vendor": "Quditmind", "version": "3.0.2" }
+{ "product": "Governed Code", "vendor": "Quditmind", "version": "3.0.2" }
 ```
 
 With a session or API token (any role), the response adds the build, the API version, the organization's feature flags and the live worker registry:
 
 ```json
 {
-  "product": "PATHOS",
+  "product": "Governed Code",
   "vendor": "Quditmind",
   "version": "3.0.2",
   "commit": "f3c5efd0123456789abcdef0123456789abcdef0",
@@ -52,7 +52,7 @@ With a session or API token (any role), the response adds the build, the API ver
 | `workers` | Registered, not revoked workers of the organization: name, family, the worker's own version, the scanners it advertises with their versions, and whether it sent a heartbeat in the last two minutes. |
 | `scanner_packs` | Per worker family, the version of the most recently seen worker. |
 
-No credential, token, secret or internal address is returned. An invalid bearer token is rejected with 401 (`PTH-AUTH-1004`) rather than treated as anonymous.
+No credential, token, secret or internal address is returned. An invalid bearer token is rejected with 401 (`GC-AUTH-1004`) rather than treated as anonymous.
 
 ## Error catalogue
 
@@ -64,7 +64,7 @@ Returns `areas` (the areas that have codes: `key`, `slug`, `title`, `summary`) a
 
 | Member | Description |
 |---|---|
-| `code` | `PTH-<AREA>-<NNNN>`. |
+| `code` | `GC-<AREA>-<NNNN>`. |
 | `area`, `category`, `severity` | Area key; category (`authentication`, `connectivity`, `validation`, ...); `info`, `warning`, `error` or `critical`. |
 | `title`, `description` | Short title and technical description. |
 | `confirmed_cause`, `proven` | The cause text, and whether raising the code proves it. |
@@ -77,7 +77,7 @@ Returns `areas` (the areas that have codes: `key`, `slug`, `title`, `summary`) a
 
 The same catalogue is published as `docs/troubleshooting/<area>.md`, generated with `make docs-errors`, and bundled into the Help Center so it works offline.
 
-Other places that carry codes: the sign-in page redirect (`/login?error=<reason>&code=PTH-AUTH-…`), scan executions (`error_code` next to `error`), the security gate (`error_code` when `passed` is false: `PTH-GATE-1001` or `PTH-GATE-1002`) and repository import items (`error_diag_code` next to `error_code`).
+Other places that carry codes: the sign-in page redirect (`/login?error=<reason>&code=GC-AUTH-…`), scan executions (`error_code` next to `error`), the security gate (`error_code` when `passed` is false: `GC-GATE-1001` or `GC-GATE-1002`) and repository import items (`error_diag_code` next to `error_code`).
 
 ## Troubleshoot an error
 
@@ -85,7 +85,7 @@ Other places that carry codes: the sign-in page redirect (`/login?error=<reason>
 
 ```json
 {
-  "code": "PTH-CONN-1004",
+  "code": "GC-CONN-1004",
   "request_id": "qjxkbtnmwpzrfhdcylvsageo",
   "message": "x509: certificate signed by unknown authority",
   "context": { "connection_kind": "github", "http_status": "502" }
@@ -105,20 +105,20 @@ The answer has the diagnostic members of the error envelope (`error_code`, `titl
 |---|---|
 | `source` | `ai` (the steps were written by the AI model) or `catalogue`. |
 | `model` | The model that answered (source `ai`). |
-| `ai_unavailable` | Why the catalogue answered: AI not configured, AI failed (with its `PTH-AI-…` code), or AI help not offered for the code. |
+| `ai_unavailable` | Why the catalogue answered: AI not configured, AI failed (with its `GC-AI-…` code), or AI help not offered for the code. |
 
 How it works:
 
 1. The code must be in the catalogue. If the code does not offer AI help, or AI is not configured or fails, the catalogue steps are returned with `source: "catalogue"`. Troubleshooting never depends on AI.
 2. The model is the organization's configuration on a **self-hosted (local) model** when one exists, otherwise the default AI configuration.
-3. Before anything is sent, fenced code blocks are removed from `message` and `context`, and both are redacted with the platform's secret patterns, then again with the configuration's redaction patterns. Only the code, the catalogue entry, the redacted message and the redacted context are sent, fenced as untrusted data. PATHOS never asks the user for a secret or source code.
+3. Before anything is sent, fenced code blocks are removed from `message` and `context`, and both are redacted with the platform's secret patterns, then again with the configuration's redaction patterns. Only the code, the catalogue entry, the redacted message and the redacted context are sent, fenced as untrusted data. Governed Code never asks the user for a secret or source code.
 4. AI answers are AI-inferred: `cause.confirmed` is always `false` for `source: "ai"`.
 
-Errors: 401 `PTH-AUTH-1001`; 400 `PTH-PLAT-0002` (malformed body, too many context entries); 422 `PTH-PLAT-0003` (unknown code).
+Errors: 401 `GC-AUTH-1001`; 400 `GC-PLAT-0002` (malformed body, too many context entries); 422 `GC-PLAT-0003` (unknown code).
 
 ## Feature flags
 
-Every module added in PATHOS 3.0 is behind a per-organization flag that is **off by default** until its milestone is approved. Known flags: `connectors`, `onboarding`, `codegraph`, `threat_models`, `reverse_engineering`, `remediation_workspace`, `continuous_monitoring`, `lifecycle_overview`, `scan_profile_tiers` (M6: the Quick, Standard and Comprehensive scan profiles). A module whose flag is off answers 404 with `feature_disabled` (`PTH-PLAT-1007`).
+Every module added in Governed Code 3.0 is behind a per-organization flag that is **off by default** until its milestone is approved. Known flags: `connectors`, `onboarding`, `codegraph`, `threat_models`, `reverse_engineering`, `remediation_workspace`, `continuous_monitoring`, `lifecycle_overview`, `scan_profile_tiers` (M6: the Quick, Standard and Comprehensive scan profiles). A module whose flag is off answers 404 with `feature_disabled` (`GC-PLAT-1007`).
 
 ### List feature flags
 
@@ -141,4 +141,4 @@ Every module added in PATHOS 3.0 is behind a per-organization flag that is **off
 
 Flags not named keep their value. Each flag whose value changes writes an audit entry `feature_flag.update` (target `feature_flag`, the flag name; metadata `enabled`, `was_enabled`). The response is the full list, as for `GET`.
 
-Errors: 400 `PTH-PLAT-0002` (empty or malformed body); 403 `PTH-AUTH-1002`; 422 `PTH-PLAT-0003` with `fields` naming each unknown flag.
+Errors: 400 `GC-PLAT-0002` (empty or malformed body); 403 `GC-AUTH-1002`; 422 `GC-PLAT-0003` with `fields` naming each unknown flag.

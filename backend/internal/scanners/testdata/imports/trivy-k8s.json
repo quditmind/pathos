@@ -1,6 +1,6 @@
 {
   "SchemaVersion": 2,
-  "ClusterName": "kind-pathos",
+  "ClusterName": "kind-governedcode",
   "Resources": [
     {
       "Namespace": "shop",

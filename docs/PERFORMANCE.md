@@ -1,6 +1,6 @@
 # Performance at scale
 
-This page reports how PATHOS behaves with a large dataset: how the data was generated, what was measured, the bottlenecks found, what was changed and the numbers before and after. Every number below was measured on the machine described here, with the command shown. Nothing is extrapolated silently: the one estimate is labelled, and the sizing advice is marked as derived from the measurements.
+This page reports how Governed Code behaves with a large dataset: how the data was generated, what was measured, the bottlenecks found, what was changed and the numbers before and after. Every number below was measured on the machine described here, with the command shown. Nothing is extrapolated silently: the one estimate is labelled, and the sizing advice is marked as derived from the measurements.
 
 ## Test machine
 
@@ -11,9 +11,9 @@ This page reports how PATHOS behaves with a large dataset: how the data was gene
 | Disk | KIOXIA KXG80ZNV1T02 NVMe SSD, 1 TB (ext4, about 560 GB free) |
 | Software | Linux 7.0.0-42, Docker 29.9.3, PostgreSQL 18.7, Go 1.27.4, k6 2.3.0 |
 
-The machine is a developer laptop and was **shared**: another PATHOS stack and other build jobs ran at the same time, the host swap was full and about 12 GiB of memory was available. Absolute numbers on a dedicated server will differ; the before/after comparisons were run back to back on the same stack.
+The machine is a developer laptop and was **shared**: another Governed Code stack and other build jobs ran at the same time, the host swap was full and about 12 GiB of memory was available. Absolute numbers on a dedicated server will differ; the before/after comparisons were run back to back on the same stack.
 
-The stack was the normal Compose deployment with the production override, under its own project name, plus a small overlay that adds `pg_stat_statements` (`scripts/load/docker-compose.load.yml`). Resource limits are those of `docker-compose.prod.yml`: API 2 CPUs / 1 GB, jobs 1 CPU / 768 MB, PostgreSQL 4 GB with `shared_buffers=1GB`, `work_mem=16MB`. Rate limiting was off (`PATHOS_RATE_LIMIT_SCALE=0`). No scan workers ran; the ingest test plays the workers itself.
+The stack was the normal Compose deployment with the production override, under its own project name, plus a small overlay that adds `pg_stat_statements` (`scripts/load/docker-compose.load.yml`). Resource limits are those of `docker-compose.prod.yml`: API 2 CPUs / 1 GB, jobs 1 CPU / 768 MB, PostgreSQL 4 GB with `shared_buffers=1GB`, `work_mem=16MB`. Rate limiting was off (`GOVERNED_CODE_RATE_LIMIT_SCALE=0`). No scan workers ran; the ingest test plays the workers itself.
 
 ```bash
 COMPOSE_PROJECT_NAME=d2 docker compose -f docker-compose.yml -f docker-compose.prod.yml \
@@ -24,15 +24,15 @@ COMPOSE_PROJECT_NAME=d2 docker compose -f docker-compose.yml -f docker-compose.p
 
 | Tool | What it does |
 |---|---|
-| `backend/cmd/pathos-loadgen` | Development-only Go command (not built into any image). `seed` fills the database, `ingest` drives the worker API, `recompute` times risk re-scoring, `sizes` prints table sizes, `cleanup` removes the synthetic data. |
+| `backend/cmd/governedcode-loadgen` | Development-only Go command (not built into any image). `seed` fills the database, `ingest` drives the worker API, `recompute` times risk re-scoring, `sizes` prints table sizes, `cleanup` removes the synthetic data. |
 | `scripts/load/loadgen.sh` | Builds the command and runs it in a container on the stack's internal `data` and `worker-api` networks, as the PostgreSQL superuser from `.env`. |
 | `scripts/load/k6-scale.js`, `scripts/load/scale.sh` | k6 test of the read paths (signs in as the bootstrap administrator). Scenarios: `sweep` (one user calls each endpoint in turn: latency without contention), `mixed` (weighted mix at a constant arrival rate), `users` (concurrent users clicking through pages with 1–3 s think time). |
 | `scripts/load/summary.py` | Turns a k6 summary into the tables below. |
 
 ### How the data gets in
 
-- **Direct SQL** (`pathos-loadgen seed`): repositories, applications, business units, scan history, findings, occurrences, status history and SBOM components. A million findings cannot go through scans in reasonable time on one machine (see the ingest rate below), so they are written with `INSERT … SELECT generate_series`. The database triggers still run (repository and scan keys, SLA deadlines).
-- **Real ingest path** (`pathos-loadgen ingest`): scans are queued with the API's own enqueue function, then fake workers register, lease, upload Opengrep SARIF and complete through the worker API, exactly like `pathos-worker`. These findings are created by the real parser, deduplication, auto-resolution and post-scan hooks.
+- **Direct SQL** (`governedcode-loadgen seed`): repositories, applications, business units, scan history, findings, occurrences, status history and SBOM components. A million findings cannot go through scans in reasonable time on one machine (see the ingest rate below), so they are written with `INSERT … SELECT generate_series`. The database triggers still run (repository and scan keys, SLA deadlines).
+- **Real ingest path** (`governedcode-loadgen ingest`): scans are queued with the API's own enqueue function, then fake workers register, lease, upload Opengrep SARIF and complete through the worker API, exactly like `governedcode-worker`. These findings are created by the real parser, deduplication, auto-resolution and post-scan hooks.
 - **Intelligence feeds**: the `jobs` service downloaded the real EPSS (411,421 rows) and CISA KEV (1,838 rows) feeds by itself. The seed adds 5,000 OSV records for the synthetic CVE pool (`intel_vulns`).
 
 Synthetic repositories belong to an archived SCM connection named `loadgen` (or are uploaded repositories with a snapshot record and no stored archive), are not scan-enabled and point at `example.invalid`, so schedules, webhooks and SCM sync never contact anything.
@@ -173,7 +173,7 @@ Each job runs the default profile (10 scanners): one Opengrep SARIF upload with 
 
 ### Risk re-scoring
 
-A risk-model change marks every finding for re-scoring; the `jobs` service then re-scores them in batches. Measured directly with `pathos-loadgen recompute` (jobs service stopped) and end to end (all findings marked, jobs service running):
+A risk-model change marks every finding for re-scoring; the `jobs` service then re-scores them in batches. Measured directly with `governedcode-loadgen recompute` (jobs service stopped) and end to end (all findings marked, jobs service running):
 
 ```bash
 COMPOSE_PROJECT_NAME=d2 scripts/load/loadgen.sh recompute -limits 500,2000,5000 -findings 100000
@@ -225,7 +225,7 @@ These are derived from the runs above on the test machine and are marked as esti
 | Medium | about 1 million | about 10,000 | up to 20 | 6–8 GB with `shared_buffers` at a third to a half of it, 8 or more cores | 1 replica, 2 CPU, 1 GB (it used about 50 MB and 1 % CPU under load) | Measured at 1 million: 20 users at p50 18 ms / p95 3.5 s (4 GB); a 5 req/s mix at p95 2.7 s with 6 GB against 16.2 s with 4 GB. With 50 users or 20 req/s the database saturated (p95 11.5–30 s). |
 | Large | 10 million | 10,000+ | more than a handful | Considerably more memory than 6 GB (the database is 29 GB) on a dedicated server, fast NVMe | 1 replica is enough for the API itself | Measured at 10 million with 6 GB: list pages stay fast, but dashboard (32 s), posture (23 s) and executive report (48 s) are too slow for interactive use and time out under 20 users. This size needs the not-yet-built work listed under "Findings not fixed" (rollups or admission control for aggregate pages); more hardware alone was not measured. |
 
-Scan workers are not the limit for the PATHOS side of ingest: 32 simulated workers completed 59–70 jobs/s with 1 million findings. Size workers by the tools they run (1–4 GB each, see [OPERATIONS.md](OPERATIONS.md#scaling)).
+Scan workers are not the limit for the Governed Code side of ingest: 32 simulated workers completed 59–70 jobs/s with 1 million findings. Size workers by the tools they run (1–4 GB each, see [OPERATIONS.md](OPERATIONS.md#scaling)).
 
 ## Graph rendering
 
@@ -251,7 +251,7 @@ The harness (`frontend/bench`, never part of the product bundle) renders the sha
 | 5,000 | 7,499 | fast layered | 152 / 187 ms | 1,209 / 1,317 ms | yes (1,234 nodes in view after fit, the rest culled) |
 | 2,000, CPU ×4 throttled | 2,998 | fast layered | 150 / 173 ms | 2,261 / 3,275 ms | no (pessimistic case of ADR-005) |
 
-Layout time includes starting the worker, which loads the ELK bundle (1.5 MB) even when the fast layout runs. Not measured yet: the real CodeGraph of the PATHOS repository (needs the M4 engine stack), interaction frame rate while panning, and a reference client defined by the owner.
+Layout time includes starting the worker, which loads the ELK bundle (1.5 MB) even when the fast layout runs. Not measured yet: the real CodeGraph of the Governed Code repository (needs the M4 engine stack), interaction frame rate while panning, and a reference client defined by the owner.
 
 ## Not measured
 

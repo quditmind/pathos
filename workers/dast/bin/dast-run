@@ -1,10 +1,10 @@
-#!/opt/pathos/dast/bin/python -I
+#!/opt/governedcode/dast/bin/python -I
 """dast-run: runs one worker-dast tool against one web or API scan target.
 
 usage: dast-run <tool> --version
        dast-run <tool> <target_url> <output> <tmp> [<api definition>]
 
-The tool manifests in /opt/pathos/tools.d call this helper; it is the only
+The tool manifests in /opt/governedcode/tools.d call this helper; it is the only
 way the image runs its DAST tools. For every run it
 
   * starts a local forward proxy (127.0.0.1, random port) that the tool must
@@ -14,7 +14,7 @@ way the image runs its DAST tools. For every run it
     the worker's egress proxy (HTTPS_PROXY/HTTP_PROXY) when one is set, so
     the deployment's egress allowlist still applies;
   * limits new requests and tunnels to the target's rate limit (requests per
-    second, PATHOS_TARGET_RATE_LIMIT, set by the worker: 1-100, default 20)
+    second, GOVERNED_CODE_TARGET_RATE_LIMIT, set by the worker: 1-100, default 20)
     and passes the same limit to the tool's own rate option where it has
     one (requests inside a kept-alive TLS tunnel are limited only by that
     option);
@@ -22,7 +22,7 @@ way the image runs its DAST tools. For every run it
     parser, or an empty report of that format when the tool found nothing.
 
 The tools run with fixed, reviewed options only: nothing from the target
-(or from PATHOS) can add command-line options. Target credentials are not
+(or from Governed Code) can add command-line options. Target credentials are not
 passed to these tools.
 """
 import glob
@@ -38,11 +38,11 @@ import threading
 import time
 from urllib.parse import urlsplit
 
-DAST = "/opt/pathos/dast"
+DAST = "/opt/governedcode/dast"
 BIN = DAST + "/bin"
-ZAP_DIR = "/opt/pathos/zap"
-TESTSSL = "/opt/pathos/testssl/testssl.sh"
-NIKTO = "/opt/pathos/nikto/program/nikto.pl"
+ZAP_DIR = "/opt/governedcode/zap"
+TESTSSL = "/opt/governedcode/testssl/testssl.sh"
+NIKTO = "/opt/governedcode/nikto/program/nikto.pl"
 WORDLIST = DAST + "/share/ffuf-wordlist.txt"
 
 
@@ -71,7 +71,7 @@ class Target:
 
 def rate_limit():
     try:
-        r = int(os.environ.get("PATHOS_TARGET_RATE_LIMIT", "20"))
+        r = int(os.environ.get("GOVERNED_CODE_TARGET_RATE_LIMIT", "20"))
     except ValueError:
         r = 20
     return min(max(r, 1), 100)
@@ -196,7 +196,7 @@ class ScopeProxy:
 
     def refuse(self, c, what):
         self.block(what)
-        c.sendall(b"HTTP/1.1 403 Forbidden\r\nX-Pathos-Scope: outside the scan target\r\nConnection: close\r\nContent-Length: 0\r\n\r\n")
+        c.sendall(b"HTTP/1.1 403 Forbidden\r\nX-GovernedCode-Scope: outside the scan target\r\nConnection: close\r\nContent-Length: 0\r\n\r\n")
 
     def tunnel(self, c, uri, rest):
         host, _, port = uri.rpartition(":")
@@ -209,7 +209,7 @@ class ScopeProxy:
         try:
             u = self.connect(host.strip("[]"), int(port))
         except OSError as e:
-            c.sendall(("HTTP/1.1 502 Bad Gateway\r\nX-Pathos-Error: %s\r\nConnection: close\r\nContent-Length: 0\r\n\r\n" % str(e)[:200]).encode())
+            c.sendall(("HTTP/1.1 502 Bad Gateway\r\nX-GovernedCode-Error: %s\r\nConnection: close\r\nContent-Length: 0\r\n\r\n" % str(e)[:200]).encode())
             return
         c.sendall(b"HTTP/1.1 200 Connection established\r\n\r\n")
         if rest:
@@ -412,7 +412,7 @@ def zap_cmd(ctx, mode):
         "network.connection.httpProxy.enabled": "true",
         "network.connection.httpProxy.host": "127.0.0.1",
         "network.connection.httpProxy.port": str(ctx.proxy.port),
-        "network.ratelimit.rules.rule(0).description": "pathos-target",
+        "network.ratelimit.rules.rule(0).description": "governedcode-target",
         "network.ratelimit.rules.rule(0).enabled": "true",
         "network.ratelimit.rules.rule(0).matchStr": ".*",
         "network.ratelimit.rules.rule(0).regex": "true",

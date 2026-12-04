@@ -32,7 +32,7 @@ interface Summary {
   attention: number;
   passing: number;
   controls?: ControlStatus[];
-  /** PATHOS 3.0 M9: evidence from CodeGraph, threat models, remediation and gates. */
+  /** Governed Code 3.0 M9: evidence from CodeGraph, threat models, remediation and gates. */
   lifecycle_evidence?: unknown;
 }
 

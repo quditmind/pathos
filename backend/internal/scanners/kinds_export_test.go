@@ -39,14 +39,14 @@ type exportKind struct {
 type exportTool struct {
 	Key  string `json:"key"`
 	Name string `json:"name"`
-	// FirstParty: a check built into PATHOS (not a third-party tool); its
+	// FirstParty: a check built into Governed Code (not a third-party tool); its
 	// descriptive name is not a tool name.
 	FirstParty bool `json:"first_party,omitempty"`
 }
 
-// firstParty are PATHOS's own checks.
+// firstParty are Governed Code's own checks.
 func firstParty(sc Scanner) bool {
-	return strings.HasPrefix(sc.Key, "pathos-") || strings.Contains(sc.Homepage, "quditmind/pathos") ||
+	return strings.HasPrefix(sc.Key, "governedcode-") || strings.Contains(sc.Homepage, "quditmind/pathos") ||
 		slices.Contains([]string{BinaryHardening, "ai-bom", LicensePolicy}, sc.Key)
 }
 

@@ -15,7 +15,7 @@ export class ApiError extends Error {
     super(message);
   }
 
-  /** Catalogue code (PTH-<AREA>-<NNNN>) from error.error_code, when the server sent one. */
+  /** Catalogue code (GC-<AREA>-<NNNN>) from error.error_code, when the server sent one. */
   get errorCode(): string | undefined {
     const c = this.details?.error_code;
     return typeof c === "string" && isCatalogueCode(c) ? c : undefined;
@@ -27,8 +27,8 @@ export class ApiError extends Error {
   }
 }
 
-/** Catalogue error codes: PTH-<AREA>-<NNNN>. */
-export const isCatalogueCode = (c: string) => /^PTH-[A-Z]+-\d{4}$/.test(c);
+/** Catalogue error codes: GC-<AREA>-<NNNN>. */
+export const isCatalogueCode = (c: string) => /^GC-[A-Z]+-\d{4}$/.test(c);
 
 /** An action or verification step; the server may send plain text or text with a link. */
 export type EnvelopeStep = string | { text: string; href?: string };

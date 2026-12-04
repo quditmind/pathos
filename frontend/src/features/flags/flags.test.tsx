@@ -26,7 +26,7 @@ describe("feature flags page", () => {
         on = (init.json as { flags: Record<string, boolean> }).flags.codegraph!;
         return { items: [] };
       },
-      "GET /api/v1/meta": () => ({ product: "PATHOS", vendor: "Quditmind", version: "1" }),
+      "GET /api/v1/meta": () => ({ product: "Governed Code", vendor: "Quditmind", version: "1" }),
     });
     renderApp(
       <>

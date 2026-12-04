@@ -1,6 +1,6 @@
 # mobsfscan: static analysis of Android source code (Java, Kotlin, the
 # manifest and resources) with libsast and Semgrep CE rules. The image's
-# pathos-mobile helper decompiles the APK or AAB with jadx first; findings
+# governedcode-mobile helper decompiles the APK or AAB with jadx first; findings
 # are located in the decompiled tree (sources/..., resources/...). SARIF.
 name: mobsfscan
 display_name: mobsfscan
@@ -10,7 +10,7 @@ license_spdx: LGPL-3.0-or-later
 homepage: https://github.com/MobSF/mobsfscan
 family: mobile
 targets: [mobile-app]
-command: /opt/pathos/mobile/bin/pathos-mobile
+command: /opt/governedcode/mobile/bin/governedcode-mobile
 version_args: ["version", "mobsfscan"]
 args: ["mobsfscan", "{artifact}", "{output}", "{tmp}"]
 timeout: 45m

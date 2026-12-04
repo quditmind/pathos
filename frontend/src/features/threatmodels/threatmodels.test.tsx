@@ -15,7 +15,7 @@ import { parseElementKeys } from "./dialogs";
 const APP = "0190b000-0000-7000-8000-000000000001";
 const M1 = "0190b000-0000-7000-8000-0000000000a1";
 const AUTHOR = "0190b000-0000-7000-8000-0000000000b1";
-const meta = (on: boolean) => () => ({ product: "PATHOS", vendor: "Quditmind", version: "3.0.0-test", feature_flags: { threat_models: on } });
+const meta = (on: boolean) => () => ({ product: "Governed Code", vendor: "Quditmind", version: "3.0.0-test", feature_flags: { threat_models: on } });
 
 const model = (over: Partial<ThreatModel> = {}): ThreatModel => ({
   id: M1,

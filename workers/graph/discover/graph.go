@@ -9,8 +9,8 @@ import (
 	"strings"
 )
 
-// Schema is the output format identifier (the contract with the PATHOS API).
-const Schema = "pathos.codegraph/v1"
+// Schema is the output format identifier (the contract with the Governed Code API).
+const Schema = "governedcode.codegraph/v1"
 
 // Node and edge types of the contract. "application" nodes and "owns"
 // edges are added by the API (ownership), never by discovery.

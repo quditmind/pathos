@@ -117,7 +117,7 @@ export function ScannersPage() {
         <Link to="/configurations/scan-coverage" className="text-[12px] font-normal underline">Coverage by scan type</Link>
       </h2>
       <Card>
-        <DataTable tableId="scanner-catalog" exportName="pathos-scanner-catalog" columns={columns} rows={rows} rowKey={(s) => s.key}
+        <DataTable tableId="scanner-catalog" exportName="governedcode-scanner-catalog" columns={columns} rows={rows} rowKey={(s) => s.key}
           isPending={catalog.isPending} error={catalog.error} empty={<EmptyState title="No scanners" />}
           toolbar={
             <Select aria-label="Filter scanners" value={filter} onChange={(e) => setFilter(e.target.value)}>

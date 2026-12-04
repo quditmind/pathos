@@ -16,20 +16,20 @@ import (
 
 	"github.com/google/uuid"
 
-	"pathos/internal/auth"
-	"pathos/internal/authz"
-	"pathos/internal/notify"
-	"pathos/internal/org"
-	"pathos/internal/platform/crypto"
-	"pathos/internal/runtimectx"
-	"pathos/internal/secrets"
-	"pathos/internal/tickets"
+	"governedcode/internal/auth"
+	"governedcode/internal/authz"
+	"governedcode/internal/notify"
+	"governedcode/internal/org"
+	"governedcode/internal/platform/crypto"
+	"governedcode/internal/runtimectx"
+	"governedcode/internal/secrets"
+	"governedcode/internal/tickets"
 )
 
 // TestPrivateCAConnections: registry connections, outbound webhooks and
 // ticket connections accept a per-connection private CA bundle, return it
 // with its certificate details, refuse anything but certificates
-// (PTH-CONN-1701), and use it for TLS (VALIDATION_REPORT O3). Slack and
+// (GC-CONN-1701), and use it for TLS (VALIDATION_REPORT O3). Slack and
 // Teams webhooks created with sign=true get a warning (O11).
 func TestPrivateCAConnections(t *testing.T) {
 	ctx := t.Context()
@@ -58,8 +58,8 @@ func TestPrivateCAConnections(t *testing.T) {
 					return (&net.Dialer{}).DialContext(ctx, network, srv.Listener.Addr().String())
 				}}}
 		}}
-	nt := &notify.Service{DB: appPool, Authz: az, Secrets: store, Log: log, Principal: auth.PrincipalFrom, BaseURL: "https://pathos.test"}
-	tk := &tickets.Service{DB: appPool, Authz: az, Secrets: store, Log: log, Principal: auth.PrincipalFrom, PublicURL: "https://pathos.test"}
+	nt := &notify.Service{DB: appPool, Authz: az, Secrets: store, Log: log, Principal: auth.PrincipalFrom, BaseURL: "https://governedcode.test"}
+	tk := &tickets.Service{DB: appPool, Authz: az, Secrets: store, Log: log, Principal: auth.PrincipalFrom, PublicURL: "https://governedcode.test"}
 	mux := http.NewServeMux()
 	rt.Register(mux)
 	nt.Register(mux)
@@ -87,7 +87,7 @@ func TestPrivateCAConnections(t *testing.T) {
 	// --- registry -----------------------------------------------------------
 	reg := map[string]any{"name": "ca-reg-" + tag, "base_url": "https://example.com", "repositories": []string{"team/app"}, "allow_private": true}
 	reg["ca_bundle_pem"] = keyPEM
-	if code, out := call("POST", "/api/v1/runtime/registries", reg); code != 400 || diag(out) != "PTH-CONN-1701" {
+	if code, out := call("POST", "/api/v1/runtime/registries", reg); code != 400 || diag(out) != "GC-CONN-1701" {
 		t.Errorf("registry with a private key as CA: %d %v", code, out)
 	}
 	reg["ca_bundle_pem"] = caPEM
@@ -118,7 +118,7 @@ func TestPrivateCAConnections(t *testing.T) {
 	// --- webhooks -----------------------------------------------------------
 	hook := map[string]any{"name": "ca-hook-" + tag, "format": "slack", "url": "https://hooks.example.test/T/B/x", "events": []string{"scan.failed"},
 		"sign": true, "ca_bundle_pem": keyPEM}
-	if code, out := call("POST", "/api/v1/notifications/webhooks", hook); code != 400 || diag(out) != "PTH-CONN-1701" {
+	if code, out := call("POST", "/api/v1/notifications/webhooks", hook); code != 400 || diag(out) != "GC-CONN-1701" {
 		t.Errorf("webhook with a private key as CA: %d %v", code, out)
 	}
 	hook["ca_bundle_pem"] = caPEM
@@ -132,7 +132,7 @@ func TestPrivateCAConnections(t *testing.T) {
 	// --- ticket connections -------------------------------------------------
 	tc := map[string]any{"kind": "jira", "name": "ca-jira-" + tag, "base_url": "https://jira.example.test", "auth_type": "bearer", "secret": "t",
 		"config": map[string]any{"project_key": "SEC"}, "ca_bundle_pem": keyPEM}
-	if code, out := call("POST", "/api/v1/ticket-connections", tc); code != 400 || diag(out) != "PTH-CONN-1701" {
+	if code, out := call("POST", "/api/v1/ticket-connections", tc); code != 400 || diag(out) != "GC-CONN-1701" {
 		t.Errorf("ticket connection with a private key as CA: %d %v", code, out)
 	}
 	tc["ca_bundle_pem"] = caPEM

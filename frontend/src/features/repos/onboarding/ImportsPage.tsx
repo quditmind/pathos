@@ -88,7 +88,7 @@ export function ImportsPage() {
       <Card>
         <DataTable
           tableId="repository-imports"
-          exportName="pathos-imports"
+          exportName="governedcode-imports"
           columns={columns}
           rows={rows}
           rowKey={(j) => j.id}

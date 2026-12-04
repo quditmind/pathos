@@ -3,7 +3,7 @@
 version = 3
 
 [[package]]
-name = "pathos-sca-sample"
+name = "governedcode-sca-sample"
 version = "0.1.0"
 dependencies = [
  "smallvec",

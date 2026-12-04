@@ -10,14 +10,14 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"pathos/internal/ai"
-	"pathos/internal/authz"
-	"pathos/internal/featureflags"
-	"pathos/internal/platform/db"
-	"pathos/internal/platform/httpx"
+	"governedcode/internal/ai"
+	"governedcode/internal/authz"
+	"governedcode/internal/featureflags"
+	"governedcode/internal/platform/db"
+	"governedcode/internal/platform/httpx"
 )
 
-// AI threat suggestions (PATHOS 3.0 M7): the reserved AI path of M5.
+// AI threat suggestions (Governed Code 3.0 M7): the reserved AI path of M5.
 // POST /api/v1/threat-models/{id}/suggest adds AI-inferred threats to a
 // draft, each with its own AI evidence record (method 'ai', evidence type
 // 'ai_inferred'). A suggestion stays a proposal until a person accepts it
@@ -27,8 +27,8 @@ import (
 // CodeAIPending is the error code of a submission blocked by pending
 // AI suggestions; CodeNoDiagram of a suggestion request on an empty model.
 const (
-	CodeAIPending = "PTH-AI-1302"
-	CodeNoDiagram = "PTH-AI-1301"
+	CodeAIPending = "GC-AI-1302"
+	CodeNoDiagram = "GC-AI-1301"
 )
 
 // ThreatSuggester is the AI service's threat-suggestion call.
@@ -76,7 +76,7 @@ func (s *Service) suggest(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if s.AI == nil {
-		s.fail(w, r, httpx.E(http.StatusServiceUnavailable, "ai_unavailable", "AI is not available on this server").WithDiag("PTH-AI-1007"))
+		s.fail(w, r, httpx.E(http.StatusServiceUnavailable, "ai_unavailable", "AI is not available on this server").WithDiag("GC-AI-1007"))
 		return
 	}
 	els, keys, err := modelElements(ctx, s.DB, m.ID)

@@ -12,15 +12,15 @@ import (
 
 	"github.com/google/uuid"
 
-	"pathos/internal/auth"
-	"pathos/internal/authz"
-	"pathos/internal/org"
-	"pathos/internal/platform/crypto"
-	"pathos/internal/scans"
-	"pathos/internal/secrets"
+	"governedcode/internal/auth"
+	"governedcode/internal/authz"
+	"governedcode/internal/org"
+	"governedcode/internal/platform/crypto"
+	"governedcode/internal/scans"
+	"governedcode/internal/secrets"
 )
 
-// PATHOS 2.0 tool framework: manifests advertised by workers, routing of
+// Governed Code 2.0 tool framework: manifests advertised by workers, routing of
 // jobs to the workers that advertise their tools, manifest parsers,
 // GET /api/v1/scan-types and the intrusive testing authorization.
 func TestToolFramework(t *testing.T) {
@@ -92,14 +92,14 @@ func TestToolFramework(t *testing.T) {
 		t.Errorf("code-quality plugin (category with a dash): %v %s", err, cat)
 	}
 	// A later registration cannot make an intrusive tool look harmless.
-	if _, err := appPool.Exec(ctx, `SELECT pathos_register_tool_manifest($1, 'x', 'dast', '', 'MIT', '{dast,fuzzing}', '{url}', 'none', false, 'sarif')`, fuzzer); err != nil {
+	if _, err := appPool.Exec(ctx, `SELECT governedcode_register_tool_manifest($1, 'x', 'dast', '', 'MIT', '{dast,fuzzing}', '{url}', 'none', false, 'sarif')`, fuzzer); err != nil {
 		t.Fatal(err)
 	}
 	_ = appPool.QueryRow(ctx, `SELECT network, intrusive FROM scanner_catalog WHERE key = $1`, fuzzer).Scan(&network, &intrusive)
 	if network != "target" || !intrusive {
 		t.Errorf("authorization requirements only grow: %s %v", network, intrusive)
 	}
-	if _, err := appPool.Exec(ctx, `SELECT pathos_register_tool_manifest('bandit', 'x', 'sast', '', 'MIT', '{}', '{}', 'none', false, 'sarif')`); err == nil {
+	if _, err := appPool.Exec(ctx, `SELECT governedcode_register_tool_manifest('bandit', 'x', 'sast', '', 'MIT', '{}', '{}', 'none', false, 'sarif')`); err == nil {
 		t.Error("the application role registers plugin keys only")
 	}
 
@@ -311,7 +311,7 @@ func TestToolFramework(t *testing.T) {
 		t.Errorf("human review categories: %v", err)
 	}
 	_, _ = appPool.Exec(ctx, `UPDATE human_review_settings SET auto_categories = '{sast,sca,secrets,iac,container}' WHERE organization_id = $1`, orgID)
-	if _, err := appPool.Exec(ctx, `SELECT pathos_register_import_tool('import-mobile-mobsf', 'MobSF', 'mobile')`); err != nil {
+	if _, err := appPool.Exec(ctx, `SELECT governedcode_register_import_tool('import-mobile-mobsf', 'MobSF', 'mobile')`); err != nil {
 		t.Errorf("import key with a new category: %v", err)
 	}
 }

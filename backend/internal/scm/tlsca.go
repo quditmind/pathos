@@ -14,7 +14,7 @@ import (
 	"time"
 )
 
-// Per-connection private certificate authority (PATHOS 3.0, M2; backported to 2.2.2 for registry
+// Per-connection private certificate authority (Governed Code 3.0, M2; backported to 2.2.2 for registry
 // connections, outbound webhooks and ticket connections).
 //
 // Self-hosted servers (GitHub Enterprise Server, GitLab self-managed,
@@ -158,10 +158,10 @@ func NormalizeBaseURL(provider, raw string) string {
 const (
 	// DiagCABundleInvalid: the ca_bundle_pem given is not a PEM bundle of
 	// certificates (or contains a private key).
-	DiagCABundleInvalid = "PTH-CONN-1701"
+	DiagCABundleInvalid = "GC-CONN-1701"
 	// DiagCAUntrusted: the server's certificate chain is not trusted; add
 	// the issuing private CA to the connection's ca_bundle_pem.
-	DiagCAUntrusted = "PTH-CONN-1702"
+	DiagCAUntrusted = "GC-CONN-1702"
 )
 
 // UntrustedCertificate reports whether err is a TLS verification failure

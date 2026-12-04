@@ -15,11 +15,11 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"pathos/internal/audit"
-	"pathos/internal/authz"
-	"pathos/internal/org"
-	"pathos/internal/platform/db"
-	"pathos/internal/platform/httpx"
+	"governedcode/internal/audit"
+	"governedcode/internal/authz"
+	"governedcode/internal/org"
+	"governedcode/internal/platform/db"
+	"governedcode/internal/platform/httpx"
 )
 
 // Component policy condition kinds.
@@ -636,7 +636,7 @@ func (s *Service) listViolations(w http.ResponseWriter, r *http.Request) {
 }
 
 // EvaluateOrganization re-evaluates every enabled component policy of one
-// organization now (the dependency-change feedback loop, PATHOS 3.0 M9).
+// organization now (the dependency-change feedback loop, Governed Code 3.0 M9).
 func EvaluateOrganization(ctx context.Context, pool *pgxpool.Pool, orgID uuid.UUID) (EvalStats, error) {
 	var st EvalStats
 	err := db.InTx(ctx, pool, func(tx pgx.Tx) error {

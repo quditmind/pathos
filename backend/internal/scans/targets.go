@@ -24,17 +24,17 @@ import (
 	"github.com/jackc/pgx/v5"
 	"go.yaml.in/yaml/v3"
 
-	"pathos/internal/audit"
-	"pathos/internal/authz"
-	"pathos/internal/ingest"
-	"pathos/internal/org"
-	"pathos/internal/platform/db"
-	"pathos/internal/platform/httpx"
-	"pathos/internal/scanners"
-	"pathos/internal/vuln"
+	"governedcode/internal/audit"
+	"governedcode/internal/authz"
+	"governedcode/internal/ingest"
+	"governedcode/internal/org"
+	"governedcode/internal/platform/db"
+	"governedcode/internal/platform/httpx"
+	"governedcode/internal/scanners"
+	"governedcode/internal/vuln"
 )
 
-// Scan targets: what PATHOS scans besides source code. Each target belongs
+// Scan targets: what Governed Code scans besides source code. Each target belongs
 // to a repository (and so to its application, owners and scope).
 //
 //	image  container image in a registry      → Trivy (image)
@@ -52,7 +52,7 @@ const secretKindTarget = "scan_target"
 
 var targetKinds = []string{"image", "url", "api", "sbom", "artifact", "endpoints", "mobile-app", "llm-endpoint"}
 
-// liveKind reports targets that are running systems PATHOS sends requests
+// liveKind reports targets that are running systems Governed Code sends requests
 // to (they need an authorization statement).
 func liveKind(kind string) bool { return kind == "url" || kind == "api" || kind == "llm-endpoint" }
 
@@ -1372,7 +1372,7 @@ func (s *Service) createUploadedArtifact(w http.ResponseWriter, r *http.Request,
 			return
 		case err != nil:
 			malware = "unavailable"
-			s.Log.Warn("artifact malware scan unavailable; continuing (PATHOS_CLAMAV_REQUIRED=false)", "err", err)
+			s.Log.Warn("artifact malware scan unavailable; continuing (GOVERNED_CODE_CLAMAV_REQUIRED=false)", "err", err)
 		case !v.Clean:
 			_ = audit.Write(ctx, s.DB, audit.Entry{OrganizationID: p.OrganizationID, ActorID: &p.UserID, ActorEmail: p.Email,
 				Action: "scan_target.malware_detected", Outcome: "failure", TargetType: "repository", TargetID: repoID.String(),

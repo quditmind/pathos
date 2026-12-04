@@ -7,7 +7,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"pathos/internal/scm"
+	"governedcode/internal/scm"
 )
 
 // PushDiffReader returns the push diff reader of a repository's SCM

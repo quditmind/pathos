@@ -1,5 +1,5 @@
 -- +goose Up
--- PATHOS 2.0: function-level reachability of dependency findings. Besides
+-- Governed Code 2.0: function-level reachability of dependency findings. Besides
 -- the package-level answer (does the code import the package?), findings
 -- record whether the code calls the vulnerable function, how that was
 -- decided and the evidence (call paths, the vulnerable symbols checked, the
@@ -37,7 +37,7 @@ CREATE TABLE repository_reach_reports (
 -- A change of method (package level to function level) re-scores the
 -- finding as well: the weights differ.
 -- +goose StatementBegin
-CREATE OR REPLACE FUNCTION pathos_finding_risk_dirty() RETURNS trigger LANGUAGE plpgsql AS $$
+CREATE OR REPLACE FUNCTION governedcode_finding_risk_dirty() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
     IF NEW.risk_score IS DISTINCT FROM OLD.risk_score OR NEW.risk_scored_at IS DISTINCT FROM OLD.risk_scored_at THEN
         RETURN NEW; -- the risk engine writing its result
@@ -55,11 +55,11 @@ END;
 $$;
 -- +goose StatementEnd
 
-SELECT pathos_apply_app_grants();
+SELECT governedcode_apply_app_grants();
 
 -- +goose Down
 -- +goose StatementBegin
-CREATE OR REPLACE FUNCTION pathos_finding_risk_dirty() RETURNS trigger LANGUAGE plpgsql AS $$
+CREATE OR REPLACE FUNCTION governedcode_finding_risk_dirty() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
     IF NEW.risk_score IS DISTINCT FROM OLD.risk_score OR NEW.risk_scored_at IS DISTINCT FROM OLD.risk_scored_at THEN
         RETURN NEW; -- the risk engine writing its result

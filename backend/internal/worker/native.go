@@ -9,7 +9,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"pathos/internal/scanners"
+	"governedcode/internal/scanners"
 )
 
 // Built-in scanners: implemented in the worker itself (pure Go) or, for
@@ -63,7 +63,7 @@ func nativeTools(cfg Config) map[string]Tool {
 			version: func(ctx context.Context) (string, error) { return clamVersion(ctx, cfg.ClamAVAddress) },
 			run: func(ctx context.Context, in RunInput) (string, error) {
 				if cfg.ClamAVAddress == "" {
-					return "ClamAV is not configured for this worker (set PATHOS_CLAMAV_ADDRESS and enable the clamav Compose profile)", nil
+					return "ClamAV is not configured for this worker (set GOVERNED_CODE_CLAMAV_ADDRESS and enable the clamav Compose profile)", nil
 				}
 				dir := in.Src
 				if in.Target != nil {

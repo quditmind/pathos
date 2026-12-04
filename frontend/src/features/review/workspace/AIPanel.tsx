@@ -38,7 +38,7 @@ function Diff({ text }: { text: string }) {
   );
 }
 
-/** A patch proposal's human decision: approve (download) or reject; never applied by PATHOS. */
+/** A patch proposal's human decision: approve (download) or reject; never applied by Governed Code. */
 function PatchDecision({ d, r }: { d: ReviewDetail; r: Recommendation }) {
   const [note, setNote] = useState("");
   const decide = useReviewMutation((decision: "approved" | "rejected") => reviewApi.patchDecision(d.id, r.id, decision, note));
@@ -49,7 +49,7 @@ function PatchDecision({ d, r }: { d: ReviewDetail; r: Recommendation }) {
         <a href={`/api/v1/human-reviews/${d.id}/ai/${r.id}/patch`} className="inline-flex items-center gap-1 text-primary hover:underline" download>
           <Download className="size-3.5" /> Download .patch
         </a>
-        <span className="text-muted-foreground">Apply it through your normal code review; PATHOS never changes repositories.</span>
+        <span className="text-muted-foreground">Apply it through your normal code review; Governed Code never changes repositories.</span>
       </div>
     );
   }

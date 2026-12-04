@@ -13,14 +13,14 @@ import (
 
 	"github.com/google/uuid"
 
-	"pathos/internal/auth"
-	"pathos/internal/authz"
-	"pathos/internal/intel"
-	"pathos/internal/org"
-	"pathos/internal/repos"
-	"pathos/internal/risk"
-	"pathos/internal/scans"
-	"pathos/internal/tenancy"
+	"governedcode/internal/auth"
+	"governedcode/internal/authz"
+	"governedcode/internal/intel"
+	"governedcode/internal/org"
+	"governedcode/internal/repos"
+	"governedcode/internal/risk"
+	"governedcode/internal/scans"
+	"governedcode/internal/tenancy"
 )
 
 const testEPSS = "#model_version:v2025.03.14,score_date:2026-11-16T00:00:00Z\ncve,epss,percentile\nCVE-2021-44228,0.94358,0.99962\nCVE-2020-0001,0.00100,0.05000\n"

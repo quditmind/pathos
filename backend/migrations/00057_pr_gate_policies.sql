@@ -1,5 +1,5 @@
 -- +goose Up
--- PATHOS 3.0, M8, decision C6 (docs/aspm/PATHOS_ARCHITECTURE_ASSESSMENT.md §8.6):
+-- Governed Code 3.0, M8, decision C6 (docs/aspm/GOVERNED_CODE_ARCHITECTURE_ASSESSMENT.md §8.6):
 -- a repository's pull request gate threshold is an explicit policy, but one
 -- default was not: pull request checks blocked at "high" when enabled
 -- without a threshold. From now on enabling pull request checks requires
@@ -35,7 +35,7 @@ WITH src AS (
     SELECT policy_id, organization_id,
            'Pull request gate: ' || repo_name || ' (' || left(repository_id::text, 8) || ')',
            'Generated from the repository''s pull request settings (block new findings at ' || pr_gate_severity ||
-           ' or above). Migrated by PATHOS 3.0 M8 with the behaviour the repository had; change it in the repository''s pull request settings.',
+           ' or above). Migrated by Governed Code 3.0 M8 with the behaviour the repository had; change it in the repository''s pull request settings.',
            true,
            jsonb_build_object('min_severity', pr_gate_severity, 'repository_ids', jsonb_build_array(repository_id::text)),
            jsonb_build_object('block', true),
@@ -51,7 +51,7 @@ FROM src WHERE policy_id IN (SELECT id FROM pol);
 -- New repositories cannot run pull request checks without an explicit choice.
 ALTER TABLE repositories ADD CONSTRAINT repositories_pr_gate_mode_required CHECK (NOT pr_checks_enabled OR pr_gate_mode IS NOT NULL);
 
-SELECT pathos_apply_app_grants();
+SELECT governedcode_apply_app_grants();
 
 -- +goose Down
 DELETE FROM security_gates WHERE managed;

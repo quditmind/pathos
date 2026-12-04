@@ -16,7 +16,7 @@ license_spdx: BSD-3-Clause
 homepage: https://go.dev/doc/security/fuzz/
 family: fuzz
 targets: [repository]
-command: /opt/pathos/fuzz/bin/pathos-fuzz
+command: /opt/governedcode/fuzz/bin/governedcode-fuzz
 version_args: ["version", "go"]
 args: ["go", "{source}", "{output}", "{tmp}"]
 timeout: 45m

@@ -21,7 +21,7 @@ func init() {
 		s("garak", "garak", "ai", "Apache-2.0", "use", "ai", llm, intrusive, format("jsonl"), home("https://github.com/NVIDIA/garak"),
 			note("worker-ai image (tool manifest): LLM red-teaming probes (prompt injection, jailbreaks, encoding, markdown exfiltration) against an authorized LLM endpoint target; intrusive")),
 		s("promptfoo", "promptfoo", "ai", "MIT", "use", "ai", llm, intrusive, format("json"), home("https://github.com/promptfoo/promptfoo"),
-			note("worker-ai image (tool manifest): PATHOS red-team test suite (prompt injection, system prompt and secret disclosure, harmful instructions) run with promptfoo eval against an authorized LLM endpoint target; remote generation and telemetry off")),
+			note("worker-ai image (tool manifest): Governed Code red-team test suite (prompt injection, system prompt and secret disclosure, harmful instructions) run with promptfoo eval against an authorized LLM endpoint target; remote generation and telemetry off")),
 	)
 	Builtins = append(Builtins, Scanner{Key: AIBOM, Name: "AI-BOM (AI frameworks, models and LLM APIs)", Category: "sbom", License: "Apache-2.0",
 		Decision: "use", Family: "core", Network: "none", AdapterAvailable: true, OutputFormat: "cyclonedx-json",

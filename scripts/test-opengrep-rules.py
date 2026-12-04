@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run the PATHOS Opengrep rules against their test fixtures.
+"""Run the Governed Code Opengrep rules against their test fixtures.
 
 Two packs are tested: the finding rules (workers/rules, fixtures in
 workers/rules-tests/) and the CodeGraph rules (workers/graph/rules,
@@ -16,7 +16,7 @@ means the next non-comment line must not be. Opengrep runs from the
 worker-core image (no local install needed):
 
     scripts/test-opengrep-rules.py
-    PATHOS_WORKER_IMAGE=ghcr.io/quditmind/pathos-worker-core:1.0.0 scripts/test-opengrep-rules.py
+    GOVERNED_CODE_WORKER_IMAGE=ghcr.io/quditmind/governedcode-worker-core:1.0.0 scripts/test-opengrep-rules.py
     OPENGREP=/usr/local/bin/opengrep scripts/test-opengrep-rules.py
 
 Exit status 0 when every expectation holds.
@@ -32,13 +32,13 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PACKS = {
     # name: (rules dir, fixtures dir, rule file filter, rule id marker)
     "rules": (os.path.join(ROOT, "workers", "rules"), os.path.join(ROOT, "workers", "rules-tests"),
-              lambda f: f.startswith("pathos-") and f.endswith(".yml") and f != "pathos-baseline.yml", "pathos."),
+              lambda f: f.startswith("governedcode-") and f.endswith(".yml") and f != "governedcode-baseline.yml", "governedcode."),
     "graph": (os.path.join(ROOT, "workers", "graph", "rules"), os.path.join(ROOT, "workers", "graph", "rules-tests"),
               lambda f: f.startswith("graph-") and f.endswith(".yaml"), "pathos-graph-"),
 }
 RULES = FIXTURES = None
 RULE_FILTER = None
-MARKER = "pathos."
+MARKER = "governedcode."
 ANNOT = re.compile(r"^\s*(?:#|//|/\*)\s*(ruleid|ok):\s*([\w.-]+(?:\s*,\s*[\w.-]+)*)")
 COMMENT = re.compile(r"^\s*(#|//|/\*|\*)")
 
@@ -66,7 +66,7 @@ def expectations():
 
 
 def run_opengrep():
-    # Every PATHOS rule pack with fixtures: the framework configuration
+    # Every Governed Code rule pack with fixtures: the framework configuration
     # rules and the crypto, database, AI and CI/CD packs (the baseline rules
     # have no fixtures).
     rule_files = sorted(f for f in os.listdir(RULES) if RULE_FILTER(f))
@@ -77,7 +77,7 @@ def run_opengrep():
         cmd.append(FIXTURES)
         cwd = FIXTURES
     else:
-        image = os.environ.get("PATHOS_WORKER_IMAGE", "ghcr.io/quditmind/pathos-worker-core:latest")
+        image = os.environ.get("GOVERNED_CODE_WORKER_IMAGE", "ghcr.io/quditmind/governedcode-worker-core:latest")
         cmd = ["docker", "run", "--rm", "--network", "none", "--entrypoint", "opengrep",
                "-v", RULES + ":/r:ro", "-v", FIXTURES + ":/src:ro", "-w", "/src", "-e", "HOME=/tmp/home",
                image, "scan", "--json", "--quiet", "--disable-version-check"]

@@ -2,12 +2,12 @@
 	admin off
 	# Clients that send no SNI (some Java/TLS libraries for dot-less hosts,
 	# health probes by IP) get the site certificate instead of a TLS alert.
-	default_sni {$PATHOS_DOMAIN:localhost}
+	default_sni {$GOVERNED_CODE_DOMAIN:localhost}
 	# No trusted_proxies: Caddy discards client-supplied X-Forwarded-* headers
 	# and sets its own, so the API can trust the rightmost X-Forwarded-For.
 }
 
-{$PATHOS_DOMAIN:localhost} {
+{$GOVERNED_CODE_DOMAIN:localhost} {
 	# "internal" uses Caddy's local CA (development / private networks).
 	# Set CADDY_TLS to an email address to obtain a public ACME certificate.
 	tls {$CADDY_TLS:internal}
@@ -28,7 +28,7 @@
 		reverse_proxy api:8080
 	}
 
-	# PATHOS MCP server (personal API token authentication).
+	# Governed Code MCP server (personal API token authentication).
 	handle /mcp {
 		reverse_proxy api:8080
 	}
@@ -43,7 +43,7 @@
 
 	# The Keycloak admin console, admin REST API and master realm are only
 	# reachable from KEYCLOAK_ADMIN_ALLOW (default: private networks, which
-	# includes localhost through Docker). PATHOS itself talks to Keycloak on
+	# includes localhost through Docker). Governed Code itself talks to Keycloak on
 	# the internal network and is unaffected.
 	@kcadmin {
 		path /auth/admin /auth/admin/* /auth/realms/master /auth/realms/master/*

@@ -174,7 +174,7 @@ func TestAnalyseGoBinary(t *testing.T) {
 		t.Error("no sections")
 	}
 	b, err := json.Marshal(d)
-	if err != nil || !bytes.Contains(b, []byte(`"schema":"pathos.rea/v1"`)) {
+	if err != nil || !bytes.Contains(b, []byte(`"schema":"governedcode.rea/v1"`)) {
 		t.Fatalf("marshal: %v", err)
 	}
 	if _, ok := d.Tools["ghidra"]; !ok {
@@ -188,7 +188,7 @@ func TestAnalyseUnknownBlob(t *testing.T) {
 	zw := gzip.NewWriter(&gz)
 	_, _ = zw.Write([]byte("rootfs test data"))
 	_ = zw.Close()
-	blob := append(append([]byte("PATHOSFW"+strings.Repeat("\x00", 56)), gz.Bytes()...), []byte("\x00\x00token=Zq8vT3kLm9Xr2Pw7\x00")...)
+	blob := append(append([]byte("GOVERNEDCODEFW"+strings.Repeat("\x00", 56)), gz.Bytes()...), []byte("\x00\x00token=Zq8vT3kLm9Xr2Pw7\x00")...)
 	p := filepath.Join(dir, "fw.bin")
 	if err := os.WriteFile(p, blob, 0o600); err != nil {
 		t.Fatal(err)

@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"pathos/internal/scanners"
+	"governedcode/internal/scanners"
 )
 
 func TestAIBOM(t *testing.T) {
@@ -67,7 +67,7 @@ func TestAIBOM(t *testing.T) {
 		id := strings.TrimPrefix(strings.Join([]string{c.Group, c.Name}, "/"), "/")
 		got[id] = c.Type + " " + c.Version + " " + c.PURL
 		for _, p := range c.Properties {
-			if p.Name == "pathos:evidence" {
+			if p.Name == "governedcode:evidence" {
 				evidence[id] = append(evidence[id], p.Value)
 			}
 		}

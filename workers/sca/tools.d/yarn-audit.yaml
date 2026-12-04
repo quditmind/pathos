@@ -11,7 +11,7 @@ license_spdx: BSD-2-Clause
 homepage: https://classic.yarnpkg.com/en/docs/cli/audit
 family: sca
 targets: [repository]
-command: /opt/pathos/sca/bin/pathos-sca
+command: /opt/governedcode/sca/bin/governedcode-sca
 version_args: ["yarn-audit", "--version"]
 args: ["yarn-audit", "{source}", "{output}", "{cache}"]
 timeout: 20m

@@ -12,14 +12,14 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"pathos/internal/authz"
-	"pathos/internal/featureflags"
-	"pathos/internal/org"
-	"pathos/internal/platform/httpx"
+	"governedcode/internal/authz"
+	"governedcode/internal/featureflags"
+	"governedcode/internal/org"
+	"governedcode/internal/platform/httpx"
 )
 
 // Phase is one of the nine lifecycle phases of an application. HasData is
-// true only when PATHOS holds real records for the phase; Available is
+// true only when Governed Code holds real records for the phase; Available is
 // false for phases whose module is not built yet.
 type Phase struct {
 	Number    int            `json:"number"`
@@ -66,10 +66,10 @@ type lifecycleCounts struct {
 	PRChecks        int
 	Versions        int
 	Runtime         int
-	// BinaryAnalyses: reverse-engineering analyses (PATHOS 3.0 M10) of
+	// BinaryAnalyses: reverse-engineering analyses (Governed Code 3.0 M10) of
 	// build artifacts of the application's repositories.
 	BinaryAnalyses int
-	// PATHOS 3.0 M4-M9 modules.
+	// Governed Code 3.0 M4-M9 modules.
 	Snapshots        int
 	ThreatModels     int
 	Threats          int
@@ -220,7 +220,7 @@ func buildPhases(c lifecycleCounts, p *authz.Principal, flags map[string]bool) [
 
 	val := ph(7, "validate", "Validate & intelligence")
 	val.Metrics["ai_reviews"], val.Metrics["human_reviews"] = c.AIReviews, c.HumanReviews
-	// AI evidence records (PATHOS 3.0 M7) of the application's findings:
+	// AI evidence records (Governed Code 3.0 M7) of the application's findings:
 	// one per AI decision or conclusion, written whatever the flag.
 	val.Metrics["ai_evidence_records"] = c.AIEvidence
 	val.HasData = c.AIReviews > 0 || c.HumanReviews > 0 || c.AIEvidence > 0

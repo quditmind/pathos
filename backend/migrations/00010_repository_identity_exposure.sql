@@ -37,7 +37,7 @@ CREATE INDEX repositories_staging_url_idx ON repositories (organization_id, lowe
 -- and refuses any later change, so it cannot be set or edited by users.
 -- SECURITY DEFINER: the runtime role needs no rights on the sequence.
 -- +goose StatementBegin
-CREATE FUNCTION pathos_assign_repository_key() RETURNS trigger
+CREATE FUNCTION governedcode_assign_repository_key() RETURNS trigger
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
 DECLARE
     prefix text;
@@ -51,7 +51,7 @@ END;
 $$;
 -- +goose StatementEnd
 -- +goose StatementBegin
-CREATE FUNCTION pathos_protect_repository_key() RETURNS trigger LANGUAGE plpgsql AS $$
+CREATE FUNCTION governedcode_protect_repository_key() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
     IF NEW.repository_key IS DISTINCT FROM OLD.repository_key THEN
         RAISE EXCEPTION 'repository_key is permanent and cannot be changed' USING ERRCODE = 'check_violation';
@@ -61,9 +61,9 @@ END;
 $$;
 -- +goose StatementEnd
 CREATE TRIGGER repositories_assign_key BEFORE INSERT ON repositories
-    FOR EACH ROW EXECUTE FUNCTION pathos_assign_repository_key();
+    FOR EACH ROW EXECUTE FUNCTION governedcode_assign_repository_key();
 CREATE TRIGGER repositories_protect_key BEFORE UPDATE OF repository_key ON repositories
-    FOR EACH ROW EXECUTE FUNCTION pathos_protect_repository_key();
+    FOR EACH ROW EXECUTE FUNCTION governedcode_protect_repository_key();
 
 -- Public-facing endpoints (metadata only: never fetched or scanned).
 CREATE TABLE repository_public_endpoints (
@@ -80,7 +80,7 @@ CREATE TABLE repository_public_endpoints (
 );
 CREATE INDEX repository_public_endpoints_search_idx ON repository_public_endpoints (organization_id, kind, lower(value));
 
-SELECT pathos_apply_app_grants();
+SELECT governedcode_apply_app_grants();
 
 -- +goose Down
 -- Repository IDs cannot be restored after a rollback: a later re-upgrade
@@ -88,8 +88,8 @@ SELECT pathos_apply_app_grants();
 DROP TABLE IF EXISTS repository_public_endpoints;
 DROP TRIGGER IF EXISTS repositories_protect_key ON repositories;
 DROP TRIGGER IF EXISTS repositories_assign_key ON repositories;
-DROP FUNCTION IF EXISTS pathos_protect_repository_key();
-DROP FUNCTION IF EXISTS pathos_assign_repository_key();
+DROP FUNCTION IF EXISTS governedcode_protect_repository_key();
+DROP FUNCTION IF EXISTS governedcode_assign_repository_key();
 DROP INDEX IF EXISTS repositories_staging_url_idx;
 DROP INDEX IF EXISTS repositories_production_url_idx;
 DROP INDEX IF EXISTS repositories_public_exposure_idx;

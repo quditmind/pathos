@@ -40,7 +40,7 @@ func Markdown(results []Result) string {
 		for _, t := range rows {
 			name, ver := t.Scanner, t.Version
 			if t.Scanner == "combined" {
-				name, ver = "**PATHOS combined (merged by fingerprint)**", "—"
+				name, ver = "**Governed Code combined (merged by fingerprint)**", "—"
 			}
 			status := t.Status
 			if t.Error != "" && t.Status != "succeeded" {

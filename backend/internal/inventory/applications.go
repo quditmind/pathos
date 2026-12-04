@@ -14,10 +14,10 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"pathos/internal/audit"
-	"pathos/internal/authz"
-	"pathos/internal/platform/db"
-	"pathos/internal/platform/httpx"
+	"governedcode/internal/audit"
+	"governedcode/internal/authz"
+	"governedcode/internal/platform/db"
+	"governedcode/internal/platform/httpx"
 )
 
 // Ref is a compact reference.
@@ -589,7 +589,7 @@ func (s *Service) updateClassification(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if len(fe) > 0 {
-		s.fail(w, r, errFields(http.StatusBadRequest, "validation_failed", "PTH-PLAT-0003", "some fields are invalid", fe))
+		s.fail(w, r, errFields(http.StatusBadRequest, "validation_failed", "GC-PLAT-0003", "some fields are invalid", fe))
 		return
 	}
 	if req.BusinessUnitID.Set {

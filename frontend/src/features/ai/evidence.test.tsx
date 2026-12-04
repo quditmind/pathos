@@ -14,7 +14,7 @@ import type { ThreatModel } from "@/features/threatmodels/api";
 // Example data for tests only (labelled): no real finding, model or person.
 const F1 = "0190c000-0000-7000-8000-000000000f01";
 const M1 = "0190c000-0000-7000-8000-0000000000a1";
-const meta = (flags: Record<string, boolean>) => () => ({ product: "PATHOS", vendor: "Quditmind", version: "3.0.0-test", feature_flags: flags });
+const meta = (flags: Record<string, boolean>) => () => ({ product: "Governed Code", vendor: "Quditmind", version: "3.0.0-test", feature_flags: flags });
 
 const rec = (over: Partial<EvidenceRecord> = {}): EvidenceRecord => ({
   id: "r1",

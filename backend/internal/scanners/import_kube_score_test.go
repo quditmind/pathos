@@ -6,7 +6,7 @@ import "testing"
 // --output-format json`, all default checks) on the worker-iac manifest
 // sample (a privileged Deployment with host networking and a hostPath
 // volume, a NodePort Service and a Pod without a security context), run in
-// the pathos-worker-iac image offline. The output is unchanged.
+// the governedcode-worker-iac image offline. The output is unchanged.
 
 func TestImportKubeScore(t *testing.T) {
 	runImportCases(t, []importCase{

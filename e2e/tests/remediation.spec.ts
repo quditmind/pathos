@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 import { test, expect } from "./fixtures";
 
-// PATHOS 3.0 M8: remediation workspace, security gates and exceptions.
+// Governed Code 3.0 M8: remediation workspace, security gates and exceptions.
 //   1. With the `remediation_workspace` flag OFF the pages say so and the
 //      sidebar item is disabled.
 //   2. With the flag ON the three pages render; evaluating a gate with no
@@ -94,7 +94,7 @@ test("pull request checks need an explicit block or warn choice", async ({ page 
   test.skip(before.json?.gate_mode, "the repository already has a choice");
   const r = await api(page, "PUT", `/api/v1/repositories/${repo!.id}/pr-settings`, { enabled: true, gate_severity: "high" });
   expect(r.status).toBe(422);
-  expect(JSON.stringify(r.json)).toContain("PTH-GATE-1106");
+  expect(JSON.stringify(r.json)).toContain("GC-GATE-1106");
 });
 
 test("application profile: the Remediation tab links to the workspace filtered to the application", async ({ page }) => {

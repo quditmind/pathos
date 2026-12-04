@@ -9,7 +9,7 @@ import (
 	"strconv"
 	"strings"
 
-	"pathos/internal/platform/logging"
+	"governedcode/internal/platform/logging"
 )
 
 // Arachni JSON report (`arachni_reporter scan.afr --reporter=json`):

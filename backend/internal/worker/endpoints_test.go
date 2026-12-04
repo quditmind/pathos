@@ -18,7 +18,7 @@ import (
 	"testing"
 	"time"
 
-	"pathos/internal/scanners"
+	"governedcode/internal/scanners"
 )
 
 type endpointFixture struct {

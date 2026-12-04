@@ -5,7 +5,7 @@ import (
 	"errors"
 	"strings"
 
-	"pathos/internal/platform/logging"
+	"governedcode/internal/platform/logging"
 )
 
 // FlowStep is one location of a SARIF thread flow (or a related location).
@@ -204,7 +204,7 @@ func redactAny(x any) any {
 		return t
 	case map[string]any:
 		for k, v := range t {
-			// Scanner-provided secret material never leaves PATHOS.
+			// Scanner-provided secret material never leaves Governed Code.
 			if strings.EqualFold(k, "secret") || strings.EqualFold(k, "match") {
 				t[k] = "[REDACTED]"
 				continue

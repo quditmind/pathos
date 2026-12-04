@@ -15,8 +15,8 @@ import (
 	"strings"
 	"time"
 
-	"pathos/internal/platform/httpx"
-	"pathos/internal/scm"
+	"governedcode/internal/platform/httpx"
+	"governedcode/internal/scm"
 )
 
 // Anonymous (token-less) import of PUBLIC repositories by URL
@@ -26,7 +26,7 @@ import (
 // (info/refs). The repository is registered with source_type "git": no
 // SCM connection and no credential, so workers clone it anonymously.
 // Anything the provider does not show to an anonymous caller (private,
-// internal or missing) is refused with PTH-ONB-1102; a credential is never
+// internal or missing) is refused with GC-ONB-1102; a credential is never
 // tried or stored.
 
 // Source providers of anonymous repositories (repositories.source_provider).
@@ -40,12 +40,12 @@ const (
 
 // Diagnostic codes of the anonymous import (see docs/api-reference).
 const (
-	DiagAnonInvalidURL  = "PTH-ONB-1101"
-	DiagAnonNotPublic   = "PTH-ONB-1102"
-	DiagAnonRateLimited = "PTH-ONB-1103"
-	DiagAnonUnreachable = "PTH-ONB-1104"
-	DiagAnonDuplicate   = "PTH-ONB-1105"
-	DiagAnonBlocked     = "PTH-ONB-1106"
+	DiagAnonInvalidURL  = "GC-ONB-1101"
+	DiagAnonNotPublic   = "GC-ONB-1102"
+	DiagAnonRateLimited = "GC-ONB-1103"
+	DiagAnonUnreachable = "GC-ONB-1104"
+	DiagAnonDuplicate   = "GC-ONB-1105"
+	DiagAnonBlocked     = "GC-ONB-1106"
 )
 
 // PublicRepo is what an anonymous probe learned about a public repository.
@@ -97,7 +97,7 @@ func errAnonURL(msg string) *httpx.Error {
 	return anonErr(http.StatusBadRequest, "invalid_repository_url", DiagAnonInvalidURL, msg)
 }
 
-// rateLimited builds the PTH-ONB-1103 error from the provider's headers.
+// rateLimited builds the GC-ONB-1103 error from the provider's headers.
 func rateLimited(provider string, h http.Header) *httpx.Error {
 	e := anonErr(http.StatusTooManyRequests, "provider_rate_limited", DiagAnonRateLimited,
 		"the "+provider+" rate limit for anonymous requests was reached; try again later or use an SCM connection with a token")
@@ -271,7 +271,7 @@ func (p *PublicProbe) get(ctx context.Context, provider, rawURL, accept string) 
 		return nil, nil, errAnonURL("the repository URL is not valid")
 	}
 	req.Header.Set("Accept", accept)
-	req.Header.Set("User-Agent", "PATHOS-anonymous-import")
+	req.Header.Set("User-Agent", "GovernedCode-anonymous-import")
 	client := p.HTTP
 	if client == nil {
 		client = p.Net.Client()

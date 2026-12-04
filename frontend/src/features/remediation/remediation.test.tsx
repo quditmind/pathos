@@ -11,7 +11,7 @@ import { RemediationPanel } from "./RemediationPanel";
 afterEach(() => vi.unstubAllGlobals());
 
 // Example data for tests only (labelled fixtures).
-const meta = (on: boolean) => () => ({ product: "PATHOS", vendor: "Quditmind", version: "dev", feature_flags: { remediation_workspace: on } });
+const meta = (on: boolean) => () => ({ product: "Governed Code", vendor: "Quditmind", version: "dev", feature_flags: { remediation_workspace: on } });
 
 const item: RemediationItem = {
   id: "i1", title: "SQL injection in orders API", kind: "code_fix", status: "in_progress", priority: "high",
@@ -38,7 +38,7 @@ const detail = (over: Partial<ItemDetail> = {}): ItemDetail => ({
 
 describe("remediation workspace", () => {
   it("shows the feature-disabled state while the flag is off", async () => {
-    mockApi({ "GET /api/v1/meta": meta(false), "GET /api/v1/remediation/items": () => jsonResponse({ error: { code: "feature_disabled", error_code: "PTH-PLAT-1007", message: "off" } }, 404) });
+    mockApi({ "GET /api/v1/meta": meta(false), "GET /api/v1/remediation/items": () => jsonResponse({ error: { code: "feature_disabled", error_code: "GC-PLAT-1007", message: "off" } }, 404) });
     renderApp(<RemediationPage />, { permissions: ["remediation.read"], path: "/remediation" });
     expect(await screen.findByText(/is not enabled/)).toBeInTheDocument();
     expect(screen.getByText("remediation_workspace")).toBeInTheDocument();
@@ -267,7 +267,7 @@ describe("application profile Remediation tab", () => {
   });
 });
 
-// --- PATHOS 3.0 M9: remediation ↔ threats (example fixture data, test only) ---
+// --- Governed Code 3.0 M9: remediation ↔ threats (example fixture data, test only) ---
 describe("remediation ↔ threats", () => {
   const threatRef = { id: "t1", title: "Unauthenticated route reaches the orders store (test fixture)", severity: "high" as const, status: "open", threat_model_id: "tm1", threat_model_title: "Payments threat model", threat_model_version: 2 };
   const mitigation = (over: Partial<ItemDetail> = {}) => detail({ kind: "threat_mitigation", application_id: "a1", threat: threatRef, findings: [], ...over });

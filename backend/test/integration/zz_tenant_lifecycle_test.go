@@ -19,16 +19,16 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"pathos/internal/auth"
-	"pathos/internal/authz"
-	"pathos/internal/identity"
-	"pathos/internal/platform/config"
-	"pathos/internal/platform/crypto"
-	"pathos/internal/platform/db"
-	"pathos/internal/platform/tenant"
-	"pathos/internal/scans"
-	"pathos/internal/secrets"
-	"pathos/internal/tenancy"
+	"governedcode/internal/auth"
+	"governedcode/internal/authz"
+	"governedcode/internal/identity"
+	"governedcode/internal/platform/config"
+	"governedcode/internal/platform/crypto"
+	"governedcode/internal/platform/db"
+	"governedcode/internal/platform/tenant"
+	"governedcode/internal/scans"
+	"governedcode/internal/secrets"
+	"governedcode/internal/tenancy"
 )
 
 func TestTenantLifecycle(t *testing.T) {
@@ -104,8 +104,8 @@ func TestTenantLifecycle(t *testing.T) {
 	// email; a person whose token names the organization in the group
 	// claim gets a membership without roles; a person with neither is
 	// refused.
-	pub, _ := url.Parse("https://pathos.example")
-	as := &auth.Service{Cfg: &config.Config{PublicURL: pub, OrgClaim: "groups", OrgGroupPrefix: "/pathos/", InstallationAdminEmail: "inst@platform.test"},
+	pub, _ := url.Parse("https://governedcode.example")
+	as := &auth.Service{Cfg: &config.Config{PublicURL: pub, OrgClaim: "groups", OrgGroupPrefix: "/governedcode/", InstallationAdminEmail: "inst@platform.test"},
 		DB: iso, Log: log, OrgID: orgID, MultiTenant: true}
 	// The installation administrator email joins the default organization
 	// (without roles) at its first verified sign-in.
@@ -119,7 +119,7 @@ func TestTenantLifecycle(t *testing.T) {
 	}
 	memberSub := "member-" + uuid.NewString()
 	_, active, err = as.ProvisionMemberships(ctx, identity.LoginIdentity{Subject: memberSub, Email: "m@life.test", EmailVerified: true},
-		[]any{"/pathos/" + slug, "/pathos/does-not-exist", "/other/" + slug})
+		[]any{"/governedcode/" + slug, "/governedcode/does-not-exist", "/other/" + slug})
 	if err != nil || active != newOrg {
 		t.Fatalf("claim membership: active=%v err=%v", active, err)
 	}
@@ -138,7 +138,7 @@ func TestTenantLifecycle(t *testing.T) {
 	}
 	// The same person in two organizations: memberships list both.
 	_, _, err = as.ProvisionMemberships(ctx, identity.LoginIdentity{Subject: memberSub, Email: "m@life.test", EmailVerified: true},
-		[]any{"/pathos/" + slug, "/pathos/" + slug + "-b"})
+		[]any{"/governedcode/" + slug, "/governedcode/" + slug + "-b"})
 	if err != nil {
 		t.Fatal(err)
 	}

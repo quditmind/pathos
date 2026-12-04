@@ -4,9 +4,9 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"governedcode/internal/compliance"
 	"net/http"
 	"net/url"
-	"pathos/internal/compliance"
 	"slices"
 	"strconv"
 	"strings"
@@ -15,10 +15,10 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"pathos/internal/authz"
-	"pathos/internal/org"
-	"pathos/internal/platform/httpx"
-	"pathos/internal/scanners"
+	"governedcode/internal/authz"
+	"governedcode/internal/org"
+	"governedcode/internal/platform/httpx"
+	"governedcode/internal/scanners"
 )
 
 // Read-only findings API. Triage, assignment and SLAs arrive in Phase 6.

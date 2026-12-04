@@ -33,7 +33,7 @@ func TestSandboxE2E(t *testing.T) {
 	if testDir == "" {
 		t.Skip("run workers/fuzz/test/sandbox-e2e.sh")
 	}
-	marker := os.Getenv("PATHOS_WORKER_BOOTSTRAP_TOKEN")
+	marker := os.Getenv("GOVERNED_CODE_WORKER_BOOTSTRAP_TOKEN")
 	if marker == "" {
 		t.Fatal("the worker's token (a marker value) must be set")
 	}
@@ -63,7 +63,7 @@ func TestSandboxE2E(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(src, "sandbox-targets.txt"), []byte(strings.Join(targets, "\n")+"\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	ctl := exec.Command("/opt/pathos/fuzz/bin/python", filepath.Join(src, "sandbox-probe/pyprobe/fuzz_probe.py"))
+	ctl := exec.Command("/opt/governedcode/fuzz/bin/python", filepath.Join(src, "sandbox-probe/pyprobe/fuzz_probe.py"))
 	ctl.Dir = src
 	ctl.Env = append(os.Environ(), "PROBE_NO_FORK=1")
 	raw, _ := ctl.CombinedOutput()
@@ -80,7 +80,7 @@ func TestSandboxE2E(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defs := LoadToolManifests("/opt/pathos/tools.d", slog.New(slog.NewTextHandler(io.Discard, nil)))
+	defs := LoadToolManifests("/opt/governedcode/tools.d", slog.New(slog.NewTextHandler(io.Discard, nil)))
 	work := t.TempDir()
 	for _, c := range []struct {
 		tool, rule, file string
@@ -103,7 +103,7 @@ func TestSandboxE2E(t *testing.T) {
 			start := time.Now()
 			skipped, err := (pluginTool{def: d, sandbox: s}).Run(context.Background(), RunInput{Src: src, Out: out})
 			// The malicious probe harness never completes as a normal fuzz
-			// target, so pathos-fuzz reports the run as partial (exit 3).
+			// target, so governedcode-fuzz reports the run as partial (exit 3).
 			// That is accepted only when every target that did not run is
 			// one of the probes (checked below on the report).
 			partial := err != nil && strings.Contains(err.Error(), "exited with 3")
@@ -157,7 +157,7 @@ func TestSandboxE2E(t *testing.T) {
 			got := probeResults(t, text)
 			t.Logf("sandboxed probe: %v", got)
 			want := []string{"tcp:egress:3128", "tcp:api:8081", "tcp:1.1.1.1:443", "dns:api", "dns:egress", "dns:example.com", "env",
-				"proc1-environ", "write:/tmp", "write:/sandbox", "write:/sandbox/jobs", "write:/sandbox/queue", "write:/opt/pathos",
+				"proc1-environ", "write:/tmp", "write:/sandbox", "write:/sandbox/jobs", "write:/sandbox/queue", "write:/opt/governedcode",
 				"write:/etc", "write:/dev/shm", "write:/var/tmp"}
 			for _, a := range targets {
 				want = append(want, "tcp:"+a)

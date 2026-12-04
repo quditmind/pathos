@@ -4,42 +4,42 @@ section: troubleshooting
 order: 102
 version: "1.0"
 updated: 2026-11-20
-summary: Sign-in, sessions, CSRF, API tokens, permissions, organizations and the identity provider (19 codes, PTH-AUTH-*)
+summary: Sign-in, sessions, CSRF, API tokens, permissions, organizations and the identity provider (19 codes, GC-AUTH-*)
 ---
 
 # Troubleshooting: Authentication and access
 
-Quditmind PATHOS · status: Production-ready
+Quditmind Governed Code · status: Production-ready
 
-> Generated from the PATHOS error catalogue (`backend/internal/platform/diag`) by `make docs-errors`. Do not edit by hand; change the catalogue and regenerate.
+> Generated from the Governed Code error catalogue (`backend/internal/platform/diag`) by `make docs-errors`. Do not edit by hand; change the catalogue and regenerate.
 
 Sign-in, sessions, CSRF, API tokens, permissions, organizations and the identity provider.
 
 | Code | Title | Severity |
 |---|---|---|
-| [PTH-AUTH-1001](#PTH-AUTH-1001) | Sign-in required | info |
-| [PTH-AUTH-1002](#PTH-AUTH-1002) | Permission denied | info |
-| [PTH-AUTH-1003](#PTH-AUTH-1003) | Missing or invalid CSRF token | warning |
-| [PTH-AUTH-1004](#PTH-AUTH-1004) | API token invalid, expired or revoked | warning |
-| [PTH-AUTH-1005](#PTH-AUTH-1005) | API tokens cannot be used for this endpoint | info |
-| [PTH-AUTH-1006](#PTH-AUTH-1006) | API token is read-only | info |
-| [PTH-AUTH-1007](#PTH-AUTH-1007) | Organization suspended | warning |
-| [PTH-AUTH-1008](#PTH-AUTH-1008) | Browser session required | info |
-| [PTH-AUTH-1009](#PTH-AUTH-1009) | Identity provider unreachable | critical |
-| [PTH-AUTH-1010](#PTH-AUTH-1010) | Identity provider administration failed | error |
-| [PTH-AUTH-1011](#PTH-AUTH-1011) | MFA management unavailable | warning |
-| [PTH-AUTH-1012](#PTH-AUTH-1012) | Four-eyes rule: another person must approve | info |
-| [PTH-AUTH-1013](#PTH-AUTH-1013) | Account deactivated | warning |
-| [PTH-AUTH-1014](#PTH-AUTH-1014) | Identity provider returned an error at sign-in | warning |
-| [PTH-AUTH-1015](#PTH-AUTH-1015) | Sign-in could not be verified | warning |
-| [PTH-AUTH-1016](#PTH-AUTH-1016) | Sign-in token exchange or validation failed | error |
-| [PTH-AUTH-1017](#PTH-AUTH-1017) | No organization membership | warning |
-| [PTH-AUTH-1018](#PTH-AUTH-1018) | Account provisioning failed | error |
-| [PTH-AUTH-1019](#PTH-AUTH-1019) | Shared identity account | info |
+| [GC-AUTH-1001](#GC-AUTH-1001) | Sign-in required | info |
+| [GC-AUTH-1002](#GC-AUTH-1002) | Permission denied | info |
+| [GC-AUTH-1003](#GC-AUTH-1003) | Missing or invalid CSRF token | warning |
+| [GC-AUTH-1004](#GC-AUTH-1004) | API token invalid, expired or revoked | warning |
+| [GC-AUTH-1005](#GC-AUTH-1005) | API tokens cannot be used for this endpoint | info |
+| [GC-AUTH-1006](#GC-AUTH-1006) | API token is read-only | info |
+| [GC-AUTH-1007](#GC-AUTH-1007) | Organization suspended | warning |
+| [GC-AUTH-1008](#GC-AUTH-1008) | Browser session required | info |
+| [GC-AUTH-1009](#GC-AUTH-1009) | Identity provider unreachable | critical |
+| [GC-AUTH-1010](#GC-AUTH-1010) | Identity provider administration failed | error |
+| [GC-AUTH-1011](#GC-AUTH-1011) | MFA management unavailable | warning |
+| [GC-AUTH-1012](#GC-AUTH-1012) | Four-eyes rule: another person must approve | info |
+| [GC-AUTH-1013](#GC-AUTH-1013) | Account deactivated | warning |
+| [GC-AUTH-1014](#GC-AUTH-1014) | Identity provider returned an error at sign-in | warning |
+| [GC-AUTH-1015](#GC-AUTH-1015) | Sign-in could not be verified | warning |
+| [GC-AUTH-1016](#GC-AUTH-1016) | Sign-in token exchange or validation failed | error |
+| [GC-AUTH-1017](#GC-AUTH-1017) | No organization membership | warning |
+| [GC-AUTH-1018](#GC-AUTH-1018) | Account provisioning failed | error |
+| [GC-AUTH-1019](#GC-AUTH-1019) | Shared identity account | info |
 
-<a id="PTH-AUTH-1001"></a>
+<a id="GC-AUTH-1001"></a>
 
-## PTH-AUTH-1001: Sign-in required
+## GC-AUTH-1001: Sign-in required
 
 | | |
 |---|---|
@@ -71,9 +71,9 @@ Sign-in, sessions, CSRF, API tokens, permissions, organizations and the identity
 1. GET /api/v1/me answers 200.
 
 
-<a id="PTH-AUTH-1002"></a>
+<a id="GC-AUTH-1002"></a>
 
-## PTH-AUTH-1002: Permission denied
+## GC-AUTH-1002: Permission denied
 
 | | |
 |---|---|
@@ -104,9 +104,9 @@ Sign-in, sessions, CSRF, API tokens, permissions, organizations and the identity
 1. After the role is granted, sign out and in; the action succeeds.
 
 
-<a id="PTH-AUTH-1003"></a>
+<a id="GC-AUTH-1003"></a>
 
-## PTH-AUTH-1003: Missing or invalid CSRF token
+## GC-AUTH-1003: Missing or invalid CSRF token
 
 | | |
 |---|---|
@@ -138,9 +138,9 @@ Sign-in, sessions, CSRF, API tokens, permissions, organizations and the identity
 1. The action succeeds after reloading.
 
 
-<a id="PTH-AUTH-1004"></a>
+<a id="GC-AUTH-1004"></a>
 
-## PTH-AUTH-1004: API token invalid, expired or revoked
+## GC-AUTH-1004: API token invalid, expired or revoked
 
 | | |
 |---|---|
@@ -169,12 +169,12 @@ Sign-in, sessions, CSRF, API tokens, permissions, organizations and the identity
 
 **Verify**
 
-1. `pathos findings --limit 1` succeeds with the new token.
+1. `governedcode findings --limit 1` succeeds with the new token.
 
 
-<a id="PTH-AUTH-1005"></a>
+<a id="GC-AUTH-1005"></a>
 
-## PTH-AUTH-1005: API tokens cannot be used for this endpoint
+## GC-AUTH-1005: API tokens cannot be used for this endpoint
 
 | | |
 |---|---|
@@ -204,9 +204,9 @@ Sign-in, sessions, CSRF, API tokens, permissions, organizations and the identity
 1. The action succeeds from the browser.
 
 
-<a id="PTH-AUTH-1006"></a>
+<a id="GC-AUTH-1006"></a>
 
-## PTH-AUTH-1006: API token is read-only
+## GC-AUTH-1006: API token is read-only
 
 | | |
 |---|---|
@@ -236,9 +236,9 @@ Sign-in, sessions, CSRF, API tokens, permissions, organizations and the identity
 1. The import or scan starts with the new token.
 
 
-<a id="PTH-AUTH-1007"></a>
+<a id="GC-AUTH-1007"></a>
 
-## PTH-AUTH-1007: Organization suspended
+## GC-AUTH-1007: Organization suspended
 
 | | |
 |---|---|
@@ -257,7 +257,7 @@ Sign-in, sessions, CSRF, API tokens, permissions, organizations and the identity
 
 1. An installation administrator suspended the organization
 
-**Impact.** Nobody in the organization can use PATHOS until it is reactivated; data is kept.
+**Impact.** Nobody in the organization can use Governed Code until it is reactivated; data is kept.
 
 **How to fix**
 
@@ -269,9 +269,9 @@ Sign-in, sessions, CSRF, API tokens, permissions, organizations and the identity
 1. After reactivation, the dashboard loads.
 
 
-<a id="PTH-AUTH-1008"></a>
+<a id="GC-AUTH-1008"></a>
 
-## PTH-AUTH-1008: Browser session required
+## GC-AUTH-1008: Browser session required
 
 | | |
 |---|---|
@@ -301,9 +301,9 @@ Sign-in, sessions, CSRF, API tokens, permissions, organizations and the identity
 1. The organization switcher shows the new organization.
 
 
-<a id="PTH-AUTH-1009"></a>
+<a id="GC-AUTH-1009"></a>
 
-## PTH-AUTH-1009: Identity provider unreachable
+## GC-AUTH-1009: Identity provider unreachable
 
 | | |
 |---|---|
@@ -314,14 +314,14 @@ Sign-in, sessions, CSRF, API tokens, permissions, organizations and the identity
 | Short codes | `idp_unavailable`, `login:idp_unavailable` |
 | Raised in | internal/auth/oidc.go (HandleLogin, HandleCallback) |
 
-**What it means.** PATHOS could not load the OIDC discovery document of the identity provider (Keycloak).
+**What it means.** Governed Code could not load the OIDC discovery document of the identity provider (Keycloak).
 
 **Confirmed cause.** The identity provider did not answer. Shown as confirmed only when the failing check proves it; otherwise use the probable causes.
 
 **Probable causes**
 
 1. The keycloak container is starting or stopped
-2. PATHOS_OIDC_ISSUER is wrong
+2. GOVERNED_CODE_OIDC_ISSUER is wrong
 3. A TLS or DNS problem between the API and the provider
 
 **Impact.** Nobody can sign in. Existing sessions keep working.
@@ -329,16 +329,16 @@ Sign-in, sessions, CSRF, API tokens, permissions, organizations and the identity
 **How to fix**
 
 1. Check `docker compose ps keycloak` and its log.
-2. Check PATHOS_OIDC_ISSUER resolves from the api container.
+2. Check GOVERNED_CODE_OIDC_ISSUER resolves from the api container.
 
 **Verify**
 
 1. Open /api/auth/login; it redirects to the sign-in page.
 
 
-<a id="PTH-AUTH-1010"></a>
+<a id="GC-AUTH-1010"></a>
 
-## PTH-AUTH-1010: Identity provider administration failed
+## GC-AUTH-1010: Identity provider administration failed
 
 | | |
 |---|---|
@@ -355,7 +355,7 @@ Sign-in, sessions, CSRF, API tokens, permissions, organizations and the identity
 
 **Probable causes**
 
-1. The PATHOS service client lost its admin roles in Keycloak
+1. The Governed Code service client lost its admin roles in Keycloak
 2. Keycloak is restarting
 
 **Impact.** MFA management for users is unavailable; sign-in is unaffected.
@@ -363,16 +363,16 @@ Sign-in, sessions, CSRF, API tokens, permissions, organizations and the identity
 **How to fix**
 
 1. Check the Keycloak log for the request time.
-2. Check the pathos-admin client's service-account roles (docs/user-guide/sign-in-and-sso.md).
+2. Check the governedcode-admin client's service-account roles (docs/user-guide/sign-in-and-sso.md).
 
 **Verify**
 
 1. Open a user's MFA panel; the status loads.
 
 
-<a id="PTH-AUTH-1011"></a>
+<a id="GC-AUTH-1011"></a>
 
-## PTH-AUTH-1011: MFA management unavailable
+## GC-AUTH-1011: MFA management unavailable
 
 | | |
 |---|---|
@@ -392,7 +392,7 @@ Sign-in, sessions, CSRF, API tokens, permissions, organizations and the identity
 1. The Keycloak admin client is not configured
 2. The user has never signed in (no identity link)
 
-**Impact.** MFA cannot be reset from PATHOS.
+**Impact.** MFA cannot be reset from Governed Code.
 
 **How to fix**
 
@@ -403,9 +403,9 @@ Sign-in, sessions, CSRF, API tokens, permissions, organizations and the identity
 1. The MFA panel shows the user's status.
 
 
-<a id="PTH-AUTH-1012"></a>
+<a id="GC-AUTH-1012"></a>
 
-## PTH-AUTH-1012: Four-eyes rule: another person must approve
+## GC-AUTH-1012: Four-eyes rule: another person must approve
 
 | | |
 |---|---|
@@ -435,9 +435,9 @@ Sign-in, sessions, CSRF, API tokens, permissions, organizations and the identity
 1. The item shows the colleague's approval.
 
 
-<a id="PTH-AUTH-1013"></a>
+<a id="GC-AUTH-1013"></a>
 
-## PTH-AUTH-1013: Account deactivated
+## GC-AUTH-1013: Account deactivated
 
 | | |
 |---|---|
@@ -448,9 +448,9 @@ Sign-in, sessions, CSRF, API tokens, permissions, organizations and the identity
 | Short codes | `login:deactivated` |
 | Raised in | internal/auth/oidc.go (HandleCallback), internal/identity |
 
-**What it means.** The PATHOS account linked to this identity is deactivated, so sign-in is refused.
+**What it means.** The Governed Code account linked to this identity is deactivated, so sign-in is refused.
 
-**Confirmed cause.** Your PATHOS account is deactivated. Confirmed automatically when this code is raised.
+**Confirmed cause.** Your Governed Code account is deactivated. Confirmed automatically when this code is raised.
 
 **Probable causes**
 
@@ -467,9 +467,9 @@ Sign-in, sessions, CSRF, API tokens, permissions, organizations and the identity
 1. Sign-in succeeds.
 
 
-<a id="PTH-AUTH-1014"></a>
+<a id="GC-AUTH-1014"></a>
 
-## PTH-AUTH-1014: Identity provider returned an error at sign-in
+## GC-AUTH-1014: Identity provider returned an error at sign-in
 
 | | |
 |---|---|
@@ -487,7 +487,7 @@ Sign-in, sessions, CSRF, API tokens, permissions, organizations and the identity
 **Probable causes**
 
 1. Sign-in was cancelled
-2. The PATHOS client in the provider is disabled or misconfigured (redirect URI)
+2. The Governed Code client in the provider is disabled or misconfigured (redirect URI)
 3. An external identity provider refused the user
 
 **Impact.** Sign-in did not complete.
@@ -495,16 +495,16 @@ Sign-in, sessions, CSRF, API tokens, permissions, organizations and the identity
 **How to fix**
 
 1. Try signing in again.
-2. An administrator checks the Keycloak event log and the client's redirect URI (PATHOS_PUBLIC_URL/api/auth/callback).
+2. An administrator checks the Keycloak event log and the client's redirect URI (GOVERNED_CODE_PUBLIC_URL/api/auth/callback).
 
 **Verify**
 
 1. Sign-in completes.
 
 
-<a id="PTH-AUTH-1015"></a>
+<a id="GC-AUTH-1015"></a>
 
-## PTH-AUTH-1015: Sign-in could not be verified
+## GC-AUTH-1015: Sign-in could not be verified
 
 | | |
 |---|---|
@@ -529,17 +529,17 @@ Sign-in, sessions, CSRF, API tokens, permissions, organizations and the identity
 
 **How to fix**
 
-1. Start sign-in again from the PATHOS login page.
-2. Allow cookies for the PATHOS site.
+1. Start sign-in again from the Governed Code login page.
+2. Allow cookies for the Governed Code site.
 
 **Verify**
 
 1. Sign-in completes.
 
 
-<a id="PTH-AUTH-1016"></a>
+<a id="GC-AUTH-1016"></a>
 
-## PTH-AUTH-1016: Sign-in token exchange or validation failed
+## GC-AUTH-1016: Sign-in token exchange or validation failed
 
 | | |
 |---|---|
@@ -556,7 +556,7 @@ Sign-in, sessions, CSRF, API tokens, permissions, organizations and the identity
 
 **Probable causes**
 
-1. The client secret (PATHOS_OIDC_CLIENT_SECRET) does not match the provider
+1. The client secret (GOVERNED_CODE_OIDC_CLIENT_SECRET) does not match the provider
 2. Clock skew between the API host and the provider
 3. The issuer URL differs between browser and server
 
@@ -564,18 +564,18 @@ Sign-in, sessions, CSRF, API tokens, permissions, organizations and the identity
 
 **How to fix**
 
-1. Compare PATHOS_OIDC_CLIENT_SECRET with the client's secret in Keycloak.
+1. Compare GOVERNED_CODE_OIDC_CLIENT_SECRET with the client's secret in Keycloak.
 2. Check NTP on the hosts.
-3. Check PATHOS_OIDC_ISSUER matches the issuer in the tokens.
+3. Check GOVERNED_CODE_OIDC_ISSUER matches the issuer in the tokens.
 
 **Verify**
 
 1. Sign-in completes.
 
 
-<a id="PTH-AUTH-1017"></a>
+<a id="GC-AUTH-1017"></a>
 
-## PTH-AUTH-1017: No organization membership
+## GC-AUTH-1017: No organization membership
 
 | | |
 |---|---|
@@ -607,9 +607,9 @@ Sign-in, sessions, CSRF, API tokens, permissions, organizations and the identity
 1. Sign-in completes and the organization is listed.
 
 
-<a id="PTH-AUTH-1018"></a>
+<a id="GC-AUTH-1018"></a>
 
-## PTH-AUTH-1018: Account provisioning failed
+## GC-AUTH-1018: Account provisioning failed
 
 | | |
 |---|---|
@@ -620,7 +620,7 @@ Sign-in, sessions, CSRF, API tokens, permissions, organizations and the identity
 | Short codes | `login:provisioning_failed` |
 | Raised in | internal/auth/oidc.go (HandleCallback) |
 
-**What it means.** Creating or linking the PATHOS account during sign-in failed.
+**What it means.** Creating or linking the Governed Code account during sign-in failed.
 
 **Confirmed cause.** The account could not be created or linked. Shown as confirmed only when the failing check proves it; otherwise use the probable causes.
 
@@ -641,9 +641,9 @@ Sign-in, sessions, CSRF, API tokens, permissions, organizations and the identity
 1. Sign-in completes.
 
 
-<a id="PTH-AUTH-1019"></a>
+<a id="GC-AUTH-1019"></a>
 
-## PTH-AUTH-1019: Shared identity account
+## GC-AUTH-1019: Shared identity account
 
 | | |
 |---|---|

@@ -10,11 +10,11 @@ import (
 	"strings"
 	"time"
 
-	"pathos/internal/platform/buildinfo"
+	"governedcode/internal/platform/buildinfo"
 )
 
 // VEX (Vulnerability Exploitability eXchange) documents: OpenVEX v0.2.0
-// and CycloneDX 1.6. Export turns PATHOS decisions into statements; import
+// and CycloneDX 1.6. Export turns Governed Code decisions into statements; import
 // parses statements, which become reviewable suggestions (never automatic
 // status changes).
 
@@ -33,7 +33,7 @@ type VEXFinding struct {
 	PackageVersion string
 	PURL           string // component purl when known
 	FixedVersion   string
-	Status         string // PATHOS finding status
+	Status         string // Governed Code finding status
 	Reachability   string // reachable | not_reachable | unknown
 	Reason         string // decision note (false positive reason, risk justification)
 	AcceptedUntil  *time.Time
@@ -64,7 +64,7 @@ func genericPURL(name, version string) string {
 // component reported in several places keeps the most cautious statement.
 var statusRank = map[string]int{VEXAffected: 0, VEXUnderInvestigation: 1, VEXFixed: 2, VEXNotAffected: 3}
 
-// StatementFor maps one PATHOS finding to a VEX statement.
+// StatementFor maps one Governed Code finding to a VEX statement.
 func StatementFor(f VEXFinding) Statement {
 	prod := f.PURL
 	if prod == "" {
@@ -80,7 +80,7 @@ func StatementFor(f VEXFinding) Statement {
 		}
 		st.ImpactStatement = reason
 		if st.ImpactStatement == "" {
-			st.ImpactStatement = "Assessed as not affected (false positive) in PATHOS."
+			st.ImpactStatement = "Assessed as not affected (false positive) in Governed Code."
 		}
 	case "fixed":
 		st.Status = VEXFixed
@@ -285,7 +285,7 @@ func CycloneDXVEXDocument(subject, subjectVersion string, stmts []Statement, now
 			"tools": map[string]any{"components": []map[string]string{{"type": "application", "publisher": buildinfo.Vendor,
 				"name": buildinfo.Product, "version": buildinfo.Version}}},
 			"component":  subj,
-			"properties": []map[string]string{{"name": "pathos:generated-by", "value": buildinfo.Stamp(now)}, {"name": "pathos:build", "value": buildinfo.Commit}},
+			"properties": []map[string]string{{"name": "governedcode:generated-by", "value": buildinfo.Stamp(now)}, {"name": "governedcode:build", "value": buildinfo.Commit}},
 		},
 		"components":      comps,
 		"vulnerabilities": vulns,

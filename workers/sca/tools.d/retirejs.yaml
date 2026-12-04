@@ -9,7 +9,7 @@ license_spdx: Apache-2.0
 homepage: https://github.com/RetireJS/retire.js
 family: sca
 targets: [repository]
-command: /opt/pathos/sca/bin/pathos-sca
+command: /opt/governedcode/sca/bin/governedcode-sca
 version_args: ["retire", "--version"]
 args: ["retire", "{source}", "{output}", "{tmp}"]
 timeout: 30m

@@ -14,8 +14,8 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"pathos/internal/platform/db"
-	"pathos/internal/scans"
+	"governedcode/internal/platform/db"
+	"governedcode/internal/scans"
 )
 
 // Timing describes when a schedule fires.

@@ -22,11 +22,11 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"pathos/internal/platform/db"
-	"pathos/internal/platform/httpx"
-	"pathos/internal/platform/logging"
-	"pathos/internal/scm"
-	"pathos/internal/secrets"
+	"governedcode/internal/platform/db"
+	"governedcode/internal/platform/httpx"
+	"governedcode/internal/platform/logging"
+	"governedcode/internal/scm"
+	"governedcode/internal/secrets"
 )
 
 // Outbound webhooks: every notification event can also be POSTed to
@@ -173,7 +173,7 @@ func (in *webhookInput) validate(update bool) (*url.URL, error) {
 	}
 	if in.Format == "teams" && RetiredTeamsHost(u.Hostname()) {
 		return nil, httpx.BadRequest("Office 365 connector webhooks (webhook.office.com) were retired in May 2026: create a Workflows flow with " +
-			"the trigger \"When a Teams webhook request is received\" and use its URL").WithDiag("PTH-CONN-1310")
+			"the trigger \"When a Teams webhook request is received\" and use its URL").WithDiag("GC-CONN-1310")
 	}
 	if _, err := (scm.NetPolicy{AllowPrivate: in.AllowPrivate, OrgChosen: true}).ValidateBaseURL(u.Scheme + "://" + u.Host); err != nil {
 		return nil, httpx.BadRequest("url: " + err.Error())
@@ -457,7 +457,7 @@ func (s *Service) testWebhook(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	d := Sample("findings.new", s.BaseURL)
-	d.Org = "PATHOS test"
+	d.Org = "Governed Code test"
 	status, sendErr := sendWebhook(r.Context(), s.webhookClient(ep), ep, uuid.New(), "webhook.test", time.Now(), d)
 	_ = s.auditWrite(r.Context(), s.DB, p, "webhook.test", "webhook", id.String(), map[string]any{"status": status, "ok": sendErr == nil})
 	out := map[string]any{"ok": sendErr == nil, "status": status}
@@ -551,7 +551,7 @@ func webhookPayload(format string, deliveryID uuid.UUID, key string, at time.Tim
 	subject := label
 	if def, ok := LookupEvent(key); ok && def.Subject != "" {
 		if s, _, err := Render(def.Subject, "", d); err == nil && s != "" {
-			subject = strings.TrimPrefix(s, "[PATHOS] ")
+			subject = strings.TrimPrefix(s, "[Governed Code] ")
 		}
 	}
 	type item struct {
@@ -574,7 +574,7 @@ func webhookPayload(format string, deliveryID uuid.UUID, key string, at time.Tim
 			text += "\n…and " + strconv.Itoa(d.More) + " more"
 		}
 		if d.Link != "" {
-			text += "\n<" + d.Link + "|Open in PATHOS>"
+			text += "\n<" + d.Link + "|Open in Governed Code>"
 		}
 		return json.Marshal(map[string]any{"text": text, "unfurl_links": false})
 	case "teams":
@@ -584,7 +584,7 @@ func webhookPayload(format string, deliveryID uuid.UUID, key string, at time.Tim
 		}
 		card := map[string]any{"$schema": "http://adaptivecards.io/schemas/adaptive-card.json", "type": "AdaptiveCard", "version": "1.4", "body": body}
 		if d.Link != "" {
-			card["actions"] = []map[string]any{{"type": "Action.OpenUrl", "title": "Open in PATHOS", "url": d.Link}}
+			card["actions"] = []map[string]any{{"type": "Action.OpenUrl", "title": "Open in Governed Code", "url": d.Link}}
 		}
 		return json.Marshal(map[string]any{"type": "message", "attachments": []map[string]any{
 			{"contentType": "application/vnd.microsoft.card.adaptive", "content": card}}})
@@ -615,7 +615,14 @@ func slackEscape(s string) string {
 	return strings.NewReplacer("&", "&amp;", "<", "&lt;", ">", "&gt;").Replace(s)
 }
 
-// Signature computes the X-PATHOS-Signature value: HMAC-SHA256 of
+// setBoth sets X-GovernedCode-<name> and its deprecated PATHOS 3.x alias
+// X-PATHOS-<name>.
+func setBoth(h http.Header, name, value string) {
+	h.Set("X-GovernedCode-"+name, value)
+	h.Set("X-PATHOS-"+name, value)
+}
+
+// Signature computes the X-GovernedCode-Signature value: HMAC-SHA256 of
 // "<timestamp>.<body>" with the endpoint's signing secret.
 func Signature(secret, timestamp string, body []byte) string {
 	m := hmac.New(sha256.New, []byte(secret))
@@ -636,7 +643,7 @@ func sendWebhook(ctx context.Context, c *http.Client, ep endpoint, deliveryID uu
 		return 0, errors.New("invalid webhook URL")
 	}
 	req.Header.Set("Content-Type", "application/json")
-	req.Header.Set("User-Agent", "PATHOS-Webhooks")
+	req.Header.Set("User-Agent", "GOVERNEDCODE-Webhooks")
 	if ep.trigger != nil {
 		tok, err := entraToken(ctx, c, *ep.trigger, ep.triggerSecret, ep.triggerKey)
 		if err != nil {
@@ -646,11 +653,14 @@ func sendWebhook(ctx context.Context, c *http.Client, ep endpoint, deliveryID uu
 	}
 	if ep.format == "json" {
 		ts := strconv.FormatInt(time.Now().Unix(), 10)
-		req.Header.Set("X-PATHOS-Event", key)
-		req.Header.Set("X-PATHOS-Delivery", deliveryID.String())
-		req.Header.Set("X-PATHOS-Timestamp", ts)
+		// Each header is also sent under its PATHOS 3.x name during the 4.x
+		// releases so receivers that verify X-PATHOS-Signature keep working
+		// (docs/UPGRADING-4.0.md). Same values; the signature is unchanged.
+		setBoth(req.Header, "Event", key)
+		setBoth(req.Header, "Delivery", deliveryID.String())
+		setBoth(req.Header, "Timestamp", ts)
 		if ep.signing != "" {
-			req.Header.Set("X-PATHOS-Signature", Signature(ep.signing, ts, body))
+			setBoth(req.Header, "Signature", Signature(ep.signing, ts, body))
 		}
 	}
 	resp, err := c.Do(req)
@@ -755,7 +765,7 @@ func (d *Dispatcher) sendOneWebhook(ctx context.Context) (done, ok bool, err err
 		}
 		if attempts > len(webhookBackoff) || (status >= 400 && status < 500 && status != 408 && status != 429) {
 			// Exhausted, or a client error retrying will not fix.
-			d.Log.Warn("outbound webhook delivery failed", "delivery_id", id, "response_status", status, "err", msg, "error_code", "PTH-SYNC-1005")
+			d.Log.Warn("outbound webhook delivery failed", "delivery_id", id, "response_status", status, "err", msg, "error_code", "GC-SYNC-1005")
 			_, err = tx.Exec(ctx, `UPDATE outbound_webhook_deliveries SET status = 'failed', attempts = $2, response_status = $3, error = $4 WHERE id = $1`,
 				id, attempts, st, msg)
 			return err

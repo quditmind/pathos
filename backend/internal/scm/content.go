@@ -108,7 +108,7 @@ func (a *api) getRaw(ctx context.Context, rawURL string, limit int64) ([]byte, e
 		for k, v := range a.headers {
 			req.Header.Set(k, v)
 		}
-		req.Header.Set("User-Agent", "PATHOS-ASPM")
+		req.Header.Set("User-Agent", "GovernedCode-ASPM")
 		if err := a.auth.authorize(ctx, req); err != nil {
 			return nil, err
 		}

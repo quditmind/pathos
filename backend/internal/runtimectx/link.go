@@ -174,7 +174,7 @@ func Link(ctx context.Context, pool *pgxpool.Pool, orgID uuid.UUID) error {
 	rows.Close()
 	type regImage struct{ ref, source, revision string }
 	regByDigest := map[string][]regImage{}
-	repoImages := map[uuid.UUID][]string{} // repository → image references PATHOS knows
+	repoImages := map[uuid.UUID][]string{} // repository → image references Governed Code knows
 	rows, err = pool.Query(ctx, `SELECT DISTINCT digest, registry, repository, tag, source_url, revision FROM registry_images
 		WHERE organization_id = $1 AND source_url <> ''`, orgID)
 	if err != nil {
@@ -326,7 +326,7 @@ func Link(ctx context.Context, pool *pgxpool.Pool, orgID uuid.UUID) error {
 	return pgx.BeginFunc(ctx, pool, func(tx pgx.Tx) error {
 		// One linker per organization at a time (jobs replicas, the API
 		// after a mapping change, scans finishing).
-		if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtext('pathos-runtime-link'), hashtext($1::text))`, orgID); err != nil {
+		if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtext('governedcode-runtime-link'), hashtext($1::text))`, orgID); err != nil {
 			return err
 		}
 		b := &pgx.Batch{}

@@ -12,7 +12,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
 import iacfiles  # noqa: E402
 
-CFN_LINT = "/opt/pathos/iac/venv/bin/cfn-lint"
+CFN_LINT = "/opt/governedcode/iac/venv/bin/cfn-lint"
 
 if sys.argv[1:] == ["--version"]:
     os.execv(CFN_LINT, [CFN_LINT, "--version"])

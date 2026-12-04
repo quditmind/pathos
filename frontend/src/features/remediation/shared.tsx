@@ -21,7 +21,7 @@ const tabs = [
 /**
  * Frame of every remediation page: breadcrumb, header, the three tabs, and
  * the feature-disabled and permission-denied states (the API answers 404
- * PTH-PLAT-1007 while the flag is off; the page shows the same).
+ * GC-PLAT-1007 while the flag is off; the page shows the same).
  */
 export function RemediationFrame({
   title,

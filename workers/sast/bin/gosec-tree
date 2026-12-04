@@ -1,4 +1,4 @@
-#!/opt/pathos/sast/bin/python -I
+#!/opt/governedcode/sast/bin/python -I
 """Runs gosec on every Go package of a directory tree and writes one JSON
 report (gosec's own format).
 
@@ -28,7 +28,7 @@ import os
 import subprocess
 import sys
 
-SAST = "/opt/pathos/sast"
+SAST = "/opt/governedcode/sast"
 GOSEC = SAST + "/bin/gosec"
 GOROOT = SAST + "/go"
 SKIP_DIRS = {".git", "vendor", "testdata", "node_modules", "third_party", ".venv"}
@@ -163,7 +163,7 @@ def main(argv):
         json.dump(merge(reports), f)
     if failed:
         more = "" if len(failed) == 1 else " (and %d more)" % (len(failed) - 1)
-        log("%d of %d package groups were not scanned: %s%s; raise PATHOS_WORKER_MEMORY for worker-sast to scan them"
+        log("%d of %d package groups were not scanned: %s%s; raise GOVERNED_CODE_WORKER_MEMORY for worker-sast to scan them"
             % (len(failed), len(plan), failed[0], more))
         return 3
     return 0

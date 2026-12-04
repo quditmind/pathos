@@ -4,28 +4,28 @@ section: troubleshooting
 order: 115
 version: "1.0"
 updated: 2026-11-20
-summary: Saved reports, exports, AI analyst reports and developer insights (5 codes, PTH-REP-*)
+summary: Saved reports, exports, AI analyst reports and developer insights (5 codes, GC-REP-*)
 ---
 
 # Troubleshooting: Reporting
 
-Quditmind PATHOS · status: Production-ready
+Quditmind Governed Code · status: Production-ready
 
-> Generated from the PATHOS error catalogue (`backend/internal/platform/diag`) by `make docs-errors`. Do not edit by hand; change the catalogue and regenerate.
+> Generated from the Governed Code error catalogue (`backend/internal/platform/diag`) by `make docs-errors`. Do not edit by hand; change the catalogue and regenerate.
 
 Saved reports, exports, AI analyst reports and developer insights.
 
 | Code | Title | Severity |
 |---|---|---|
-| [PTH-REP-1001](#PTH-REP-1001) | Export permission required | info |
-| [PTH-REP-1002](#PTH-REP-1002) | AI narrative not generated | warning |
-| [PTH-REP-1003](#PTH-REP-1003) | Developer attribution disabled | info |
-| [PTH-REP-1004](#PTH-REP-1004) | Scheduled report could not be queued | error |
-| [PTH-REP-1101](#PTH-REP-1101) | Unsupported export format | info |
+| [GC-REP-1001](#GC-REP-1001) | Export permission required | info |
+| [GC-REP-1002](#GC-REP-1002) | AI narrative not generated | warning |
+| [GC-REP-1003](#GC-REP-1003) | Developer attribution disabled | info |
+| [GC-REP-1004](#GC-REP-1004) | Scheduled report could not be queued | error |
+| [GC-REP-1101](#GC-REP-1101) | Unsupported export format | info |
 
-<a id="PTH-REP-1001"></a>
+<a id="GC-REP-1001"></a>
 
-## PTH-REP-1001: Export permission required
+## GC-REP-1001: Export permission required
 
 | | |
 |---|---|
@@ -54,9 +54,9 @@ Saved reports, exports, AI analyst reports and developer insights.
 1. The CSV export downloads.
 
 
-<a id="PTH-REP-1002"></a>
+<a id="GC-REP-1002"></a>
 
-## PTH-REP-1002: AI narrative not generated
+## GC-REP-1002: AI narrative not generated
 
 | | |
 |---|---|
@@ -80,16 +80,16 @@ Saved reports, exports, AI analyst reports and developer insights.
 
 **How to fix**
 
-1. Fix the AI configuration (see PTH-AI codes) and create the report again.
+1. Fix the AI configuration (see GC-AI codes) and create the report again.
 
 **Verify**
 
 1. A new report has a narrative.
 
 
-<a id="PTH-REP-1003"></a>
+<a id="GC-REP-1003"></a>
 
-## PTH-REP-1003: Developer attribution disabled
+## GC-REP-1003: Developer attribution disabled
 
 | | |
 |---|---|
@@ -119,9 +119,9 @@ Saved reports, exports, AI analyst reports and developer insights.
 1. The people view loads.
 
 
-<a id="PTH-REP-1004"></a>
+<a id="GC-REP-1004"></a>
 
-## PTH-REP-1004: Scheduled report could not be queued
+## GC-REP-1004: Scheduled report could not be queued
 
 | | |
 |---|---|
@@ -150,9 +150,9 @@ Saved reports, exports, AI analyst reports and developer insights.
 1. The next scheduled run is delivered.
 
 
-<a id="PTH-REP-1101"></a>
+<a id="GC-REP-1101"></a>
 
-## PTH-REP-1101: Unsupported export format
+## GC-REP-1101: Unsupported export format
 
 | | |
 |---|---|
@@ -179,5 +179,5 @@ Saved reports, exports, AI analyst reports and developer insights.
 
 **Verify**
 
-1. The export downloads with the X-PATHOS-Generated-By header.
+1. The export downloads with the X-GovernedCode-Generated-By header.
 

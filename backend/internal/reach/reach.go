@@ -27,7 +27,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"pathos/internal/platform/db"
+	"governedcode/internal/platform/db"
 )
 
 // Inventory is the code's use of packages (from the worker).

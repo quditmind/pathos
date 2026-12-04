@@ -79,7 +79,7 @@ func (k *KeycloakProvisioner) do(ctx context.Context, method, u string, body any
 		}
 		rd = bytes.NewReader(b)
 	}
-	// #nosec G704 -- URL is built from operator configuration (PATHOS_KEYCLOAK_ADMIN_URL), never from request input
+	// #nosec G704 -- URL is built from operator configuration (GOVERNED_CODE_KEYCLOAK_ADMIN_URL), never from request input
 	req, err := http.NewRequestWithContext(ctx, method, u, rd)
 	if err != nil {
 		return nil, err

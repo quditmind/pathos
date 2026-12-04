@@ -26,13 +26,13 @@ import (
 	"github.com/google/uuid"
 	"golang.org/x/crypto/ssh"
 
-	"pathos/internal/auth"
-	"pathos/internal/authz"
-	"pathos/internal/org"
-	"pathos/internal/platform/crypto"
-	"pathos/internal/repos"
-	"pathos/internal/scm"
-	"pathos/internal/secrets"
+	"governedcode/internal/auth"
+	"governedcode/internal/authz"
+	"governedcode/internal/org"
+	"governedcode/internal/platform/crypto"
+	"governedcode/internal/repos"
+	"governedcode/internal/scm"
+	"governedcode/internal/secrets"
 )
 
 // M2 connector kinds through the SCM connections API: the connectors flag
@@ -49,7 +49,7 @@ func TestM2ConnectorKinds(t *testing.T) {
 	h := &harness{t: t, mux: http.NewServeMux()}
 	svc := &repos.Service{
 		DB: appPool, Authz: &authz.Authorizer{H: &org.Hierarchy{DB: appPool, OrgID: orgID}},
-		Secrets: &secrets.Store{Keys: kr}, Log: log, Principal: auth.PrincipalFrom, PublicURL: "https://pathos.test",
+		Secrets: &secrets.Store{Keys: kr}, Log: log, Principal: auth.PrincipalFrom, PublicURL: "https://governedcode.test",
 		// The real clients with the per-connection CA client; only the
 		// dialer is opened to loopback (the policy always blocks it).
 		NewClient: func(cfg scm.Config) (scm.FullClient, error) {
@@ -184,7 +184,7 @@ func TestM2ConnectorKinds(t *testing.T) {
 	if _, err := svc.CreateFromConnector(ctx, admin, "github", "Hub4 "+sfx, hubCfg, "x"); err == nil {
 		t.Fatal("only the hub's SCM kinds are created this way")
 	}
-	hubCfg["credential_ref"] = "vault:secret/pathos/git#token"
+	hubCfg["credential_ref"] = "vault:secret/governedcode/git#token"
 	ref, err := svc.CreateFromConnector(ctx, admin, "generic_git", "Hub5 "+sfx, hubCfg, "")
 	if err != nil || ref.Status != "error" || !strings.Contains(ref.StatusMessage, "Vault") {
 		t.Fatalf("a vault reference without a Vault connection is stored and fails at use time: %+v %v", ref, err)
@@ -201,7 +201,7 @@ func TestM2ConnectorKinds(t *testing.T) {
 		"base_url": "git@git.example.com:team/app.git", "ssh_private_key": keyPEM, "ssh_known_hosts": known,
 		"ssh_host_key_fingerprint": "SHA256:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"}
 	code, r := h.do(admin, "POST", "/api/v1/scm-connections", sshReq)
-	if code != 400 || r["error"].(map[string]any)["error_code"] != "PTH-CONN-1140" {
+	if code != 400 || r["error"].(map[string]any)["error_code"] != "GC-CONN-1140" {
 		t.Fatalf("mismatching fingerprint: %d %v", code, r)
 	}
 	sshReq["ssh_host_key_fingerprint"] = ssh.FingerprintSHA256(hostSigner.PublicKey())

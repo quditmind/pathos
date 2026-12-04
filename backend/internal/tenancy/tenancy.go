@@ -20,9 +20,9 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"pathos/internal/audit"
-	"pathos/internal/platform/db"
-	"pathos/internal/platform/tenant"
+	"governedcode/internal/audit"
+	"governedcode/internal/platform/db"
+	"governedcode/internal/platform/tenant"
 )
 
 // Organization status values.
@@ -41,7 +41,7 @@ var (
 func ValidSlug(s string) bool { return slugRe.MatchString(s) }
 
 // MultiTenant reports whether multi-tenancy is enabled
-// (installation_settings.multi_tenant, set by `pathosctl multi-tenancy`).
+// (installation_settings.multi_tenant, set by `governedcodectl multi-tenancy`).
 func MultiTenant(ctx context.Context, q db.Querier) (bool, error) {
 	var on bool
 	err := q.QueryRow(tenant.WithSystem(ctx), `SELECT multi_tenant FROM installation_settings`).Scan(&on)
@@ -51,7 +51,7 @@ func MultiTenant(ctx context.Context, q db.Querier) (bool, error) {
 // RLSGaps lists tenant tables that would not be isolated (no policy, or row
 // level security off while multi-tenancy is enabled).
 func RLSGaps(ctx context.Context, q db.Querier) ([]string, error) {
-	rows, err := q.Query(tenant.WithSystem(ctx), `SELECT pathos_tenant_rls_gaps()`)
+	rows, err := q.Query(tenant.WithSystem(ctx), `SELECT governedcode_tenant_rls_gaps()`)
 	if err != nil {
 		return nil, err
 	}
@@ -73,7 +73,7 @@ func CheckStartup(ctx context.Context, q db.Querier) (multi bool, err error) {
 		}
 		if len(gaps) > 0 {
 			return true, errors.New("multi-tenancy is enabled but these tables do not enforce row-level security: " +
-				strings.Join(gaps, ", ") + "; run `pathosctl migrate`")
+				strings.Join(gaps, ", ") + "; run `governedcodectl migrate`")
 		}
 		return true, nil
 	}
@@ -82,7 +82,7 @@ func CheckStartup(ctx context.Context, q db.Querier) (multi bool, err error) {
 		return false, err
 	}
 	if n > 1 {
-		return false, errors.New("more than one organization exists but multi-tenancy is disabled; run `pathosctl multi-tenancy enable`")
+		return false, errors.New("more than one organization exists but multi-tenancy is disabled; run `governedcodectl multi-tenancy enable`")
 	}
 	return false, nil
 }

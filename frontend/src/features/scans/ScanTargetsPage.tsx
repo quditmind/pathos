@@ -21,7 +21,7 @@ const creatableKinds: TargetKind[] = ["image", "url", "api", "sbom", "artifact",
 const uploaded = (k: TargetKind) => k === "sbom" || k === "artifact" || k === "mobile-app";
 /** Targets whose signature can be verified (cosign). */
 const signable = (k: TargetKind) => k === "image" || k === "artifact" || k === "mobile-app";
-/** Running systems PATHOS sends requests to (they need an authorization statement). */
+/** Running systems Governed Code sends requests to (they need an authorization statement). */
 export const liveKind = (k: TargetKind) => k === "url" || k === "api" || k === "llm-endpoint";
 
 /** Sigstore verification policy of an image or artifact target. */
@@ -127,7 +127,7 @@ const kindHelp: Record<TargetKind, string> = {
   endpoints:
     "Verification of a repository's declared public URLs, domains and IPs (DNS, reachability, TLS, security headers). It is enabled and authorized on the repository's Details tab.",
   "mobile-app":
-    "An Android (APK, AAB) or iOS (IPA) package. Its native code is checked for binary hardening; the mobile tools of the worker-mobile image (mobsfscan, APKLeaks, Quark-Engine, the PATHOS manifest, signing, Info.plist and entitlement checks) run when you select them below. The package is read on a worker, never run.",
+    "An Android (APK, AAB) or iOS (IPA) package. Its native code is checked for binary hardening; the mobile tools of the worker-mobile image (mobsfscan, APKLeaks, Quark-Engine, the Governed Code manifest, signing, Info.plist and entitlement checks) run when you select them below. The package is read on a worker, never run.",
   "llm-endpoint":
     "A chat completions API of an LLM application (OpenAI-compatible request format). The red-teaming tools of the worker-ai image (garak, promptfoo) send attack prompts to it: they need your authorization statement and the intrusive testing flag.",
 };

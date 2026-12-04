@@ -7,9 +7,9 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"governedcode/internal/platform/objstore"
 	"io"
 	"net/http"
-	"pathos/internal/platform/objstore"
 	"slices"
 	"strconv"
 	"strings"
@@ -18,13 +18,13 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"pathos/internal/audit"
-	"pathos/internal/authz"
-	"pathos/internal/org"
-	"pathos/internal/platform/db"
-	"pathos/internal/platform/httpx"
-	"pathos/internal/scanners"
-	"pathos/internal/scm"
+	"governedcode/internal/audit"
+	"governedcode/internal/authz"
+	"governedcode/internal/org"
+	"governedcode/internal/platform/db"
+	"governedcode/internal/platform/httpx"
+	"governedcode/internal/scanners"
+	"governedcode/internal/scm"
 )
 
 func (s *Service) registerJobs(mux *http.ServeMux) {
@@ -126,7 +126,7 @@ func EnqueueWith(ctx context.Context, q db.Querier, orgID, repoID uuid.UUID, tri
 	if sourceType == "git" && syncStatus == "permission_denied" {
 		// An anonymous repository that is no longer public is never cloned
 		// with a credential; it needs an SCM connection instead.
-		return res, fmt.Errorf("%w: PTH-ONB-1102: the anonymously imported repository is no longer public; import it through an SCM connection", ErrScanPrerequisite)
+		return res, fmt.Errorf("%w: GC-ONB-1102: the anonymously imported repository is no longer public; import it through an SCM connection", ErrScanPrerequisite)
 	}
 	var pr *int
 	if opt.PullRequest > 0 {
@@ -819,14 +819,14 @@ func JobErrorCode(msg string) string {
 	case msg == "":
 		return ""
 	case strings.HasPrefix(msg, "could not obtain clone credential"):
-		return "PTH-SCAN-1001"
+		return "GC-SCAN-1001"
 	case strings.HasPrefix(msg, "worker lease expired"):
-		return "PTH-SCAN-1002"
+		return "GC-SCAN-1002"
 	}
 	// Errors that carry their code in the text (2.2.x): profile tools no
 	// worker has (MissingToolsMessage, possibly after another error) and a
-	// refused anonymous clone ("clone failed: PTH-ONB-1102: ...").
-	for _, c := range []string{"PTH-SCAN-1101", "PTH-ONB-1102"} {
+	// refused anonymous clone ("clone failed: GC-ONB-1102: ...").
+	for _, c := range []string{"GC-SCAN-1101", "GC-ONB-1102"} {
 		if strings.Contains(msg, c+":") {
 			return c
 		}
