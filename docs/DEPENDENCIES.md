@@ -52,7 +52,7 @@ Not shipped in any image; installed by repository owners or Git server administr
 | Syft | 1.57.1 | Apache-2.0 | Built from its Go module with Go 1.27.4 (same reason) |
 | Grype | 0.121.3 | Apache-2.0 | Built from its Go module with Go 1.27.4 (same reason) |
 | OSV-Scanner | 2.7.1 | Apache-2.0 | Built from its Go module with Go 1.27.4 (same reason) |
-| Checkov | 3.4.5 | Apache-2.0 | `pip install` |
+| Checkov | 3.4.5 | Apache-2.0 | `pip install --require-hashes --no-deps` (`workers/core/requirements.txt`, all 96 packages pinned by SHA-256; regenerate with `scripts/pin-python-requirements.sh`) |
 | zizmor | 1.32.0 | MIT | Release archive, SHA-256 pinned |
 | actionlint | 1.7.12 | MIT | Built from its Go module |
 | Nuclei | 3.11.1 | MIT | Built from its Go module with patched dependencies (`kin-openapi`, `go-git`, `go-jose`, `grpc`, `x/crypto`, `x/net`, `x/text`) |

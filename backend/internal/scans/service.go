@@ -103,6 +103,7 @@ func (s *Service) Register(mux *http.ServeMux) {
 	s.registerTargets(mux)
 	s.registerEndpointVerification(mux)
 	s.registerWorkersAdmin(mux)
+	s.registerWorkerTokensAdmin(mux)
 	s.registerScanTypes(mux)
 	s.registerSecretValidation(mux)
 }

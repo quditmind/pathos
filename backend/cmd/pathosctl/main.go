@@ -7,6 +7,7 @@
 //	pathosctl multi-tenancy enable|disable|status
 //	pathosctl installation-admin grant|revoke <email> | list
 //	pathosctl organizations       list organizations
+//	pathosctl worker-tokens create|list|revoke  organization worker registration tokens
 //	pathosctl version             print the version and build metadata
 package main
 
@@ -14,6 +15,7 @@ import (
 	"context"
 	"crypto/rand"
 	"encoding/base64"
+	"errors"
 	"fmt"
 	"log/slog"
 	"os"
@@ -28,6 +30,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"pathos/internal/ai"
+	"pathos/internal/audit"
 	"pathos/internal/authz"
 	"pathos/internal/notify"
 	"pathos/internal/org"
@@ -37,6 +40,7 @@ import (
 	"pathos/internal/platform/db"
 	"pathos/internal/platform/logging"
 	"pathos/internal/platform/objstore"
+	"pathos/internal/platform/tenant"
 	"pathos/internal/review"
 	"pathos/internal/scanners"
 	"pathos/internal/scans"
@@ -61,6 +65,9 @@ commands:
   installation-admin grant <email> | revoke <email> | list
                       manage installation administrators (the person must have signed in once)
   organizations       list organizations with their status
+  worker-tokens create <org-slug> <name> [expires-in-days] | list <org-slug> | revoke <org-slug> <id> [--revoke-workers]
+                      manage worker registration tokens of an organization (a worker
+                      registered with one serves that organization only)
   version             print the version and build metadata`)
 }
 
@@ -136,6 +143,8 @@ func main() {
 		err = installationAdmin(ctx, pool, os.Args[2:], log)
 	case "organizations":
 		err = listOrganizations(ctx, pool)
+	case "worker-tokens":
+		err = workerTokens(ctx, pool, os.Args[2:], log)
 	case "migrate-artifacts":
 		if cfg.S3Bucket == "" {
 			err = fmt.Errorf("PATHOS_S3_BUCKET is not set; configure object storage first")
@@ -329,4 +338,82 @@ func listOrganizations(ctx context.Context, pool *pgxpool.Pool) error {
 		fmt.Printf("%s\t%s\t%s\tusers=%d\trepositories=%d\t%s\n", o.Slug, o.Status, o.ID, o.Users, o.Repositories, o.Name)
 	}
 	return nil
+}
+
+// workerTokens manages organization worker registration tokens
+// (internal/scans/worker_tokens.go).
+func workerTokens(ctx context.Context, pool *pgxpool.Pool, args []string, log *slog.Logger) error {
+	const use = "usage: pathosctl worker-tokens create <org-slug> <name> [expires-in-days] | list <org-slug> | revoke <org-slug> <id> [--revoke-workers]"
+	if len(args) < 2 {
+		return errors.New(use)
+	}
+	o, err := tenancy.GetOrganizationBySlug(ctx, pool, args[1])
+	if err != nil {
+		return fmt.Errorf("organization %q: %w", args[1], err)
+	}
+	ctx = tenant.WithOrg(ctx, o.ID)
+	switch {
+	case args[0] == "list" && len(args) == 2:
+		toks, err := scans.ListRegistrationTokens(ctx, pool, o.ID)
+		if err != nil {
+			return err
+		}
+		for _, t := range toks {
+			state := "active"
+			switch {
+			case t.RevokedAt != nil:
+				state = "revoked"
+			case t.ExpiresAt != nil && t.ExpiresAt.Before(time.Now()):
+				state = "expired"
+			}
+			fmt.Printf("%s\t%s\t%s\tworkers=%d\t%s\n", t.ID, state, t.CreatedAt.Format(time.RFC3339), t.Workers, t.Name)
+		}
+		return nil
+	case args[0] == "create" && (len(args) == 3 || len(args) == 4):
+		var ttl time.Duration
+		if len(args) == 4 {
+			days, err := strconv.Atoi(args[3])
+			if err != nil || days < 1 || days > 3650 {
+				return errors.New("expires-in-days must be between 1 and 3650")
+			}
+			ttl = time.Duration(days) * 24 * time.Hour
+		}
+		var t scans.RegistrationToken
+		err := db.InTx(ctx, pool, func(tx pgx.Tx) error {
+			var err error
+			if t, err = scans.CreateRegistrationToken(ctx, tx, o.ID, args[2], ttl, nil); err != nil {
+				return err
+			}
+			return audit.Write(ctx, tx, audit.Entry{OrganizationID: o.ID, ActorEmail: "pathosctl", Action: "worker_registration_token.create",
+				TargetType: "worker_registration_token", TargetID: t.ID.String(), Metadata: map[string]any{"name": t.Name, "expires_at": t.ExpiresAt}})
+		})
+		if err != nil {
+			return err
+		}
+		log.Info("worker registration token created; it is shown only once", "organization", o.Slug, "id", t.ID)
+		// The secret goes to stdout alone, for scripts.
+		fmt.Println(t.Token)
+		return nil
+	case args[0] == "revoke" && (len(args) == 3 || (len(args) == 4 && args[3] == "--revoke-workers")):
+		id, err := uuid.Parse(args[2])
+		if err != nil {
+			return errors.New("revoke: the token id must be a UUID (see worker-tokens list)")
+		}
+		var n int64
+		err = db.InTx(ctx, pool, func(tx pgx.Tx) error {
+			var name string
+			var err error
+			if name, n, err = scans.RevokeRegistrationToken(ctx, tx, o.ID, id, len(args) == 4); err != nil {
+				return err
+			}
+			return audit.Write(ctx, tx, audit.Entry{OrganizationID: o.ID, ActorEmail: "pathosctl", Action: "worker_registration_token.revoke",
+				TargetType: "worker_registration_token", TargetID: id.String(), Metadata: map[string]any{"name": name, "workers_revoked": n}})
+		})
+		if err != nil {
+			return err
+		}
+		log.Info("worker registration token revoked", "organization", o.Slug, "id", id, "workers_revoked", n)
+		return nil
+	}
+	return errors.New(use)
 }

@@ -44,7 +44,7 @@ PATHOS runs without internet access. Nothing in it needs an external service: au
    scripts/offline-bundle.sh status
    ```
 
-   `import` refuses bundles with links or unsafe paths, verifies every checksum, and replaces the databases in the scanner cache volume. To import the EPSS and KEV feeds in the same step, create a REST API token with `api:write` (an administrator's, user menu → API tokens) and set `PATHOS_API_TOKEN` (and `PATHOS_CURL_INSECURE=1` with the default self-signed certificate); otherwise import `offline-feeds/epss.csv.gz` and `offline-feeds/kev.json` in **Risk & intelligence → Import file**.
+   `import` refuses bundles with links or unsafe paths, verifies every checksum, and replaces the databases in every scanner cache volume of the project (`scanner_cache_<family>`, one per worker family since 3.0.3; start each family's workers once first so its volume exists, or name the volumes in `PATHOS_SCANNER_CACHE_VOLUME`). To import the EPSS and KEV feeds in the same step, create a REST API token with `api:write` (an administrator's, user menu → API tokens) and set `PATHOS_API_TOKEN` (and `PATHOS_CURL_INSECURE=1` with the default self-signed certificate); otherwise import `offline-feeds/epss.csv.gz` and `offline-feeds/kev.json` in **Risk & intelligence → Import file**.
 6. AI (optional): restore the model archive into the `ollama_models` volume and select the self-hosted provider in **AI settings**.
 
 ## 3. Keep it current

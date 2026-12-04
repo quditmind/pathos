@@ -224,14 +224,15 @@ func runAPI(ctx context.Context, cfg *config.Config, log *slog.Logger) error {
 		log.Info("listening", "addr", cfg.HTTPAddr)
 		errc <- srv.ListenAndServe()
 	}()
-	if cfg.WorkerBootstrapToken != "" {
-		go func() {
-			log.Info("worker API listening", "addr", cfg.WorkerAPIAddr)
-			errc <- workerSrv.ListenAndServe()
-		}()
-	} else {
-		log.Warn("PATHOS_WORKER_BOOTSTRAP_TOKEN not set: worker API disabled, scans will stay queued")
+	// Workers register with an organization registration token or, for
+	// the default organization, with the installation bootstrap token.
+	if cfg.WorkerBootstrapToken == "" {
+		log.Warn("PATHOS_WORKER_BOOTSTRAP_TOKEN not set: only organization worker registration tokens can register workers")
 	}
+	go func() {
+		log.Info("worker API listening", "addr", cfg.WorkerAPIAddr)
+		errc <- workerSrv.ListenAndServe()
+	}()
 	select {
 	case err := <-errc:
 		return err

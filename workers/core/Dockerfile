@@ -4,8 +4,8 @@
 # and cosign (Sigstore signature and attestation verification of image and artifact targets).
 # Build context: repository root.
 #
-# Every downloaded binary is pinned by version and SHA-256. Repository code
-# is never built or executed by this image.
+# Every downloaded binary and Python package is pinned by version and
+# SHA-256. Repository code is never built or executed by this image.
 
 FROM golang:1.27.4-alpine@sha256:0a5f7fe796599ff487605987432e7619ae45beeb2fba4c2ce0b907879932aebf AS agent
 WORKDIR /src
@@ -124,9 +124,14 @@ FROM python:3.13-slim-trixie@sha256:e48f59cdba69a3cbd9ed2cf0f348d90d45a8d350d981
 # openssh-client: Generic Git over SSH (pinned known_hosts, StrictHostKeyChecking=yes).
 RUN apt-get update && apt-get upgrade -y && apt-get install -y --no-install-recommends git openssh-client ca-certificates \
     && rm -rf /var/lib/apt/lists/*
-ARG CHECKOV=3.4.5
+# Checkov and every dependency are pinned by version and SHA-256
+# (workers/core/requirements.txt, pip --require-hashes --no-deps; generated
+# by scripts/pin-python-requirements.sh, see its header to regenerate).
+COPY workers/core/requirements.txt /tmp/requirements.txt
 RUN --mount=type=cache,target=/root/.cache/pip \
-    pip install --no-compile "checkov==${CHECKOV}" \
+    pip install --no-compile --require-hashes --no-deps --only-binary=:all: -r /tmp/requirements.txt \
+    && rm /tmp/requirements.txt \
+    && pip check \
     && checkov --version \
     # pip is only needed to build the image; removing it also removes its
     # vendored (and CVE-flagged) urllib3/msgpack copies from the runtime.
