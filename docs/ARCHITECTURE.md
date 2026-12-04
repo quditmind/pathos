@@ -217,10 +217,11 @@ What each service does is listed in [INSTALLATION.md](INSTALLATION.md#what-runs)
 | `keycloak` | app, data, edge | — | — |
 | `keycloak-setup` (one-shot) | app | — | — |
 | `egress` | scan, edge | — | `egress_logs` |
-| `worker-core`, family workers (`worker-sast`, `worker-iac`, `worker-sca`, `worker-dast`; profiles `sast`, `iac`, `sca`, `dast`) | scan, worker-api, malware | — | `scanner_cache` (vulnerability databases) |
+| `worker-core`, family workers (`worker-sast`, `worker-iac`, `worker-sca`, `worker-dast`; profiles `sast`, `iac`, `sca`, `dast`) | scan, worker-api, malware | — | `scanner_cache_<family>` (vulnerability databases and tool caches; one volume per family) |
 | `mailpit` (profile `dev`) | app, edge | 127.0.0.1:8025 | — |
 | `objectstore` (profile `objectstore`) | data | — | `s3_data` |
-| `clamav` (profile `clamav`) | data, edge, malware | — | `clamav_db` |
+| `clamav` (profile `clamav`; clamd on loopback port 3311) | edge, malware | — | `clamav_db` |
+| `clamav-gate` (profile `clamav`; in clamav's network namespace, port 3310: INSTREAM, PING and VERSION only) | (clamav's) | — | — |
 | `ollama` (profile `ollama`) | data, edge | — | `ollama_models` |
 | `otel-lgtm` (profile `observability`) | data, edge | 127.0.0.1:3001 | — |
 
@@ -253,7 +254,7 @@ What each service does is listed in [INSTALLATION.md](INSTALLATION.md#what-runs)
 | D9 | Repositories are untrusted input; build-requiring analysers execute code. | Never build in a worker; `requires_build` tools have no adapter. The fuzzers, which run repository code, run only in the network-less sandbox runner. |
 | D10 | Azure DevOps has no GitHub-App-style short-lived tokens. | Entra ID OAuth or a service principal (client secret or certificate), or a narrowly scoped PAT (*Code: Read*), all encrypted at rest. |
 | R1 | Around 50 catalogued scanners would mean large worker images. | One `worker-core` image with the core tools; opt-in family images (core plus a family of manifest tools) for the rest; operators add tools as plugins in derived images. Jobs that use family tools are routed to the workers that advertise them. |
-| R2 | Vulnerability databases (Trivy, Grype, OSV) are large and rate-limited. | Shared `scanner_cache` volume; offline bundles for air-gapped installs ([AIRGAP.md](AIRGAP.md)). |
+| R2 | Vulnerability databases (Trivy, Grype, OSV) are large and rate-limited. | One `scanner_cache_<family>` volume per worker family (and per organization: another organization's workers are another Compose project), so a scan cannot poison another family's or organization's databases; offline bundles for air-gapped installs ([AIRGAP.md](AIRGAP.md)). |
 
 Secrets at rest use **envelope encryption**: AES-256-GCM data keys wrapped by a versioned master key (`PATHOS_MASTER_KEY`). This covers SCM, AI, MCP, SMTP, webhook, scan-target and integration credentials, each kind authenticated separately. Rotation: [SECURITY.md](SECURITY.md#secrets-at-rest).
 

@@ -24,7 +24,7 @@ Worker memory, measured in the validation:
 
 - [ ] `worker-core` and family workers sit at 150–400 MB while idle. Allow **4 GB per concurrent scan** (`PATHOS_WORKER_MEMORY`, the default). Also allow the tmpfs workspace (`PATHOS_WORKER_TMPFS`, 3 GB), which counts as RAM when it fills.
 - [ ] gosec was OOM-killed at the 4 GB limit on alertmanager and gitlab-cli (mid-size Go repositories). 2.2.2 scans per module and top-level directory under `GOMEMLIMIT`; a directory that still runs out of memory is named in the scan and the rest is kept. For very large Go monorepos, raise `PATHOS_WORKER_MEMORY` for `worker-sast` to 6–8 GB.
-- [ ] Scanner caches (the `scanner_cache` volume): the Trivy database is 1.7 GB, Grype about 1 GB, the Dependency-Check NVD data about 250 MB, and the CVE Binary Tool database about 600 MB. Plan **10 GB** for this volume and **2× the uploaded source size** for the `sources` volume.
+- [ ] Scanner caches (one `scanner_cache_<family>` volume per worker family since 3.0.3, and per organization with multi-tenancy): the Trivy database is 1.7 GB and Grype about 1 GB in every family that runs them, plus the Dependency-Check NVD data (about 250 MB, sca) and the CVE Binary Tool database (about 600 MB, binary). Plan **4 GB per enabled family** (10 GB for core) and **2× the uploaded source size** for the `sources` volume.
 - [ ] **Concurrency (2.2.2).** Result imports and target scans (image, URL, API, artifact, SBOM) run next to a repository scan; only two code scans of the same repository (or pull request) and two scans of the same target wait for each other. Before 2.2.2, a 15–30 minute DAST scan held back the repository's other scans and its CI imports (409). Plan worker capacity for the extra parallelism.
 
 ## 3. TLS and domain

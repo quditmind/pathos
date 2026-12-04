@@ -6,7 +6,6 @@ import (
 	"context"
 	"crypto/rand"
 	"crypto/sha256"
-	"crypto/subtle"
 	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
@@ -224,16 +223,31 @@ type pluginMeta struct {
 	Homepage string `json:"homepage"`
 }
 
-// register exchanges the bootstrap token for a per-worker credential. A
+// register exchanges a registration token for a per-worker credential. A
 // worker name that an administrator revoked cannot re-register until the
 // record is deleted.
+//
+// Two kinds of registration token are accepted:
+//   - an organization registration token (worker_registration_tokens): the
+//     worker serves that token's organization and no other;
+//   - the installation bootstrap token (PATHOS_WORKER_BOOTSTRAP_TOKEN): the
+//     worker serves the default organization (PATHOS_ORG_SLUG) only.
+//
+// The per-worker credential is bound to that organization: every request
+// it authenticates runs in the organization's scope (workerAuth).
 func (s *Service) register(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
-	if s.BootstrapToken == "" || subtle.ConstantTimeCompare([]byte(bearer(r)), []byte(s.BootstrapToken)) != 1 {
+	var req registerRequest
+	tok := bearer(r)
+	if len(tok) < 32 {
 		httpx.WriteError(w, r, s.Log, httpx.ErrUnauthenticated.WithDiag("PTH-WORK-1003"))
 		return
 	}
-	var req registerRequest
+	grant, err := s.registrationGrant(ctx, tok)
+	if err != nil {
+		httpx.WriteError(w, r, s.Log, err)
+		return
+	}
 	if err := httpx.DecodeJSON(w, r, &req); err != nil {
 		httpx.WriteError(w, r, s.Log, err)
 		return
@@ -242,14 +256,19 @@ func (s *Service) register(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, r, s.Log, httpx.BadRequest("invalid worker registration").WithDiag("PTH-WORK-1003"))
 		return
 	}
-	orgID := s.OrgID
+	orgID := grant.orgID
 	if req.Organization != "" {
-		// The bootstrap token is the platform operator's secret: it may
-		// register a worker for any active organization.
+		// The organization a worker names must be the one its token
+		// belongs to: a token never registers a worker elsewhere.
+		var named uuid.UUID
 		var status string
-		err := s.DB.QueryRow(tenant.WithSystem(ctx), `SELECT id, status FROM organizations WHERE slug = $1`, req.Organization).Scan(&orgID, &status)
+		err := s.DB.QueryRow(tenant.WithSystem(ctx), `SELECT id, status FROM organizations WHERE slug = $1`, req.Organization).Scan(&named, &status)
 		if err != nil || status != "active" {
 			httpx.WriteError(w, r, s.Log, httpx.BadRequest("unknown or suspended organization").WithDiag("PTH-WORK-1003"))
+			return
+		}
+		if named != orgID {
+			httpx.WriteError(w, r, s.Log, errRegistrationOtherOrg)
 			return
 		}
 	}
@@ -283,22 +302,23 @@ func (s *Service) register(w http.ResponseWriter, r *http.Request) {
 	token := base64.RawURLEncoding.EncodeToString(raw)
 	sc, _ := json.Marshal(req.Scanners)
 	var id uuid.UUID
-	err := db.InTx(ctx, s.DB, func(tx pgx.Tx) error {
+	err = db.InTx(ctx, s.DB, func(tx pgx.Tx) error {
 		var revoked *time.Time
 		err := tx.QueryRow(ctx, `SELECT id, revoked_at FROM workers WHERE organization_id = $1 AND name = $2 FOR UPDATE`, orgID, req.Name).Scan(&id, &revoked)
 		switch {
 		case err == nil && revoked != nil:
 			return httpx.E(http.StatusForbidden, "worker_revoked", "this worker was revoked by an administrator")
 		case err == nil:
-			_, err = tx.Exec(ctx, `UPDATE workers SET token_sha256 = $2, family = $3, version = $4, scanners = $5, tools = $6, last_seen_at = now() WHERE id = $1`,
-				id, hashToken(token), req.Family, req.Version, sc, toolsJSON)
+			_, err = tx.Exec(ctx, `UPDATE workers SET token_sha256 = $2, family = $3, version = $4, scanners = $5, tools = $6, last_seen_at = now(),
+				registration_token_id = $7 WHERE id = $1`,
+				id, hashToken(token), req.Family, req.Version, sc, toolsJSON, grant.tokenID)
 			if err != nil {
 				return err
 			}
 		case errors.Is(err, pgx.ErrNoRows):
 			id = uuid.Must(uuid.NewV7())
-			if _, err := tx.Exec(ctx, `INSERT INTO workers (id, organization_id, name, family, version, token_sha256, scanners, tools, last_seen_at)
-				VALUES ($1, $2, $3, $4, $5, $6, $7, $8, now())`, id, orgID, req.Name, req.Family, req.Version, hashToken(token), sc, toolsJSON); err != nil {
+			if _, err := tx.Exec(ctx, `INSERT INTO workers (id, organization_id, name, family, version, token_sha256, scanners, tools, last_seen_at, registration_token_id)
+				VALUES ($1, $2, $3, $4, $5, $6, $7, $8, now(), $9)`, id, orgID, req.Name, req.Family, req.Version, hashToken(token), sc, toolsJSON, grant.tokenID); err != nil {
 				return err
 			}
 		default:
@@ -330,7 +350,8 @@ func (s *Service) register(w http.ResponseWriter, r *http.Request) {
 			return err
 		}
 		return audit.Write(ctx, tx, audit.Entry{OrganizationID: orgID, Action: "worker.register", TargetType: "worker", TargetID: id.String(),
-			Metadata: map[string]any{"name": req.Name, "family": req.Family, "version": req.Version, "tools": slices.Sorted(maps.Keys(tools))}})
+			Metadata: map[string]any{"name": req.Name, "family": req.Family, "version": req.Version, "tools": slices.Sorted(maps.Keys(tools)),
+				"registration": grant.kind()}})
 	})
 	if err != nil {
 		httpx.WriteError(w, r, s.Log, err)

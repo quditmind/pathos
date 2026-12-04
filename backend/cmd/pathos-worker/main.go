@@ -14,6 +14,11 @@
 // code for the worker (PATHOS_SANDBOX_DIR, default /sandbox). It needs no
 // token. See internal/worker/sandbox.go.
 //
+// `pathos-worker clamd-gate` runs the ClamAV gate instead: a TCP proxy in
+// front of clamd that forwards only INSTREAM, PING and VERSION
+// (PATHOS_CLAMD_GATE_LISTEN, default :3310; PATHOS_CLAMD_GATE_BACKEND,
+// default 127.0.0.1:3311). See internal/ingest/clamgate.go.
+//
 // `pathos-worker run-local -src DIR -out DIR -scanners k1,k2[,...]` runs
 // scanners of this image on a local directory without an API (no token, no
 // upload): each report is written to DIR/<key>.out and the outcomes to
@@ -24,12 +29,14 @@ import (
 	"context"
 	"flag"
 	"fmt"
+	"net"
 	"os"
 	"os/signal"
 	"strings"
 	"syscall"
 	"time"
 
+	"pathos/internal/ingest"
 	"pathos/internal/platform/buildinfo"
 	"pathos/internal/platform/logging"
 	"pathos/internal/worker"
@@ -46,6 +53,14 @@ func env(k, def string) string {
 const prSetDumpable = 4
 
 func main() {
+	// Hidden helper: starts a network: none tool in its own network
+	// namespace (internal/worker/netns.go). Never returns.
+	if len(os.Args) > 1 && strings.HasPrefix(os.Args[1], "__pathos-netns-") {
+		worker.RunNetnsHelper(os.Args[1:])
+	}
+	if len(os.Args) == 2 && os.Args[1] == "clamd-gate" {
+		os.Exit(clamdGate())
+	}
 	if len(os.Args) == 2 && os.Args[1] == "sandbox-runner" {
 		log := logging.New(os.Stdout, env("PATHOS_LOG_LEVEL", "info")).With("service", "pathos-sandbox-runner")
 		ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
@@ -95,6 +110,13 @@ func main() {
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
+	// One cache per organization and worker family (internal/worker/cacheowner.go).
+	if err := worker.ClaimCache(cfg.CacheDir, cfg.Organization, cfg.Family); err != nil {
+		log.Error("scanner cache refused: give every organization and worker family its own cache volume (docs/OPERATIONS.md)",
+			"cache_dir", cfg.CacheDir, "err", err, "error_code", "PTH-WORK-1010")
+		os.Exit(2)
+	}
+	worker.ConfigureNetIsolation(ctx, log)
 	if err := worker.New(cfg, log).Run(ctx); err != nil && ctx.Err() == nil {
 		log.Error("worker stopped", "err", err)
 		os.Exit(1)
@@ -132,6 +154,7 @@ func runLocal(args []string) int {
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
+	worker.ConfigureNetIsolation(ctx, log)
 	results, err := worker.New(cfg, log).RunLocal(ctx, *src, *out, strings.Split(*keys, ","), *timeout)
 	if err != nil {
 		log.Error("local run failed", "err", err)
@@ -139,6 +162,27 @@ func runLocal(args []string) int {
 	}
 	for _, r := range results {
 		fmt.Printf("%s\t%s\t%s\t%dms\t%s\n", r.Scanner, r.Version, r.Status, r.DurationMS, r.Error)
+	}
+	return 0
+}
+
+// clamdGate is `pathos-worker clamd-gate`.
+func clamdGate() int {
+	log := logging.New(os.Stdout, env("PATHOS_LOG_LEVEL", "info")).With("service", "pathos-clamd-gate")
+	listen := env("PATHOS_CLAMD_GATE_LISTEN", ":3310")
+	backend := env("PATHOS_CLAMD_GATE_BACKEND", "127.0.0.1:3311")
+	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
+	defer stop()
+	ln, err := net.Listen("tcp", listen)
+	if err != nil {
+		log.Error("clamd gate: listen", "addr", listen, "err", err)
+		return 1
+	}
+	log.Info("clamd gate listening; forwarding INSTREAM, PING and VERSION only", "addr", listen, "backend", backend)
+	g := &ingest.ClamGate{Backend: backend, Log: log}
+	if err := g.Serve(ctx, ln); err != nil {
+		log.Error("clamd gate stopped", "err", err)
+		return 1
 	}
 	return 0
 }

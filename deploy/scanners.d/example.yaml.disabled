@@ -14,7 +14,7 @@ version_args: ["--version"]
 args: ["scan", "--config", "/opt/plugins/semgrep/rules", "--sarif", "--output", "{output}", "--metrics", "off", "{source}"]
 ok_exit_codes: [0, 1]
 output: file                  # or stdout
-network: none                 # none (no egress proxy) | registry | target
+network: none                 # none (own network namespace, loopback only) | registry | target
 parser: sarif                 # sarif | import:<format> | jsonmap
 env:
   SEMGREP_SEND_METRICS: "off"

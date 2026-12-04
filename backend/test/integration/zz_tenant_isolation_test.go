@@ -146,7 +146,7 @@ var paramTables = map[string]string{
 	"scan-targets": "scan_targets", "scan-profiles": "scan_profiles", "custom-rules": "custom_rules",
 	"clusters": "runtime_clusters", "ticket-connections": "ticket_connections", "tag-categories": "tag_categories",
 	"repository-imports": "repository_import_jobs", "mcp-servers": "mcp_servers", "conversations": "ai_conversations",
-	"ai-fixes": "ai_fix_proposals", "workers": "workers", "tags": "tags", "scm-oauth-apps": "scm_oauth_apps",
+	"ai-fixes": "ai_fix_proposals", "workers": "workers", "worker-registration-tokens": "worker_registration_tokens", "tags": "tags", "scm-oauth-apps": "scm_oauth_apps",
 	"pr-checks": "pr_checks", "component-policies": "component_policies", "workloads": "runtime_workloads",
 	"vex-suggestions": "vex_suggestions", "tokens": "api_tokens", "suppression-rules": "suppression_rules",
 	"role-assignments": "role_assignments", "risk-acceptances": "risk_acceptances", "mappings": "runtime_app_mappings",
@@ -1109,8 +1109,27 @@ func isoWorker(t *testing.T, ctx context.Context, iso *pgxpool.Pool, wapi http.H
 		t.Fatal(err)
 	}
 	bJob := res.JobID.String()
-	code, out := call(strings.Repeat("b", 40), "POST", "/internal/worker/v1/register",
-		map[string]any{"name": "iso-worker-a", "family": "core", "version": "test", "scanners": map[string]string{"semgrep": "1"}, "organization": orgA.Slug})
+	regBody := func(org string) map[string]any {
+		return map[string]any{"name": "iso-worker-a", "family": "core", "version": "test", "scanners": map[string]string{"semgrep": "1"}, "organization": org}
+	}
+	// 3.0.3: the installation bootstrap token registers workers of the
+	// default organization (B here) only.
+	if code, out := call(strings.Repeat("b", 40), "POST", "/internal/worker/v1/register", regBody(orgA.Slug)); code != 403 || !bytes.Contains(out, []byte("PTH-WORK-1007")) {
+		t.Fatalf("installation bootstrap token registered a worker for A: %d %s", code, out)
+	}
+	// A registration token of A registers workers of A only.
+	atok, err := scans.CreateRegistrationToken(tenant.WithOrg(ctx, orgA.ID), iso, orgA.ID, "iso-a", 0, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var bSlug string
+	if err := ownerPool.QueryRow(ctx, `SELECT slug FROM organizations WHERE id = $1`, orgB).Scan(&bSlug); err != nil {
+		t.Fatal(err)
+	}
+	if code, out := call(atok.Token, "POST", "/internal/worker/v1/register", regBody(bSlug)); code != 403 || !bytes.Contains(out, []byte("PTH-WORK-1007")) {
+		t.Fatalf("A's registration token registered a worker for B: %d %s", code, out)
+	}
+	code, out := call(atok.Token, "POST", "/internal/worker/v1/register", regBody(orgA.Slug))
 	if code != 200 {
 		t.Fatalf("register worker for A: %d %s", code, out)
 	}
@@ -1424,6 +1443,7 @@ func seedVictim(t *testing.T, ctx context.Context, org uuid.UUID) {
 		table, sql string
 		args       []any
 	}{
+		{"worker_registration_tokens", `INSERT INTO worker_registration_tokens (id, organization_id, name, token_sha256) VALUES ($1, $2, $3, $4)`, []any{uuid.Must(uuid.NewV7()), org, "iso-b-" + n(), strings.Repeat("c", 56) + n()}},
 		{"component_policies", `INSERT INTO component_policies (id, organization_id, name, condition_kind) VALUES ($1, $2, $3, 'outdated')`, []any{uuid.Must(uuid.NewV7()), org, "iso-b-" + n()}},
 		{"human_reviews", `INSERT INTO human_reviews (id, organization_id, review_key, finding_id, repository_id, original_severity, source, due_at) VALUES ($1, $2, $3, $4, $5, 'high', 'manual', now() + interval '30 days')`, []any{uuid.Must(uuid.NewV7()), org, "ISO-B-" + n(), finding, repo}},
 		{"custom_rules", `INSERT INTO custom_rules (id, organization_id, name, content) VALUES ($1, $2, $3, 'rules: []')`, []any{uuid.Must(uuid.NewV7()), org, "iso-b-" + n()}},

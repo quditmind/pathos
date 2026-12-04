@@ -218,6 +218,10 @@ func (d *PluginDef) validateSpec() error {
 	default:
 		return errors.New("network must be none, target or registry")
 	}
+	if d.Network == "" {
+		// The default, as advertised to the API: no network.
+		d.Network = "none"
+	}
 	if d.Network == "target" && !slices.ContainsFunc(d.Targets, func(t string) bool { return t == "url" || t == "api" || t == "llm-endpoint" }) {
 		return errors.New("network: target applies to url, api and llm-endpoint targets")
 	}
@@ -582,6 +586,9 @@ func (t pluginTool) Run(ctx context.Context, in RunInput) (string, error) {
 	var env []string
 	if t.def.Network == "none" {
 		env = append(env, noProxyEnv...)
+		// Enforced, not only advised: the tool runs in a network
+		// namespace of its own (netns.go).
+		ctx = withoutNetwork(ctx)
 	}
 	if t.def.Network == "target" && in.Target != nil {
 		// The target's rate limit (requests per second), for the tool or

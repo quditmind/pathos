@@ -572,6 +572,11 @@ paths:
     post: { summary: Revoke a worker (scanners.manage), parameters: [{ $ref: "#/components/parameters/Id" }, { $ref: "#/components/parameters/CSRF" }], responses: { "204": { description: OK } } }
   /api/v1/workers/{id}:
     delete: { summary: Delete a worker record, parameters: [{ $ref: "#/components/parameters/Id" }, { $ref: "#/components/parameters/CSRF" }], responses: { "204": { description: OK } } }
+  /api/v1/worker-registration-tokens:
+    get: { summary: "Worker registration tokens of the organization (scanners.manage, org-wide; secrets never returned)", responses: { "200": { description: OK } } }
+    post: { summary: "Create a worker registration token {name, expires_in_days (0 or 1-3650)}; the token is returned once. A worker registered with it serves this organization only", parameters: [{ $ref: "#/components/parameters/CSRF" }], responses: { "201": { description: Created } } }
+  /api/v1/worker-registration-tokens/{id}/revoke:
+    post: { summary: "Revoke a registration token; ?revoke_workers=true also revokes the workers registered with it", parameters: [{ $ref: "#/components/parameters/Id" }, { $ref: "#/components/parameters/CSRF" }], responses: { "204": { description: Revoked } } }
   # Phase 5: AI review and MCP
   /api/v1/ai/providers:
     get: { summary: AI providers (keys never returned), responses: { "200": { description: OK } } }

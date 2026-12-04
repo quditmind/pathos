@@ -287,8 +287,14 @@ func TestMetaAndFeatureFlags(t *testing.T) {
 	ctx := tenant.WithOrg(context.Background(), env.org)
 	admin, viewer := env.users[authz.RoleSuperAdmin], env.users["viewer"]
 
-	// A registered worker, so the live registry is not empty.
-	reg := env.do(env.worker, diagBootstrap, "POST", "/internal/worker/v1/register", jsonBody(map[string]any{"name": "diag-core-1", "family": "core",
+	// A registered worker, so the live registry is not empty. The
+	// environment's organization is not the default one, so it needs a
+	// registration token of its own (3.0.3).
+	rtok, err := scans.CreateRegistrationToken(ctx, env.pool, env.org, "diag", 0, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	reg := env.do(env.worker, rtok.Token, "POST", "/internal/worker/v1/register", jsonBody(map[string]any{"name": "diag-core-1", "family": "core",
 		"version": "3.0.0-test", "scanners": map[string]string{"opengrep": "1.2.3", "trivy": "0.60.0"}, "organization": orgSlug(t, env)}))
 	if reg.Code != 200 && reg.Code != 201 {
 		t.Fatalf("register worker: %d %s", reg.Code, reg.Body)

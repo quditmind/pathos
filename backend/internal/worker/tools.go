@@ -61,6 +61,10 @@ func commandToIn(ctx context.Context, dir string, w io.Writer, env []string, okC
 	cmd.Dir = dir
 	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
 	cmd.Env = mergeEnv(baseEnv(), env)
+	// network: none tools start in their own network namespace (netns.go).
+	if err := isolateCommand(ctx, cmd); err != nil {
+		return nil, err
+	}
 	var stderr bytes.Buffer
 	cmd.Stdout = &limitedBuffer{max: 64 << 10}
 	if w != nil {

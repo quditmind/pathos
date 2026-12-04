@@ -90,7 +90,7 @@ All under `/api/v1/codegraph`, behind the `codegraph` flag: `GET views`; `GET`/`
 
 ## Protocols
 
-The worker talks only to the internal worker API (lease, heartbeat, results, complete), unchanged. Discovery processes run without proxy settings (`network: none`); the worker-graph container is on the `scan` (egress proxy, used only by the clone) and `worker-api` networks like every family worker.
+The worker talks only to the internal worker API (lease, heartbeat, results, complete), unchanged. Discovery processes run without proxy settings, in a network namespace of their own with only loopback (`network: none`, 3.0.3); the worker-graph container is on the `scan` (egress proxy, used only by the clone) and `worker-api` networks like every family worker.
 
 ## Authentication
 

@@ -9,7 +9,9 @@
 # common ecosystems (for OSV-Scanner), and the EPSS, CISA KEV and OSV feed
 # files, with a SHA-256 manifest. "create" downloads them with the PATHOS
 # worker image's own tools; "import" verifies every checksum and copies the
-# databases into the scanner cache volume. Feed files are imported with the
+# databases into the scanner cache volumes (one per worker family since
+# 3.0.3: <project>_scanner_cache_<family>; all existing ones are updated,
+# or the space-separated list in PATHOS_SCANNER_CACHE_VOLUME). Feed files are imported with the
 # API when PATHOS_API_TOKEN (a REST token with api:write of a settings
 # administrator) is set, otherwise in the UI (Risk & intelligence).
 #
@@ -31,9 +33,14 @@ OSV_BASE="https://osv-vulnerabilities.storage.googleapis.com"
 die() { echo "offline-bundle: $*" >&2; exit 1; }
 need() { command -v "$1" >/dev/null || die "$1 is required"; }
 
-cache_volume() {
-  local project="${COMPOSE_PROJECT_NAME:-$(basename "$ROOT" | tr '[:upper:]' '[:lower:]')}"
-  echo "${PATHOS_SCANNER_CACHE_VOLUME:-${project}_scanner_cache}"
+# The scanner cache volumes of this Compose project (one per worker family).
+cache_volumes() {
+  if [ -n "${PATHOS_SCANNER_CACHE_VOLUME:-}" ]; then
+    echo "$PATHOS_SCANNER_CACHE_VOLUME"
+    return
+  fi
+  local project="${COMPOSE_PROJECT_NAME:-pathos}"
+  docker volume ls -q --filter "name=^${project}_scanner_cache_" | tr '\n' ' '
 }
 
 create() {
@@ -83,9 +90,12 @@ import_bundle() {
   local in="${1:-}"
   [ -f "$in" ] || die "usage: $0 import <bundle.tar>"
   need docker; need tar
-  local vol work
-  vol="$(cache_volume)"
-  docker volume inspect "$vol" >/dev/null 2>&1 || die "scanner cache volume $vol not found (set PATHOS_SCANNER_CACHE_VOLUME)"
+  local vol vols work
+  vols="$(cache_volumes)"
+  [ -n "${vols// /}" ] || die "no scanner cache volumes found (start the workers once, or set PATHOS_SCANNER_CACHE_VOLUME)"
+  for vol in $vols; do
+    docker volume inspect "$vol" >/dev/null 2>&1 || die "scanner cache volume $vol not found (set PATHOS_SCANNER_CACHE_VOLUME)"
+  done
   work="$(mktemp -d)"
   trap 'rm -rf "'"$work"'"' EXIT
   chmod 755 "$work"
@@ -98,14 +108,16 @@ import_bundle() {
   echo "== Verifying checksums"
   (cd "$work" && grep -v '^#' MANIFEST | sha256sum --quiet -c -) || die "checksum mismatch: the bundle is damaged or was modified"
   grep '^#' "$work/MANIFEST" | sed 's/^# /  /'
-  echo "== Installing databases into volume $vol"
-  docker run --rm -u 0:0 -v "$vol:/cache" -v "$work:/b:ro" --entrypoint sh "$IMAGE" -c '
-    set -e
-    for d in trivy grype osv; do
-      rm -rf "/cache/$d.new" && cp -a "/b/$d" "/cache/$d.new"
-      rm -rf "/cache/$d" && mv "/cache/$d.new" "/cache/$d"
-    done
-    chown -R 10001:10001 /cache/trivy /cache/grype /cache/osv'
+  for vol in $vols; do
+    echo "== Installing databases into volume $vol"
+    docker run --rm -u 0:0 -v "$vol:/cache" -v "$work:/b:ro" --entrypoint sh "$IMAGE" -c '
+      set -e
+      for d in trivy grype osv; do
+        rm -rf "/cache/$d.new" && cp -a "/b/$d" "/cache/$d.new"
+        rm -rf "/cache/$d" && mv "/cache/$d.new" "/cache/$d"
+      done
+      chown -R 10001:10001 /cache/trivy /cache/grype /cache/osv'
+  done
   echo "== Intelligence feeds"
   if [ -n "${PATHOS_API_TOKEN:-}" ]; then
     local base="${PATHOS_PUBLIC_URL:-https://localhost}"
@@ -133,11 +145,13 @@ import_bundle() {
 status() {
   need docker
   local vol
-  vol="$(cache_volume)"
+  for vol in $(cache_volumes); do
+  echo "== $vol"
   docker run --rm -v "$vol:/cache:ro" --entrypoint sh "$IMAGE" -c '
     printf "Trivy DB:  "; if [ -f /cache/trivy/db/metadata.json ]; then sed -n "s/.*\"UpdatedAt\":\"\([^\"]*\)\".*/updated \1/p" /cache/trivy/db/metadata.json; else echo missing; fi
     printf "Grype DB:  "; if [ -d /cache/grype ] && [ -n "$(ls -A /cache/grype 2>/dev/null)" ]; then GRYPE_DB_CACHE_DIR=/cache/grype GRYPE_DB_AUTO_UPDATE=false grype db status 2>/dev/null | grep -Ei "built|status" | tr "\n" " "; echo; else echo missing; fi
     printf "OSV DBs:   "; if [ -d /cache/osv/osv-scalibr ]; then ls /cache/osv/osv-scalibr | tr "\n" " "; echo; else echo "missing (online lookups are used unless PATHOS_OFFLINE=true)"; fi'
+  done
 }
 
 case "${1:-}" in

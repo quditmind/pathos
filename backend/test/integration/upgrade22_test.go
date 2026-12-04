@@ -211,7 +211,7 @@ func TestUpgradeFrom223(t *testing.T) {
 		t.Errorf("a second migrate changed the versions of a 3.0 install: %v %v", a, b)
 	}
 	c, latest, err := db.MigrationStatus(ctx, old)
-	if err != nil || c != latest || latest != 67 {
+	if err != nil || c != latest || latest < 68 {
 		t.Fatalf("upgraded install at %d of %d (%v)", c, latest, err)
 	}
 }
