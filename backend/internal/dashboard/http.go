@@ -17,6 +17,7 @@ import (
 	"pathos/internal/authz"
 	"pathos/internal/org"
 	"pathos/internal/platform/httpx"
+	"pathos/internal/rollup"
 )
 
 // Handlers serves /api/v1/dashboard/*.
@@ -171,7 +172,8 @@ func (h *Handlers) summary(w http.ResponseWriter, r *http.Request) {
 	start := end.AddDate(0, 0, -f.Days)
 	resp := Response{Filters: f, PeriodStart: start, PeriodEnd: end, Groups: Groups}
 
-	q := &queries{db: h.DB, org: p.OrganizationID, start: start, end: end, p: p, f: f}
+	q := &queries{db: h.DB, org: p.OrganizationID, start: start, end: end, p: p, f: f, rollups: rollup.Enabled()}
+	q.useDaily = q.rollups && !f.geo() && authz.FilterFor(p, authz.PermFindingsRead).All && rollup.UTCSession(ctx, h.DB)
 	q.repoWhere, q.repoArgs = repoFilter(p, f, authz.PermReposRead)
 	// The KPI and chart queries are independent: up to queryParallelism
 	// of them run at once (the response is the same as running them in
@@ -261,6 +263,10 @@ type queries struct {
 	repoArgs  []any
 	p         *authz.Principal
 	f         Filters
+	// rollups: read the per-repository finding rollups (any caller);
+	// useDaily: also the per-day rollup (organization-wide findings scope, no
+	// geo filter, UTC sessions). See internal/rollup.
+	rollups, useDaily bool
 	// Results shared by several KPIs and charts, computed once per request
 	// (KPIs run concurrently: the mutexes serialize the first computation).
 	openMu, resolvedMu sync.Mutex
@@ -285,11 +291,29 @@ func (q *queries) openFindings(ctx context.Context) (*openStats, error) {
 	w, args := q.scoped(authz.PermFindingsRead)
 	st := &openStats{bySeverity: map[string]float64{}}
 	var c, h, m, l, i float64
-	err := q.db.QueryRow(ctx, `SELECT count(*), count(*) FILTER (WHERE f.severity = 'critical'), count(*) FILTER (WHERE f.severity = 'high'),
+	var err error
+	if q.rollups {
+		// Counts from the per-repository rollup, SLA breaches from the
+		// per-month rollup plus the current month, distinct vulnerable
+		// packages from the open-SCA package index (not additive).
+		err = q.db.QueryRow(ctx, `SELECT COALESCE(sum(v.n), 0)::float8, COALESCE(sum(v.n) FILTER (WHERE v.severity = 'critical'), 0)::float8,
+			  COALESCE(sum(v.n) FILTER (WHERE v.severity = 'high'), 0)::float8, COALESCE(sum(v.n) FILTER (WHERE v.severity = 'medium'), 0)::float8,
+			  COALESCE(sum(v.n) FILTER (WHERE v.severity = 'low'), 0)::float8, COALESCE(sum(v.n) FILTER (WHERE v.severity = 'info'), 0)::float8,
+			  COALESCE(sum(v.secrets), 0)::float8,
+			  (SELECT n FROM `+rollup.SLABreached("$1", "LEFT JOIN countries co ON co.id = r.country_id", w)+` sla)::float8,
+			  (SELECT count(*) FROM (SELECT DISTINCT lower(f.package_name || '@' || f.package_version) FROM findings f
+			     JOIN repositories r ON r.id = f.repository_id LEFT JOIN countries co ON co.id = r.country_id
+			     WHERE r.organization_id = $1 AND `+w+` AND `+openStatuses+` AND f.category = 'sca' AND f.package_name <> '') d)::float8
+			FROM finding_rollup_repo_v v JOIN repositories r ON r.id = v.repository_id LEFT JOIN countries co ON co.id = r.country_id
+			WHERE v.organization_id = $1 AND `+w+` AND v.status IN `+rollup.OpenStatuses, args...).
+			Scan(&st.total, &c, &h, &m, &l, &i, &st.secrets, &st.slaBreached, &st.vulnerableDeps)
+	} else {
+		err = q.db.QueryRow(ctx, `SELECT count(*), count(*) FILTER (WHERE f.severity = 'critical'), count(*) FILTER (WHERE f.severity = 'high'),
 		  count(*) FILTER (WHERE f.severity = 'medium'), count(*) FILTER (WHERE f.severity = 'low'), count(*) FILTER (WHERE f.severity = 'info'),
 		  count(*) FILTER (WHERE f.category = 'secrets'), count(*) FILTER (WHERE f.sla_due_at < now()),
 		  count(DISTINCT lower(f.package_name || '@' || f.package_version)) FILTER (WHERE f.category = 'sca' AND f.package_name <> '')`+
-		strings.ReplaceAll(findingsFrom, "{scope}", w), args...).Scan(&st.total, &c, &h, &m, &l, &i, &st.secrets, &st.slaBreached, &st.vulnerableDeps)
+			strings.ReplaceAll(findingsFrom, "{scope}", w), args...).Scan(&st.total, &c, &h, &m, &l, &i, &st.secrets, &st.slaBreached, &st.vulnerableDeps)
+	}
 	if err != nil {
 		return nil, err
 	}
@@ -315,11 +339,27 @@ func (q *queries) resolvedFindings(ctx context.Context) (*resolvedStats, error) 
 	args = append(args, q.start, prevStart)
 	n := len(args)
 	st := &resolvedStats{}
-	err := q.db.QueryRow(ctx, fmt.Sprintf(`SELECT count(*) FILTER (WHERE f.resolved_at >= $%[1]d), count(*) FILTER (WHERE f.resolved_at < $%[1]d),
-		  round(avg(extract(epoch FROM f.resolved_at - f.first_seen_at) / 86400) FILTER (WHERE f.resolved_at >= $%[1]d)::numeric, 1)::float8,
-		  round(avg(extract(epoch FROM f.resolved_at - f.first_seen_at) / 86400) FILTER (WHERE f.resolved_at < $%[1]d)::numeric, 1)::float8
+	// Mean time to remediate: total seconds / count / 86400, rounded to a
+	// tenth of a day (the same expression on both paths).
+	var err error
+	if q.useDaily {
+		// Fixed since start and since prevStart from the per-day rollup;
+		// the previous period is the difference.
+		err = q.db.QueryRow(ctx, fmt.Sprintf(`WITH cur AS (SELECT COALESCE(sum(fixed), 0)::bigint AS n, sum(ttr) AS ttr FROM %s x),
+			  pre AS (SELECT COALESCE(sum(fixed), 0)::bigint AS n, sum(ttr) AS ttr FROM %s x)
+			SELECT cur.n, pre.n - cur.n, round(cur.ttr / NULLIF(cur.n, 0) / 86400, 1)::float8,
+			       round((pre.ttr - COALESCE(cur.ttr, 0)) / NULLIF(pre.n - cur.n, 0) / 86400, 1)::float8
+			FROM cur, pre`, rollup.FixedSince("$1", "$2::timestamptz"), rollup.FixedSince("$1", "$3::timestamptz")),
+			q.org, q.start, prevStart).Scan(&st.cur, &st.prev, &st.mttr, &st.mttrPrev)
+	} else {
+		err = q.db.QueryRow(ctx, fmt.Sprintf(`SELECT count(*) FILTER (WHERE f.resolved_at >= $%[1]d), count(*) FILTER (WHERE f.resolved_at < $%[1]d),
+		  round(sum(extract(epoch FROM f.resolved_at - f.first_seen_at)) FILTER (WHERE f.resolved_at >= $%[1]d)
+		        / NULLIF(count(*) FILTER (WHERE f.resolved_at >= $%[1]d), 0) / 86400, 1)::float8,
+		  round(sum(extract(epoch FROM f.resolved_at - f.first_seen_at)) FILTER (WHERE f.resolved_at < $%[1]d)
+		        / NULLIF(count(*) FILTER (WHERE f.resolved_at < $%[1]d), 0) / 86400, 1)::float8
 		FROM findings f JOIN repositories r ON r.id = f.repository_id LEFT JOIN countries co ON co.id = r.country_id
 		WHERE f.organization_id = $1 AND `+w+` AND f.status = 'fixed' AND f.resolved_at >= $%[2]d`, n-1, n), args...).Scan(&st.cur, &st.prev, &st.mttr, &st.mttrPrev)
+	}
 	if err != nil {
 		return nil, err
 	}
@@ -386,8 +426,13 @@ func (q *queries) kpi(ctx context.Context, k *KPI) error {
 	case "accepted_risks":
 		w, args := q.scoped(authz.PermFindingsRead)
 		var n float64
-		err := q.db.QueryRow(ctx, `SELECT count(*) FROM findings f JOIN repositories r ON r.id = f.repository_id LEFT JOIN countries co ON co.id = r.country_id
-			WHERE f.organization_id = $1 AND f.status = 'accepted_risk' AND `+w, args...).Scan(&n)
+		sql := `SELECT count(*) FROM findings f JOIN repositories r ON r.id = f.repository_id LEFT JOIN countries co ON co.id = r.country_id
+			WHERE f.organization_id = $1 AND f.status = 'accepted_risk' AND ` + w
+		if q.rollups {
+			sql = `SELECT COALESCE(sum(v.n), 0) FROM finding_rollup_repo_v v JOIN repositories r ON r.id = v.repository_id
+				LEFT JOIN countries co ON co.id = r.country_id WHERE v.organization_id = $1 AND v.status = 'accepted_risk' AND ` + w
+		}
+		err := q.db.QueryRow(ctx, sql, args...).Scan(&n)
 		return setF(n, err)
 	case "findings_resolved", "mttr_days":
 		st, err := q.resolvedFindings(ctx)
@@ -453,10 +498,15 @@ func (q *queries) kpi(ctx context.Context, k *KPI) error {
 	case "risk_score":
 		w, args := q.scoped(authz.PermFindingsRead)
 		var score float64
-		err := q.db.QueryRow(ctx, `SELECT COALESCE(round((
-			  SELECT sum(CASE f.severity WHEN 'critical' THEN 10 WHEN 'high' THEN 5 WHEN 'medium' THEN 2 WHEN 'low' THEN 0.5 ELSE 0 END)
+		weighted := `SELECT sum(CASE f.severity WHEN 'critical' THEN 10 WHEN 'high' THEN 5 WHEN 'medium' THEN 2 WHEN 'low' THEN 0.5 ELSE 0 END)
 			  FROM findings f JOIN repositories r ON r.id = f.repository_id LEFT JOIN countries co ON co.id = r.country_id
-			  WHERE f.organization_id = $1 AND `+w+` AND `+openStatuses+`)::numeric
+			  WHERE f.organization_id = $1 AND ` + w + ` AND ` + openStatuses
+		if q.rollups {
+			weighted = `SELECT sum(v.n * CASE v.severity WHEN 'critical' THEN 10 WHEN 'high' THEN 5 WHEN 'medium' THEN 2 WHEN 'low' THEN 0.5 ELSE 0 END)
+			  FROM finding_rollup_repo_v v JOIN repositories r ON r.id = v.repository_id LEFT JOIN countries co ON co.id = r.country_id
+			  WHERE v.organization_id = $1 AND ` + w + ` AND v.status IN ` + rollup.OpenStatuses
+		}
+		err := q.db.QueryRow(ctx, `SELECT COALESCE(round((`+weighted+`)::numeric
 			/ NULLIF((SELECT count(*) FROM repositories r LEFT JOIN countries co ON co.id = r.country_id
 			          WHERE r.organization_id = $1 AND `+w+`), 0), 1), 0)`, args...).Scan(&score)
 		return setF(score, err)
@@ -592,12 +642,22 @@ func (q *queries) chart(ctx context.Context, c *Chart) error {
 		return nil
 	case "top_repositories":
 		w, args := q.scoped(authz.PermFindingsRead)
-		rows, err := q.db.Query(ctx, `SELECT r.full_name,
+		// Ties are ordered by name (both paths).
+		sql := `SELECT r.full_name,
 			  sum(CASE f.severity WHEN 'critical' THEN 10 WHEN 'high' THEN 5 WHEN 'medium' THEN 2 WHEN 'low' THEN 0.5 ELSE 0 END)::bigint
 			FROM findings f JOIN repositories r ON r.id = f.repository_id LEFT JOIN countries co ON co.id = r.country_id
-			WHERE f.organization_id = $1 AND `+w+` AND `+openStatuses+`
+			WHERE f.organization_id = $1 AND ` + w + ` AND ` + openStatuses + `
 			GROUP BY r.full_name HAVING sum(CASE f.severity WHEN 'critical' THEN 10 WHEN 'high' THEN 5 WHEN 'medium' THEN 2 WHEN 'low' THEN 0.5 ELSE 0 END) > 0
-			ORDER BY 2 DESC LIMIT 8`, args...)
+			ORDER BY 2 DESC, 1 LIMIT 8`
+		if q.rollups {
+			sql = `SELECT r.full_name,
+			  sum(v.n * CASE v.severity WHEN 'critical' THEN 10 WHEN 'high' THEN 5 WHEN 'medium' THEN 2 WHEN 'low' THEN 0.5 ELSE 0 END)::bigint
+			FROM finding_rollup_repo_v v JOIN repositories r ON r.id = v.repository_id LEFT JOIN countries co ON co.id = r.country_id
+			WHERE v.organization_id = $1 AND ` + w + ` AND v.status IN ` + rollup.OpenStatuses + `
+			GROUP BY r.full_name HAVING sum(v.n * CASE v.severity WHEN 'critical' THEN 10 WHEN 'high' THEN 5 WHEN 'medium' THEN 2 WHEN 'low' THEN 0.5 ELSE 0 END) > 0
+			ORDER BY 2 DESC, 1 LIMIT 8`
+		}
+		rows, err := q.db.Query(ctx, sql, args...)
 		if err != nil {
 			return err
 		}
@@ -622,7 +682,7 @@ func (q *queries) chart(ctx context.Context, c *Chart) error {
 		w, args := q.scoped(authz.PermFindingsRead)
 		args = append(args, q.start, q.end)
 		n := len(args)
-		rows, err := q.db.Query(ctx, fmt.Sprintf(`
+		trend := fmt.Sprintf(`
 			WITH base AS (
 			  SELECT f.severity, f.first_seen_at, f.resolved_at FROM findings f JOIN repositories r ON r.id = f.repository_id
 			  LEFT JOIN countries co ON co.id = r.country_id
@@ -639,7 +699,24 @@ func (q *queries) chart(ctx context.Context, c *Chart) error {
 			FROM generate_series($%[1]d::date, $%[2]d::date, interval '1 day') d
 			CROSS JOIN unnest(ARRAY['critical', 'high', 'medium', 'low']) s(sev)
 			LEFT JOIN daily dl ON dl.severity = s.sev AND dl.day <= d::date
-			GROUP BY 1, 2 ORDER BY 1`, n-1, n), args...)
+			GROUP BY 1, 2 ORDER BY 1`, n-1, n)
+		if q.useDaily {
+			// The same running sum over the per-day rollup: +1 on the day
+			// first seen, -1 on the day resolved (not before first seen),
+			// for findings that are not false positives or accepted risks.
+			args = []any{q.org, q.start, q.end}
+			trend = `
+			WITH daily AS (
+			  SELECT severity, GREATEST(day, $2::date) AS day, sum(active_plus - active_minus) AS delta
+			  FROM ` + rollup.DailySource("$1") + ` src
+			  WHERE severity IN ('critical', 'high', 'medium', 'low') AND day <= $3::date GROUP BY 1, 2)
+			SELECT d::date, s.sev, COALESCE(sum(dl.delta), 0)::bigint
+			FROM generate_series($2::date, $3::date, interval '1 day') d
+			CROSS JOIN unnest(ARRAY['critical', 'high', 'medium', 'low']) s(sev)
+			LEFT JOIN daily dl ON dl.severity = s.sev AND dl.day <= d::date
+			GROUP BY 1, 2 ORDER BY 1`
+		}
+		rows, err := q.db.Query(ctx, trend, args...)
 		if err != nil {
 			return err
 		}

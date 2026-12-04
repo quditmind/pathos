@@ -180,6 +180,13 @@ services:
       PATHOS_WORKER_BOOTSTRAP_TOKEN: ${PATHOS_WORKER_BOOTSTRAP_TOKEN:?run deploy/scripts/install.sh}
       # Multiplies all API rate limits (0 disables; see docs/SECURITY.md).
       PATHOS_RATE_LIMIT_SCALE: ${PATHOS_RATE_LIMIT_SCALE:-1}
+      # Aggregate pages (dashboard, executive report, posture, reports):
+      # requests computed at a time, queue wait before 503 PTH-PLAT-1014,
+      # statement timeout (docs/OPERATIONS.md, "Aggregate pages").
+      PATHOS_AGGREGATE_CONCURRENCY: ${PATHOS_AGGREGATE_CONCURRENCY:-4}
+      PATHOS_AGGREGATE_QUEUE_WAIT: ${PATHOS_AGGREGATE_QUEUE_WAIT:-10s}
+      PATHOS_AGGREGATE_TIMEOUT: ${PATHOS_AGGREGATE_TIMEOUT:-30s}
+      PATHOS_FINDING_ROLLUPS: ${PATHOS_FINDING_ROLLUPS:-on}
       # New users must enrol a TOTP authenticator at first login.
       PATHOS_REQUIRE_MFA: ${PATHOS_REQUIRE_MFA:-false}
       # Malware scanning of build-artifact uploads (scan targets); source
@@ -212,6 +219,7 @@ services:
     environment:
       <<: [*pathos-env, *onboarding-env]
       PATHOS_ROLE: jobs
+      PATHOS_FINDING_ROLLUPS: ${PATHOS_FINDING_ROLLUPS:-on}
       PATHOS_PUBLIC_URL: ${PATHOS_PUBLIC_URL:-https://localhost}
       PATHOS_SCM_ALLOW_PRIVATE_NETWORKS: ${PATHOS_SCM_ALLOW_PRIVATE_NETWORKS:-false}
       # Multi-tenancy: may organizations' integrations reach private addresses?

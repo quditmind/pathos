@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"net/url"
 	"pathos/internal/compliance"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -18,6 +19,7 @@ import (
 	"pathos/internal/authz"
 	"pathos/internal/org"
 	"pathos/internal/platform/httpx"
+	"pathos/internal/rollup"
 	"pathos/internal/scanners"
 )
 
@@ -506,6 +508,23 @@ const riskRank = "COALESCE(round(f.risk_score * 100)::int, -1)"
 
 const sevRank = "array_position(ARRAY['info','low','medium','high','critical'], f.severity) - 1"
 
+// summaryParams are the query parameters the findings summary can answer
+// from the per-repository rollup (the others filter on columns it does not
+// hold, or only page the list).
+var summaryParams = []string{"status", "severity", "repository_id", "application_id", "kev", "sort", "cursor", "limit"}
+
+// findingAlias matches the findings alias "f." in a condition.
+var findingAlias = regexp.MustCompile(`(^|[^A-Za-z0-9_.])f\.`)
+
+func summaryFromRollup(q url.Values) bool {
+	for k := range q {
+		if !slices.Contains(summaryParams, k) {
+			return false
+		}
+	}
+	return true
+}
+
 func (s *Service) findingsSummary(w http.ResponseWriter, r *http.Request) {
 	where, args, err := s.findingsWhere(r)
 	if err != nil {
@@ -513,10 +532,36 @@ func (s *Service) findingsSummary(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var c [5]int
-	err = s.DB.QueryRow(r.Context(), `SELECT count(*) FILTER (WHERE f.severity = 'critical'), count(*) FILTER (WHERE f.severity = 'high'),
+	sql := `SELECT count(*) FILTER (WHERE f.severity = 'critical'), count(*) FILTER (WHERE f.severity = 'high'),
 		count(*) FILTER (WHERE f.severity = 'medium'), count(*) FILTER (WHERE f.severity = 'low'), count(*) FILTER (WHERE f.severity = 'info')
 		FROM findings f JOIN repositories r ON r.id = f.repository_id LEFT JOIN human_reviews hr ON hr.finding_id = f.id
-		WHERE `+strings.Join(where, " AND "), args...).Scan(&c[0], &c[1], &c[2], &c[3], &c[4])
+		WHERE ` + strings.Join(where, " AND ")
+	if rollup.Enabled() && summaryFromRollup(r.URL.Query()) {
+		// The same conditions on the per-repository rollup (only status,
+		// severity, repository, application and KEV filters, which it
+		// holds; human_reviews is unique per finding, so the join above
+		// never multiplies rows).
+		cnt := "v.n"
+		switch r.URL.Query().Get("kev") {
+		case "true":
+			cnt = "v.kev"
+		case "false":
+			cnt = "(v.n - v.kev)"
+		}
+		vw := make([]string, 0, len(where))
+		for _, c := range where {
+			if c == "f.kev" || c == "NOT f.kev" {
+				continue
+			}
+			vw = append(vw, findingAlias.ReplaceAllString(c, "${1}v."))
+		}
+		sql = `SELECT COALESCE(sum(` + cnt + `) FILTER (WHERE v.severity = 'critical'), 0)::bigint, COALESCE(sum(` + cnt + `) FILTER (WHERE v.severity = 'high'), 0)::bigint,
+		COALESCE(sum(` + cnt + `) FILTER (WHERE v.severity = 'medium'), 0)::bigint, COALESCE(sum(` + cnt + `) FILTER (WHERE v.severity = 'low'), 0)::bigint,
+		COALESCE(sum(` + cnt + `) FILTER (WHERE v.severity = 'info'), 0)::bigint
+		FROM finding_rollup_repo_v v JOIN repositories r ON r.id = v.repository_id
+		WHERE ` + strings.Join(vw, " AND ")
+	}
+	err = s.DB.QueryRow(r.Context(), sql, args...).Scan(&c[0], &c[1], &c[2], &c[3], &c[4])
 	if err != nil {
 		s.fail(w, r, err)
 		return

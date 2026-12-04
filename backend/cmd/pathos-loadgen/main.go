@@ -6,6 +6,8 @@
 //	pathos-loadgen seed      -db <superuser DSN> [-repos 10000] [-findings 1000000] ...
 //	pathos-loadgen ingest    -worker-api http://api:8081 -bootstrap-token ... -db ...
 //	pathos-loadgen recompute -db <DSN> [-limits 500,2000,5000]
+//	pathos-loadgen bootstrap -db <superuser DSN>   (bare database without a stack)
+//	pathos-loadgen aggbench  -db <pathos_app DSN> [-iter 10] [-principals admin,bu,repos]
 //	pathos-loadgen sizes     -db <DSN>
 //	pathos-loadgen cleanup   -db <superuser DSN>
 //
@@ -27,7 +29,7 @@ import (
 )
 
 func usage() {
-	fmt.Fprintln(os.Stderr, `usage: pathos-loadgen <seed|ingest|recompute|sizes|cleanup> [flags]
+	fmt.Fprintln(os.Stderr, `usage: pathos-loadgen <bootstrap|seed|aggbench|ingest|recompute|sizes|cleanup> [flags]
 run "pathos-loadgen <command> -h" for the flags of a command`)
 	os.Exit(2)
 }
@@ -71,6 +73,25 @@ func main() {
 		n := fs.Int("findings", 200000, "findings to mark dirty and re-score for each batch size")
 		_ = fs.Parse(args)
 		err = recompute(ctx, *dsn, *limits, *n)
+	case "bootstrap":
+		email := fs.String("admin", "loadgen-admin@example.invalid", "administrator email to provision")
+		_ = fs.Parse(args)
+		err = bootstrap(ctx, *dsn, *email)
+	case "aggbench":
+		var o aggbenchOptions
+		fs.IntVar(&o.Iter, "iter", 10, "timed requests per endpoint and principal")
+		fs.IntVar(&o.Warm, "warm", 1, "untimed requests first (cache warm-up)")
+		fs.StringVar(&o.Only, "only", "", "comma-separated endpoints (default all)")
+		fs.StringVar(&o.Principals, "principals", "admin,bu,repos", "comma-separated principals: admin, bu, repos")
+		fs.StringVar(&o.Out, "out", "", "write the samples as JSON to this file")
+		fs.BoolVar(&o.Rollups, "rollups", true, "read the finding rollups (false: the live queries)")
+		fs.BoolVar(&o.Compare, "compare", false, "compare the responses with and without rollups instead of timing")
+		fs.IntVar(&o.Burst, "burst", 0, "send this many concurrent requests per endpoint through the admission limiter instead of timing in turn")
+		fs.IntVar(&o.Admission.Concurrency, "concurrency", 4, "burst: aggregate requests at a time")
+		fs.DurationVar(&o.Admission.QueueWait, "queue-wait", 10*time.Second, "burst: wait for a slot before 503")
+		fs.DurationVar(&o.Admission.Timeout, "timeout", 30*time.Second, "burst: statement timeout")
+		_ = fs.Parse(args)
+		err = aggbench(ctx, *dsn, o)
 	case "sizes":
 		_ = fs.Parse(args)
 		err = sizes(ctx, *dsn)

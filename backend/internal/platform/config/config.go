@@ -93,6 +93,17 @@ type Config struct {
 	// RateLimitScale multiplies every API rate limit; 0 disables limiting.
 	RateLimitScale float64
 
+	// Aggregate pages (internal/platform/admission, docs/OPERATIONS.md):
+	// requests computed at a time per API process (0: unlimited), how long
+	// one waits for a slot before 503 PTH-PLAT-1014, and the
+	// statement_timeout of their queries (0: server default).
+	AggregateConcurrency int
+	AggregateQueueWait   time.Duration
+	AggregateTimeout     time.Duration
+	// FindingRollups: aggregate pages read the finding rollups (default);
+	// PATHOS_FINDING_ROLLUPS=off reads the findings table instead.
+	FindingRollups bool
+
 	// Telemetry: OTLP/HTTP endpoint (e.g. http://otel-collector:4318);
 	// empty disables export.
 	OTLPEndpoint string
@@ -240,6 +251,22 @@ func LoadFrom(getenv func(string) string) (*Config, error) {
 	}
 	c.ImportWorkDir = get("PATHOS_IMPORT_WORK_DIR", "/tmp/pathos-import")
 	c.ScanLogRetentionDays = int(num("PATHOS_SCAN_LOG_RETENTION_DAYS", "400", 360, 3650))
+	c.AggregateConcurrency = int(num("PATHOS_AGGREGATE_CONCURRENCY", "4", 0, 1000))
+	c.AggregateQueueWait = dur("PATHOS_AGGREGATE_QUEUE_WAIT", "10s")
+	c.AggregateTimeout = dur("PATHOS_AGGREGATE_TIMEOUT", "30s")
+	if c.AggregateQueueWait < 0 || c.AggregateQueueWait > 10*time.Minute {
+		errs = append(errs, errors.New("PATHOS_AGGREGATE_QUEUE_WAIT must be between 0s and 10m"))
+	}
+	if c.AggregateTimeout < 0 || c.AggregateTimeout > time.Hour {
+		errs = append(errs, errors.New("PATHOS_AGGREGATE_TIMEOUT must be between 0s (no limit) and 1h"))
+	}
+	switch v := strings.ToLower(get("PATHOS_FINDING_ROLLUPS", "on")); v {
+	case "on", "true", "1":
+		c.FindingRollups = true
+	case "off", "false", "0":
+	default:
+		errs = append(errs, fmt.Errorf("PATHOS_FINDING_ROLLUPS must be on or off, not %q", v))
+	}
 	c.ClamAVAddress = get("PATHOS_CLAMAV_ADDRESS", "")
 	c.ClamAVRequired = get("PATHOS_CLAMAV_REQUIRED", "false") == "true"
 	if c.ClamAVRequired && c.ClamAVAddress == "" {

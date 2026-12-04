@@ -16,6 +16,7 @@ import (
 	"pathos/internal/featureflags"
 	"pathos/internal/org"
 	"pathos/internal/platform/httpx"
+	"pathos/internal/rollup"
 )
 
 // Phase is one of the nine lifecycle phases of an application. HasData is
@@ -92,14 +93,29 @@ func lifecycleQuery(p *authz.Principal, where string, args []any) (string, []any
 	sub := func(sel, from, on string) string {
 		return "(SELECT " + sel + " FROM " + from + " " + fmt.Sprintf(repoJoin, on) + ")"
 	}
-	q := `SELECT a.id, a.application_key, a.name, a.onboarding_status, a.criticality,
+	// Open and total findings per application: from the per-repository
+	// rollup in one pass over the applications selected by where (whose
+	// first argument is the organization), or live.
+	findingCounts := sub("count(*) FILTER (WHERE f.status IN ('open', 'in_progress', 'needs_review'))", "findings f", "f.repository_id") + `,
+		` + sub("count(*)", "findings f", "f.repository_id")
+	with, join := "", ""
+	if rollup.Enabled() {
+		with = `WITH fc AS (
+		  SELECT r.application_id, COALESCE(sum(v.n) FILTER (WHERE v.status IN ` + rollup.OpenStatuses + `), 0)::bigint AS open, sum(v.n)::bigint AS total
+		  FROM finding_rollup_repo_v v JOIN repositories r ON r.id = v.repository_id
+		  WHERE v.organization_id = $1 AND r.archived_at IS NULL AND ` + scope + `
+		    AND r.application_id IN (SELECT a.id FROM applications a WHERE ` + where + `)
+		  GROUP BY 1) `
+		join = " LEFT JOIN fc ON fc.application_id = a.id"
+		findingCounts = "COALESCE(fc.open, 0), COALESCE(fc.total, 0)"
+	}
+	q := with + `SELECT a.id, a.application_key, a.name, a.onboarding_status, a.criticality,
 		(SELECT count(*) FROM repositories r WHERE r.application_id = a.id AND r.archived_at IS NULL AND ` + scope + `),
 		(SELECT count(*) FROM asset_onboardings o WHERE o.application_id = a.id),
 		` + sub("count(*)", "sbom_components c", "c.repository_id") + `,
 		` + sub("count(*)", "scan_jobs j", "j.repository_id") + `,
 		` + sub("max(j.finished_at)", "scan_jobs j", "j.repository_id") + `,
-		` + sub("count(*) FILTER (WHERE f.status IN ('open', 'in_progress', 'needs_review'))", "findings f", "f.repository_id") + `,
-		` + sub("count(*)", "findings f", "f.repository_id") + `,
+		` + findingCounts + `,
 		` + sub("count(*)", "ai_reviews ar JOIN findings f ON f.id = ar.finding_id", "f.repository_id") + `,
 		` + sub("count(*)", "ai_evidence_records e JOIN findings f ON f.id = e.finding_id", "f.repository_id") + `,
 		` + sub("count(*)", "human_reviews h", "h.repository_id") + `,
@@ -121,7 +137,7 @@ func lifecycleQuery(p *authz.Principal, where string, args []any) (string, []any
 		(SELECT count(*) FROM gate_decisions gd WHERE gd.application_id = a.id AND gd.outcome IN ('block', 'approval_required')),
 		(SELECT count(*) FROM monitoring_events me WHERE me.application_id = a.id AND me.created_at >= now() - interval '30 days'),
 		(SELECT count(*) FROM architecture_drifts ad WHERE ad.application_id = a.id AND ad.has_changes)
-		FROM applications a WHERE ` + where + ` AND ` + vis
+		FROM applications a` + join + ` WHERE ` + where + ` AND ` + vis
 	all := append(append(append([]any{}, args...), sargs...), vargs...)
 	return q, all
 }

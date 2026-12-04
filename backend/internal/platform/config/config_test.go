@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 )
 
 var testKey = base64.StdEncoding.EncodeToString(make([]byte, 32))
@@ -134,5 +135,28 @@ func TestSchedulerRoleNeedsOnlyTheDatabase(t *testing.T) {
 	}))
 	if err != nil {
 		t.Fatalf("scheduler role: %v", err)
+	}
+}
+
+func TestAggregateSettings(t *testing.T) {
+	c, err := LoadFrom(env(validAPIEnv()))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if c.AggregateConcurrency != 4 || c.AggregateQueueWait != 10*time.Second || c.AggregateTimeout != 30*time.Second || !c.FindingRollups {
+		t.Fatalf("defaults: %d %v %v %v", c.AggregateConcurrency, c.AggregateQueueWait, c.AggregateTimeout, c.FindingRollups)
+	}
+	m := validAPIEnv()
+	m["PATHOS_AGGREGATE_CONCURRENCY"], m["PATHOS_AGGREGATE_TIMEOUT"], m["PATHOS_FINDING_ROLLUPS"] = "0", "0s", "off"
+	if c, err = LoadFrom(env(m)); err != nil || c.AggregateConcurrency != 0 || c.AggregateTimeout != 0 || c.FindingRollups {
+		t.Fatalf("explicit values: %+v %v", c, err)
+	}
+	for k, v := range map[string]string{"PATHOS_AGGREGATE_CONCURRENCY": "-1", "PATHOS_AGGREGATE_TIMEOUT": "2h",
+		"PATHOS_AGGREGATE_QUEUE_WAIT": "-1s", "PATHOS_FINDING_ROLLUPS": "maybe"} {
+		m := validAPIEnv()
+		m[k] = v
+		if _, err := LoadFrom(env(m)); err == nil || !strings.Contains(err.Error(), k) {
+			t.Errorf("%s=%s should be rejected: %v", k, v, err)
+		}
 	}
 }

@@ -4,7 +4,7 @@ section: troubleshooting
 order: 101
 version: "1.0"
 updated: 2026-11-20
-summary: Database, queue, object storage, uploads, request handling and the generic API errors (23 codes, PTH-PLAT-*)
+summary: Database, queue, object storage, uploads, request handling and the generic API errors (25 codes, PTH-PLAT-*)
 ---
 
 # Troubleshooting: Platform
@@ -40,6 +40,8 @@ Database, queue, object storage, uploads, request handling and the generic API e
 | [PTH-PLAT-1011](#PTH-PLAT-1011) | Too many uploads in progress | warning |
 | [PTH-PLAT-1012](#PTH-PLAT-1012) | Upload checksum mismatch | error |
 | [PTH-PLAT-1013](#PTH-PLAT-1013) | Stored credential could not be decrypted | critical |
+| [PTH-PLAT-1014](#PTH-PLAT-1014) | Aggregate page busy | warning |
+| [PTH-PLAT-1015](#PTH-PLAT-1015) | Aggregate query took too long | warning |
 
 <a id="PTH-PLAT-0001"></a>
 
@@ -811,4 +813,75 @@ Database, queue, object storage, uploads, request handling and the generic API e
 **Verify**
 
 1. Test the connection; it succeeds.
+
+
+<a id="PTH-PLAT-1014"></a>
+
+## PTH-PLAT-1014: Aggregate page busy
+
+| | |
+|---|---|
+| Severity | warning |
+| Category | capacity |
+| HTTP status | 503 |
+| AI help | not offered |
+| Short codes | `aggregate_busy` |
+| Raised in | internal/platform/admission |
+
+**What it means.** The API runs a limited number of aggregate requests (dashboard, executive report, posture, lifecycle overview, SBOM inventory, saved and preview reports) at a time; this request waited for a free slot longer than allowed and was turned away.
+
+**Confirmed cause.** Every slot for aggregate requests was in use for longer than the queue wait. Confirmed automatically when this code is raised.
+
+**Probable causes**
+
+1. Many users opened dashboards or reports at the same time
+2. Aggregate queries are slow on a large dataset or an undersized database
+3. PATHOS_AGGREGATE_CONCURRENCY is set low for the load
+
+**Impact.** Only this page was not computed; lists, details and scans are not affected. The response carries Retry-After.
+
+**How to fix**
+
+1. Reload the page after a few seconds.
+2. If it happens often, check the database load and the aggregate timings (docs/OPERATIONS.md, "Aggregate pages"), then raise PATHOS_AGGREGATE_CONCURRENCY or the database resources.
+
+**Verify**
+
+1. The page loads; the API log shows no further error_code=PTH-PLAT-1014 lines.
+
+
+<a id="PTH-PLAT-1015"></a>
+
+## PTH-PLAT-1015: Aggregate query took too long
+
+| | |
+|---|---|
+| Severity | warning |
+| Category | capacity |
+| HTTP status | 503 |
+| AI help | not offered |
+| Short codes | `query_timeout` |
+| Raised in | internal/platform/httpx (statement_timeout from internal/platform/admission) |
+
+**What it means.** A database statement of an aggregate page ran longer than PATHOS_AGGREGATE_TIMEOUT and PostgreSQL cancelled it (statement_timeout).
+
+**Confirmed cause.** PostgreSQL cancelled a statement of this page after the aggregate timeout. Confirmed automatically when this code is raised.
+
+**Probable causes**
+
+1. The filters select a very large share of the findings
+2. The finding rollups are disabled (PATHOS_FINDING_ROLLUPS=off) on a large dataset
+3. The database is overloaded or short of memory
+
+**Impact.** Only this page was not computed; nothing was changed.
+
+**How to fix**
+
+1. Narrow the filters (shorter period, one business unit) and retry.
+2. Check that the finding rollups are on and the jobs service is running (docs/OPERATIONS.md, "Aggregate pages").
+3. Raise PATHOS_AGGREGATE_TIMEOUT or the database resources if the page is needed as is.
+
+**Verify**
+
+1. The page loads within the timeout.
 

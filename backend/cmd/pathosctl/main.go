@@ -38,6 +38,7 @@ import (
 	"pathos/internal/platform/logging"
 	"pathos/internal/platform/objstore"
 	"pathos/internal/review"
+	"pathos/internal/rollup"
 	"pathos/internal/scanners"
 	"pathos/internal/scans"
 	"pathos/internal/secrets"
@@ -61,6 +62,9 @@ commands:
   installation-admin grant <email> | revoke <email> | list
                       manage installation administrators (the person must have signed in once)
   organizations       list organizations with their status
+  rollups rebuild|compact|verify
+                      recompute the finding rollups of the aggregate pages from the findings
+                      table, fold their change log, or compare them with the findings table
   version             print the version and build metadata`)
 }
 
@@ -136,6 +140,8 @@ func main() {
 		err = installationAdmin(ctx, pool, os.Args[2:], log)
 	case "organizations":
 		err = listOrganizations(ctx, pool)
+	case "rollups":
+		err = rollups(ctx, pool, os.Args[2:])
 	case "migrate-artifacts":
 		if cfg.S3Bucket == "" {
 			err = fmt.Errorf("PATHOS_S3_BUCKET is not set; configure object storage first")
@@ -327,6 +333,44 @@ func listOrganizations(ctx context.Context, pool *pgxpool.Pool) error {
 	}
 	for _, o := range orgs {
 		fmt.Printf("%s\t%s\t%s\tusers=%d\trepositories=%d\t%s\n", o.Slug, o.Status, o.ID, o.Users, o.Repositories, o.Name)
+	}
+	return nil
+}
+
+// rollups maintains the finding rollups (migration 00072, docs/OPERATIONS.md
+// "Aggregate pages"). Runs as the schema owner, like migrate.
+func rollups(ctx context.Context, pool *pgxpool.Pool, args []string) error {
+	if len(args) != 1 {
+		return fmt.Errorf("usage: pathosctl rollups rebuild|compact|verify")
+	}
+	t := time.Now()
+	switch args[0] {
+	case "rebuild":
+		n, err := rollup.Rebuild(ctx, pool)
+		if err != nil {
+			return err
+		}
+		fmt.Printf("finding rollups rebuilt: %d findings in %.1f s\n", n, time.Since(t).Seconds())
+	case "compact":
+		n, err := rollup.CompactAll(ctx, pool, 50000)
+		if err != nil {
+			return err
+		}
+		fmt.Printf("finding rollup log folded: %d rows in %.1f s\n", n, time.Since(t).Seconds())
+	case "verify":
+		diffs, err := rollup.Verify(ctx, pool)
+		if err != nil {
+			return err
+		}
+		for _, d := range diffs {
+			fmt.Println(d)
+		}
+		if len(diffs) > 0 {
+			return fmt.Errorf("%d rollup rows differ from the findings table; run pathosctl rollups rebuild", len(diffs))
+		}
+		fmt.Printf("finding rollups match the findings table (%.1f s)\n", time.Since(t).Seconds())
+	default:
+		return fmt.Errorf("usage: pathosctl rollups rebuild|compact|verify")
 	}
 	return nil
 }

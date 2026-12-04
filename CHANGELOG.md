@@ -4,6 +4,14 @@ All notable changes are listed here. Versions follow [Semantic Versioning](https
 
 ## [Unreleased]
 
+### Performance
+- **Aggregate pages are fast with millions of findings.** The dashboard, executive report, posture pages, findings summary and lifecycle overview now read pre-counted findings ("finding rollups", migration 00072) instead of counting the findings table on every request. Triggers keep the rollups exact in the same transaction as every finding change; the `jobs` service folds their change log every 10 seconds. The numbers are the same as before for every caller and filter (integration tests compare each page with the live queries). With 10 million findings: see [PERFORMANCE.md](docs/PERFORMANCE.md#aggregate-pages-at-10-million-findings). `pathosctl rollups verify|rebuild|compact` checks, recomputes or folds them; `PATHOS_FINDING_ROLLUPS=off` reads the findings table again.
+- **Indexes for the remaining aggregate queries** (migration 00073, built concurrently): highest risk per repository, fixed findings by resolution time, findings by first-seen time, open findings by SLA due date with their repository (replaces `findings_sla_idx`).
+- **Admission control for aggregate pages.** At most `PATHOS_AGGREGATE_CONCURRENCY` (default 4) dashboards, executive reports, posture pages, SBOM inventories and report runs are computed at a time per API container; a request that waits longer than `PATHOS_AGGREGATE_QUEUE_WAIT` (10 s) gets `503 PTH-PLAT-1014` with `Retry-After`, and their database statements run with `statement_timeout` = `PATHOS_AGGREGATE_TIMEOUT` (30 s; `503 PTH-PLAT-1015` when exceeded). Lists, details and scans never wait for these slots. See [OPERATIONS.md](docs/OPERATIONS.md#aggregate-pages).
+- The averages behind "mean time to remediate" (dashboard, executive report) and the posture average risk are now computed as total ÷ count in SQL on every path, so the rollup and live paths agree to the last digit; displayed values are unchanged. Ties in the dashboard's top repositories and the executive report's top groups are ordered by name.
+
+**Upgrade note:** migration 00072 fills the rollups from the findings table while writes to findings wait (about 2–3 minutes per 10 million findings on the test machine); 00073 builds its indexes without blocking writes.
+
 ### Fixed
 - **Container image scans of Docker Hub images failed with "the egress proxy denied access to index.docker.io".** Docker Hub (its registry, token service and layer CDNs) is now in the default egress allowlist, like `ghcr.io`. Installations that must not pull from Docker Hub can remove those lines from `deploy/egress/allowlist.txt`.
 - **An image that does not exist was reported as a raw Trivy error.** The scan now says that the registry has no such image or that it is private (Docker Hub answers both the same way), names the reference, and tells you to check the name and tag or add credentials; with credentials, it says the registry refused them.
