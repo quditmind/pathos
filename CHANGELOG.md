@@ -4,6 +4,9 @@ All notable changes are listed here. Versions follow [Semantic Versioning](https
 
 ## [Unreleased]
 
+### Security
+- **Newly published vulnerabilities in bundled packages.** The proxy image updates OpenSSL (`libcrypto3`/`libssl3`, CVE-2026-124709) and BusyBox (CVE-2026-140044); worker-ai and worker-sast pin `cross-spawn` 7.1.0 (CVE-2026-137199) and worker-ai pins `engine.io` 6.6.12 (CVE-2026-137200) and `ws` 8.23.0 (CVE-2026-140009); worker-rea updates `libzstd1` (CVE-2026-124851). The image security gate had started failing on these after 3.0.2.
+
 ### Fixed
 - **Container image scans of Docker Hub images failed with "the egress proxy denied access to index.docker.io".** Docker Hub (its registry, token service and layer CDNs) is now in the default egress allowlist, like `ghcr.io`. Installations that must not pull from Docker Hub can remove those lines from `deploy/egress/allowlist.txt`.
 - **An image that does not exist was reported as a raw Trivy error.** The scan now says that the registry has no such image or that it is private (Docker Hub answers both the same way), names the reference, and tells you to check the name and tag or add credentials; with credentials, it says the registry refused them.
