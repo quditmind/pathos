@@ -26,6 +26,7 @@ import (
 	"pathos/internal/reporting"
 	"pathos/internal/repos"
 	"pathos/internal/risk"
+	"pathos/internal/rollup"
 	"pathos/internal/tickets"
 	"pathos/internal/vault"
 	"syscall"
@@ -42,6 +43,7 @@ import (
 	"pathos/internal/monitoring"
 	"pathos/internal/notify"
 	"pathos/internal/org"
+	"pathos/internal/platform/admission"
 	"pathos/internal/platform/config"
 	"pathos/internal/platform/crypto"
 	"pathos/internal/platform/db"
@@ -74,6 +76,7 @@ func main() {
 	}
 	log := logging.New(os.Stdout, cfg.LogLevel).With("service", "pathos", "role", string(cfg.Role), "version", buildinfo.Version, "commit", buildinfo.ShortCommit())
 	slog.SetDefault(log)
+	rollup.SetEnabled(cfg.FindingRollups)
 
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
@@ -200,7 +203,9 @@ func runAPI(ctx context.Context, cfg *config.Config, log *slog.Logger) error {
 		PublicURL: cfg.PublicURL.String(), WorkerBootstrapToken: cfg.WorkerBootstrapToken,
 		RateLimiter: rateLimiter(cfg, rdb, log), RateLimitPolicy: scaledPolicy(cfg.RateLimitScale), Artifacts: artifacts,
 		Sources: sources, Limits: importLimits(cfg), EgressProxyURL: cfg.EgressProxyURL, ConnectorCheckInterval: cfg.ConnectorCheckInterval,
-		ObjectStoreMeta: objectStoreMeta(cfg)})
+		ObjectStoreMeta: objectStoreMeta(cfg),
+		Admission: admission.New(admission.Config{Concurrency: cfg.AggregateConcurrency, QueueWait: cfg.AggregateQueueWait,
+			Timeout: cfg.AggregateTimeout}, log)})
 	srv := &http.Server{
 		Addr:              cfg.HTTPAddr,
 		Handler:           handlers.Public,
@@ -224,14 +229,15 @@ func runAPI(ctx context.Context, cfg *config.Config, log *slog.Logger) error {
 		log.Info("listening", "addr", cfg.HTTPAddr)
 		errc <- srv.ListenAndServe()
 	}()
-	if cfg.WorkerBootstrapToken != "" {
-		go func() {
-			log.Info("worker API listening", "addr", cfg.WorkerAPIAddr)
-			errc <- workerSrv.ListenAndServe()
-		}()
-	} else {
-		log.Warn("PATHOS_WORKER_BOOTSTRAP_TOKEN not set: worker API disabled, scans will stay queued")
+	// Workers register with an organization registration token or, for
+	// the default organization, with the installation bootstrap token.
+	if cfg.WorkerBootstrapToken == "" {
+		log.Warn("PATHOS_WORKER_BOOTSTRAP_TOKEN not set: only organization worker registration tokens can register workers")
 	}
+	go func() {
+		log.Info("worker API listening", "addr", cfg.WorkerAPIAddr)
+		errc <- workerSrv.ListenAndServe()
+	}()
 	select {
 	case err := <-errc:
 		return err
@@ -358,6 +364,8 @@ func runJobs(ctx context.Context, cfg *config.Config, log *slog.Logger) error {
 	// scores.
 	go server.NewIntelService(server.Deps{DB: pool, Log: log, Offline: cfg.Offline}).RunBackground(ctx)
 	go risk.RunBackground(ctx, pool, log)
+	// Finding rollups: fold the change log into the rollup tables.
+	go rollup.RunBackground(ctx, pool, log, 10*time.Second)
 	// Kubernetes and registry inventories (only connections an
 	// administrator added) and the runtime links of findings.
 	rtSvc := server.NewRuntimeService(server.Deps{DB: pool, Log: log, Secrets: store,

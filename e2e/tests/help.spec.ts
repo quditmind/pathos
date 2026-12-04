@@ -39,6 +39,8 @@ test("Help Center search, navigation, images and API reference", async ({ page }
 });
 
 test("every Help Center page renders without missing images or broken internal links", async ({ page }) => {
+  // Visits every Help Center page in turn; 45 s is too tight on a loaded CI runner.
+  test.setTimeout(180_000);
   await page.goto("/help");
   const links = await page.locator('nav[aria-label="Help topics"] a').evaluateAll((as) => as.map((a) => a.getAttribute("href")!));
   expect(links.length).toBeGreaterThanOrEqual(17);

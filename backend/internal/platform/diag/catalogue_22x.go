@@ -108,7 +108,7 @@ var entries22x = []Entry{
 			"Include the root CA (and the intermediate if the server does not send it).",
 			"For a TLS-inspecting proxy, add the proxy's CA."},
 		Verify: []string{"Test connection (or Send test for a webhook) succeeds.", "Connectors shows ca_bundle_set yes for the connection."},
-		Source: "internal/scm/tlsca.go (WithCAHint), internal/connectors/classify.go",
+		Source: "internal/scm/tlsca.go (WithCAHint, TLSDiagCode), internal/connectors/classify.go, internal/connectors/existing.go (checkWebhook, checkRegistry, checkTicket), internal/notify/webhooks.go, internal/tickets/service.go, internal/runtimectx/check.go",
 	},
 	{
 		Code: "PTH-SCAN-1101", Area: "SCAN", Category: "configuration", Severity: SevWarning,

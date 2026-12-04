@@ -66,9 +66,9 @@ def expectations():
 
 
 def run_opengrep():
-    # Every PATHOS rule pack with fixtures: the framework configuration
-    # rules and the crypto, database, AI and CI/CD packs (the baseline rules
-    # have no fixtures).
+    # Every PATHOS rule pack with fixtures: the Java and Python SAST taint
+    # rules, the framework configuration rules and the crypto, database, AI
+    # and CI/CD packs (the baseline rules have no fixtures).
     rule_files = sorted(f for f in os.listdir(RULES) if RULE_FILTER(f))
     binary = os.environ.get("OPENGREP") or shutil.which("opengrep")
     if binary:

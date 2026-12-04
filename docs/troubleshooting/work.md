@@ -4,7 +4,7 @@ section: troubleshooting
 order: 111
 version: "1.0"
 updated: 2026-11-20
-summary: Scan workers: registration, leases, sandbox and result uploads (6 codes, PTH-WORK-*)
+summary: Scan workers: registration, leases, sandbox and result uploads (10 codes, PTH-WORK-*)
 ---
 
 # Troubleshooting: Workers
@@ -23,6 +23,10 @@ Scan workers: registration, leases, sandbox and result uploads.
 | [PTH-WORK-1004](#PTH-WORK-1004) | Worker sandbox unavailable | warning |
 | [PTH-WORK-1005](#PTH-WORK-1005) | Worker could not upload a result | error |
 | [PTH-WORK-1006](#PTH-WORK-1006) | Worker offline | warning |
+| [PTH-WORK-1007](#PTH-WORK-1007) | Worker registration token is for another organization | error |
+| [PTH-WORK-1008](#PTH-WORK-1008) | Network isolation for a network: none tool is unavailable | error |
+| [PTH-WORK-1009](#PTH-WORK-1009) | ClamAV gate refused a command | warning |
+| [PTH-WORK-1010](#PTH-WORK-1010) | Scanner cache volume belongs to another organization or worker family | error |
 
 <a id="PTH-WORK-1001"></a>
 
@@ -103,20 +107,21 @@ Scan workers: registration, leases, sandbox and result uploads.
 | AI help | offered |
 | Raised in | internal/scans/worker_api.go (register) |
 
-**What it means.** Registration needs the bootstrap token (PATHOS_WORKER_BOOTSTRAP_TOKEN) and an active organization.
+**What it means.** Registration needs a valid registration token (an organization registration token, or the installation bootstrap token PATHOS_WORKER_BOOTSTRAP_TOKEN for the default organization) and an active organization.
 
 **Confirmed cause.** The bootstrap token or the organization in the registration is not valid. Confirmed automatically when this code is raised.
 
 **Probable causes**
 
 1. The worker uses another bootstrap token than the API
-2. PATHOS_WORKER_ORGANIZATION names an unknown or suspended organization
+2. The organization registration token was revoked or has expired
+3. PATHOS_WORKER_ORGANIZATION names an unknown or suspended organization
 
 **Impact.** The worker cannot take scans.
 
 **How to fix**
 
-1. Set the same PATHOS_WORKER_BOOTSTRAP_TOKEN on the API and the worker.
+1. Set the same PATHOS_WORKER_BOOTSTRAP_TOKEN on the API and the worker, or give the worker a current registration token of its organization.
 2. Check the worker's organization slug.
 
 **Verify**
@@ -223,4 +228,140 @@ Scan workers: registration, leases, sandbox and result uploads.
 **Verify**
 
 1. The worker shows online again.
+
+
+<a id="PTH-WORK-1007"></a>
+
+## PTH-WORK-1007: Worker registration token is for another organization
+
+| | |
+|---|---|
+| Severity | error |
+| Category | authorization |
+| HTTP status | 403 |
+| AI help | offered |
+| Short codes | `worker_token_other_organization` |
+| Raised in | internal/scans/worker_api.go (register), internal/scans/worker_tokens.go |
+
+**What it means.** A worker named an organization (PATHOS_WORKER_ORGANIZATION) that its registration token does not belong to. An organization registration token registers workers of its own organization only; the installation bootstrap token (PATHOS_WORKER_BOOTSTRAP_TOKEN) registers workers of the default organization only (3.0.3).
+
+**Confirmed cause.** The registration token belongs to another organization than the one the worker named. Confirmed automatically when this code is raised.
+
+**Probable causes**
+
+1. A worker of a second organization still uses the installation bootstrap token (it worked for every organization before 3.0.3)
+2. The worker was given another organization's registration token
+
+**Impact.** The worker cannot register and takes no scans.
+
+**How to fix**
+
+1. Create a registration token for the organization (`pathosctl worker-tokens create <org-slug> <name>` or POST /api/v1/worker-registration-tokens as an administrator of that organization) and set it as the worker's PATHOS_WORKER_BOOTSTRAP_TOKEN.
+2. Check the worker's PATHOS_WORKER_ORGANIZATION.
+
+**Verify**
+
+1. The worker log shows "registered" and it appears online in its organization.
+
+
+<a id="PTH-WORK-1008"></a>
+
+## PTH-WORK-1008: Network isolation for a network: none tool is unavailable
+
+| | |
+|---|---|
+| Severity | error |
+| Category | configuration |
+| HTTP status | none (background work and logs) |
+| AI help | offered |
+| Raised in | internal/worker/netns.go |
+
+**What it means.** Tools whose manifest declares network: none run in a network namespace of their own (no interface other than loopback). The worker could not create one, so it refuses to run these tools rather than run them with the worker's network access.
+
+**Confirmed cause.** Creating a user and network namespace for the tool failed (see the worker log line "tool network isolation unavailable"). Shown as confirmed only when the failing check proves it; otherwise use the probable causes.
+
+**Probable causes**
+
+1. The worker container runs with Docker's default seccomp profile instead of deploy/security/seccomp-worker.json (it blocks namespace creation)
+2. The host forbids unprivileged user namespaces (kernel.unprivileged_userns_clone=0, user.max_user_namespaces=0, or an AppArmor/SELinux policy)
+3. Kubernetes: the pod has no seccomp profile that allows user namespaces
+
+**Impact.** Tools that declare network: none fail in every scan on this worker (the scan ends partial).
+
+**How to fix**
+
+1. Use the docker-compose.yml of this release (it sets security_opt seccomp=deploy/security/seccomp-worker.json on every worker).
+2. Allow unprivileged user namespaces on the host.
+3. Only if neither is possible and you accept tools reaching the worker's networks: set PATHOS_TOOL_NETWORK_ISOLATION=off (docs/SECURITY.md).
+
+**Verify**
+
+1. The worker log shows "tool network isolation: enforced" at start.
+
+
+<a id="PTH-WORK-1009"></a>
+
+## PTH-WORK-1009: ClamAV gate refused a command
+
+| | |
+|---|---|
+| Severity | warning |
+| Category | security |
+| HTTP status | none (background work and logs) |
+| AI help | not offered |
+| Raised in | internal/ingest/clamgate.go |
+
+**What it means.** The ClamAV gate in front of clamd forwards only stream scans (INSTREAM), PING and VERSION. A client sent another command (for example SHUTDOWN, RELOAD or a file-system scan), which was refused.
+
+**Confirmed cause.** A connection to the ClamAV gate sent a command that is not allowed. Shown as confirmed only when the failing check proves it; otherwise use the probable causes.
+
+**Probable causes**
+
+1. A process on one of clamav's networks tried to control clamd
+2. A third-party client that uses other clamd commands was pointed at the gate
+
+**Impact.** None for PATHOS scans; the command did not reach clamd.
+
+**How to fix**
+
+1. Check which container connected (the gate logs the client address).
+2. Investigate an unexpected client as a security event.
+
+**Verify**
+
+1. No further refusals are logged.
+
+
+<a id="PTH-WORK-1010"></a>
+
+## PTH-WORK-1010: Scanner cache volume belongs to another organization or worker family
+
+| | |
+|---|---|
+| Severity | error |
+| Category | configuration |
+| HTTP status | none (background work and logs) |
+| AI help | offered |
+| Raised in | internal/worker/cacheowner.go |
+
+**What it means.** Every organization and worker family has its own scanner cache (vulnerability databases, tool caches), because the tools a worker runs write to it. A worker records its organization and family in the cache (.pathos-cache-owner) the first time it uses it, and refuses to start with a cache that records another one.
+
+**Confirmed cause.** The cache directory (PATHOS_CACHE_DIR, /cache) records another organization or worker family than this worker's. Confirmed automatically when this code is raised.
+
+**Probable causes**
+
+1. An edited Compose file mounts one cache volume into workers of several families
+2. Workers of two organizations use the same volume or PersistentVolumeClaim
+3. PATHOS_WORKER_ORGANIZATION or PATHOS_WORKER_FAMILY of the worker was changed
+
+**Impact.** The worker does not start, so it cannot read or poison another organization's or family's cache.
+
+**How to fix**
+
+1. Give the worker its own cache volume (docker-compose.yml of 3.0.3 has one per family: scanner_cache_<family>; run another organization's workers as their own Compose project).
+2. If the organization or family of the worker was changed on purpose, give it a new, empty cache volume.
+
+**Verify**
+
+1. The worker starts and registers.
 

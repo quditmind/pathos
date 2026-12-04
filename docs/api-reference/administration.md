@@ -332,9 +332,34 @@ List response, sorted by name:
 
 `online` means the worker contacted the API in the last 2 minutes and is not revoked. `active_jobs` counts the jobs it currently holds.
 
-**Revoke** invalidates the worker's credential and returns its running jobs to the queue. A revoked worker name cannot register again (`403 worker_revoked`) until its record is deleted. **Delete** removes the record and also requeues its running jobs; the worker can then register again with the bootstrap token. Both return `404` for an unknown worker and are audited as `worker.revoke` and `worker.delete`.
+**Revoke** invalidates the worker's credential and returns its running jobs to the queue. A revoked worker name cannot register again (`403 worker_revoked`) until its record is deleted. **Delete** removes the record and also requeues its running jobs; the worker can then register again with a registration token. Both return `404` for an unknown worker and are audited as `worker.revoke` and `worker.delete`.
 
 How workers register and receive jobs is described in [Worker protocol](worker-protocol.md).
+
+### Worker registration tokens
+
+A worker registration token (3.0.3) registers workers of the caller's organization only. Give it to the workers as their `PATHOS_WORKER_BOOTSTRAP_TOKEN`. The installation token in the API's `PATHOS_WORKER_BOOTSTRAP_TOKEN` registers workers of the default organization only. Operators can manage tokens of any organization with `pathosctl worker-tokens create|list|revoke`.
+
+| Method | Path | Permission | Description |
+|---|---|---|---|
+| `GET` | `/api/v1/worker-registration-tokens` | `scanners.manage` (org-wide) | Tokens of the organization (never the secret), with `workers`: the number of active workers registered with each |
+| `POST` | `/api/v1/worker-registration-tokens` | `scanners.manage` (org-wide) | Create a token: `{"name": "ci-workers", "expires_in_days": 90}` (`expires_in_days` 1 to 3650, or 0 for no expiry) → `201` with `token`, shown only this once |
+| `POST` | `/api/v1/worker-registration-tokens/{id}/revoke` | `scanners.manage` (org-wide) | Revoke a token → `204`. With `?revoke_workers=true` the workers registered with it are revoked too and their running jobs return to the queue |
+
+```json
+{
+  "id": "0190c0de-6666-7000-8000-000000000009",
+  "name": "ci-workers",
+  "created_at": "2026-12-04T10:00:00Z",
+  "expires_at": "2027-03-04T10:00:00Z",
+  "last_used_at": null,
+  "revoked_at": null,
+  "workers": 0,
+  "token": "pwreg_…"
+}
+```
+
+Names are unique per organization (`409`). Revoking an unknown token or another organization's token returns `404`. Audited as `worker_registration_token.create` and `worker_registration_token.revoke`; a registration records `"registration": "organization_token"` or `"installation_token"` in its `worker.register` entry.
 
 ## Secret validation settings
 

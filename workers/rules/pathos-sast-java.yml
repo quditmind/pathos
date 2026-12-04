@@ -1,0 +1,936 @@
+# PATHOS SAST rules for Java web applications (Opengrep).
+# Copyright PATHOS contributors. Licensed under the Apache License, Version 2.0.
+# Original rules written for PATHOS (see docs/ARCHITECTURE.md, D5).
+#
+# Most rules are taint rules: they report a sink only when a value that
+# comes from the HTTP request (Servlet API, Spring MVC) reaches it without a
+# sanitiser on the way. Taint is followed through the methods of the same
+# file (taint_intrafile). The sources, the common sanitisers and the
+# propagators are the same in every rule (Opengrep reads no YAML anchors, so
+# they are repeated; keep the copies in step); each rule adds the sanitisers
+# that are specific to its sink. SQL injection is reported by
+# pathos.database.java.jdbc-string-building (pathos-database.yml) and weak
+# randomness by pathos.crypto.java.insecure-random-secret.
+#
+# Known limits (Opengrep 2.0): list indexes and switch statements on
+# constants are not evaluated, and values that pass through methods of other
+# files are not followed.
+#
+# Fixtures: workers/rules-tests/sast/java (make test-rules).
+rules:
+  # ------------------------------------------------------------ injection
+  - id: pathos.java.command-injection
+    languages: [java]
+    severity: ERROR
+    message: >-
+      A value from the HTTP request reaches a command run by the operating system (Runtime.exec, ProcessBuilder),
+      as the command, an argument or an environment variable. It can run further commands or change the command's
+      behaviour (command injection). Do not build commands from request values; if unavoidable, pass a fixed
+      command as an argument array and validate the value against an allow-list.
+    metadata:
+      category: security
+      cwe: ["CWE-78: Improper Neutralization of Special Elements used in an OS Command ('OS Command Injection')"]
+      owasp: ["A03:2021 - Injection"]
+      confidence: HIGH
+      references: [https://cheatsheetseries.owasp.org/cheatsheets/OS_Command_Injection_Defense_Cheat_Sheet.html]
+      license: Apache-2.0
+    mode: taint
+    options: { taint_intrafile: true }
+    pattern-sources:
+      # Servlet API: parameters, headers, cookies, query string, body, URI.
+      - patterns:
+          - pattern-either:
+              - pattern: (javax.servlet.http.HttpServletRequest $REQ).$GET(...)
+              - pattern: (jakarta.servlet.http.HttpServletRequest $REQ).$GET(...)
+              - pattern: (javax.servlet.ServletRequest $REQ).$GET(...)
+              - pattern: (jakarta.servlet.ServletRequest $REQ).$GET(...)
+          - metavariable-regex:
+              metavariable: $GET
+              regex: ^(getParameter|getParameterValues|getParameterMap|getParameterNames|getHeader|getHeaders|getHeaderNames|getQueryString|getCookies|getInputStream|getReader|getPathInfo|getRequestURI|getRequestURL|getPart|getParts|getRemoteUser)$
+      - pattern: (javax.servlet.http.Cookie $C).getValue()
+      - pattern: (jakarta.servlet.http.Cookie $C).getValue()
+      # Spring MVC handler parameters bound from the request.
+      - patterns:
+          - pattern-either:
+              - pattern-inside: |
+                  $RET $M(..., @RequestParam $T $P, ...) { ... }
+              - pattern-inside: |
+                  $RET $M(..., @RequestParam(...) $T $P, ...) { ... }
+              - pattern-inside: |
+                  $RET $M(..., @PathVariable $T $P, ...) { ... }
+              - pattern-inside: |
+                  $RET $M(..., @PathVariable(...) $T $P, ...) { ... }
+              - pattern-inside: |
+                  $RET $M(..., @RequestHeader $T $P, ...) { ... }
+              - pattern-inside: |
+                  $RET $M(..., @RequestHeader(...) $T $P, ...) { ... }
+              - pattern-inside: |
+                  $RET $M(..., @CookieValue $T $P, ...) { ... }
+              - pattern-inside: |
+                  $RET $M(..., @CookieValue(...) $T $P, ...) { ... }
+              - pattern-inside: |
+                  $RET $M(..., @RequestBody $T $P, ...) { ... }
+          - pattern: $P
+    pattern-propagators:
+      # Collections, builders and writers that receive a value carry it.
+      - pattern: $C.add($X)
+        from: $X
+        to: $C
+      - pattern: $C.add($I, $X)
+        from: $X
+        to: $C
+      - pattern: $C.addAll($X)
+        from: $X
+        to: $C
+      - pattern: $C.append($X)
+        from: $X
+        to: $C
+      - pattern: $C.insert($I, $X)
+        from: $X
+        to: $C
+      - pattern: $C.write($X, ...)
+        from: $X
+        to: $C
+      - pattern: $C.push($X)
+        from: $X
+        to: $C
+      - pattern: $C.offer($X)
+        from: $X
+        to: $C
+    pattern-sanitizers:
+      # Conversions to numbers, booleans and UUIDs cannot carry an injection.
+      - pattern-either:
+          - pattern: Integer.parseInt(...)
+          - pattern: Integer.valueOf(...)
+          - pattern: Long.parseLong(...)
+          - pattern: Long.valueOf(...)
+          - pattern: Double.parseDouble(...)
+          - pattern: Float.parseFloat(...)
+          - pattern: Short.parseShort(...)
+          - pattern: Boolean.parseBoolean(...)
+          - pattern: Boolean.valueOf(...)
+          - pattern: java.util.UUID.fromString(...)
+          - pattern: (String $S).length()
+          - pattern: (String $S).isEmpty()
+          - pattern: (String $S).equals(...)
+          - pattern: (String $S).equalsIgnoreCase(...)
+          - pattern: (String $S).hashCode()
+    pattern-sinks:
+      - patterns:
+          - pattern-either:
+              - pattern: (java.lang.Runtime $R).exec($CMD, ...)
+              - pattern: (java.lang.Runtime $R).exec($ARGS, $CMD, ...)
+              - pattern: (Runtime $R).exec($CMD, ...)
+              - pattern: (Runtime $R).exec($ARGS, $CMD, ...)
+              - pattern: Runtime.getRuntime().exec($CMD, ...)
+              - pattern: Runtime.getRuntime().exec($ARGS, $CMD, ...)
+              - pattern: new ProcessBuilder($CMD, ...)
+              - pattern: new ProcessBuilder(..., $CMD)
+              - pattern: (java.lang.ProcessBuilder $PB).command($CMD, ...)
+              - pattern: (java.lang.ProcessBuilder $PB).command(..., $CMD)
+              - pattern: (ProcessBuilder $PB).command($CMD, ...)
+              - pattern: (ProcessBuilder $PB).command(..., $CMD)
+          - focus-metavariable: $CMD
+
+  - id: pathos.java.path-traversal
+    languages: [java]
+    severity: ERROR
+    message: >-
+      A value from the HTTP request is used as (part of) a file system path (java.io.File, file streams, NIO
+      Paths/Files). With "../" or an absolute path it can reach files outside the intended directory (path
+      traversal). Reduce the value to a file name (FilenameUtils.getName, Path.getFileName) or normalise the path and
+      check that it stays inside the base directory before using it.
+    metadata:
+      category: security
+      cwe: ["CWE-22: Improper Limitation of a Pathname to a Restricted Directory ('Path Traversal')"]
+      owasp: ["A01:2021 - Broken Access Control"]
+      confidence: MEDIUM
+      references: [https://owasp.org/www-community/attacks/Path_Traversal]
+      license: Apache-2.0
+    mode: taint
+    options: { taint_intrafile: true }
+    pattern-sources:
+      # Servlet API: parameters, headers, cookies, query string, body, URI.
+      - patterns:
+          - pattern-either:
+              - pattern: (javax.servlet.http.HttpServletRequest $REQ).$GET(...)
+              - pattern: (jakarta.servlet.http.HttpServletRequest $REQ).$GET(...)
+              - pattern: (javax.servlet.ServletRequest $REQ).$GET(...)
+              - pattern: (jakarta.servlet.ServletRequest $REQ).$GET(...)
+          - metavariable-regex:
+              metavariable: $GET
+              regex: ^(getParameter|getParameterValues|getParameterMap|getParameterNames|getHeader|getHeaders|getHeaderNames|getQueryString|getCookies|getInputStream|getReader|getPathInfo|getRequestURI|getRequestURL|getPart|getParts|getRemoteUser)$
+      - pattern: (javax.servlet.http.Cookie $C).getValue()
+      - pattern: (jakarta.servlet.http.Cookie $C).getValue()
+      # Spring MVC handler parameters bound from the request.
+      - patterns:
+          - pattern-either:
+              - pattern-inside: |
+                  $RET $M(..., @RequestParam $T $P, ...) { ... }
+              - pattern-inside: |
+                  $RET $M(..., @RequestParam(...) $T $P, ...) { ... }
+              - pattern-inside: |
+                  $RET $M(..., @PathVariable $T $P, ...) { ... }
+              - pattern-inside: |
+                  $RET $M(..., @PathVariable(...) $T $P, ...) { ... }
+              - pattern-inside: |
+                  $RET $M(..., @RequestHeader $T $P, ...) { ... }
+              - pattern-inside: |
+                  $RET $M(..., @RequestHeader(...) $T $P, ...) { ... }
+              - pattern-inside: |
+                  $RET $M(..., @CookieValue $T $P, ...) { ... }
+              - pattern-inside: |
+                  $RET $M(..., @CookieValue(...) $T $P, ...) { ... }
+              - pattern-inside: |
+                  $RET $M(..., @RequestBody $T $P, ...) { ... }
+          - pattern: $P
+    pattern-propagators:
+      # Collections, builders and writers that receive a value carry it.
+      - pattern: $C.add($X)
+        from: $X
+        to: $C
+      - pattern: $C.add($I, $X)
+        from: $X
+        to: $C
+      - pattern: $C.addAll($X)
+        from: $X
+        to: $C
+      - pattern: $C.append($X)
+        from: $X
+        to: $C
+      - pattern: $C.insert($I, $X)
+        from: $X
+        to: $C
+      - pattern: $C.write($X, ...)
+        from: $X
+        to: $C
+      - pattern: $C.push($X)
+        from: $X
+        to: $C
+      - pattern: $C.offer($X)
+        from: $X
+        to: $C
+    pattern-sanitizers:
+      # Conversions to numbers, booleans and UUIDs cannot carry an injection.
+      - pattern-either:
+          - pattern: Integer.parseInt(...)
+          - pattern: Integer.valueOf(...)
+          - pattern: Long.parseLong(...)
+          - pattern: Long.valueOf(...)
+          - pattern: Double.parseDouble(...)
+          - pattern: Float.parseFloat(...)
+          - pattern: Short.parseShort(...)
+          - pattern: Boolean.parseBoolean(...)
+          - pattern: Boolean.valueOf(...)
+          - pattern: java.util.UUID.fromString(...)
+          - pattern: (String $S).length()
+          - pattern: (String $S).isEmpty()
+          - pattern: (String $S).equals(...)
+          - pattern: (String $S).equalsIgnoreCase(...)
+          - pattern: (String $S).hashCode()
+      - pattern-either:
+          - pattern: org.apache.commons.io.FilenameUtils.getName(...)
+          - pattern: org.apache.commons.io.FilenameUtils.getBaseName(...)
+          - pattern: (java.io.File $F).getName()
+          - pattern: (java.nio.file.Path $P).getFileName()
+          - pattern: org.springframework.util.StringUtils.cleanPath(...)
+    pattern-sinks:
+      - patterns:
+          - pattern-either:
+              - pattern: new java.io.File($P, ...)
+              - pattern: new java.io.File($PARENT, $P)
+              - pattern: new java.io.FileInputStream($P, ...)
+              - pattern: new java.io.FileOutputStream($P, ...)
+              - pattern: new java.io.FileReader($P, ...)
+              - pattern: new java.io.FileWriter($P, ...)
+              - pattern: new java.io.RandomAccessFile($P, ...)
+              - pattern: new java.io.PrintWriter((String $P), ...)
+              - pattern: java.nio.file.Paths.get($P, ...)
+              - pattern: java.nio.file.Paths.get($FIRST, ..., $P, ...)
+              - pattern: java.nio.file.Path.of($P, ...)
+              - pattern: java.nio.file.Path.of($FIRST, ..., $P, ...)
+              - pattern: (java.nio.file.Path $BASE).resolve($P)
+              - pattern: (java.nio.file.Path $BASE).resolveSibling($P)
+              - pattern: new java.net.URI($P).getPath()
+              - pattern: (javax.servlet.ServletContext $CTX).getResourceAsStream($P)
+              - pattern: (javax.servlet.ServletContext $CTX).getRealPath($P)
+              - pattern: (java.lang.ClassLoader $CL).getResourceAsStream($P)
+          - focus-metavariable: $P
+
+  - id: pathos.java.ldap-injection
+    languages: [java]
+    severity: ERROR
+    message: >-
+      A value from the HTTP request is built into an LDAP search filter or name (JNDI DirContext, Spring
+      LdapTemplate). It can change the query (LDAP injection), for example to match every entry. Escape the value
+      for a filter (Spring LdapEncoder.filterEncode, ESAPI encodeForLDAP) or use a parameterised filter with {0}
+      placeholders and filter arguments.
+    metadata:
+      category: security
+      cwe: ["CWE-90: Improper Neutralization of Special Elements used in an LDAP Query ('LDAP Injection')"]
+      owasp: ["A03:2021 - Injection"]
+      confidence: HIGH
+      references: [https://cheatsheetseries.owasp.org/cheatsheets/LDAP_Injection_Prevention_Cheat_Sheet.html]
+      license: Apache-2.0
+    mode: taint
+    options: { taint_intrafile: true }
+    pattern-sources:
+      # Servlet API: parameters, headers, cookies, query string, body, URI.
+      - patterns:
+          - pattern-either:
+              - pattern: (javax.servlet.http.HttpServletRequest $REQ).$GET(...)
+              - pattern: (jakarta.servlet.http.HttpServletRequest $REQ).$GET(...)
+              - pattern: (javax.servlet.ServletRequest $REQ).$GET(...)
+              - pattern: (jakarta.servlet.ServletRequest $REQ).$GET(...)
+          - metavariable-regex:
+              metavariable: $GET
+              regex: ^(getParameter|getParameterValues|getParameterMap|getParameterNames|getHeader|getHeaders|getHeaderNames|getQueryString|getCookies|getInputStream|getReader|getPathInfo|getRequestURI|getRequestURL|getPart|getParts|getRemoteUser)$
+      - pattern: (javax.servlet.http.Cookie $C).getValue()
+      - pattern: (jakarta.servlet.http.Cookie $C).getValue()
+      # Spring MVC handler parameters bound from the request.
+      - patterns:
+          - pattern-either:
+              - pattern-inside: |
+                  $RET $M(..., @RequestParam $T $P, ...) { ... }
+              - pattern-inside: |
+                  $RET $M(..., @RequestParam(...) $T $P, ...) { ... }
+              - pattern-inside: |
+                  $RET $M(..., @PathVariable $T $P, ...) { ... }
+              - pattern-inside: |
+                  $RET $M(..., @PathVariable(...) $T $P, ...) { ... }
+              - pattern-inside: |
+                  $RET $M(..., @RequestHeader $T $P, ...) { ... }
+              - pattern-inside: |
+                  $RET $M(..., @RequestHeader(...) $T $P, ...) { ... }
+              - pattern-inside: |
+                  $RET $M(..., @CookieValue $T $P, ...) { ... }
+              - pattern-inside: |
+                  $RET $M(..., @CookieValue(...) $T $P, ...) { ... }
+              - pattern-inside: |
+                  $RET $M(..., @RequestBody $T $P, ...) { ... }
+          - pattern: $P
+    pattern-propagators:
+      # Collections, builders and writers that receive a value carry it.
+      - pattern: $C.add($X)
+        from: $X
+        to: $C
+      - pattern: $C.add($I, $X)
+        from: $X
+        to: $C
+      - pattern: $C.addAll($X)
+        from: $X
+        to: $C
+      - pattern: $C.append($X)
+        from: $X
+        to: $C
+      - pattern: $C.insert($I, $X)
+        from: $X
+        to: $C
+      - pattern: $C.write($X, ...)
+        from: $X
+        to: $C
+      - pattern: $C.push($X)
+        from: $X
+        to: $C
+      - pattern: $C.offer($X)
+        from: $X
+        to: $C
+    pattern-sanitizers:
+      # Conversions to numbers, booleans and UUIDs cannot carry an injection.
+      - pattern-either:
+          - pattern: Integer.parseInt(...)
+          - pattern: Integer.valueOf(...)
+          - pattern: Long.parseLong(...)
+          - pattern: Long.valueOf(...)
+          - pattern: Double.parseDouble(...)
+          - pattern: Float.parseFloat(...)
+          - pattern: Short.parseShort(...)
+          - pattern: Boolean.parseBoolean(...)
+          - pattern: Boolean.valueOf(...)
+          - pattern: java.util.UUID.fromString(...)
+          - pattern: (String $S).length()
+          - pattern: (String $S).isEmpty()
+          - pattern: (String $S).equals(...)
+          - pattern: (String $S).equalsIgnoreCase(...)
+          - pattern: (String $S).hashCode()
+      - pattern-either:
+          - pattern: org.springframework.ldap.support.LdapEncoder.filterEncode(...)
+          - pattern: org.springframework.ldap.support.LdapEncoder.nameEncode(...)
+          - pattern: org.owasp.esapi.ESAPI.encoder().encodeForLDAP(...)
+          - pattern: org.owasp.esapi.ESAPI.encoder().encodeForDN(...)
+    pattern-sinks:
+      - patterns:
+          - pattern-either:
+              - pattern: (javax.naming.directory.DirContext $CTX).search($NAME, $Q, ...)
+              - pattern: (javax.naming.directory.InitialDirContext $CTX).search($NAME, $Q, ...)
+              - pattern: (javax.naming.ldap.LdapContext $CTX).search($NAME, $Q, ...)
+              - pattern: (javax.naming.ldap.InitialLdapContext $CTX).search($NAME, $Q, ...)
+              - pattern: (javax.naming.directory.DirContext $CTX).search($Q, ...)
+              - pattern: (javax.naming.directory.InitialDirContext $CTX).search($Q, ...)
+              - pattern: (javax.naming.Context $CTX).lookup($Q)
+              - pattern: (org.springframework.ldap.core.LdapTemplate $T).search($NAME, $Q, ...)
+              - pattern: (org.springframework.ldap.core.LdapTemplate $T).authenticate($NAME, $Q, ...)
+              - pattern: (org.springframework.ldap.core.LdapTemplate $T).searchForObject($NAME, $Q, ...)
+          - focus-metavariable: $Q
+
+  - id: pathos.java.xpath-injection
+    languages: [java]
+    severity: ERROR
+    message: >-
+      A value from the HTTP request is built into an XPath expression (javax.xml.xpath). It can change the
+      expression (XPath injection) and read other parts of the document. Bind the value as an XPath variable
+      (XPath.setXPathVariableResolver) instead of concatenating it into the expression.
+    metadata:
+      category: security
+      cwe: ["CWE-643: Improper Neutralization of Data within XPath Expressions ('XPath Injection')"]
+      owasp: ["A03:2021 - Injection"]
+      confidence: HIGH
+      references: [https://owasp.org/www-community/attacks/XPATH_Injection]
+      license: Apache-2.0
+    mode: taint
+    options: { taint_intrafile: true }
+    pattern-sources:
+      # Servlet API: parameters, headers, cookies, query string, body, URI.
+      - patterns:
+          - pattern-either:
+              - pattern: (javax.servlet.http.HttpServletRequest $REQ).$GET(...)
+              - pattern: (jakarta.servlet.http.HttpServletRequest $REQ).$GET(...)
+              - pattern: (javax.servlet.ServletRequest $REQ).$GET(...)
+              - pattern: (jakarta.servlet.ServletRequest $REQ).$GET(...)
+          - metavariable-regex:
+              metavariable: $GET
+              regex: ^(getParameter|getParameterValues|getParameterMap|getParameterNames|getHeader|getHeaders|getHeaderNames|getQueryString|getCookies|getInputStream|getReader|getPathInfo|getRequestURI|getRequestURL|getPart|getParts|getRemoteUser)$
+      - pattern: (javax.servlet.http.Cookie $C).getValue()
+      - pattern: (jakarta.servlet.http.Cookie $C).getValue()
+      # Spring MVC handler parameters bound from the request.
+      - patterns:
+          - pattern-either:
+              - pattern-inside: |
+                  $RET $M(..., @RequestParam $T $P, ...) { ... }
+              - pattern-inside: |
+                  $RET $M(..., @RequestParam(...) $T $P, ...) { ... }
+              - pattern-inside: |
+                  $RET $M(..., @PathVariable $T $P, ...) { ... }
+              - pattern-inside: |
+                  $RET $M(..., @PathVariable(...) $T $P, ...) { ... }
+              - pattern-inside: |
+                  $RET $M(..., @RequestHeader $T $P, ...) { ... }
+              - pattern-inside: |
+                  $RET $M(..., @RequestHeader(...) $T $P, ...) { ... }
+              - pattern-inside: |
+                  $RET $M(..., @CookieValue $T $P, ...) { ... }
+              - pattern-inside: |
+                  $RET $M(..., @CookieValue(...) $T $P, ...) { ... }
+              - pattern-inside: |
+                  $RET $M(..., @RequestBody $T $P, ...) { ... }
+          - pattern: $P
+    pattern-propagators:
+      # Collections, builders and writers that receive a value carry it.
+      - pattern: $C.add($X)
+        from: $X
+        to: $C
+      - pattern: $C.add($I, $X)
+        from: $X
+        to: $C
+      - pattern: $C.addAll($X)
+        from: $X
+        to: $C
+      - pattern: $C.append($X)
+        from: $X
+        to: $C
+      - pattern: $C.insert($I, $X)
+        from: $X
+        to: $C
+      - pattern: $C.write($X, ...)
+        from: $X
+        to: $C
+      - pattern: $C.push($X)
+        from: $X
+        to: $C
+      - pattern: $C.offer($X)
+        from: $X
+        to: $C
+    pattern-sanitizers:
+      # Conversions to numbers, booleans and UUIDs cannot carry an injection.
+      - pattern-either:
+          - pattern: Integer.parseInt(...)
+          - pattern: Integer.valueOf(...)
+          - pattern: Long.parseLong(...)
+          - pattern: Long.valueOf(...)
+          - pattern: Double.parseDouble(...)
+          - pattern: Float.parseFloat(...)
+          - pattern: Short.parseShort(...)
+          - pattern: Boolean.parseBoolean(...)
+          - pattern: Boolean.valueOf(...)
+          - pattern: java.util.UUID.fromString(...)
+          - pattern: (String $S).length()
+          - pattern: (String $S).isEmpty()
+          - pattern: (String $S).equals(...)
+          - pattern: (String $S).equalsIgnoreCase(...)
+          - pattern: (String $S).hashCode()
+      - pattern: org.owasp.esapi.ESAPI.encoder().encodeForXPath(...)
+    pattern-sinks:
+      - patterns:
+          - pattern-either:
+              - pattern: (javax.xml.xpath.XPath $XP).evaluate($EXPR, ...)
+              - pattern: (javax.xml.xpath.XPath $XP).compile($EXPR)
+              - pattern: (javax.xml.xpath.XPath $XP).evaluateExpression($EXPR, ...)
+          - focus-metavariable: $EXPR
+
+  - id: pathos.java.reflected-xss
+    languages: [java]
+    severity: ERROR
+    message: >-
+      A value from the HTTP request is written to the HTTP response without HTML encoding (reflected cross-site
+      scripting). Encode it for the output context (OWASP Java Encoder Encode.forHtml, Spring HtmlUtils.htmlEscape,
+      StringEscapeUtils.escapeHtml4) or render it with an auto-escaping template.
+    metadata:
+      category: security
+      cwe: ["CWE-79: Improper Neutralization of Input During Web Page Generation ('Cross-site Scripting')"]
+      owasp: ["A03:2021 - Injection"]
+      confidence: MEDIUM
+      references: [https://cheatsheetseries.owasp.org/cheatsheets/Cross_Site_Scripting_Prevention_Cheat_Sheet.html]
+      license: Apache-2.0
+    mode: taint
+    options: { taint_intrafile: true }
+    pattern-sources:
+      # Servlet API: parameters, headers, cookies, query string, body, URI.
+      - patterns:
+          - pattern-either:
+              - pattern: (javax.servlet.http.HttpServletRequest $REQ).$GET(...)
+              - pattern: (jakarta.servlet.http.HttpServletRequest $REQ).$GET(...)
+              - pattern: (javax.servlet.ServletRequest $REQ).$GET(...)
+              - pattern: (jakarta.servlet.ServletRequest $REQ).$GET(...)
+          - metavariable-regex:
+              metavariable: $GET
+              regex: ^(getParameter|getParameterValues|getParameterMap|getParameterNames|getHeader|getHeaders|getHeaderNames|getQueryString|getCookies|getInputStream|getReader|getPathInfo|getRequestURI|getRequestURL|getPart|getParts|getRemoteUser)$
+      - pattern: (javax.servlet.http.Cookie $C).getValue()
+      - pattern: (jakarta.servlet.http.Cookie $C).getValue()
+      # Spring MVC handler parameters bound from the request.
+      - patterns:
+          - pattern-either:
+              - pattern-inside: |
+                  $RET $M(..., @RequestParam $T $P, ...) { ... }
+              - pattern-inside: |
+                  $RET $M(..., @RequestParam(...) $T $P, ...) { ... }
+              - pattern-inside: |
+                  $RET $M(..., @PathVariable $T $P, ...) { ... }
+              - pattern-inside: |
+                  $RET $M(..., @PathVariable(...) $T $P, ...) { ... }
+              - pattern-inside: |
+                  $RET $M(..., @RequestHeader $T $P, ...) { ... }
+              - pattern-inside: |
+                  $RET $M(..., @RequestHeader(...) $T $P, ...) { ... }
+              - pattern-inside: |
+                  $RET $M(..., @CookieValue $T $P, ...) { ... }
+              - pattern-inside: |
+                  $RET $M(..., @CookieValue(...) $T $P, ...) { ... }
+              - pattern-inside: |
+                  $RET $M(..., @RequestBody $T $P, ...) { ... }
+          - pattern: $P
+    pattern-propagators:
+      # Collections, builders and writers that receive a value carry it.
+      - pattern: $C.add($X)
+        from: $X
+        to: $C
+      - pattern: $C.add($I, $X)
+        from: $X
+        to: $C
+      - pattern: $C.addAll($X)
+        from: $X
+        to: $C
+      - pattern: $C.append($X)
+        from: $X
+        to: $C
+      - pattern: $C.insert($I, $X)
+        from: $X
+        to: $C
+      - pattern: $C.write($X, ...)
+        from: $X
+        to: $C
+      - pattern: $C.push($X)
+        from: $X
+        to: $C
+      - pattern: $C.offer($X)
+        from: $X
+        to: $C
+    pattern-sanitizers:
+      # Conversions to numbers, booleans and UUIDs cannot carry an injection.
+      - pattern-either:
+          - pattern: Integer.parseInt(...)
+          - pattern: Integer.valueOf(...)
+          - pattern: Long.parseLong(...)
+          - pattern: Long.valueOf(...)
+          - pattern: Double.parseDouble(...)
+          - pattern: Float.parseFloat(...)
+          - pattern: Short.parseShort(...)
+          - pattern: Boolean.parseBoolean(...)
+          - pattern: Boolean.valueOf(...)
+          - pattern: java.util.UUID.fromString(...)
+          - pattern: (String $S).length()
+          - pattern: (String $S).isEmpty()
+          - pattern: (String $S).equals(...)
+          - pattern: (String $S).equalsIgnoreCase(...)
+          - pattern: (String $S).hashCode()
+      - pattern-either:
+          - pattern: org.owasp.encoder.Encode.$FOR(...)
+          - pattern: org.owasp.esapi.ESAPI.encoder().encodeForHTML(...)
+          - pattern: org.owasp.esapi.ESAPI.encoder().encodeForHTMLAttribute(...)
+          - pattern: org.owasp.esapi.ESAPI.encoder().encodeForJavaScript(...)
+          - pattern: org.springframework.web.util.HtmlUtils.htmlEscape(...)
+          - pattern: org.apache.commons.lang.StringEscapeUtils.escapeHtml(...)
+          - pattern: org.apache.commons.lang3.StringEscapeUtils.escapeHtml4(...)
+          - pattern: org.apache.commons.text.StringEscapeUtils.escapeHtml4(...)
+          - pattern: org.jsoup.Jsoup.clean(...)
+    pattern-sinks:
+      - patterns:
+          - pattern-either:
+              - pattern: (javax.servlet.http.HttpServletResponse $RESP).getWriter().$W(...)
+              - pattern: (jakarta.servlet.http.HttpServletResponse $RESP).getWriter().$W(...)
+              - pattern: (javax.servlet.ServletResponse $RESP).getWriter().$W(...)
+              - pattern: (javax.servlet.http.HttpServletResponse $RESP).getOutputStream().$W(...)
+              - patterns:
+                  - pattern-either:
+                      - pattern-inside: |
+                          java.io.PrintWriter $OUT = (javax.servlet.http.HttpServletResponse $RESP).getWriter();
+                          ...
+                      - pattern-inside: |
+                          java.io.PrintWriter $OUT = (jakarta.servlet.http.HttpServletResponse $RESP).getWriter();
+                          ...
+                  - pattern: $OUT.$W(...)
+          - metavariable-regex:
+              metavariable: $W
+              regex: ^(print|println|write|format|printf|append)$
+          # Not when the response was declared as JSON or plain text.
+          - pattern-not-inside: |
+              $RESP2.setContentType("=~/(?i)^\s*(application/(json|problem\+json)|text/plain)/");
+              ...
+          # The arguments of the write call are the sink.
+          - pattern: $SINK.$W(..., $ARG, ...)
+          - focus-metavariable: $ARG
+
+  - id: pathos.java.trust-boundary-violation
+    languages: [java]
+    severity: WARNING
+    message: >-
+      A value from the HTTP request is stored in the HTTP session (setAttribute, putValue). Later code usually trusts
+      session data (it was put there by the application), so unvalidated request data in the session crosses a trust
+      boundary. Validate the value before storing it.
+    metadata:
+      category: security
+      cwe: ["CWE-501: Trust Boundary Violation"]
+      confidence: MEDIUM
+      references: [https://cwe.mitre.org/data/definitions/501.html]
+      license: Apache-2.0
+    mode: taint
+    options: { taint_intrafile: true }
+    pattern-sources:
+      # Servlet API: parameters, headers, cookies, query string, body, URI.
+      - patterns:
+          - pattern-either:
+              - pattern: (javax.servlet.http.HttpServletRequest $REQ).$GET(...)
+              - pattern: (jakarta.servlet.http.HttpServletRequest $REQ).$GET(...)
+              - pattern: (javax.servlet.ServletRequest $REQ).$GET(...)
+              - pattern: (jakarta.servlet.ServletRequest $REQ).$GET(...)
+          - metavariable-regex:
+              metavariable: $GET
+              regex: ^(getParameter|getParameterValues|getParameterMap|getParameterNames|getHeader|getHeaders|getHeaderNames|getQueryString|getCookies|getInputStream|getReader|getPathInfo|getRequestURI|getRequestURL|getPart|getParts|getRemoteUser)$
+      - pattern: (javax.servlet.http.Cookie $C).getValue()
+      - pattern: (jakarta.servlet.http.Cookie $C).getValue()
+      # Spring MVC handler parameters bound from the request.
+      - patterns:
+          - pattern-either:
+              - pattern-inside: |
+                  $RET $M(..., @RequestParam $T $P, ...) { ... }
+              - pattern-inside: |
+                  $RET $M(..., @RequestParam(...) $T $P, ...) { ... }
+              - pattern-inside: |
+                  $RET $M(..., @PathVariable $T $P, ...) { ... }
+              - pattern-inside: |
+                  $RET $M(..., @PathVariable(...) $T $P, ...) { ... }
+              - pattern-inside: |
+                  $RET $M(..., @RequestHeader $T $P, ...) { ... }
+              - pattern-inside: |
+                  $RET $M(..., @RequestHeader(...) $T $P, ...) { ... }
+              - pattern-inside: |
+                  $RET $M(..., @CookieValue $T $P, ...) { ... }
+              - pattern-inside: |
+                  $RET $M(..., @CookieValue(...) $T $P, ...) { ... }
+              - pattern-inside: |
+                  $RET $M(..., @RequestBody $T $P, ...) { ... }
+          - pattern: $P
+    pattern-propagators:
+      # Collections, builders and writers that receive a value carry it.
+      - pattern: $C.add($X)
+        from: $X
+        to: $C
+      - pattern: $C.add($I, $X)
+        from: $X
+        to: $C
+      - pattern: $C.addAll($X)
+        from: $X
+        to: $C
+      - pattern: $C.append($X)
+        from: $X
+        to: $C
+      - pattern: $C.insert($I, $X)
+        from: $X
+        to: $C
+      - pattern: $C.write($X, ...)
+        from: $X
+        to: $C
+      - pattern: $C.push($X)
+        from: $X
+        to: $C
+      - pattern: $C.offer($X)
+        from: $X
+        to: $C
+    pattern-sanitizers:
+      # Conversions to numbers, booleans and UUIDs cannot carry an injection.
+      - pattern-either:
+          - pattern: Integer.parseInt(...)
+          - pattern: Integer.valueOf(...)
+          - pattern: Long.parseLong(...)
+          - pattern: Long.valueOf(...)
+          - pattern: Double.parseDouble(...)
+          - pattern: Float.parseFloat(...)
+          - pattern: Short.parseShort(...)
+          - pattern: Boolean.parseBoolean(...)
+          - pattern: Boolean.valueOf(...)
+          - pattern: java.util.UUID.fromString(...)
+          - pattern: (String $S).length()
+          - pattern: (String $S).isEmpty()
+          - pattern: (String $S).equals(...)
+          - pattern: (String $S).equalsIgnoreCase(...)
+          - pattern: (String $S).hashCode()
+    pattern-sinks:
+      # The attribute value and the attribute name.
+      - patterns:
+          - pattern-either:
+              - pattern: (javax.servlet.http.HttpSession $S).$SET($NAME, $V)
+              - pattern: (jakarta.servlet.http.HttpSession $S).$SET($NAME, $V)
+              - pattern: (javax.servlet.http.HttpServletRequest $R).getSession(...).$SET($NAME, $V)
+              - pattern: (jakarta.servlet.http.HttpServletRequest $R).getSession(...).$SET($NAME, $V)
+              - pattern: (javax.servlet.http.HttpSession $S).$SET($V, $VALUE)
+              - pattern: (jakarta.servlet.http.HttpSession $S).$SET($V, $VALUE)
+              - pattern: (javax.servlet.http.HttpServletRequest $R).getSession(...).$SET($V, $VALUE)
+              - pattern: (jakarta.servlet.http.HttpServletRequest $R).getSession(...).$SET($V, $VALUE)
+          - metavariable-regex:
+              metavariable: $SET
+              regex: ^(setAttribute|putValue)$
+          - focus-metavariable: $V
+
+  - id: pathos.java.ssrf
+    languages: [java]
+    severity: ERROR
+    message: >-
+      A value from the HTTP request is used as the URL of an outgoing request (java.net.URL, HttpClient, Spring
+      RestTemplate/WebClient). An attacker can make the server call internal services or cloud metadata endpoints
+      (server-side request forgery). Build the URL from fixed parts and allow-list the host.
+    metadata:
+      category: security
+      cwe: ["CWE-918: Server-Side Request Forgery (SSRF)"]
+      owasp: ["A10:2021 - Server-Side Request Forgery"]
+      confidence: MEDIUM
+      references: [https://cheatsheetseries.owasp.org/cheatsheets/Server_Side_Request_Forgery_Prevention_Cheat_Sheet.html]
+      license: Apache-2.0
+    mode: taint
+    options: { taint_intrafile: true }
+    pattern-sources:
+      # Servlet API: parameters, headers, cookies, query string, body, URI.
+      - patterns:
+          - pattern-either:
+              - pattern: (javax.servlet.http.HttpServletRequest $REQ).$GET(...)
+              - pattern: (jakarta.servlet.http.HttpServletRequest $REQ).$GET(...)
+              - pattern: (javax.servlet.ServletRequest $REQ).$GET(...)
+              - pattern: (jakarta.servlet.ServletRequest $REQ).$GET(...)
+          - metavariable-regex:
+              metavariable: $GET
+              regex: ^(getParameter|getParameterValues|getParameterMap|getParameterNames|getHeader|getHeaders|getHeaderNames|getQueryString|getCookies|getInputStream|getReader|getPathInfo|getRequestURI|getRequestURL|getPart|getParts|getRemoteUser)$
+      - pattern: (javax.servlet.http.Cookie $C).getValue()
+      - pattern: (jakarta.servlet.http.Cookie $C).getValue()
+      # Spring MVC handler parameters bound from the request.
+      - patterns:
+          - pattern-either:
+              - pattern-inside: |
+                  $RET $M(..., @RequestParam $T $P, ...) { ... }
+              - pattern-inside: |
+                  $RET $M(..., @RequestParam(...) $T $P, ...) { ... }
+              - pattern-inside: |
+                  $RET $M(..., @PathVariable $T $P, ...) { ... }
+              - pattern-inside: |
+                  $RET $M(..., @PathVariable(...) $T $P, ...) { ... }
+              - pattern-inside: |
+                  $RET $M(..., @RequestHeader $T $P, ...) { ... }
+              - pattern-inside: |
+                  $RET $M(..., @RequestHeader(...) $T $P, ...) { ... }
+              - pattern-inside: |
+                  $RET $M(..., @CookieValue $T $P, ...) { ... }
+              - pattern-inside: |
+                  $RET $M(..., @CookieValue(...) $T $P, ...) { ... }
+              - pattern-inside: |
+                  $RET $M(..., @RequestBody $T $P, ...) { ... }
+          - pattern: $P
+    pattern-propagators:
+      # Collections, builders and writers that receive a value carry it.
+      - pattern: $C.add($X)
+        from: $X
+        to: $C
+      - pattern: $C.add($I, $X)
+        from: $X
+        to: $C
+      - pattern: $C.addAll($X)
+        from: $X
+        to: $C
+      - pattern: $C.append($X)
+        from: $X
+        to: $C
+      - pattern: $C.insert($I, $X)
+        from: $X
+        to: $C
+      - pattern: $C.write($X, ...)
+        from: $X
+        to: $C
+      - pattern: $C.push($X)
+        from: $X
+        to: $C
+      - pattern: $C.offer($X)
+        from: $X
+        to: $C
+    pattern-sanitizers:
+      # Conversions to numbers, booleans and UUIDs cannot carry an injection.
+      - pattern-either:
+          - pattern: Integer.parseInt(...)
+          - pattern: Integer.valueOf(...)
+          - pattern: Long.parseLong(...)
+          - pattern: Long.valueOf(...)
+          - pattern: Double.parseDouble(...)
+          - pattern: Float.parseFloat(...)
+          - pattern: Short.parseShort(...)
+          - pattern: Boolean.parseBoolean(...)
+          - pattern: Boolean.valueOf(...)
+          - pattern: java.util.UUID.fromString(...)
+          - pattern: (String $S).length()
+          - pattern: (String $S).isEmpty()
+          - pattern: (String $S).equals(...)
+          - pattern: (String $S).equalsIgnoreCase(...)
+          - pattern: (String $S).hashCode()
+    pattern-sinks:
+      - patterns:
+          - pattern-either:
+              - pattern: new java.net.URL($U).openConnection(...)
+              - pattern: new java.net.URL($U).openStream()
+              - pattern: java.net.URI.create($U).toURL()
+              - pattern: java.net.http.HttpRequest.newBuilder($U)
+              - pattern: java.net.http.HttpRequest.newBuilder().uri($U)
+              - pattern: (org.springframework.web.client.RestTemplate $RT).$M($U, ...)
+              - pattern: (org.springframework.web.reactive.function.client.WebClient $WC).$HTTP().uri($U, ...)
+              - pattern: new org.apache.http.client.methods.HttpGet($U)
+              - pattern: new org.apache.http.client.methods.HttpPost($U)
+          - focus-metavariable: $U
+
+  - id: pathos.java.unsafe-deserialization
+    languages: [java]
+    severity: ERROR
+    message: >-
+      Data from the HTTP request is deserialised with ObjectInputStream, XMLDecoder or XStream. Deserialising
+      untrusted data can construct arbitrary objects and run code (gadget chains). Use a data format such as JSON
+      with explicit types, or an ObjectInputFilter allow-list.
+    metadata:
+      category: security
+      cwe: ["CWE-502: Deserialization of Untrusted Data"]
+      owasp: ["A08:2021 - Software and Data Integrity Failures"]
+      confidence: HIGH
+      references: [https://cheatsheetseries.owasp.org/cheatsheets/Deserialization_Cheat_Sheet.html]
+      license: Apache-2.0
+    mode: taint
+    options: { taint_intrafile: true }
+    pattern-sources:
+      # Servlet API: parameters, headers, cookies, query string, body, URI.
+      - patterns:
+          - pattern-either:
+              - pattern: (javax.servlet.http.HttpServletRequest $REQ).$GET(...)
+              - pattern: (jakarta.servlet.http.HttpServletRequest $REQ).$GET(...)
+              - pattern: (javax.servlet.ServletRequest $REQ).$GET(...)
+              - pattern: (jakarta.servlet.ServletRequest $REQ).$GET(...)
+          - metavariable-regex:
+              metavariable: $GET
+              regex: ^(getParameter|getParameterValues|getParameterMap|getParameterNames|getHeader|getHeaders|getHeaderNames|getQueryString|getCookies|getInputStream|getReader|getPathInfo|getRequestURI|getRequestURL|getPart|getParts|getRemoteUser)$
+      - pattern: (javax.servlet.http.Cookie $C).getValue()
+      - pattern: (jakarta.servlet.http.Cookie $C).getValue()
+      # Spring MVC handler parameters bound from the request.
+      - patterns:
+          - pattern-either:
+              - pattern-inside: |
+                  $RET $M(..., @RequestParam $T $P, ...) { ... }
+              - pattern-inside: |
+                  $RET $M(..., @RequestParam(...) $T $P, ...) { ... }
+              - pattern-inside: |
+                  $RET $M(..., @PathVariable $T $P, ...) { ... }
+              - pattern-inside: |
+                  $RET $M(..., @PathVariable(...) $T $P, ...) { ... }
+              - pattern-inside: |
+                  $RET $M(..., @RequestHeader $T $P, ...) { ... }
+              - pattern-inside: |
+                  $RET $M(..., @RequestHeader(...) $T $P, ...) { ... }
+              - pattern-inside: |
+                  $RET $M(..., @CookieValue $T $P, ...) { ... }
+              - pattern-inside: |
+                  $RET $M(..., @CookieValue(...) $T $P, ...) { ... }
+              - pattern-inside: |
+                  $RET $M(..., @RequestBody $T $P, ...) { ... }
+          - pattern: $P
+    pattern-propagators:
+      # Collections, builders and writers that receive a value carry it.
+      - pattern: $C.add($X)
+        from: $X
+        to: $C
+      - pattern: $C.add($I, $X)
+        from: $X
+        to: $C
+      - pattern: $C.addAll($X)
+        from: $X
+        to: $C
+      - pattern: $C.append($X)
+        from: $X
+        to: $C
+      - pattern: $C.insert($I, $X)
+        from: $X
+        to: $C
+      - pattern: $C.write($X, ...)
+        from: $X
+        to: $C
+      - pattern: $C.push($X)
+        from: $X
+        to: $C
+      - pattern: $C.offer($X)
+        from: $X
+        to: $C
+    pattern-sinks:
+      - patterns:
+          - pattern-either:
+              - pattern: new java.io.ObjectInputStream($IN)
+              - pattern: new java.beans.XMLDecoder($IN, ...)
+              - pattern: (com.thoughtworks.xstream.XStream $X).fromXML($IN, ...)
+              - pattern: org.apache.commons.lang3.SerializationUtils.deserialize($IN)
+          - focus-metavariable: $IN
+
+  # ------------------------------------------------- configuration checks
+  - id: pathos.java.cookie-without-secure
+    languages: [java]
+    severity: WARNING
+    message: >-
+      A cookie is added to the response with setSecure(false), so the browser also sends it over plain HTTP where it
+      can be read on the network. Call setSecure(true) (and setHttpOnly(true)).
+    metadata:
+      category: security
+      cwe: ["CWE-614: Sensitive Cookie in HTTPS Session Without 'Secure' Attribute"]
+      owasp: ["A05:2021 - Security Misconfiguration"]
+      confidence: HIGH
+      references: [https://owasp.org/www-community/controls/SecureCookieAttribute]
+      license: Apache-2.0
+    pattern-either:
+      - pattern: (javax.servlet.http.Cookie $C).setSecure(false)
+      - pattern: (jakarta.servlet.http.Cookie $C).setSecure(false)
+      - pattern: (org.springframework.http.ResponseCookie.ResponseCookieBuilder $B).secure(false)
+      - pattern: (javax.servlet.SessionCookieConfig $CFG).setSecure(false)

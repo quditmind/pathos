@@ -1,6 +1,7 @@
 # pathos-graph: CodeGraph discovery (PATHOS worker-graph family). Reads the
 # repository's source files only: it never builds or runs repository code
-# and needs no network (network: none: the proxy settings are removed; the
+# and needs no network (network: none: it runs in a network namespace of its
+# own with loopback only, docs/SECURITY.md; the
 # helper engines Opengrep and Syft run as separate processes with a minimal
 # environment). Its output is a code graph (pathos.codegraph/v1 JSON:
 # modules, files, functions, classes, calls, imports, routes, API

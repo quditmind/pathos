@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"strconv"
+	"strings"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -155,4 +156,29 @@ func ScopeSQL(f authz.Filter, repoCol, buCol, countryCol string, first int) (str
 		return ids
 	}
 	return expr, []any{nz(f.RepositoryIDs), nz(f.BusinessUnits), nz(f.RegionIDs)}
+}
+
+// ScopesSQL is ScopeSQL for a row that needs several permissions at once
+// (for example findings.read and findings.export for an export): the
+// conditions of each permission's filter, ANDed. A repository is in scope
+// only when the principal holds every permission on it (directly or via
+// an ancestor), not when it holds one here and another elsewhere.
+func ScopesSQL(p *authz.Principal, perms []authz.Permission, repoCol, buCol, countryCol string, first int) (string, []any) {
+	if len(perms) == 0 {
+		return "false", nil
+	}
+	var conds []string
+	var args []any
+	for _, perm := range perms {
+		c, a := ScopeSQL(authz.FilterFor(p, perm), repoCol, buCol, countryCol, first+len(args))
+		if c == "true" {
+			continue
+		}
+		conds = append(conds, c)
+		args = append(args, a...)
+	}
+	if len(conds) == 0 {
+		return "true", nil
+	}
+	return "(" + strings.Join(conds, " AND ") + ")", args
 }

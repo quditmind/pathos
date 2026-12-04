@@ -52,7 +52,7 @@ Not shipped in any image; installed by repository owners or Git server administr
 | Syft | 1.57.1 | Apache-2.0 | Built from its Go module with Go 1.27.4 (same reason) |
 | Grype | 0.121.3 | Apache-2.0 | Built from its Go module with Go 1.27.4 (same reason) |
 | OSV-Scanner | 2.7.1 | Apache-2.0 | Built from its Go module with Go 1.27.4 (same reason) |
-| Checkov | 3.4.5 | Apache-2.0 | `pip install` |
+| Checkov | 3.4.5 | Apache-2.0 | `pip install --require-hashes --no-deps` (`workers/core/requirements.txt`, all 96 packages pinned by SHA-256; regenerate with `scripts/pin-python-requirements.sh`) |
 | zizmor | 1.32.0 | MIT | Release archive, SHA-256 pinned |
 | actionlint | 1.7.12 | MIT | Built from its Go module |
 | Nuclei | 3.11.1 | MIT | Built from its Go module with patched dependencies (`kin-openapi`, `go-git`, `go-jose`, `grpc`, `x/crypto`, `x/net`, `x/text`) |
@@ -226,6 +226,8 @@ The plugin has no third-party runtime dependencies: it uses the IntelliJ Platfor
 | IntelliJ IDEA | 2025.3 (build platform), 2026.3 (verifier) | Compile and test against; not redistributed | JetBrains user agreement (IntelliJ IDEA) |
 | JUnit, opentest4j | 4.13.2, 1.3.0 | Unit tests | EPL-1.0, Apache-2.0 |
 | `eclipse-temurin` JDK image | 21.0.13_9 (digest-pinned) | Build container (`scripts/gradle-jetbrains.sh`) | GPL-2.0 with Classpath Exception |
+| Remote-Robot (`robot-server-plugin`, `remote-robot`, `remote-fixtures`) | 0.11.23 | Opt-in UI test in a real IDE (`scripts/jetbrains-ui-test.sh`); loaded only into the test IDE | Apache-2.0 |
+| Xvfb, git (Ubuntu packages in `ide/jetbrains/uitest/Dockerfile`) | Ubuntu 24.04 | Virtual display and fixture checkout of the UI test container | MIT/X11, GPL-2.0 |
 
 ## Test and security tooling (not shipped)
 

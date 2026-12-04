@@ -64,10 +64,18 @@ type Summary struct {
 	LifecycleEvidence []lifecycle.Section `json:"lifecycle_evidence,omitempty"`
 }
 
-func (s *Service) evaluate(ctx context.Context, p *authz.Principal, f Framework, withControls bool) (Summary, error) {
+// readPerms is what viewing a framework needs on a repository; exportPerms
+// what exporting it needs (both on the same repository).
+var (
+	readPerms   = []authz.Permission{authz.PermFindingsRead}
+	exportPerms = []authz.Permission{authz.PermFindingsRead, authz.PermFindingsExport}
+)
+
+// evaluate summarizes a framework over the repositories where p holds every
+// permission of perms.
+func (s *Service) evaluate(ctx context.Context, p *authz.Principal, f Framework, withControls bool, perms []authz.Permission) (Summary, error) {
 	out := Summary{Key: f.Key, Name: f.Name, Version: f.Version, ScopeKey: f.ScopeKey, Description: f.Description}
-	filter := authz.FilterFor(p, authz.PermFindingsRead)
-	scope, sargs := org.ScopeSQL(filter, "r.id", "r.business_unit_id", "r.country_id", 2)
+	scope, sargs := org.ScopesSQL(p, perms, "r.id", "r.business_unit_id", "r.country_id", 2)
 	base := append([]any{p.OrganizationID}, sargs...)
 	// Repositories in the framework's scope that the caller can see.
 	args := append([]any{}, base...)
@@ -147,7 +155,7 @@ func (s *Service) list(w http.ResponseWriter, r *http.Request) {
 	}
 	items := make([]Summary, 0, len(Frameworks))
 	for _, f := range Frameworks {
-		sum, err := s.evaluate(r.Context(), p, f, false)
+		sum, err := s.evaluate(r.Context(), p, f, false, readPerms)
 		if err != nil {
 			s.fail(w, r, err)
 			return
@@ -158,21 +166,28 @@ func (s *Service) list(w http.ResponseWriter, r *http.Request) {
 		"note": complianceNote})
 }
 
-func (s *Service) detail(r *http.Request) (*authz.Principal, Summary, error) {
+// detail evaluates the framework of the request over the repositories
+// where the caller holds every permission of perms.
+func (s *Service) detail(r *http.Request, perms []authz.Permission) (*authz.Principal, Summary, error) {
 	p, err := s.principal(r)
 	if err != nil {
 		return nil, Summary{}, err
+	}
+	for _, perm := range perms {
+		if authz.FilterFor(p, perm).None() {
+			return nil, Summary{}, authz.ErrForbidden
+		}
 	}
 	f, ok := Lookup(r.PathValue("key"))
 	if !ok {
 		return nil, Summary{}, httpx.ErrNotFound
 	}
-	sum, err := s.evaluate(r.Context(), p, f, true)
+	sum, err := s.evaluate(r.Context(), p, f, true, perms)
 	if err != nil {
 		return nil, sum, err
 	}
 	// The framework's repositories in the caller's scope.
-	scope, sargs := org.ScopeSQL(authz.FilterFor(p, authz.PermFindingsRead), "r.id", "r.business_unit_id", "r.country_id", 2)
+	scope, sargs := org.ScopesSQL(p, perms, "r.id", "r.business_unit_id", "r.country_id", 2)
 	if f.ScopeKey != "" {
 		sargs = append(sargs, f.ScopeKey)
 		scope += " AND EXISTS (SELECT 1 FROM repository_compliance_scopes cs WHERE cs.repository_id = r.id AND cs.scope_key = $" + strconv.Itoa(len(sargs)+1) + ")"
@@ -182,7 +197,7 @@ func (s *Service) detail(r *http.Request) (*authz.Principal, Summary, error) {
 }
 
 func (s *Service) get(w http.ResponseWriter, r *http.Request) {
-	_, sum, err := s.detail(r)
+	_, sum, err := s.detail(r, readPerms)
 	if err != nil {
 		s.fail(w, r, err)
 		return
@@ -201,13 +216,16 @@ func (s *Service) export(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, r, httpx.E(http.StatusBadRequest, "unsupported_format", "format must be json or csv").WithDiag("PTH-REP-1101"))
 		return
 	}
-	p, sum, err := s.detail(r)
-	if err != nil {
-		s.fail(w, r, err)
+	// The report covers only repositories where the caller may both read
+	// and export findings.
+	p := s.Principal(r.Context())
+	if p != nil && authz.FilterFor(p, authz.PermFindingsExport).None() {
+		s.fail(w, r, httpx.ErrForbidden.WithDiag("PTH-REP-1001"))
 		return
 	}
-	if !p.HasAnywhere(authz.PermFindingsExport) {
-		s.fail(w, r, httpx.ErrForbidden.WithDiag("PTH-REP-1001"))
+	p, sum, err := s.detail(r, exportPerms)
+	if err != nil {
+		s.fail(w, r, err)
 		return
 	}
 	now := time.Now().UTC()

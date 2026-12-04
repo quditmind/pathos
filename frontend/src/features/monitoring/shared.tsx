@@ -3,6 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { SeverityBadge } from "@/components/data/Severity";
 import { Badge } from "@/components/ui/primitives";
 import { redactToolNames } from "@/lib/checkKinds";
+import { safeAppPath, safeHttpUrl } from "@/lib/url";
 import { formatDateTime, splitHref } from "@/lib/utils";
 import { shortSha, type EvidenceLabel, type MonitoringEvent } from "./api";
 
@@ -25,17 +26,19 @@ export function EvidenceBadge({ label }: { label: EvidenceLabel | string | undef
 
 /** An in-app path as a router link, an http(s) URL as an external link, anything else as text. */
 export function AppLink({ href, children, className = "text-primary hover:underline" }: { href: string; children: ReactNode; className?: string }) {
-  if (href.startsWith("/") && !href.startsWith("//")) {
-    const { to, search } = splitHref(href);
+  const appPath = safeAppPath(href);
+  if (appPath) {
+    const { to, search } = splitHref(appPath);
     return (
       <Link to={to as never} search={search as never} className={className}>
         {children}
       </Link>
     );
   }
-  if (/^https?:\/\//.test(href)) {
+  const external = safeHttpUrl(href);
+  if (external) {
     return (
-      <a href={href} target="_blank" rel="noreferrer noopener" className={className}>
+      <a href={external} target="_blank" rel="noreferrer noopener" className={className}>
         {children}
       </a>
     );

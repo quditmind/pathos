@@ -10,6 +10,7 @@ import { splitHref } from "@/lib/utils";
 import type { SearchResult } from "@/api/types";
 import { useSession } from "@/features/auth/session";
 import { Spinner } from "@/components/ui/primitives";
+import { safeAppPath } from "@/lib/url";
 
 const typeIcon: Record<SearchResult["type"], ReactNode> = {
   repository: <GitBranch />,
@@ -68,7 +69,9 @@ export function CommandPalette({ open, onOpenChange, onToggleTheme }: { open: bo
   const go = (to: string) => {
     onOpenChange(false);
     setQ("");
-    void navigate(splitHref(to) as { to: string });
+    const path = safeAppPath(to);
+    if (!path) return;
+    void navigate(splitHref(path) as { to: string });
   };
 
   const connectorsOn = useFeatureFlags().flags.connectors === true;

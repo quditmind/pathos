@@ -33,6 +33,24 @@ scripts/gradle-jetbrains.sh verifyPlugin   # JetBrains Plugin Verifier against I
 
 To try the plugin in a sandbox IDE, run `./gradlew runIde` in `ide/jetbrains` with a local JDK 21 (it needs a display, so not in the container).
 
+### UI test in a real IDE (opt-in)
+
+```bash
+scripts/jetbrains-ui-test.sh
+```
+
+Starts IntelliJ IDEA (the `platformVersion`) with the plugin and the [Remote-Robot](https://github.com/JetBrains/intellij-ui-test-robot) server plugin (`runIdeForUiTests`, port 8082, loopback only) under a virtual display (Xvfb) in a container built from `uitest/Dockerfile` (the pinned JDK image plus Xvfb and git), on a fixture git checkout whose origin is `example-org/demo-app`. The test (`src/uiTest`) then:
+
+1. checks the tool window says the plugin is not configured and that nothing was requested;
+2. enters the server URL and the API token in **Settings → Tools → PATHOS** and clicks OK;
+3. checks that the repository is detected from the git remote and that both pages of findings are loaded from a stub PATHOS API (`src/uiTest/.../StubPathosApi.kt`, on 127.0.0.1 in the container, documented response shapes, fictitious data) with the token in every request;
+4. checks the tool window tree (severity groups, files, "(no file location)", header with repository and count) and opens a finding by double-click at its line;
+5. checks the editor annotations (critical → error, medium → warning, at the reported lines);
+6. opens the details dialog (loads the finding with `GET /findings/{id}`);
+7. stores a wrong token and checks that the 401 is explained in the tool window.
+
+Screenshots of each step, the IDE log and the Gradle output of the IDE are written to `build/reports/ui-test/`, the JUnit report to `build/reports/tests/uiTest/`. The first run downloads the IDE (about 1.5 GB, cached like the build). The container has no OS keychain (no D-Bus), so the IDE falls back to an in-memory password safe; its log then holds a `PasswordSafeSettings` error ("Failed to connect to D-Bus", "Unable to load library 'secret-1'") that the IDE attributes to PATHOS because the plugin is the first to read the password safe. That is the IDE's fallback, not a plugin failure; on a desktop with a keyring it does not occur. In CI the `jetbrains-ui-test` job runs it on demand: run the CI workflow manually with **jetbrains_ui_test**, or add the label `jetbrains-ui-test` to a pull request.
+
 The ZIP is `build/distributions/pathos-jetbrains-<version>.zip`. Gradle and the IntelliJ Platform are cached in `~/.cache/pathos-gradle` (`PATHOS_GRADLE_CACHE` sets another directory or a Docker volume); the first build downloads about 3 GB, the verifier IDEs about 3 GB more.
 
 Versions are pinned: Gradle 9.9.1 (wrapper with `distributionSha256Sum`), Kotlin 2.4.21, IntelliJ Platform Gradle Plugin 2.20.1, IntelliJ IDEA 2025.3 as build platform (`gradle.properties`). The plugin uses the Kotlin standard library bundled with the IDE (API version 2.2) and has no third-party runtime dependencies (its JSON parser is built in). Every downloaded artifact is checked against the SHA-256 in `gradle/verification-metadata.xml`; the IntelliJ IDEA archives there are the Linux ones and match the SHA-256 that JetBrains publishes next to each download, so builds verify in the container (Linux); a `./gradlew` run on macOS or Windows downloads other archives and needs `--dependency-verification lenient` or its own entries. After changing a dependency, regenerate the file with `scripts/gradle-jetbrains.sh --write-verification-metadata sha256 build verifyPlugin` and review the diff. The `localIde`, `bundledModule` and `bundledPlugin` entries are generated locally from the verified IDE archive and are trusted.
@@ -43,6 +61,8 @@ Tests:
 - `MappingTest`: remote URL normalization and repository matching (same cases as the VS Code extension), severity mapping, paths, status transitions, grouping.
 - `DetailsAndGitTest`: HTML escaping of scanner text, `.git/config` and worktree remotes, JSON parser.
 - `PathosExternalAnnotatorTest` (`BasePlatformTestCase`, headless IDE): annotations, severities, ranges and quick fixes in text and XML files.
+- `PathosNotificationTest` (`BasePlatformTestCase`): a repeated message (for example a rejected token on every refresh) replaces the earlier balloon instead of stacking.
+- `PathosUiTest` (`src/uiTest`, opt-in, see above): the plugin in a real IntelliJ IDEA.
 
 Full documentation: the "IDE integration (JetBrains)" page of the PATHOS user guide.
 

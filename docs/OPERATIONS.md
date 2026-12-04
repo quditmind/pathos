@@ -44,9 +44,9 @@ Each tagged release publishes these images to the GitHub Container Registry, bui
 Use them instead of building locally:
 
 ```bash
-git clone --branch v3.0.2 https://github.com/quditmind/pathos.git && cd pathos
+git clone --branch v3.0.3 https://github.com/quditmind/pathos.git && cd pathos
 ./deploy/scripts/install.sh                 # new installs only
-# in .env:  PATHOS_IMAGE_PREFIX=ghcr.io/quditmind/   PATHOS_VERSION=3.0.2
+# in .env:  PATHOS_IMAGE_PREFIX=ghcr.io/quditmind/   PATHOS_VERSION=3.0.3
 deploy/scripts/upgrade.sh --pull
 ```
 
@@ -55,8 +55,8 @@ Upgrading to a later release works the same way: check out the new tag, set `PAT
 **Verify before you deploy.** Every image is signed with cosign (keyless) by the release workflow at its tag:
 
 ```bash
-cosign verify ghcr.io/quditmind/pathos:3.0.2 \
-  --certificate-identity "https://github.com/quditmind/pathos/.github/workflows/release.yml@refs/tags/v3.0.2" \
+cosign verify ghcr.io/quditmind/pathos:3.0.3 \
+  --certificate-identity "https://github.com/quditmind/pathos/.github/workflows/release.yml@refs/tags/v3.0.3" \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com
 ```
 
@@ -78,7 +78,7 @@ Where to read them:
 
 - `GET /healthz` → `{"status":"ok","version":"…"}` (unchanged).
 - `GET /api/v1/meta` → product, vendor and version without authentication; with a session or token also `commit`, `build_date`, `api_version`, feature flags and the versions of the registered workers and their families (docs/api-reference/diagnostics.md).
-- `pathos --version` / `pathos version` (CLI) and `docker compose exec api pathosctl version` → `Quditmind PATHOS v3.0.2 (build 0123456789ab, 2026-11-20T10:00:00Z)`.
+- `pathos --version` / `pathos version` (CLI) and `docker compose exec api pathosctl version` → `Quditmind PATHOS v3.0.3 (build 0123456789ab, 2026-11-20T10:00:00Z)`.
 - The API and worker log every line with `version`; the startup line also has `commit`.
 - Exports carry the stamp `Quditmind PATHOS v{version} · build {commit} · generated {UTC timestamp}`: CycloneDX SBOM and VEX (`metadata.tools` and the `pathos:generated-by` property), SPDX (`creationInfo.creators` and `creationInfo.comment`), OpenVEX (`tooling`), AI analyst Markdown reports (last line), notification e-mails (footer), the JSON of saved reports (`generated_by`), and CSV exports as the `X-PATHOS-Generated-By` response header (the file itself still starts with its header row, so spreadsheets and scripts read it unchanged).
 
@@ -150,6 +150,12 @@ The upgrade script:
 
 If the upgrade does not become healthy, it prints the rollback command: check out the previous release, then run `restore.sh <backup> --yes`.
 
+**Upgrading to 3.0.3 (worker isolation).**
+- **Scanner caches:** the shared `scanner_cache` volume is replaced by one volume per worker family (`scanner_cache_core`, `scanner_cache_sast`, …). The first scans of each family download the vulnerability databases again (about 3 GB per family that runs Trivy and Grype; plan disk accordingly). Air-gapped installs: run `scripts/offline-bundle.sh import` again after the upgrade (it fills every `scanner_cache_*` volume), and import the CVE Binary Tool database into `scanner_cache_binary`. The old volume is no longer used; remove it yourself once the workers run (`docker volume rm pathos_scanner_cache`).
+- **Seccomp profile:** the workers run with `deploy/security/seccomp-worker.json` (in the repository; it must be present next to `docker-compose.yml`). Without it, tools that declare `network: none` fail with `PTH-WORK-1008`.
+- **ClamAV:** clamd moves to port 3311 on its loopback interface and the new `clamav-gate` service answers on `clamav:3310`; `PATHOS_CLAMAV_ADDRESS` stays `clamav:3310`. `clamav-gate` uses the `pathos-worker-core` image.
+- **Multi-tenancy:** workers of organizations other than the default one need an organization registration token ([MULTI_TENANCY.md](MULTI_TENANCY.md#5-workers)); create it before restarting them.
+
 ## Multi-tenancy
 
 One installation can host several isolated organizations ([MULTI_TENANCY.md](MULTI_TENANCY.md)). It is **off** by default; an install with multi-tenancy off behaves exactly as before.
@@ -167,15 +173,46 @@ One installation can host several isolated organizations ([MULTI_TENANCY.md](MUL
    `pathosctl multi-tenancy status` prints the mode and any table that would not be isolated (there must be none; the API refuses to start in multi-tenant mode otherwise).
 3. Existing realms: `keycloak-setup` adds the `groups` claim mapper to the `pathos-web` client on its next run (`docker compose up -d keycloak-setup`); new realms have it.
 4. Sign in as the installation administrator: **Installation → Organizations** creates organizations (optionally inviting each one's first super administrator by email). People join an organization by invitation, or through a Keycloak group `/pathos/<slug>`.
-5. Start one set of workers per organization with `PATHOS_WORKER_ORGANIZATION=<slug>` (for example a second Compose project with its own `.env` that sets it; workers without it serve the default organization). Workers are never shared between organizations.
+5. Start one set of workers per organization. For the default organization, the installation token works as before. For every other organization, create a registration token and give it to that organization's workers as their `PATHOS_WORKER_BOOTSTRAP_TOKEN`, with `PATHOS_WORKER_ORGANIZATION=<slug>`:
+   ```bash
+   docker compose run --rm --entrypoint pathosctl migrate worker-tokens create <slug> workers
+   ```
+   (or, as an administrator of that organization, `POST /api/v1/worker-registration-tokens`). Run them as a second Compose project with its own `.env` (`docker compose -p pathos-<slug> up -d worker-core …`), so they also get their own scanner cache volumes. The installation token cannot register workers of another organization (3.0.3). Workers are never shared between organizations.
 
-`pathosctl installation-admin grant|revoke <email>` and `pathosctl installation-admin list` manage installation administrators; `pathosctl organizations` lists organizations with their status.
+`pathosctl installation-admin grant|revoke <email>` and `pathosctl installation-admin list` manage installation administrators; `pathosctl organizations` lists organizations with their status; `pathosctl worker-tokens create <slug> <name> [expires-in-days]`, `list <slug>` and `revoke <slug> <id> [--revoke-workers]` manage worker registration tokens.
 
 **Disable:** `pathosctl multi-tenancy disable` works only while one organization exists (delete the others first). With more than one organization and multi-tenancy off, the API, jobs and scheduler refuse to start.
 
 **Rolling back** below migration 00041 drops the multi-tenancy setting; re-applying the migrations leaves multi-tenancy off, and the services then refuse to start while several organizations exist until `pathosctl multi-tenancy enable` is run again.
 
 **Performance.** With row-level security enforced, PostgreSQL cannot use an index for conditions on functions that are not leakproof (such as `lower(name)`) before the policy; lookups by name can scan the organization's rows. Not measured at production volumes; watch the slow query log after enabling it.
+
+## Keycloak
+
+Keycloak imports `deploy/keycloak/pathos-realm.json` only when the realm does not exist yet. Settings added to the realm later reach existing installations through the one-shot `keycloak-setup` service. It runs on every `docker compose up` (and `deploy/scripts/upgrade.sh`), changes only what is missing, and logs each change (`docker compose logs keycloak-setup`). To apply them without a full upgrade: `docker compose up -d keycloak-setup`.
+
+### Keycloak client scopes
+
+The `pathos-web` and `pathos-provisioner` clients have **Full scope allowed** turned off, so their tokens carry only the roles mapped to them, not every role of the user:
+
+- `pathos-web` (sign-in) gets no role mappings. PATHOS keeps roles and permissions in its own database and reads only identity claims from the ID token: `sub`, `email`, `email_verified`, `name`, `preferred_username` and, for multi-tenancy, `groups`. None of them depends on role scope.
+- `pathos-provisioner` (invitations, deactivation, MFA requirements) has the `realm-management` roles `manage-users`, `view-users` and `query-users` mapped explicitly, the same roles its service account holds.
+
+**Existing realms (upgrade from 3.0.2 or earlier):** `keycloak-setup` first adds the three scope mappings to `pathos-provisioner`, then turns off full scope on both clients. If it cannot add the mappings, it leaves full scope on for the provisioner and logs a warning, so invitations keep working. Check afterwards:
+
+```bash
+docker compose logs keycloak-setup     # "... full scope turned off" or "... full scope already off"
+```
+
+If you use other roles in your own Keycloak clients, nothing changes for them. If you added protocol mappers to `pathos-web` that put roles into its tokens, map those roles under *Clients → pathos-web → Client scopes → pathos-web-dedicated → Scope*.
+
+To check by hand in the admin console (`https://<host>/auth/admin`, realm `pathos`): *Clients → pathos-web / pathos-provisioner → Client scopes → …-dedicated → Scope*, where **Full scope allowed** is off and, for the provisioner, the three `realm-management` roles are assigned.
+
+### Keycloak cache and start-up options
+
+- **Cache.** A Compose install runs one Keycloak node with local caches (`KEYCLOAK_CACHE=local`, the default). The distributed cache (`ispn`) looks for cluster peers at every start and waits about 10 seconds before it runs alone (longer after an unclean stop, which leaves the old node in the discovery table). To run several Keycloak nodes behind a load balancer, set `KEYCLOAK_CACHE=ispn`. All nodes must share the `keycloak` database, which also serves as the discovery table (JDBC_PING), and must reach each other on ports 7800 and 57800. See the Keycloak guide *Configuring distributed caches*.
+- **Deprecated features.** `identity-brokering-api` (v1, reading stored identity provider tokens) and `twitter-broker` (v1) are disabled by default (`KEYCLOAK_FEATURES_DISABLED`). PATHOS uses neither. Brokered SSO through SAML and OpenID Connect providers is not affected. If you rely on either feature, set `KEYCLOAK_FEATURES_DISABLED` to the features you want off (it must not be empty).
+- **Session cookie route.** The deprecated `shouldAttachRoute` option of the sticky session encoder is off (`KC_SPI_STICKY_SESSION_ENCODER__INFINISPAN__SHOULD_ATTACH_ROUTE=false`). It only matters with `ispn`; Keycloak recommends leaving it off.
 
 ## Scaling
 
@@ -185,6 +222,50 @@ One installation can host several isolated organizations ([MULTI_TENANCY.md](MUL
 | Scheduler | `--scale scheduler=2` (production default) | Postgres advisory-lock leader election; standbys take over within 15 s |
 | Background jobs | `--scale jobs=N` | Notification, e-mail, webhook, AI review and import queues all use `SKIP LOCKED` claims |
 | API | Vertical first: one replica served 80 req/s at p95 < 500 ms with 100k findings (platform phase P8 load test) | Sessions are in Valkey, and rate limits are shared through Valkey. With 1 million findings the database is the limit, not the API: see [PERFORMANCE.md](PERFORMANCE.md) for measurements and sizing |
+
+## Aggregate pages
+
+The dashboard, executive report, posture pages, findings summary and lifecycle overview count findings across the organization. With millions of findings, counting the findings table on every request took 20–50 s ([PERFORMANCE.md](PERFORMANCE.md#aggregate-pages-at-10-million-findings)). Two mechanisms keep these pages fast and keep them from crowding out the rest of the API.
+
+### Finding rollups
+
+Migration 00072 adds pre-counted findings ("rollups"), kept exact by triggers on `findings`:
+
+| Table | Holds |
+|---|---|
+| `finding_rollup_repo` | Findings per repository, status and severity: count, KEV, secrets, risk ≥ 50 and ≥ 75, risk sum |
+| `finding_rollup_sla` | Open findings per repository and UTC month of their SLA due date |
+| `finding_rollup_daily` | Per organization, UTC day and severity: first seen, open-count changes (the trends), fixed, time to fix, fixed within SLA |
+| `finding_rollup_log` | Changes not folded into the tables above yet |
+
+- **Always current.** Every insert, update of a counted column (status, severity, category, KEV, risk score, first seen, resolved, SLA due date, repository) and delete of a finding appends its old and new state to `finding_rollup_log` in the same transaction. The pages add the log to the tables, so a change is counted as soon as it commits, whether or not it was folded yet. Updates of other columns (last seen, snippets, the risk re-scoring marker) do not touch the rollups.
+- **Folding.** The `jobs` service folds the log into the tables every 10 seconds (`pathos_compact_finding_rollups`). If `jobs` is stopped, the numbers stay right but the log grows and the pages slow down until it runs again.
+- **Same numbers as before.** Per-repository rollups are joined to `repositories` with the caller's scope and filters, exactly like the live queries, so scoped users and the business-unit/region/country filters see the same values. The per-day rollup covers every repository of an organization; it is used only for callers with organization-wide `findings.read` and no geo filter, with archived repositories' findings subtracted live, and only when the database session runs in UTC (the default of the PATHOS PostgreSQL image). Integration tests compare every page with the live queries for organization-wide, business-unit and repository-scoped callers, before and after folding and after a rebuild.
+- **Tenant isolation.** The rollup tables have `organization_id` and get the standard tenant policy ([MULTI_TENANCY.md](MULTI_TENANCY.md)); the `*_v` views read them with the caller's rights (`security_invoker`).
+- **Upgrade.** Migration 00072 fills the rollups from the findings table in its transaction (writes to `findings` wait): 29 s with 10 million findings on the test machine, a few seconds below a million. Migration 00073 builds five indexes concurrently (no write lock; about 2 minutes and 2.3 GB at 10 million findings). Migration 00074 makes autovacuum process `findings` after 2 % of its rows changed instead of 20 %: the aggregate pages use index-only scans, which slow down when many rows changed since the last vacuum.
+
+Commands (as the schema owner, like `migrate`):
+
+```bash
+docker compose run --rm --entrypoint pathosctl migrate rollups verify    # compare with the findings table (reads it once per rollup)
+docker compose run --rm --entrypoint pathosctl migrate rollups rebuild   # recompute from the findings table
+docker compose run --rm --entrypoint pathosctl migrate rollups compact   # fold the log now
+```
+
+`verify` read the 10 million test findings in 22 s to 7 minutes (cache state); `rebuild` took 29 s. `rebuild` takes a SHARE lock on `findings` (scans and triage wait until it commits; pages keep showing the previous rollups) and replaces every rollup. Run `verify` after restoring a backup taken with a tool that skips triggers, after manual SQL changes to findings with triggers disabled, or if a page shows numbers that differ from the findings list; `rebuild` if it reports differences. `PATHOS_FINDING_ROLLUPS=off` (api) makes the pages read the findings table again, for comparison or as a fallback.
+
+### Admission control
+
+At most `PATHOS_AGGREGATE_CONCURRENCY` aggregate requests (default 4) are computed at a time per API container: the dashboard, executive report, posture (aggregate, applications, benchmark, coverage, unmanaged), lifecycle overview, SBOM inventory, saved-report runs and report previews. Lists, details, search, scans and the worker API never wait for these slots.
+
+| Situation | Response |
+|---|---|
+| No slot free within `PATHOS_AGGREGATE_QUEUE_WAIT` (default 10 s) | `503`, `PTH-PLAT-1016`, `Retry-After` |
+| A database statement of the page runs longer than `PATHOS_AGGREGATE_TIMEOUT` (default 30 s; the limit is per statement, a page runs several) | PostgreSQL cancels it (`statement_timeout`); `503`, `PTH-PLAT-1017` |
+
+The timeout is set per connection checkout for these requests only and reset for the next user of the connection. `PATHOS_AGGREGATE_CONCURRENCY=0` removes the limit and `PATHOS_AGGREGATE_TIMEOUT=0` the timeout. Each dashboard request runs up to four queries at once, so the database sees up to four times `PATHOS_AGGREGATE_CONCURRENCY` connections from these pages; keep that well below the pool size. Several API replicas each have their own slots.
+
+Watch the API log for `error_code=PTH-PLAT-1016` and `PTH-PLAT-1017`: occasional ones under a burst are the limiter working; steady ones mean the database is undersized for the load or the rollups are off (see [PERFORMANCE.md](PERFORMANCE.md) for sizing).
 
 ## Monitoring
 
@@ -224,13 +305,13 @@ Suggested alerts:
 
 ## Malware scanning (ClamAV)
 
-1. Add `clamav` to `COMPOSE_PROFILES` and set `PATHOS_CLAMAV_ADDRESS=clamav:3310`. The `clamav` service needs about 2 GB of RAM and downloads signatures through the `edge` network (`freshclam`).
+1. Add `clamav` to `COMPOSE_PROFILES` and set `PATHOS_CLAMAV_ADDRESS=clamav:3310`. The `clamav` service needs about 2 GB of RAM and downloads signatures through the `edge` network (`freshclam`). The profile also starts `clamav-gate` (3.0.3): clamd listens on its container's loopback interface (port 3311) only, and `clamav:3310` is the gate, which forwards stream scans, `PING` and `VERSION` and refuses every other clamd command (such as `SHUTDOWN`, `RELOAD` or `SCAN <path>`; logged as `PTH-WORK-1009`). Other clamd clients must use `zINSTREAM`. If `clamav` is recreated, recreate `clamav-gate` too (it shares the clamav container's network namespace): `docker compose up -d --force-recreate clamav clamav-gate`.
 2. Optionally set `PATHOS_CLAMAV_REQUIRED=true`: uploads then wait (source imports) or are refused (build artifacts) while ClamAV is unavailable, instead of proceeding unscanned.
 3. `PATHOS_CLAMAV_STREAM_MAX` (default `4000M`) and `PATHOS_CLAMAV_MAX_FILE` (default `1000M`) set clamd's stream and file limits; keep the stream limit above `PATHOS_UPLOAD_MAX_BYTES`.
 
 Source archives are scanned by the `jobs` service; build artifacts are scanned by the `api` service when they are uploaded. `docker-compose.yml` passes `PATHOS_CLAMAV_ADDRESS` and `PATHOS_CLAMAV_REQUIRED` to both services, so one setting covers both.
 
-The same setting enables the **`clamav` scanner** (malware in repository content) in `worker-core`: add **ClamAV (repository content)** to a scan profile. The worker streams each file of the checkout to clamd over the internal `malware` network, which only `worker-core` and `clamav` join, so workers stay off the `data` network. Without `PATHOS_CLAMAV_ADDRESS` the scanner is skipped (*ClamAV is not configured for this worker*); when it is set but clamd does not answer, the scanner fails and the worker does not report its version. Files larger than `PATHOS_CLAMAV_STREAM_MAX`/`PATHOS_CLAMAV_MAX_FILE` are reported as *File could not be scanned for malware* findings. A worker on another host needs its own network path to clamd and the variable in its environment.
+The same setting enables the **`clamav` scanner** (malware in repository content) in `worker-core`: add **ClamAV (repository content)** to a scan profile. The worker streams each file of the checkout to clamd over the internal `malware` network, which only the workers and `clamav` join, so workers stay off the `data` network. Since 3.0.3 `clamav` is not on the `data` network either. Without `PATHOS_CLAMAV_ADDRESS` the scanner is skipped (*ClamAV is not configured for this worker*); when it is set but clamd does not answer, the scanner fails and the worker does not report its version. Files larger than `PATHOS_CLAMAV_STREAM_MAX`/`PATHOS_CLAMAV_MAX_FILE` are reported as *File could not be scanned for malware* findings. A worker on another host needs its own network path to clamd and the variable in its environment.
 
 ## Family worker images
 
@@ -258,9 +339,17 @@ To enable one:
 
 Routing: a scan that uses a family tool is leased only by a worker that advertises it (every family tool of the scan), so keep at least one family worker running while profiles use its tools. When no online worker has all the tools a scan needs, any worker runs the scan and records the missing tools as *skipped* (*scanner not available in this worker image*). `worker-core` keeps running the scans that use core tools only; both kinds can be scaled (`--scale worker-sast=N`).
 
-The family tools of `worker-sast` and `worker-iac` declare `network: none`: they run without the egress proxy variables and need no allowlist entry (Kubescape's frameworks, KICS' queries and Trivy's misconfiguration checks are part of the image). In `worker-sca`, cargo-audit, bundler-audit, Retire.js, pathos-depcheck, cdxgen and pathos-reach are offline too (advisory snapshots in the image). The others declare `network: registry` and need their registry, which the default allowlist does not contain: govulncheck (`proxy.golang.org`, `sum.golang.org`, `vuln.go.dev` and `storage.googleapis.com`, where the Go module proxy redirects downloads), pip-audit (`pypi.org`), npm, yarn and pnpm audit (`registry.npmjs.org`; yarn 1 also `registry.yarnpkg.com`), Composer audit (`packagist.org`, `repo.packagist.org`), Dependency-Check (`nvd.nist.gov`, or `services.nvd.nist.gov` with an API key) and GuardDog (`pypi.org`, `files.pythonhosted.org`, `registry.npmjs.org`). To allow them, rename `deploy/egress/conf.d/sca-registries.conf.disabled` to `sca-registries.conf` (or copy the lines you need) and restart `egress`; without it those tools fail with a connection error. Optional settings for these tools (an NVD API key, a Go module proxy or vulnerability database mirror, a private npm registry) go in a file mounted read-only at `/etc/pathos/sca.env` in `worker-sca` (`NVD_API_KEY=…`, `NVD_DATAFEED_URL=…`, `GOPROXY=…`, `GOVULNDB=…`, `NPM_CONFIG_REGISTRY=…`; other lines are ignored), because the worker passes tools a scrubbed environment. Dependency-Check keeps the NVD data in the worker's cache volume; the first run downloads it (about 250 MB). **An NVD API key is a prerequisite in practice** (2.2.2). The NVD update runs separately from the scan, at most every `NVD_MAX_AGE_HOURS` (default 6), with connection and read timeouts and a hard limit `DEPENDENCY_CHECK_UPDATE_TIMEOUT` (seconds, default 1200), under a lock in the cache shared by the workers (`DEPENDENCY_CHECK_LOCK_TIMEOUT`, default 900 s of waiting); the scan itself is offline with `DEPENDENCY_CHECK_SCAN_TIMEOUT` (default 1800 s). These keys go in the same `sca.env`. When the update fails or times out, the scan uses the cached data and the tool reports a partial result naming the cause; without any NVD data it fails and names the key. The tools of `worker-dast` declare `network: target`: they run only for web application and API targets with an authorization statement (intrusive ones also need the target's intrusive testing flag), are added to a target under **Additional tools** rather than to a scan profile, and reach only the target's host through a local scope proxy and then the egress proxy, so the target's host must be on the egress allowlist. Its image is about 1 GB larger than `worker-core` (Java runtime and ZAP). `PATHOS_DAST_WITH_SQLMAP=true` and `PATHOS_DAST_WITH_NIKTO=true` in `.env` build sqlmap and Nikto into it (licence terms in [DAST tools](user-guide/dast.md#opt-in-tools-sqlmap-and-nikto)). The family tools of `worker-mobile`, `worker-binary` and `worker-fuzz`, and ModelScan, also declare `network: none`. garak and promptfoo (`worker-ai`) send requests to an LLM endpoint target through the egress proxy: add the endpoint's host to `deploy/egress/allowlist.txt`. Released family images are signed like the others (`cosign verify ghcr.io/quditmind/pathos-worker-sast:<version> …`). `scripts/security-scan.sh` scans every family image that is built locally (CI requires them).
+The family tools of `worker-sast` and `worker-iac` declare `network: none`: they run without network (their own network namespace, 3.0.3) and need no allowlist entry (Kubescape's frameworks, KICS' queries and Trivy's misconfiguration checks are part of the image). In `worker-sca`, cargo-audit, bundler-audit, Retire.js, pathos-depcheck, cdxgen and pathos-reach are offline too (advisory snapshots in the image). The others declare `network: registry` and need their registry, which the default allowlist does not contain: govulncheck (`proxy.golang.org`, `sum.golang.org`, `vuln.go.dev` and `storage.googleapis.com`, where the Go module proxy redirects downloads), pip-audit (`pypi.org`), npm, yarn and pnpm audit (`registry.npmjs.org`; yarn 1 also `registry.yarnpkg.com`), Composer audit (`packagist.org`, `repo.packagist.org`), Dependency-Check (`nvd.nist.gov`, or `services.nvd.nist.gov` with an API key) and GuardDog (`pypi.org`, `files.pythonhosted.org`, `registry.npmjs.org`). To allow them, rename `deploy/egress/conf.d/sca-registries.conf.disabled` to `sca-registries.conf` (or copy the lines you need) and restart `egress`; without it those tools fail with a connection error. Optional settings for these tools (an NVD API key, a Go module proxy or vulnerability database mirror, a private npm registry) go in a file mounted read-only at `/etc/pathos/sca.env` in `worker-sca` (`NVD_API_KEY=…`, `NVD_DATAFEED_URL=…`, `GOPROXY=…`, `GOVULNDB=…`, `NPM_CONFIG_REGISTRY=…`; other lines are ignored), because the worker passes tools a scrubbed environment. Dependency-Check keeps the NVD data in the worker's cache volume; the first run downloads it (about 250 MB). **An NVD API key is a prerequisite in practice** (2.2.2). The NVD update runs separately from the scan, at most every `NVD_MAX_AGE_HOURS` (default 6), with connection and read timeouts and a hard limit `DEPENDENCY_CHECK_UPDATE_TIMEOUT` (seconds, default 1200), under a lock in the cache shared by the workers (`DEPENDENCY_CHECK_LOCK_TIMEOUT`, default 900 s of waiting); the scan itself is offline with `DEPENDENCY_CHECK_SCAN_TIMEOUT` (default 1800 s). These keys go in the same `sca.env`. When the update fails or times out, the scan uses the cached data and the tool reports a partial result naming the cause; without any NVD data it fails and names the key. The tools of `worker-dast` declare `network: target`: they run only for web application and API targets with an authorization statement (intrusive ones also need the target's intrusive testing flag), are added to a target under **Additional tools** rather than to a scan profile, and reach only the target's host through a local scope proxy and then the egress proxy, so the target's host must be on the egress allowlist. Its image is about 1 GB larger than `worker-core` (Java runtime and ZAP). `PATHOS_DAST_WITH_SQLMAP=true` and `PATHOS_DAST_WITH_NIKTO=true` in `.env` build sqlmap and Nikto into it (licence terms in [DAST tools](user-guide/dast.md#opt-in-tools-sqlmap-and-nikto)). The family tools of `worker-mobile`, `worker-binary` and `worker-fuzz`, and ModelScan, also declare `network: none`. garak and promptfoo (`worker-ai`) send requests to an LLM endpoint target through the egress proxy: add the endpoint's host to `deploy/egress/allowlist.txt`. Released family images are signed like the others (`cosign verify ghcr.io/quditmind/pathos-worker-sast:<version> …`). `scripts/security-scan.sh` scans every family image that is built locally (CI requires them).
 
 Mobile app and artifact tools are selected on the scan target (**Scan targets → Additional tools**); repository tools (YARA-X, ModelScan, the fuzzers, the AI-BOM) in a scan profile.
+
+### Scanner caches
+
+Every worker family has its own scanner cache volume, `scanner_cache_<family>` (3.0.3): the vulnerability databases of Trivy, Grype and OSV-Scanner, tool caches, and the `{cache}` directory of manifest tools. The tools a worker runs write there, so a shared cache would let a scan in one family poison or read what another family relies on. Replicas of one family (`--scale`) share their family's volume. Workers of another organization run as their own Compose project and so get their own volumes; on Kubernetes or with a hand-written Compose file, give each organization and family its own volume or PersistentVolumeClaim. A worker records its organization and family in the volume (`.pathos-cache-owner`) and refuses to start with a volume that records another (`PTH-WORK-1010`). Disk: about 3 GB per family that runs Trivy and Grype (most do: the core tools run on every worker), plus the CVE Binary Tool database (about 600 MB, `worker-binary`) and the Dependency-Check NVD data (about 250 MB, `worker-sca`). `scripts/offline-bundle.sh import` and `status` cover every `scanner_cache_*` volume of the project (`COMPOSE_PROJECT_NAME`, default `pathos`).
+
+### Network isolation of manifest tools
+
+Tools whose manifest declares `network: none` (the default) run in a network namespace of their own with only a loopback interface (3.0.3; [SECURITY.md](SECURITY.md#scanning)). The workers need `security_opt: seccomp=./deploy/security/seccomp-worker.json` (set in `docker-compose.yml`) and a host that allows unprivileged user namespaces. The worker logs `tool network isolation: enforced` at start; otherwise it logs `PTH-WORK-1008` and those tools fail. Kubernetes: give the worker pods a `Localhost` seccomp profile with the same content. `PATHOS_TOOL_NETWORK_ISOLATION=off` runs those tools without the namespace (they can then reach the worker's networks: the egress proxy, the API's worker listener and clamd); use it only where user namespaces cannot be allowed. To regenerate the profile from Docker's default profile: `python3 deploy/security/gen-seccomp-worker.py > deploy/security/seccomp-worker.json`.
 
 ### Mounted rule sets
 
@@ -271,16 +360,16 @@ Mobile app and artifact tools are selected on the scan target (**Scan targets �
 
 ### CVE Binary Tool database
 
-CVE Binary Tool (`worker-binary`) matches component versions against a vulnerability database in the worker's cache volume (`/cache/plugins/cve-bin-tool`). The image contains no database and scans never download one: until it is installed, the tool's result is *failed* with a hint. The database is built from the NVD JSON 2.0 feeds (through `cveb.in`, the mirror the CVE Binary Tool project maintains) and curl's advisories (`curl.se`); it is about 600 MB.
+CVE Binary Tool (`worker-binary`) matches component versions against a vulnerability database in the worker's cache volume (`scanner_cache_binary`, `/cache/plugins/cve-bin-tool`). The image contains no database and scans never download one: until it is installed, the tool's result is *failed* with a hint. The database is built from the NVD JSON 2.0 feeds (through `cveb.in`, the mirror the CVE Binary Tool project maintains) and curl's advisories (`curl.se`); it is about 600 MB.
 
 Connected installation (the container uses Docker's default network, not the worker networks; run it again to refresh, for example weekly):
 
 ```bash
-docker run --rm -v pathos_scanner_cache:/cache --entrypoint /opt/pathos/binary/bin/pathos-binary \
+docker run --rm -v pathos_scanner_cache_binary:/cache --entrypoint /opt/pathos/binary/bin/pathos-binary \
   ${PATHOS_IMAGE_PREFIX}pathos-worker-binary:${PATHOS_VERSION} cve-db-update /cache/plugins/cve-bin-tool
 ```
 
-Air-gapped installation: run the same command on a connected machine with a scratch volume, export the database (`cve-db-export /cache/plugins/cve-bin-tool /cache/cve.db`), copy the file into the air-gapped installation's cache volume and import it there (`cve-db-import /cache/plugins/cve-bin-tool /cache/cve.db`, `--network none`). The volume name depends on the Compose project (`docker volume ls | grep scanner_cache`).
+Air-gapped installation: run the same command on a connected machine with a scratch volume, export the database (`cve-db-export /cache/plugins/cve-bin-tool /cache/cve.db`), copy the file into the air-gapped installation's cache volume and import it there (`cve-db-import /cache/plugins/cve-bin-tool /cache/cve.db`, `--network none`). The volume name depends on the Compose project (`docker volume ls | grep scanner_cache_binary`).
 
 The update needs about 5 GB of memory while it builds the database: with a `--memory 2g` or `4g` limit it was killed (exit status 247) after downloading the NVD data. Run it without a memory limit or with `--memory 5g`, at a time when scans leave that much free.
 
@@ -300,7 +389,11 @@ Measured (M10): default image 253 MB, Trivy 0 fixable HIGH/CRITICAL (unfixed Deb
 
 - If `worker-fuzz-sandbox` is not running, fuzzing runs fail after 60 s with "the sandbox runner did not pick the run up". If the worker has no `PATHOS_SANDBOX_DIR`, the fuzzers are skipped with a reason. Other tools of the worker are not affected.
 - Run one `worker-fuzz` replica per runner. The worker locks the volume, and a second replica on the same volume skips the fuzzers. Do not set `init: true` on the runner: it must be PID 1 of its container.
-- No host or Docker daemon change is needed: no privileged mode, capability, custom seccomp or AppArmor profile, and no Docker socket. Rootless Docker has not been tested.
+- No host or Docker daemon change is needed: no privileged mode, capability, custom seccomp or AppArmor profile, and no Docker socket.
+- **Rootless Docker** works (tested with Docker 29.1 rootless, RootlessKit 3.3, cgroup v2, Ubuntu with `kernel.apparmor_restrict_unprivileged_userns=1`): `workers/fuzz/test/sandbox-e2e.sh` (fuzzing isolation probe and the AI-fix test runner) and `workers/rea/test/rea-e2e.sh` pass against a rootless daemon, with the memory, CPU and process limits applied. Two things to know:
+  - Start the rootless daemon with `DOCKERD_ROOTLESS_ROOTLESSKIT_DETACH_NETNS=false` (for the systemd user service: `systemctl --user edit docker`, `Environment=DOCKERD_ROOTLESS_ROOTLESSKIT_DETACH_NETNS=false`). In the default detach-netns mode the daemon could not create its firewall chains (iptables and nftables: permission denied) and did not start.
+  - A rootless daemon cannot load AppArmor profiles, so the containers run without `docker-default`. Seccomp, the dropped capabilities, `network_mode: none`, the read-only root and the UID separation still apply (container UIDs are subordinate UIDs on the host). The limits need the cgroup v2 `cpu`, `memory` and `pids` controllers delegated to the user (`cat /sys/fs/cgroup/user.slice/user-$(id -u).slice/user@$(id -u).service/cgroup.controllers`).
+  - To run the isolation tests against a rootless daemon, set `DOCKER_HOST` to it and `BUILD_DOCKER_HOST` to a daemon that can write to the checkout (the scripts build the test binary there), and load or pull the worker image into the rootless daemon first.
 - `workers/fuzz/test/sandbox-e2e.sh [image]` checks the isolation of a built image: a malicious fuzz harness must fail to reach the network, the worker's environment and anything outside its job directory.
 
 ## Endpoint verification, end-of-life data and signatures
@@ -341,8 +434,9 @@ The runtime connectors ([user guide](user-guide/runtime.md)) are optional; nothi
 - **Rotation.** Delete and re-create the `pathos-reader-token` Secret, then paste the new token into the cluster's settings (**Edit**, Token). Deleting the cluster in PATHOS deletes its encrypted credential and its inventory.
 - **Load.** One synchronisation issues one paginated `GET` list per resource kind (500 objects per page, at most 20,000 per kind), per namespace when namespaces are configured, with a 10-minute timeout. Registries: one request per tag list page, manifest and configuration blob, spaced 200 ms apart, at most `max_tags` tags per repository.
 - **Air-gapped installations** can connect clusters and registries on the internal network; `PATHOS_OFFLINE` does not disable them.
-- **Retention.** Workloads, namespaces and network objects that a complete synchronisation no longer sees are deleted; a partial synchronisation (a resource the role does not grant) removes nothing. Synchronisation runs are kept with their connection.
+- **Retention.** Workloads, namespaces and network objects that a complete synchronisation no longer sees are deleted; a partial synchronisation (a resource the role does not grant) removes nothing. A synchronisation whose credential can list none of the resource kinds (403 or 404 on every list, for example a token without a binding or a RoleBinding in other namespaces than the configured ones) fails with that message instead of storing an empty partial inventory, like the connector health check. Synchronisation runs are kept with their connection.
 - **Integration tests** use a fake Kubernetes API server (`httptest`) and, when `PATHOS_TEST_REGISTRY_URL` is set, a `registry:2` container; they never contact a real cluster.
+- **Live test (opt-in).** `make test-live-k8s` (`scripts/test-live-k8s.sh`) runs the inventory, the health-check probes and the registry client against a real cluster: it creates a throwaway [kind](https://kind.sigs.k8s.io/) cluster and a TLS registry with basic authentication and a private CA on the `kind` Docker network, pushes fixture images (an image index and two single-platform images with OCI source and revision labels), deploys fixture workloads (Deployments, a StatefulSet, a privileged pod, a suspended CronJob, a NodePort Service, an Ingress and a NetworkPolicy), applies `deploy/kubernetes/pathos-reader-clusterrole.yaml` and runs `backend/internal/runtimectx/live_k8s_test.go` (`-tags live`) with the `pathos-reader` service-account token, through the production HTTP client and network policy. It also checks a token without any role (403, partial inventory), a wrong token (401) and a wrong CA (refused). The cluster, the registry and the work directory are deleted afterwards (`KEEP=1` keeps them). Needs Docker, `kind` and `kubectl` on `PATH`; both install without root into `~/.local/bin` from their release pages (verify the published SHA-256). It is not part of `make test` or CI.
 
 ## Connectors health checks
 
@@ -363,6 +457,8 @@ The Connectors page (feature flag `connectors`, [user guide](user-guide/connecto
 | `PATHOS_PUBLIC_URL`, `PATHOS_DOMAIN` | api, jobs, keycloak, proxy | `https://localhost`, `localhost` | Public address |
 | `PATHOS_HTTPS_PORT`, `PATHOS_HTTP_PORT`, `CADDY_TLS` | proxy | `443`, `80`, `internal` | Published ports, certificate (`internal` CA or an ACME e-mail) |
 | `KEYCLOAK_ADMIN_ALLOW` | proxy | `private_ranges` | Who may reach the Keycloak admin console; required in production mode |
+| `KEYCLOAK_CACHE` | keycloak | `local` | `local` for one Keycloak node; `ispn` for several nodes ([Keycloak](#keycloak-cache-and-start-up-options)) |
+| `KEYCLOAK_FEATURES_DISABLED` | keycloak | `identity-brokering-api,twitter-broker` | Keycloak features to turn off; must not be empty |
 | `PATHOS_ENV`, `PATHOS_LOG_LEVEL` | all PATHOS services | `production`, `info` | |
 | `PATHOS_ORG_NAME`, `PATHOS_ORG_SLUG` | all PATHOS services | `Default Organization`, `default` | The organization created by `migrate`; with multi-tenancy, the default organization (cannot be suspended or deleted) |
 | `PATHOS_INSTALLATION_ADMIN_EMAIL` | api | empty | Becomes an installation administrator at the first sign-in with a verified email (multi-tenancy) |
@@ -375,6 +471,8 @@ The Connectors page (feature flag `connectors`, [user guide](user-guide/connecto
 | `PATHOS_SESSION_IDLE_TTL`, `PATHOS_SESSION_ABSOLUTE_TTL` | api (*code only*) | `8h`, `24h` | Session lifetime |
 | `PATHOS_REQUIRE_MFA` | api | `false` | Enforce TOTP for everyone |
 | `PATHOS_RATE_LIMIT_SCALE` | api | `1` | Multiplies every rate limit; `0` disables |
+| `PATHOS_AGGREGATE_CONCURRENCY`, `PATHOS_AGGREGATE_QUEUE_WAIT`, `PATHOS_AGGREGATE_TIMEOUT` | api | `4`, `10s`, `30s` | [Aggregate pages](#admission-control): computed at a time per container (`0`: unlimited), wait for a slot before `PTH-PLAT-1016`, statement timeout (`0`: none) |
+| `PATHOS_FINDING_ROLLUPS` | api, jobs | `on` | `off`: aggregate pages read the findings table instead of the [finding rollups](#finding-rollups) (the rollups are still maintained) |
 | `PATHOS_SMTP_HOST`, `_PORT`, `_FROM`, `_STARTTLS`, `_AUTH`, `_USER`, `_PASSWORD` | keycloak, migrate (first run only) | Mailpit | Mail relay; afterwards PATHOS e-mail is managed in the UI |
 | `PATHOS_SCM_ALLOW_PRIVATE_NETWORKS` | api, jobs | `false` | Allow providers on private addresses |
 | `PATHOS_MULTI_TENANT_ALLOW_PRIVATE_NETWORKS` | api, jobs | `false` | Multi-tenancy only: let organizations' integrations (webhooks, ticketing, Kubernetes and registries, Vault, self-hosted AI, SMTP) reach private addresses when they choose "allow private network". Off: such destinations are refused, so an organization administrator cannot reach the platform's internal network. Without multi-tenancy the per-integration option applies as before |
@@ -383,7 +481,9 @@ The Connectors page (feature flag `connectors`, [user guide](user-guide/connecto
 | `PATHOS_OFFLINE` | api, jobs, worker-core | `false` | Air-gapped mode ([AIRGAP.md](AIRGAP.md)); also disables declared endpoint verification and keyless signature verification |
 | `PATHOS_EGRESS_PROXY_URL` | api, jobs | `http://egress:3128` | The scanners' egress proxy, listed and checked on the Connectors page (jobs only connects to it); empty: not shown as configured |
 | `PATHOS_CONNECTOR_CHECK_INTERVAL` | jobs | `1h` (5m–168h) | How often the jobs service checks every connector of organizations with the `connectors` flag; a check older than twice the interval shows *unknown* |
-| `PATHOS_WORKER_BOOTSTRAP_TOKEN` | api, worker-core | generated | Worker registration |
+| `PATHOS_WORKER_BOOTSTRAP_TOKEN` | api, worker-core | generated | Worker registration. On the API: the installation token, which registers workers of the default organization only. On a worker: the installation token or an organization registration token (`pwreg_…`) |
+| `PATHOS_TOOL_NETWORK_ISOLATION` | workers (*code only*) | `required` | `required`: tools that declare `network: none` run in their own network namespace and fail (`PTH-WORK-1008`) when it cannot be created. `off`: they run with the worker's networks (before 3.0.3) |
+| `PATHOS_CLAMD_GATE_LISTEN`, `PATHOS_CLAMD_GATE_BACKEND` | clamav-gate | `:3310`, `127.0.0.1:3311` | The ClamAV gate's listen address and clamd's address |
 | `PATHOS_WORKER_MEMORY`, `PATHOS_WORKER_TMPFS` | worker-core (Compose limits) | `4g`, `3g` | Memory limit and workspace size per worker |
 | `PATHOS_SCANNER_PLUGINS_DIR` | worker-core (*code only*) | `/etc/pathos/scanners.d` | Declarative scanner adapters |
 | `PATHOS_SCAN_LOG_RETENTION_DAYS` | jobs (*code only*) | `400` (minimum 360) | Execution logs and stage events |
@@ -511,5 +611,6 @@ For tests at scale (10,000 repositories, 1 million findings and more) use a sepa
 
 - **Master key:** see [SECURITY.md](SECURITY.md#secrets-at-rest) (`pathosctl rotate-master-key`).
 - **Worker bootstrap token:** change `PATHOS_WORKER_BOOTSTRAP_TOKEN`, then recreate `api` and the workers. Revoke old workers in **Scanners & workers**.
+- **Organization worker registration tokens:** create a new token, give it to the workers, restart them, then revoke the old token (`pathosctl worker-tokens revoke <slug> <id>`, or `POST /api/v1/worker-registration-tokens/{id}/revoke`; add `--revoke-workers` / `?revoke_workers=true` if the token may have leaked).
 - **SCM, AI, SMTP, webhook, scan-target and ticket-system credentials:** replace them in the UI. They are write-only and re-encrypted on save.
 - **Personal API tokens** expire after at most 90 days; users create a new token and revoke the old one under **API tokens**. Deactivating a user stops all their tokens.

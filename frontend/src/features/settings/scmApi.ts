@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/api/client";
 import type { OAuthApp, OAuthAppRequest, OAuthStartRequest, Provider, ProviderInfo, ScmConnection } from "@/api/types";
+import { safeHttpUrl } from "@/lib/url";
 
 export function useProviders() {
   return useQuery({
@@ -88,7 +89,9 @@ export function useUpdateConnection() {
 /** Starts the provider's OAuth flow and leaves the page. */
 export async function startOAuth(body: OAuthStartRequest) {
   const { authorize_url } = await api<{ authorize_url: string }>("/api/v1/scm-connections/oauth/start", { method: "POST", body });
-  window.location.assign(authorize_url);
+  const target = safeHttpUrl(authorize_url);
+  if (!target) throw new Error("The provider sign-in address is not an http(s) URL.");
+  window.location.assign(target);
 }
 
 /** Default scopes and registration hints per provider (docs/REPOSITORY_ONBOARDING.md §7). */

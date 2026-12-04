@@ -29,13 +29,21 @@ x-pathos-worker: &worker
   restart: unless-stopped
   read_only: true
   cap_drop: [ALL]
-  security_opt: ["no-new-privileges:true"]
+  # seccomp-worker.json is Docker's default profile plus clone(2) with
+  # exactly CLONE_NEWUSER|CLONE_NEWNET: tools whose manifest declares
+  # network: none run in a network namespace of their own (loopback only).
+  # Without it they fail with PTH-WORK-1008 (docs/SECURITY.md).
+  security_opt: ["no-new-privileges:true", "seccomp=./deploy/security/seccomp-worker.json"]
   user: "10001:10001"
   tmpfs:
     - /work:size=${PATHOS_WORKER_TMPFS:-3g},mode=0700,uid=10001,gid=10001
     - /tmp:size=1g,mode=1777
+  # Every worker family has its own scanner cache volume (3.0.3): the tools
+  # of one family cannot read or poison the caches another family uses.
+  # Workers of another organization run as their own Compose project, so
+  # they get their own volumes too (docs/OPERATIONS.md, "Scanner caches").
   volumes:
-    - scanner_cache:/cache
+    - scanner_cache_core:/cache
     # Declarative scanner adapters (operator-defined; empty by default).
     - ./deploy/scanners.d:/etc/pathos/scanners.d:ro
     - ./workers/rules-extra:/rules:ro
@@ -180,6 +188,13 @@ services:
       PATHOS_WORKER_BOOTSTRAP_TOKEN: ${PATHOS_WORKER_BOOTSTRAP_TOKEN:?run deploy/scripts/install.sh}
       # Multiplies all API rate limits (0 disables; see docs/SECURITY.md).
       PATHOS_RATE_LIMIT_SCALE: ${PATHOS_RATE_LIMIT_SCALE:-1}
+      # Aggregate pages (dashboard, executive report, posture, reports):
+      # requests computed at a time, queue wait before 503 PTH-PLAT-1014,
+      # statement timeout (docs/OPERATIONS.md, "Aggregate pages").
+      PATHOS_AGGREGATE_CONCURRENCY: ${PATHOS_AGGREGATE_CONCURRENCY:-4}
+      PATHOS_AGGREGATE_QUEUE_WAIT: ${PATHOS_AGGREGATE_QUEUE_WAIT:-10s}
+      PATHOS_AGGREGATE_TIMEOUT: ${PATHOS_AGGREGATE_TIMEOUT:-30s}
+      PATHOS_FINDING_ROLLUPS: ${PATHOS_FINDING_ROLLUPS:-on}
       # New users must enrol a TOTP authenticator at first login.
       PATHOS_REQUIRE_MFA: ${PATHOS_REQUIRE_MFA:-false}
       # Malware scanning of build-artifact uploads (scan targets); source
@@ -212,6 +227,7 @@ services:
     environment:
       <<: [*pathos-env, *onboarding-env]
       PATHOS_ROLE: jobs
+      PATHOS_FINDING_ROLLUPS: ${PATHOS_FINDING_ROLLUPS:-on}
       PATHOS_PUBLIC_URL: ${PATHOS_PUBLIC_URL:-https://localhost}
       PATHOS_SCM_ALLOW_PRIVATE_NETWORKS: ${PATHOS_SCM_ALLOW_PRIVATE_NETWORKS:-false}
       # Multi-tenancy: may organizations' integrations reach private addresses?
@@ -308,8 +324,9 @@ services:
       retries: 20
 
   # One-shot realm configuration not covered by the realm import (which runs
-  # only for a new realm): MFA recovery codes. Idempotent; uses the bootstrap
-  # administrator so PATHOS's service account keeps user-management rights only.
+  # only for a new realm): MFA recovery codes, the groups claim and least-
+  # privilege client scopes. Idempotent; uses the bootstrap administrator so
+  # PATHOS's service account keeps user-management rights only.
   keycloak-setup:
     image: quay.io/keycloak/keycloak:26.8.2@sha256:7e66a96e4739239070aeaf72e4c5decf0f7f682cfc725b9f7ea2b336eaba38b3
     restart: "no"
@@ -339,6 +356,15 @@ services:
       KC_PROXY_HEADERS: xforwarded
       KC_HEALTH_ENABLED: "true"
       KC_LOG_CONSOLE_OUTPUT: json
+      # Single node: local caches, no cluster discovery (a distributed cache
+      # waits for peers at every start). Several Keycloak nodes need
+      # KEYCLOAK_CACHE=ispn; see docs/OPERATIONS.md#keycloak.
+      KC_CACHE: ${KEYCLOAK_CACHE:-local}
+      # Deprecated v1 features that are on by default and unused by PATHOS
+      # (stored broker-token retrieval API, Twitter identity provider).
+      KC_FEATURES_DISABLED: ${KEYCLOAK_FEATURES_DISABLED:-identity-brokering-api,twitter-broker}
+      # Deprecated route suffix on the session cookie (only read with ispn).
+      KC_SPI_STICKY_SESSION_ENCODER__INFINISPAN__SHOULD_ATTACH_ROUTE: "false"
       KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN_USER:-kcadmin}
       KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?run deploy/scripts/install.sh}
       # Placeholders substituted into deploy/keycloak/pathos-realm.json on import.
@@ -410,6 +436,10 @@ services:
     environment:
       <<: *worker-env
       PATHOS_WORKER_FAMILY: sast
+    volumes:
+      - scanner_cache_sast:/cache
+      - ./deploy/scanners.d:/etc/pathos/scanners.d:ro
+      - ./workers/rules-extra:/rules:ro
 
   #   COMPOSE_PROFILES=iac  ->  KICS, KubeLinter, Kubescape, TFLint, Conftest,
   #   Hadolint, cfn-lint, cfn_nag, Polaris, kube-score, Trivy (config),
@@ -427,6 +457,10 @@ services:
     environment:
       <<: *worker-env
       PATHOS_WORKER_FAMILY: iac
+    volumes:
+      - scanner_cache_iac:/cache
+      - ./deploy/scanners.d:/etc/pathos/scanners.d:ro
+      - ./workers/rules-extra:/rules:ro
 
   #   COMPOSE_PROFILES=sca  ->  language-specific dependency auditors,
   #   GuardDog, dependency confusion checks, cdxgen (docs/OPERATIONS.md)
@@ -443,6 +477,10 @@ services:
     environment:
       <<: *worker-env
       PATHOS_WORKER_FAMILY: sca
+    volumes:
+      - scanner_cache_sca:/cache
+      - ./deploy/scanners.d:/etc/pathos/scanners.d:ro
+      - ./workers/rules-extra:/rules:ro
 
   #   COMPOSE_PROFILES=dast  ->  OWASP ZAP (baseline, full and API scans), Wapiti,
   #   Dalfox, ffuf, testssl.sh, SSLyze, Schemathesis, Arjun for authorized web
@@ -465,6 +503,10 @@ services:
     environment:
       <<: *worker-env
       PATHOS_WORKER_FAMILY: dast
+    volumes:
+      - scanner_cache_dast:/cache
+      - ./deploy/scanners.d:/etc/pathos/scanners.d:ro
+      - ./workers/rules-extra:/rules:ro
 
   #   COMPOSE_PROFILES=mobile  ->  mobsfscan, APKLeaks, Quark-Engine, mobile app checks (mobile app targets)
   worker-mobile:
@@ -481,7 +523,7 @@ services:
       <<: *worker-env
       PATHOS_WORKER_FAMILY: mobile
     volumes:
-      - scanner_cache:/cache
+      - scanner_cache_mobile:/cache
       - ./deploy/scanners.d:/etc/pathos/scanners.d:ro
       - ./workers/rules-extra:/rules:ro
       # Optional: Quark-Engine rules the operator may use (the community set
@@ -503,7 +545,7 @@ services:
       <<: *worker-env
       PATHOS_WORKER_FAMILY: binary
     volumes:
-      - scanner_cache:/cache
+      - scanner_cache_binary:/cache
       - ./deploy/scanners.d:/etc/pathos/scanners.d:ro
       - ./workers/rules-extra:/rules:ro
       # Optional: more YARA rules (*.yar, *.yara), compiled at scan time.
@@ -523,6 +565,10 @@ services:
     environment:
       <<: *worker-env
       PATHOS_WORKER_FAMILY: ai
+    volumes:
+      - scanner_cache_ai:/cache
+      - ./deploy/scanners.d:/etc/pathos/scanners.d:ro
+      - ./workers/rules-extra:/rules:ro
 
   #   COMPOSE_PROFILES=graph  ->  CodeGraph discovery (pathos-graph: code
   #   structure, calls, imports, routes, data access, deployment and SBOM
@@ -541,6 +587,10 @@ services:
     environment:
       <<: *worker-env
       PATHOS_WORKER_FAMILY: graph
+    volumes:
+      - scanner_cache_graph:/cache
+      - ./deploy/scanners.d:/etc/pathos/scanners.d:ro
+      - ./workers/rules-extra:/rules:ro
 
   #   COMPOSE_PROFILES=fuzz  ->  Go native fuzzing, Atheris. These build and
   #   run repository code, which never runs in worker-fuzz itself (it is on
@@ -561,7 +611,7 @@ services:
       PATHOS_WORKER_FAMILY: fuzz
       PATHOS_SANDBOX_DIR: /sandbox
     volumes:
-      - scanner_cache:/cache
+      - scanner_cache_fuzz:/cache
       - ./deploy/scanners.d:/etc/pathos/scanners.d:ro
       - ./workers/rules-extra:/rules:ro
       - fuzz_sandbox:/sandbox
@@ -722,28 +772,62 @@ services:
 
   # Malware scanning of uploaded archives and build artifacts (opt-in). Set
   # PATHOS_CLAMAV_ADDRESS=clamav:3310; signatures update via freshclam
-  # through the egress network. Needs about 2 GB of RAM.
+  # through the edge network. Needs about 2 GB of RAM.
+  #
+  # clamd has no authentication and accepts commands such as SHUTDOWN,
+  # RELOAD and file-system SCAN from anyone who reaches its port. It
+  # therefore listens on the container's loopback interface only (3311);
+  # port 3310 of the clamav container is clamav-gate, which forwards stream
+  # scans (INSTREAM), PING and VERSION and refuses everything else
+  # (PTH-WORK-1009; docs/SECURITY.md).
   clamav:
     profiles: [clamav]
     image: clamav/clamav:1.5@sha256:7054e3f34308c384ea43cd786ea17abf899bd44af40af9f1b099853d7a5c214e
     restart: unless-stopped
+    # The image's clamd.conf sets "TCPSocket 3310" (CLAMD_CONF_TCPSocket would
+    # add a second line): clamd moves to 3311 on loopback, and the gate owns 3310.
+    entrypoint: ["/bin/sh", "-c", "sed -i 's/^TCPSocket .*/TCPSocket 3311/' /etc/clamav/clamd.conf && exec /init"]
     environment:
+      CLAMD_CONF_TCPAddr: 127.0.0.1
       CLAMD_CONF_StreamMaxLength: ${PATHOS_CLAMAV_STREAM_MAX:-4000M}
       CLAMD_CONF_MaxScanSize: ${PATHOS_CLAMAV_STREAM_MAX:-4000M}
       CLAMD_CONF_MaxFileSize: ${PATHOS_CLAMAV_MAX_FILE:-1000M}
     volumes:
       - clamav_db:/var/lib/clamav
-    # data: reachable by api (build artifacts) and jobs (source archives).
-    # malware: reachable by worker-core (repository content scans).
-    # edge: signature downloads.
-    networks: [data, edge, malware]
+    # edge: signature downloads, and api (build artifacts) and jobs (source
+    # archives) reach the gate here. malware: the workers (repository
+    # content scans). Not on the data network (PostgreSQL, Valkey): clamd
+    # parses untrusted files.
+    networks: [edge, malware]
     security_opt: ["no-new-privileges:true"]
     healthcheck:
-      test: ["CMD", "clamdcheck.sh"]
+      test: ["CMD-SHELL", "[ \"$$(echo PING | nc 127.0.0.1 3311)\" = PONG ]"]
       interval: 30s
       timeout: 10s
       retries: 20
       start_period: 120s
+
+  # The only way to clamd: a command filter in the clamav container's
+  # network namespace (port 3310 on clamav's networks). Same image as
+  # worker-core (`pathos-worker clamd-gate`).
+  clamav-gate:
+    profiles: [clamav]
+    image: ${PATHOS_IMAGE_PREFIX:-}pathos-worker-core:${PATHOS_VERSION:-dev}
+    command: ["clamd-gate"]
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    user: "10001:10001"
+    network_mode: "service:clamav"
+    environment:
+      PATHOS_CLAMD_GATE_LISTEN: ":3310"
+      PATHOS_CLAMD_GATE_BACKEND: 127.0.0.1:3311
+      PATHOS_LOG_LEVEL: ${PATHOS_LOG_LEVEL:-info}
+    mem_limit: 128m
+    pids_limit: 64
+    depends_on:
+      clamav: { condition: service_started }
 
   # Local LLM server for self-hosted AI review (opt-in, CPU by default; add
   # docker-compose.gpu.yml for NVIDIA GPUs). Provider base URL:
@@ -811,7 +895,18 @@ volumes:
   clamav_db:
   ollama_models:
   s3_data:
-  scanner_cache:
+  # Scanner caches, one per worker family (vulnerability databases and
+  # tool caches; about 3 GB each for the families that run Trivy and Grype).
+  scanner_cache_core:
+  scanner_cache_sast:
+  scanner_cache_iac:
+  scanner_cache_sca:
+  scanner_cache_dast:
+  scanner_cache_mobile:
+  scanner_cache_binary:
+  scanner_cache_ai:
+  scanner_cache_graph:
+  scanner_cache_fuzz:
   egress_logs:
   pg_data:
   redis_data:

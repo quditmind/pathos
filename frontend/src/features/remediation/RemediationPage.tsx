@@ -31,6 +31,7 @@ import {
   type RemediationItem,
 } from "./api";
 import { RemediationFrame, UserPicker, useOption } from "./shared";
+import { safeHttpUrl } from "@/lib/url";
 
 /** Search params of /remediation (the workspace filters). */
 export function validateRemediationSearch(s: Record<string, unknown>): ItemFilters {
@@ -373,9 +374,9 @@ function ItemsTable({
                 <Td className="text-[12px]">{i.owner_email || <span className="text-muted-foreground">Unassigned</span>}</Td>
                 <Td className="whitespace-nowrap text-[12px]"><DueDate item={i} /></Td>
                 <Td className="text-[12px]">
-                  {i.fix_pull_request?.pr_url ? (
-                    <a href={i.fix_pull_request.pr_url} target="_blank" rel="noreferrer" className="text-primary hover:underline">
-                      Fix PR ({i.fix_pull_request.status})
+                  {safeHttpUrl(i.fix_pull_request?.pr_url) ? (
+                    <a href={safeHttpUrl(i.fix_pull_request?.pr_url)} target="_blank" rel="noreferrer" className="text-primary hover:underline">
+                      Fix PR ({i.fix_pull_request?.status})
                     </a>
                   ) : (
                     <span className="text-muted-foreground">—</span>

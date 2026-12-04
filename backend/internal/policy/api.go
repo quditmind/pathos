@@ -66,10 +66,25 @@ type View struct {
 }
 
 const viewSelect = `SELECT p.id, p.name, p.description, p.enabled, p.conditions, p.actions, p.version,
-	(SELECT count(*) FROM policy_violations v WHERE v.policy_id = p.id AND v.resolved_at IS NULL),
+	(SELECT count(*) FROM policy_violations v WHERE v.policy_id = p.id AND v.resolved_at IS NULL AND {vscope}),
 	COALESCE(cu.email, ''), COALESCE(uu.email, ''), p.created_at, p.updated_at, p.evaluated_at, p.managed_by, p.managed_repository_id,
 	(SELECT count(*) FROM security_gates g WHERE g.policy_id = p.id)
 	FROM security_policies p LEFT JOIN users cu ON cu.id = p.created_by LEFT JOIN users uu ON uu.id = p.updated_by`
+
+// readerView is viewSelect for a reader: open violations are counted in
+// repositories where the caller can read findings, and a policy generated
+// from a repository's pull request settings is listed only to people who
+// can read that repository's findings. Placeholders start at $first.
+func readerView(p *authz.Principal, first int) (sel, visible string, args []any) {
+	f := authz.FilterFor(p, authz.PermFindingsRead)
+	vs, args := org.ScopeSQL(f, "r.id", "r.business_unit_id", "r.country_id", first)
+	sel = strings.Replace(viewSelect, "{vscope}", "EXISTS (SELECT 1 FROM repositories r WHERE r.id = v.repository_id AND "+vs+")", 1)
+	visible = "(p.managed_repository_id IS NULL OR EXISTS (SELECT 1 FROM repositories r WHERE r.id = p.managed_repository_id AND " + vs + "))"
+	return sel, visible, args
+}
+
+// adminView is viewSelect for settings managers (organization-wide).
+var adminView = strings.Replace(viewSelect, "{vscope}", "true", 1)
 
 func scanView(row pgx.Row) (View, error) {
 	var v View
@@ -128,7 +143,10 @@ func (s *Service) list(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, r, err)
 		return
 	}
-	rows, err := s.DB.Query(r.Context(), viewSelect+` WHERE p.organization_id = $1 ORDER BY p.enabled DESC, lower(p.name)`, p.OrganizationID)
+	sel, visible, vargs := readerView(p, 2)
+	// #nosec G202 -- the scope conditions are built from placeholders
+	rows, err := s.DB.Query(r.Context(), sel+` WHERE p.organization_id = $1 AND `+visible+` ORDER BY p.enabled DESC, lower(p.name)`,
+		append([]any{p.OrganizationID}, vargs...)...)
 	if err != nil {
 		s.fail(w, r, err)
 		return
@@ -155,7 +173,10 @@ func (s *Service) get(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, r, pgx.ErrNoRows)
 		return
 	}
-	v, err := scanView(s.DB.QueryRow(r.Context(), viewSelect+` WHERE p.organization_id = $1 AND p.id = $2`, p.OrganizationID, id))
+	sel, visible, vargs := readerView(p, 3)
+	// #nosec G202 -- the scope conditions are built from placeholders
+	v, err := scanView(s.DB.QueryRow(r.Context(), sel+` WHERE p.organization_id = $1 AND p.id = $2 AND `+visible,
+		append([]any{p.OrganizationID, id}, vargs...)...))
 	if err != nil {
 		s.fail(w, r, err)
 		return
@@ -220,7 +241,7 @@ func (s *Service) create(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, r, err)
 		return
 	}
-	v, err := scanView(s.DB.QueryRow(r.Context(), viewSelect+` WHERE p.id = $1`, id))
+	v, err := scanView(s.DB.QueryRow(r.Context(), adminView+` WHERE p.id = $1`, id))
 	if err != nil {
 		s.fail(w, r, err)
 		return
@@ -251,7 +272,7 @@ func (s *Service) update(w http.ResponseWriter, r *http.Request) {
 	c, _ := json.Marshal(in.Conditions)
 	a, _ := json.Marshal(in.Actions)
 	err = db.InTx(r.Context(), s.DB, func(tx pgx.Tx) error {
-		before, err := scanView(tx.QueryRow(r.Context(), viewSelect+` WHERE p.organization_id = $1 AND p.id = $2 FOR UPDATE OF p`, p.OrganizationID, id))
+		before, err := scanView(tx.QueryRow(r.Context(), adminView+` WHERE p.organization_id = $1 AND p.id = $2 FOR UPDATE OF p`, p.OrganizationID, id))
 		if err != nil {
 			return err
 		}
@@ -291,7 +312,7 @@ func (s *Service) update(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, r, err)
 		return
 	}
-	v, err := scanView(s.DB.QueryRow(r.Context(), viewSelect+` WHERE p.id = $1`, id))
+	v, err := scanView(s.DB.QueryRow(r.Context(), adminView+` WHERE p.id = $1`, id))
 	if err != nil {
 		s.fail(w, r, err)
 		return

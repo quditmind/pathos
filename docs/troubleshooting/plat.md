@@ -4,7 +4,7 @@ section: troubleshooting
 order: 101
 version: "1.0"
 updated: 2026-11-20
-summary: Database, queue, object storage, uploads, request handling and the generic API errors (23 codes, PTH-PLAT-*)
+summary: Database, queue, object storage, uploads, request handling and the generic API errors (27 codes, PTH-PLAT-*)
 ---
 
 # Troubleshooting: Platform
@@ -40,6 +40,10 @@ Database, queue, object storage, uploads, request handling and the generic API e
 | [PTH-PLAT-1011](#PTH-PLAT-1011) | Too many uploads in progress | warning |
 | [PTH-PLAT-1012](#PTH-PLAT-1012) | Upload checksum mismatch | error |
 | [PTH-PLAT-1013](#PTH-PLAT-1013) | Stored credential could not be decrypted | critical |
+| [PTH-PLAT-1014](#PTH-PLAT-1014) | Stored object cannot be rewrapped with the current master key | error |
+| [PTH-PLAT-1015](#PTH-PLAT-1015) | Source store rewrap stopped | warning |
+| [PTH-PLAT-1016](#PTH-PLAT-1016) | Aggregate page busy | warning |
+| [PTH-PLAT-1017](#PTH-PLAT-1017) | Aggregate query took too long | warning |
 
 <a id="PTH-PLAT-0001"></a>
 
@@ -811,4 +815,141 @@ Database, queue, object storage, uploads, request handling and the generic API e
 **Verify**
 
 1. Test the connection; it succeeds.
+
+
+<a id="PTH-PLAT-1014"></a>
+
+## PTH-PLAT-1014: Stored object cannot be rewrapped with the current master key
+
+| | |
+|---|---|
+| Severity | error |
+| Category | integrity |
+| HTTP status | none (background work and logs) |
+| AI help | not offered |
+| Raised in | internal/keyrotation/sources.go, internal/platform/sourcestore/rewrap.go |
+
+**What it means.** `pathosctl rewrap-sources` could not re-seal the data key of a stored source archive, snapshot or Human Eye evidence file: its master key version is not configured, or its header failed the integrity check.
+
+**Confirmed cause.** Opening the object's data key failed (the log line names the object key and the key version found in its header). Shown as confirmed only when the failing check proves it; otherwise use the probable causes.
+
+**Probable causes**
+
+1. A previous master key was removed from PATHOS_MASTER_KEYS_PREVIOUS before every object was rewrapped
+2. The object was altered, truncated or copied to another key on disk or in the bucket
+
+**Impact.** The object stays on its old key version (or is unreadable). Imports, scans or evidence downloads that need it fail; the run continues with the other objects.
+
+**How to fix**
+
+1. If the key version is not configured: add that version back to PATHOS_MASTER_KEYS_PREVIOUS and run `pathosctl rewrap-sources` again.
+2. If the object is corrupt: re-import the repository or re-upload the evidence; the damaged object is replaced by the new one.
+
+**Verify**
+
+1. `pathosctl rewrap-sources --dry-run` reports `remaining=map[]` for every store.
+
+
+<a id="PTH-PLAT-1015"></a>
+
+## PTH-PLAT-1015: Source store rewrap stopped
+
+| | |
+|---|---|
+| Severity | warning |
+| Category | internal |
+| HTTP status | none (background work and logs) |
+| AI help | offered |
+| Raised in | internal/keyrotation/sources.go |
+
+**What it means.** `pathosctl rewrap-sources` stopped before it reached the end of a store. Progress up to the last checkpoint is kept in the installation audit log.
+
+**Confirmed cause.** Listing, reading or writing the store failed, or the command was interrupted (see the log line with this code). Shown as confirmed only when the failing check proves it; otherwise use the probable causes.
+
+**Probable causes**
+
+1. The object store or the sources volume was unreachable or full
+2. The command was stopped (Ctrl+C, container stopped)
+3. The database was unreachable when the checkpoint was written
+
+**Impact.** Objects after the checkpoint still need the previous master key. Nothing is lost: objects are replaced only after their new copy is complete.
+
+**How to fix**
+
+1. Fix the cause and run `pathosctl rewrap-sources` again: it resumes after the last checkpoint (`--restart` scans from the beginning).
+
+**Verify**
+
+1. The command ends with "every stored object uses the current master key".
+
+
+<a id="PTH-PLAT-1016"></a>
+
+## PTH-PLAT-1016: Aggregate page busy
+
+| | |
+|---|---|
+| Severity | warning |
+| Category | capacity |
+| HTTP status | 503 |
+| AI help | not offered |
+| Short codes | `aggregate_busy` |
+| Raised in | internal/platform/admission |
+
+**What it means.** The API runs a limited number of aggregate requests (dashboard, executive report, posture, lifecycle overview, SBOM inventory, saved and preview reports) at a time; this request waited for a free slot longer than allowed and was turned away.
+
+**Confirmed cause.** Every slot for aggregate requests was in use for longer than the queue wait. Confirmed automatically when this code is raised.
+
+**Probable causes**
+
+1. Many users opened dashboards or reports at the same time
+2. Aggregate queries are slow on a large dataset or an undersized database
+3. PATHOS_AGGREGATE_CONCURRENCY is set low for the load
+
+**Impact.** Only this page was not computed; lists, details and scans are not affected. The response carries Retry-After.
+
+**How to fix**
+
+1. Reload the page after a few seconds.
+2. If it happens often, check the database load and the aggregate timings (docs/OPERATIONS.md, "Aggregate pages"), then raise PATHOS_AGGREGATE_CONCURRENCY or the database resources.
+
+**Verify**
+
+1. The page loads; the API log shows no further error_code=PTH-PLAT-1016 lines.
+
+
+<a id="PTH-PLAT-1017"></a>
+
+## PTH-PLAT-1017: Aggregate query took too long
+
+| | |
+|---|---|
+| Severity | warning |
+| Category | capacity |
+| HTTP status | 503 |
+| AI help | not offered |
+| Short codes | `query_timeout` |
+| Raised in | internal/platform/httpx (statement_timeout from internal/platform/admission) |
+
+**What it means.** A database statement of an aggregate page ran longer than PATHOS_AGGREGATE_TIMEOUT and PostgreSQL cancelled it (statement_timeout).
+
+**Confirmed cause.** PostgreSQL cancelled a statement of this page after the aggregate timeout. Confirmed automatically when this code is raised.
+
+**Probable causes**
+
+1. The filters select a very large share of the findings
+2. The finding rollups are disabled (PATHOS_FINDING_ROLLUPS=off) on a large dataset
+3. The database is overloaded or short of memory
+
+**Impact.** Only this page was not computed; nothing was changed.
+
+**How to fix**
+
+1. Narrow the filters (shorter period, one business unit) and retry.
+2. Check that the finding rollups are on and the jobs service is running (docs/OPERATIONS.md, "Aggregate pages").
+3. Raise PATHOS_AGGREGATE_TIMEOUT or the database resources if the page is needed as is.
+
+**Verify**
+
+1. The page loads within the timeout.
 

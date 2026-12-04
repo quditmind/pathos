@@ -194,11 +194,12 @@ func (s *Service) list(w http.ResponseWriter, r *http.Request) {
 		args = append(args, st)
 		where += " AND g.stage = $2"
 	}
-	// Gates bound to a repository are listed to people who can see it.
-	f := authz.FilterFor(p, authz.PermRemediationRead)
-	scope, sargs := org.ScopeSQL(f, "r.id", "r.business_unit_id", "r.country_id", len(args)+1)
-	args = append(args, sargs...)
-	where += " AND (g.repository_id IS NULL OR " + scope + ")"
+	// Organization-wide gates are listed to everyone with remediation.read;
+	// gates bound to a repository or an application to people who can see
+	// that repository (every repository of that application).
+	vis, vargs := VisibilitySQL(p, authz.PermRemediationRead, "g.application_id", len(args)+1)
+	args = append(args, vargs...)
+	where += " AND ((g.repository_id IS NULL AND g.application_id IS NULL) OR " + vis + ")"
 	rows, err := s.DB.Query(r.Context(), gateSelect+" WHERE "+where+" ORDER BY array_position(ARRAY['ide','pre_commit','pull_request','ci','release','deploy'], g.stage), lower(g.name) LIMIT 1000", args...)
 	if err != nil {
 		s.fail(w, r, err)
@@ -224,14 +225,17 @@ func (s *Service) loadGate(ctx context.Context, p *authz.Principal, r *http.Requ
 	if err != nil {
 		return g, err
 	}
-	if g.RepositoryID != nil {
-		if err := s.requireRepo(ctx, p, authz.PermRemediationRead, *g.RepositoryID); err != nil {
-			return g, err
-		}
-	} else if !p.HasAnywhere(authz.PermRemediationRead) {
-		return g, authz.ErrForbidden
+	switch {
+	case g.RepositoryID != nil:
+		err = s.requireRepo(ctx, p, authz.PermRemediationRead, *g.RepositoryID)
+	case g.ApplicationID != nil:
+		err = s.requireApplication(ctx, p, authz.PermRemediationRead, *g.ApplicationID)
+	case !p.HasAnywhere(authz.PermRemediationRead):
+		// An organization-wide gate is configuration that every holder of
+		// remediation.read may see (it names no repository).
+		err = authz.ErrForbidden
 	}
-	return g, nil
+	return g, err
 }
 
 func (s *Service) get(w http.ResponseWriter, r *http.Request) {
@@ -561,14 +565,21 @@ func scanDecision(row pgx.Row) (Decision, error) {
 // to what the principal may read.
 func VisibilitySQL(p *authz.Principal, perm authz.Permission, appCol string, first int) (string, []any) {
 	f := authz.FilterFor(p, perm)
-	scope, args := org.ScopeSQL(f, "r.id", "r.business_unit_id", "r.country_id", first)
 	if f.All {
 		return "true", nil
 	}
-	// Application-level rows: visible when every active repository of the
-	// application is in scope.
+	if f.None() {
+		return "false", nil
+	}
+	scope, args := org.ScopeSQL(f, "r.id", "r.business_unit_id", "r.country_id", first)
+	// Application-level rows: visible when the application has active
+	// repositories and every one of them is in scope (an application
+	// without repositories needs the permission organization-wide, as
+	// requireApplication does).
 	appScope, appArgs := org.ScopeSQL(f, "ar.id", "ar.business_unit_id", "ar.country_id", first+len(args))
-	return "((r.id IS NOT NULL AND " + scope + ") OR (r.id IS NULL AND " + appCol + " IS NOT NULL AND NOT EXISTS (SELECT 1 FROM repositories ar WHERE ar.application_id = " +
+	return "((r.id IS NOT NULL AND " + scope + ") OR (r.id IS NULL AND " + appCol + " IS NOT NULL" +
+		" AND EXISTS (SELECT 1 FROM repositories ar WHERE ar.application_id = " + appCol + " AND ar.archived_at IS NULL)" +
+		" AND NOT EXISTS (SELECT 1 FROM repositories ar WHERE ar.application_id = " +
 		appCol + " AND ar.archived_at IS NULL AND NOT " + appScope + ")))", append(args, appArgs...)
 }
 
@@ -839,6 +850,22 @@ func (s *Service) requestException(w http.ResponseWriter, r *http.Request) {
 	httpx.WriteJSON(w, http.StatusCreated, e)
 }
 
+// requireException checks perm on an exception's repository or
+// application (organization-wide for neither, which the schema forbids).
+func (s *Service) requireException(ctx context.Context, p *authz.Principal, perm authz.Permission, e Exception) error {
+	switch {
+	case e.RepositoryID != nil:
+		return s.requireRepo(ctx, p, perm, *e.RepositoryID)
+	case e.ApplicationID != nil:
+		return s.requireApplication(ctx, p, perm, *e.ApplicationID)
+	}
+	return s.requireOrg(ctx, p, perm)
+}
+
+func (s *Service) canOnException(ctx context.Context, p *authz.Principal, perm authz.Permission, e Exception) bool {
+	return s.requireException(ctx, p, perm, e) == nil
+}
+
 func (s *Service) listExceptions(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	p, err := s.begin(r)
@@ -873,9 +900,11 @@ func (s *Service) listExceptions(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, r, err)
 		return
 	}
+	// CanDecide: gates.approve_exceptions on the exception's own scope.
 	canApprove := p.HasAnywhere(authz.PermGatesApproveExcept)
 	for i := range items {
-		items[i].CanDecide = canApprove && items[i].Status == "requested" && items[i].RequestedByID != p.UserID
+		e := &items[i]
+		e.CanDecide = canApprove && e.Status == "requested" && e.RequestedByID != p.UserID && s.canOnException(ctx, p, authz.PermGatesApproveExcept, *e)
 	}
 	if items == nil {
 		items = []Exception{}
@@ -919,13 +948,7 @@ func (s *Service) decideException(to string) http.HandlerFunc {
 		if to == "revoked" && e.RequestedByID == p.UserID {
 			perm = authz.PermRemediationManage // requesters may withdraw their own request
 		}
-		switch {
-		case e.RepositoryID != nil:
-			err = s.requireRepo(ctx, p, perm, *e.RepositoryID)
-		case e.ApplicationID != nil:
-			err = s.requireApplication(ctx, p, perm, *e.ApplicationID)
-		}
-		if err != nil {
+		if err = s.requireException(ctx, p, perm, e); err != nil {
 			s.fail(w, r, err)
 			return
 		}

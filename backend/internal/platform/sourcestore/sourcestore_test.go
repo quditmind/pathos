@@ -4,10 +4,13 @@ import (
 	"bytes"
 	"context"
 	"crypto/rand"
+	"crypto/sha256"
 	"errors"
+	"fmt"
 	"io"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -80,6 +83,30 @@ func (b *memBlobs) Delete(_ context.Context, keys []string) error {
 		delete(b.m, k)
 	}
 	return nil
+}
+
+func (b *memBlobs) List(_ context.Context, prefix, startAfter string, fn func(string) error) error {
+	keys := make([]string, 0, len(b.m))
+	for k := range b.m {
+		if strings.HasPrefix(k, prefix) && k > startAfter {
+			keys = append(keys, k)
+		}
+	}
+	slices.Sort(keys)
+	for _, k := range keys {
+		if err := fn(k); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func (b *memBlobs) ETag(_ context.Context, key string) (string, error) {
+	d, ok := b.m[key]
+	if !ok {
+		return "", objstore.ErrNotFound
+	}
+	return fmt.Sprintf("%x", sha256.Sum256(d)), nil
 }
 
 func backends(t *testing.T, kr *crypto.Keyring) map[string]Store {

@@ -16,6 +16,7 @@ import (
 
 	"pathos/internal/audit"
 	"pathos/internal/authz"
+	"pathos/internal/org"
 	"pathos/internal/platform/buildinfo"
 	"pathos/internal/platform/db"
 	"pathos/internal/platform/httpx"
@@ -433,12 +434,23 @@ type Result struct {
 	GeneratedBy string `json:"generated_by"`
 }
 
-func (s *Service) run(ctx context.Context, p *authz.Principal, d Definition) (Result, error) {
+// run runs a definition over the findings p may read; with export, only
+// over repositories where p may also export findings.
+func (s *Service) run(ctx context.Context, p *authz.Principal, d Definition, export bool) (Result, error) {
 	now := time.Now().UTC()
 	res := Result{RunAt: now, Rows: [][]string{}, GeneratedBy: buildinfo.Stamp(now)}
 	where, args, err := s.where(p, d)
 	if err != nil {
 		return res, err
+	}
+	if export {
+		ef := authz.FilterFor(p, authz.PermFindingsExport)
+		if ef.None() {
+			return res, httpx.ErrForbidden.WithDiag("PTH-REP-1001")
+		}
+		cond, eargs := org.ScopeSQL(ef, "r.id", "r.business_unit_id", "r.country_id", len(args)+1)
+		where += " AND " + cond
+		args = append(args, eargs...)
 	}
 	from := ` FROM findings f JOIN repositories r ON r.id = f.repository_id WHERE ` + where
 	if d.GroupBy != "" {
@@ -524,7 +536,7 @@ func (s *Service) previewReport(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, r, err)
 		return
 	}
-	res, err := s.run(r.Context(), p, d)
+	res, err := s.run(r.Context(), p, d, false)
 	if err != nil {
 		s.fail(w, r, err)
 		return
@@ -561,17 +573,14 @@ func (s *Service) runReport(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, r, err)
 		return
 	}
-	res, err := s.run(r.Context(), p, rp.Definition)
+	csvOut := r.URL.Query().Get("format") == "csv"
+	res, err := s.run(r.Context(), p, rp.Definition, csvOut)
 	if err != nil {
 		s.fail(w, r, err)
 		return
 	}
-	if r.URL.Query().Get("format") != "csv" {
+	if !csvOut {
 		httpx.WriteJSON(w, http.StatusOK, res)
-		return
-	}
-	if !p.HasAnywhere(authz.PermFindingsExport) {
-		s.fail(w, r, httpx.ErrForbidden.WithDiag("PTH-REP-1001"))
 		return
 	}
 	_ = audit.Write(r.Context(), s.DB, audit.Entry{OrganizationID: p.OrganizationID, ActorID: &p.UserID, ActorEmail: p.Email,

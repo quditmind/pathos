@@ -29,6 +29,7 @@ import {
 } from "./api";
 import { DueDate, StatusBadge, resultLabel } from "./RemediationPage";
 import { EvidenceBadge, RemediationFrame, UserPicker, shortSha, useOption } from "./shared";
+import { safeAppPath, safeHttpUrl } from "@/lib/url";
 
 /**
  * One remediation item (/remediation/items/$id): findings, affected files,
@@ -130,8 +131,8 @@ function Detail({ item }: { item: ItemDetail }) {
                 <li key={p.id} className="flex items-center gap-2">
                   <Badge tone={p.status === "merged" ? "success" : p.status === "failed" || p.status === "closed" ? "danger" : "neutral"}>{p.status}</Badge>
                   <span>{p.kind === "ai_code" ? "Verified AI fix" : "Dependency upgrade"}</span>
-                  {p.pr_url && (
-                    <a href={p.pr_url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-primary hover:underline">
+                  {safeHttpUrl(p.pr_url) && (
+                    <a href={safeHttpUrl(p.pr_url)} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-primary hover:underline">
                       Open <ExternalLink className="size-3" />
                     </a>
                   )}
@@ -384,8 +385,8 @@ function Guidance({ item }: { item: ItemDetail }) {
               <div className="mb-0.5 flex flex-wrap items-center gap-2">
                 <span className="font-medium">{g.title}</span>
                 <EvidenceBadge evidence={g.evidence} />
-                {g.link && (
-                  <a href={g.link} target={g.link.startsWith("http") ? "_blank" : undefined} rel="noreferrer" className="text-primary hover:underline">
+                {g.link && (safeAppPath(g.link) || safeHttpUrl(g.link)) && (
+                  <a href={safeAppPath(g.link) ?? safeHttpUrl(g.link)} target={safeAppPath(g.link) ? undefined : "_blank"} rel="noreferrer" className="text-primary hover:underline">
                     Open
                   </a>
                 )}

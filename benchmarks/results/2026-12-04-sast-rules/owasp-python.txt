@@ -1,0 +1,6 @@
+opengrep         succeeded  findings=643    TP=348   FP=54    FN=104   TN=724   TPR=0.770 FPR=0.069 score=+0.701
+semgrep-ce       succeeded  findings=515    TP=326   FP=78    FN=126   TN=700   TPR=0.721 FPR=0.100 score=+0.621
+bearer           succeeded  findings=314    TP=84    FP=7     FN=368   TN=771   TPR=0.186 FPR=0.009 score=+0.177
+bandit           succeeded  findings=536    TP=108   FP=25    FN=344   TN=753   TPR=0.239 FPR=0.032 score=+0.207
+ruff             succeeded  findings=348    TP=85    FP=14    FN=367   TN=764   TPR=0.188 FPR=0.018 score=+0.170
+combined         succeeded  findings=2356   TP=359   FP=100   FN=93    TN=678   TPR=0.794 FPR=0.129 score=+0.666

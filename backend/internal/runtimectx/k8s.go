@@ -85,6 +85,12 @@ func (e *APIError) Error() string {
 // ErrTruncated is returned with a partial list when MaxObjects is reached.
 var ErrTruncated = errors.New("object limit reached")
 
+// ErrNothingReadable: the credential is valid but every list was denied
+// (403/404), e.g. a token without any binding, or a RoleBinding in other
+// namespaces than the configured ones. The sync fails instead of storing
+// an empty "partial" inventory (the health check fails the same way).
+var ErrNothingReadable = errors.New("the role cannot list any of the resource kinds (403/404 on every list): bind the pathos-reader ClusterRole (deploy/kubernetes) to the service account")
+
 // List returns the raw items of a resource (every page).
 func (c *KubeClient) List(ctx context.Context, r resource, ns string) ([]json.RawMessage, error) {
 	size := c.PageSize
@@ -158,10 +164,12 @@ type Raw map[string][]json.RawMessage
 // Collect lists every resource (cluster-wide, or per namespace when
 // namespaces are given). Failures of individual resources are returned in
 // warnings and the rest is kept (a partial inventory); authentication and
-// connection errors abort.
+// connection errors abort, and so does a credential that can list nothing
+// (ErrNothingReadable).
 func (c *KubeClient) Collect(ctx context.Context, namespaces []string) (Raw, []string, error) {
 	raw := Raw{}
 	var warnings []string
+	listed, denied := 0, 0
 	for _, r := range Resources {
 		scopes := []string{""}
 		if r.Namespaced && len(namespaces) > 0 {
@@ -177,6 +185,9 @@ func (c *KubeClient) Collect(ctx context.Context, namespaces []string) (Raw, []s
 		for _, ns := range scopes {
 			items, err := c.List(ctx, r, ns)
 			raw[r.Kind] = append(raw[r.Kind], items...)
+			if err == nil || errors.Is(err, ErrTruncated) {
+				listed++
+			}
 			if err == nil {
 				continue
 			}
@@ -187,6 +198,7 @@ func (c *KubeClient) Collect(ctx context.Context, namespaces []string) (Raw, []s
 			case errors.As(err, &ae) && ae.Status == http.StatusUnauthorized:
 				return raw, warnings, err
 			case errors.As(err, &ae) && (ae.Status == http.StatusForbidden || ae.Status == http.StatusNotFound):
+				denied++
 				warnings = append(warnings, err.Error())
 			default:
 				if ctx.Err() != nil {
@@ -199,6 +211,9 @@ func (c *KubeClient) Collect(ctx context.Context, namespaces []string) (Raw, []s
 				warnings = append(warnings, fmt.Sprintf("%s: %v", r.Plural, err))
 			}
 		}
+	}
+	if listed == 0 && denied > 0 {
+		return raw, warnings, ErrNothingReadable
 	}
 	return raw, warnings, nil
 }

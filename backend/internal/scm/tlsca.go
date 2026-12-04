@@ -165,22 +165,63 @@ const (
 )
 
 // UntrustedCertificate reports whether err is a TLS verification failure
-// caused by an unknown certificate authority.
+// caused by an unknown certificate authority (also after the error text was
+// flattened, e.g. by fmt.Errorf("%v") or a stored message).
 func UntrustedCertificate(err error) bool {
+	if err == nil {
+		return false
+	}
+	var hinted *CAUntrustedError
+	if errors.As(err, &hinted) {
+		return true
+	}
 	var ua x509.UnknownAuthorityError
 	var cv *tls.CertificateVerificationError
-	if errors.As(err, &cv) {
-		return errors.As(cv.Err, &ua) || strings.Contains(cv.Err.Error(), "unknown authority")
+	if errors.As(err, &cv) && cv.Err != nil {
+		if errors.As(cv.Err, &ua) {
+			return true
+		}
 	}
-	return errors.As(err, &ua) || strings.Contains(err.Error(), "certificate signed by unknown authority")
+	return errors.As(err, &ua) || UntrustedCertificateText(err.Error())
 }
 
+// UntrustedCertificateText reports whether a stored or flattened error
+// message describes an untrusted certificate authority (a delivery's
+// recorded error, a sync run's last_error).
+func UntrustedCertificateText(msg string) bool {
+	return strings.Contains(msg, DiagCAUntrusted) || strings.Contains(msg, "certificate signed by unknown authority")
+}
+
+// CAUntrustedError is an untrusted-certificate error with the corrective
+// action (WithCAHint). Classifiers map it to DiagCAUntrusted.
+type CAUntrustedError struct{ Err error }
+
+func (e *CAUntrustedError) Error() string {
+	return DiagCAUntrusted + ": the server certificate is issued by a CA that is not trusted; add the private CA bundle (PEM) " +
+		"to the connection's ca_bundle_pem: " + e.Err.Error()
+}
+
+func (e *CAUntrustedError) Unwrap() error { return e.Err }
+
 // WithCAHint adds the corrective action to an untrusted-certificate error
-// (anything else is returned unchanged).
+// (anything else is returned unchanged). Applying it twice is harmless.
 func WithCAHint(err error) error {
 	if err == nil || !UntrustedCertificate(err) {
 		return err
 	}
-	return fmt.Errorf("%s: the server certificate is issued by a CA that is not trusted; add the private CA bundle (PEM) "+
-		"to the connection's ca_bundle_pem: %w", DiagCAUntrusted, err)
+	var hinted *CAUntrustedError
+	if errors.As(err, &hinted) {
+		return err
+	}
+	return &CAUntrustedError{Err: err}
+}
+
+// TLSDiagCode returns DiagCAUntrusted for an untrusted-certificate error,
+// otherwise fallback. Connections that take a private CA bundle (registry,
+// outbound webhook, Jira/ServiceNow) use it so the code names that fix.
+func TLSDiagCode(err error, fallback string) string {
+	if UntrustedCertificate(err) {
+		return DiagCAUntrusted
+	}
+	return fallback
 }

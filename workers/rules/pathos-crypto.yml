@@ -418,8 +418,8 @@ rules:
     languages: [java]
     severity: WARNING
     message: >-
-      MD2, MD4, MD5 or SHA-1 is used through a helper library. These hashes have practical collision attacks and
-      must not protect integrity, signatures or passwords; use SHA-256 or better.
+      MD2, MD4, MD5 or SHA-1 is requested from the JCA (MessageDigest) or a helper library. These hashes have
+      practical collision attacks and must not protect integrity, signatures or passwords; use SHA-256 or better.
     metadata:
       category: crypto
       language: java
@@ -429,8 +429,13 @@ rules:
         - https://commons.apache.org/proper/commons-codec/apidocs/org/apache/commons/codec/digest/DigestUtils.html
       license: Apache-2.0
     pattern-either:
-      - pattern: MessageDigest.getInstance("MD2")
-      - pattern: MessageDigest.getInstance("MD4")
+      # Written with the fully qualified class name so that both the
+      # imported and the fully qualified form in the code match.
+      - patterns:
+          - pattern: java.security.MessageDigest.getInstance("$ALG", ...)
+          - metavariable-regex:
+              metavariable: $ALG
+              regex: (?i)^(?:md2|md4|md5|sha|sha-?1)$
       - pattern: DigestUtils.md5(...)
       - pattern: DigestUtils.md5Hex(...)
       - pattern: DigestUtils.sha1(...)
@@ -456,9 +461,9 @@ rules:
       license: Apache-2.0
     patterns:
       - pattern-either:
-          - pattern: Cipher.getInstance("$ALG", ...)
-          - pattern: KeyGenerator.getInstance("$ALG", ...)
-          - pattern: SecretKeyFactory.getInstance("$ALG", ...)
+          - pattern: javax.crypto.Cipher.getInstance("$ALG", ...)
+          - pattern: javax.crypto.KeyGenerator.getInstance("$ALG", ...)
+          - pattern: javax.crypto.SecretKeyFactory.getInstance("$ALG", ...)
       - metavariable-regex:
           metavariable: $ALG
           regex: (?i)^(?:des|desede|tripledes|rc2|rc4|arcfour|blowfish)(?:/|$)
@@ -478,7 +483,7 @@ rules:
         - https://docs.oracle.com/en/java/javase/21/docs/specs/security/standard-names.html#cipher-algorithm-modes
       license: Apache-2.0
     patterns:
-      - pattern: Cipher.getInstance("$ALG", ...)
+      - pattern: javax.crypto.Cipher.getInstance("$ALG", ...)
       - metavariable-regex:
           metavariable: $ALG
           regex: (?i)^(?:aes|aes/ecb/.*|.*/ecb/.*)$
@@ -535,32 +540,65 @@ rules:
     languages: [java]
     severity: WARNING
     message: >-
-      A token, password, key, salt or nonce is generated with java.util.Random or Math.random(), whose output is
-      predictable. Use java.security.SecureRandom.
+      A value from java.util.Random, ThreadLocalRandom or Math.random() (predictable PRNGs) is used as a security
+      value: a cookie or session value, key material, or a variable named like a token, password, salt or nonce. Its
+      output can be predicted from earlier output. Use java.security.SecureRandom.
     metadata:
       category: crypto
       language: java
-      cwe: ["CWE-338: Use of Cryptographically Weak Pseudo-Random Number Generator (PRNG)"]
+      cwe: ["CWE-338: Use of Cryptographically Weak Pseudo-Random Number Generator (PRNG)", "CWE-330: Use of Insufficiently Random Values"]
       confidence: MEDIUM
       references:
         - https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/security/SecureRandom.html
       license: Apache-2.0
-    patterns:
-      - pattern-either:
-          - pattern: $T $V = <... new Random(...).$M(...) ...>;
-          - pattern: $T $V = <... Math.random() ...>;
-          - pattern: $V = <... new Random(...).$M(...) ...>;
-          - pattern: $V = <... Math.random() ...>;
-          - patterns:
-              - pattern-inside: |
-                  Random $R = new Random(...);
-                  ...
-              - pattern-either:
-                  - pattern: $T $V = <... $R.$M(...) ...>;
-                  - pattern: $V = <... $R.$M(...) ...>;
-      - metavariable-regex:
-          metavariable: $V
-          regex: (?i).*(?:token|secret|passw|pwd|apikey|api_key|privatekey|salt|nonce|otp|sessionid|session_id|csrf|resetcode|reset_code)
+    # Taint rule: the random value is followed (also through methods of the
+    # same file) to the place where it becomes a security value.
+    mode: taint
+    options: { taint_intrafile: true }
+    pattern-sources:
+      # The generator object itself: its next*() results carry the taint.
+      # (A variable declared as java.util.Random may hold a SecureRandom.)
+      - pattern: new java.util.Random(...)
+      - pattern: new Random(...)
+      - pattern: Math.random()
+      - pattern: java.lang.Math.random()
+      - pattern: java.util.concurrent.ThreadLocalRandom.current().$NEXT(...)
+      - pattern: org.apache.commons.lang.RandomStringUtils.$RND(...)
+      - pattern: org.apache.commons.lang3.RandomStringUtils.$RND(...)
+    pattern-propagators:
+      # nextBytes(buffer) fills the buffer.
+      - pattern: $R.nextBytes($B)
+        from: $R
+        to: $B
+      - pattern: $C.append($X)
+        from: $X
+        to: $C
+      - pattern: $C.add($X)
+        from: $X
+        to: $C
+    pattern-sinks:
+      - patterns:
+          - pattern-either:
+              - pattern: new javax.servlet.http.Cookie($NAME, $V)
+              - pattern: new jakarta.servlet.http.Cookie($NAME, $V)
+              - pattern: (javax.servlet.http.Cookie $C).setValue($V)
+              - pattern: (jakarta.servlet.http.Cookie $C).setValue($V)
+              - pattern: (javax.servlet.http.HttpSession $S).setAttribute($NAME, $V)
+              - pattern: (jakarta.servlet.http.HttpSession $S).setAttribute($NAME, $V)
+              - pattern: (javax.servlet.http.HttpServletRequest $REQ).getSession(...).setAttribute($NAME, $V)
+              - pattern: (jakarta.servlet.http.HttpServletRequest $REQ).getSession(...).setAttribute($NAME, $V)
+              - pattern: new javax.crypto.spec.SecretKeySpec($V, ...)
+              - pattern: new javax.crypto.spec.IvParameterSpec($V, ...)
+              - pattern: new javax.crypto.spec.GCMParameterSpec($LEN, $V, ...)
+              - pattern: new javax.crypto.spec.PBEKeySpec($PW, $V, ...)
+              - patterns:
+                  - pattern-either:
+                      - pattern: $T $VAR = $V;
+                      - pattern: $VAR = $V;
+                  - metavariable-regex:
+                      metavariable: $VAR
+                      regex: (?i).*(?:token|secret|passw|pwd|apikey|api_key|privatekey|salt|nonce|otp|sessionid|session_id|csrf|resetcode|reset_code|rememberme|remember_me).*
+          - focus-metavariable: $V
 
   - id: pathos.crypto.java.tls-verification-disabled
     languages: [java]

@@ -13,6 +13,7 @@ import { toast } from "@/components/ui/toast";
 import { useSession } from "@/features/auth/session";
 import { useCreateThreatItem } from "@/features/remediation/api";
 import { useFeatureFlag } from "@/features/shell/meta";
+import { safeAppPath, safeHttpUrl } from "@/lib/url";
 import { formatDateTime } from "@/lib/utils";
 import {
   categoryLabel,
@@ -169,8 +170,9 @@ export function codegraphHref(appId: string | undefined, snapshot: string | unde
 }
 
 function SmartLink({ href, children }: { href: string; children: React.ReactNode }) {
-  if (href.startsWith("/")) {
-    const [to, qs] = href.split("?");
+  const appPath = safeAppPath(href);
+  if (appPath) {
+    const [to, qs] = appPath.split("?");
     const search = Object.fromEntries(new URLSearchParams(qs ?? ""));
     return (
       <Link to={to as never} search={search as never} className="text-primary underline">
@@ -178,9 +180,10 @@ function SmartLink({ href, children }: { href: string; children: React.ReactNode
       </Link>
     );
   }
-  if (/^https?:\/\//.test(href))
+  const external = safeHttpUrl(href);
+  if (external)
     return (
-      <a href={href} target="_blank" rel="noreferrer noopener" className="text-primary underline">
+      <a href={external} target="_blank" rel="noreferrer noopener" className="text-primary underline">
         {children}
       </a>
     );

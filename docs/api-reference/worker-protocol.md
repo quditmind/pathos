@@ -15,17 +15,17 @@ summary: The internal /internal/worker/v1 API that scan workers use to register,
 
 The API serves the worker API on a separate listener, `PATHOS_WORKER_API_ADDR` (default `:8081`), on the internal `worker-api` network. Worker containers reach only this listener and the egress proxy (see `docs/SECURITY.md` and `docs/ARCHITECTURE.md`). The worker finds it through `PATHOS_API_URL` (for example `http://api:8081`).
 
-The listener is started only when `PATHOS_WORKER_BOOTSTRAP_TOKEN` is set (at least 32 characters). Without it the worker API is disabled and scans stay queued.
+Since 3.0.3 the listener always runs. Without `PATHOS_WORKER_BOOTSTRAP_TOKEN` on the API only organization registration tokens can register workers.
 
 ## Authentication
 
-1. **Registration.** The worker calls `POST /internal/worker/v1/register` with `Authorization: Bearer <PATHOS_WORKER_BOOTSTRAP_TOKEN>`, a secret shared between the API and the workers. The worker removes the variable from its environment so scanner processes never see it.
+1. **Registration.** The worker calls `POST /internal/worker/v1/register` with `Authorization: Bearer <registration token>` (the worker's `PATHOS_WORKER_BOOTSTRAP_TOKEN`). That is either an organization registration token (`pwreg_…`, created with `pathosctl worker-tokens create` or [`POST /api/v1/worker-registration-tokens`](administration.md#worker-registration-tokens)), which registers workers of its organization only, or the installation token (the API's `PATHOS_WORKER_BOOTSTRAP_TOKEN`), which registers workers of the default organization only. A worker that names another organization in `organization` gets `403 worker_token_other_organization` (`PTH-WORK-1007`); an unknown, revoked or expired token gets `401` (`PTH-WORK-1003`). The worker removes the variable from its environment so scanner processes never see it.
 2. **Per-worker token.** Registration returns a random worker token. Every other call sends `Authorization: Bearer <worker token>`. PATHOS stores only its SHA-256 hash and updates the worker's `last_seen_at` on each call.
 3. A missing, unknown or revoked token returns `401 unauthenticated`. The worker agent then registers again. Registering again with the same name issues a new token and invalidates the old one.
 
 A worker [revoked by an administrator](administration.md#scan-workers) gets `403 worker_revoked` on registration and stops; it can register again only after its record is deleted.
 
-**Organizations (multi-tenancy).** A worker belongs to exactly one organization: the one named by `organization` at registration (`PATHOS_WORKER_ORGANIZATION`), or the default organization (`PATHOS_ORG_SLUG`) when it is empty. Every call with its token is scoped to that organization: it leases only that organization's jobs, and another organization's job ids answer `404`. A worker of a suspended organization gets `403 organization_suspended`. Workers are never shared between organizations.
+**Organizations (multi-tenancy).** A worker belongs to exactly one organization: the organization of its registration token (`organization` at registration, from `PATHOS_WORKER_ORGANIZATION`, is optional and must name the same organization). Every call with its token is scoped to that organization: it leases only that organization's jobs, and another organization's job ids answer `404`. A worker of a suspended organization gets `403 organization_suspended`. Workers are never shared between organizations.
 
 ## Endpoints
 

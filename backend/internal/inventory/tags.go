@@ -15,6 +15,7 @@ import (
 
 	"pathos/internal/audit"
 	"pathos/internal/authz"
+	"pathos/internal/org"
 	"pathos/internal/platform/db"
 	"pathos/internal/platform/httpx"
 )
@@ -761,18 +762,24 @@ func (s *Service) tagFramework(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, r, authz.ErrForbidden)
 		return
 	}
+	// Counts cover the repositories and applications the caller can read.
+	scope, sargs := org.ScopeSQL(authz.FilterFor(p, authz.PermReposRead), "r.id", "r.business_unit_id", "r.country_id", 2)
+	vis, vargs := visibleAppSQL(p, authz.PermReposRead, 2+len(sargs))
+	// #nosec G202 -- the scope conditions are built from placeholders
 	rows, err := s.DB.Query(ctx, `
 		SELECT tc.id, tc.name, tc.color, tc.is_mandatory, tc.allow_multiple, tc.mandatory_asset_types,
 		       COALESCE((SELECT json_agg(json_build_object('id', t.id, 'name', t.name, 'color', t.color,
-		                   'repository_count', (SELECT count(*) FROM repository_tags rt WHERE rt.tag_id = t.id),
-		                   'application_count', (SELECT count(*) FROM application_tags at WHERE at.tag_id = t.id)) ORDER BY lower(t.name))
+		                   'repository_count', (SELECT count(*) FROM repository_tags rt JOIN repositories r ON r.id = rt.repository_id
+		                                         WHERE rt.tag_id = t.id AND `+scope+`),
+		                   'application_count', (SELECT count(*) FROM application_tags at JOIN applications a ON a.id = at.application_id
+		                                          WHERE at.tag_id = t.id AND `+vis+`)) ORDER BY lower(t.name))
 		                 FROM tags t WHERE t.category_id = tc.id), '[]'),
 		       CASE WHEN cardinality(tc.mandatory_asset_types) > 0 THEN (SELECT count(*) FROM applications a
-		            WHERE a.organization_id = tc.organization_id AND a.archived_at IS NULL
+		            WHERE a.organization_id = tc.organization_id AND a.archived_at IS NULL AND `+vis+`
 		              AND ('all' = ANY(tc.mandatory_asset_types) OR a.application_type = ANY(tc.mandatory_asset_types))
 		              AND NOT EXISTS (SELECT 1 FROM application_tags at JOIN tags t ON t.id = at.tag_id
 		                              WHERE at.application_id = a.id AND t.category_id = tc.id)) ELSE 0 END
-		FROM tag_categories tc WHERE tc.organization_id = $1 ORDER BY lower(tc.name)`, p.OrganizationID)
+		FROM tag_categories tc WHERE tc.organization_id = $1 ORDER BY lower(tc.name)`, append(append([]any{p.OrganizationID}, sargs...), vargs...)...)
 	if err != nil {
 		s.fail(w, r, err)
 		return

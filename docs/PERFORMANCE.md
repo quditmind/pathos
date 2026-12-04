@@ -315,9 +315,104 @@ Per-endpoint latency, one user, 5 requests each (`scale.sh sweep ITER=5`), ms:
 | scans list | 161 | 4,455 | 5,313 | 0/5 |  |
 
 - The findings list and its variants, finding detail, history, search and repository pages stay at 2–40 ms (p50) with ten times the data: the keyset indexes keep a page an index range scan. Filters that the indexes do not cover (application, a large repository) are slower (0.1–0.9 s).
-- Everything that aggregates over all findings grows roughly with the data: dashboard 32 s, executive report 48 s, posture 23 s, a saved report 15 s. With 20 concurrent users (`users USERS=20`) every dashboard request hit the 120 s k6 timeout (20 of 20), while list, detail, search and repository requests stayed at 4–90 ms p50 and the list summary at 1.0 s (211 requests in 2 min; most users were waiting on the dashboard).
+- Everything that aggregates over all findings grows roughly with the data: dashboard 32 s, executive report 48 s, posture 23 s, a saved report 15 s. With 20 concurrent users (`users USERS=20`) every dashboard request hit the 120 s k6 timeout (20 of 20), while list, detail, search and repository requests stayed at 4–90 ms p50 and the list summary at 1.0 s (211 requests in 2 min; most users were waiting on the dashboard). Since then: see [Aggregate pages at 10 million findings](#aggregate-pages-at-10-million-findings).
 - The SBOM inventory timed out at 120 s because counting each component's open vulnerabilities read the repositories' findings; a partial index on open SCA findings by package (now in migration 00038) brought it to 7.8 s.
 - Scan ingest (8 workers, 50 results): 2.9 jobs/s on the first scan and 5.1 jobs/s on the rescan; *complete* p50 1.3–1.7 s. The time is the Human Eye auto-queue query (4.1 s mean): the dataset has 200,000 findings in *needs review* (2 %), and most were still waiting for their review to be created by the background queue.
 - Risk re-scoring (direct, batch 500, 100,170 findings): 2,467 findings/s, longest batch 0.40 s.
 - Free-text search for a term that matches nothing (the worst case; the list query's conditions and order run in `psql` with `\timing`): 139.8 s.
 
+
+## Aggregate pages at 10 million findings
+
+The dashboard, executive report and posture pages took 15–50 s with 10 million findings (above) because each request counted the findings table. They now read **finding rollups** (migration 00072, kept exact by triggers, see [OPERATIONS.md](OPERATIONS.md#finding-rollups)), the remaining live parts got indexes (00073), autovacuum keeps `findings` fit for index-only scans (00074), and aggregate requests go through **admission control** ([OPERATIONS.md](OPERATIONS.md#admission-control)).
+
+### Setup
+
+Measured on the test machine above (still shared with other work), but **not** on a Compose stack: one PostgreSQL 18.7 container under its own name and network (6 GB memory, `shared_buffers=3GB`, `effective_cache_size=5GB`, `work_mem=16MB`, `max_wal_size=8GB` to speed up the seed), filled with the same generator as above (`pathos-loadgen bootstrap`, then `seed -repos 10000 -findings 10000000 -chunk 250000`: 3,574 s, findings 16 GB), then `VACUUM (ANALYZE)`.
+
+`pathos-loadgen aggbench` mounts the real API handlers (dashboard, reporting, posture, findings, inventory) on a loopback HTTP server, connects as the application role (`pathos_app`, row-level security as in production), and requests each page in turn: one warm-up, then 5 (before) or 10 (after) timed requests, p50/p95 by nearest rank. It skips the proxy, authentication and the Go API container limits, so the numbers are the server-side time of the page. Three callers:
+
+- **org**: an administrator (organization-wide permissions);
+- **unit**: read permissions on one business unit (806,138 findings);
+- **repos**: read permissions on 50 repositories.
+
+"Before" is the code and schema of `main` (migrations up to 00067); "after" is this change with migrations 00072–00074 applied to the same database.
+
+```bash
+pathos-loadgen aggbench -db postgres://pathos_app:…@host/pathos -iter 10 -warm 1 -principals admin,bu,repos -out after.json
+pathos-loadgen aggbench … -compare            # every page with and without rollups
+pathos-loadgen aggbench … -burst 16 -concurrency 4 -queue-wait 10s -timeout 30s   # admission control
+```
+
+### Latency, one request at a time (ms)
+
+| Page | org p50 before | org p95 before | org p50 after | org p95 after |
+|---|---:|---:|---:|---:|
+| dashboard 30 days | 28,248 | 30,234 | 1,972 | 2,008 |
+| dashboard 365 days | 28,058 | 32,142 | 1,967 | 1,998 |
+| executive 90 days | 36,951 | 39,472 | 607 | 651 |
+| executive 365 days | 36,949 | 43,974 | 608 | 629 |
+| posture by application | 17,617 | 18,014 | 1,471 | 1,482 |
+| posture applications | 17,498 | 17,555 | 1,480 | 1,487 |
+| posture benchmark (units) | 27,787 | 32,094 | 1,443 | 1,478 |
+| findings summary (open) | 362 | 668 | 46 | 47 |
+| findings summary (all) | 651 | 652 | 55 | 57 |
+| lifecycle overview | 1,305 | 1,348 | 224 | 229 |
+| application lifecycle | 9 | 11 | 22 | 34 |
+
+| Page | unit p50 before | unit p95 before | unit p50 after | unit p95 after | repos p50 before | repos p95 before | repos p50 after | repos p95 after |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| dashboard 30 days | 25,369 | 26,664 | 1,201 | 1,230 | 22,698 | 22,999 | 1,095 | 1,126 |
+| dashboard 365 days | 17,779 | 18,136 | 1,303 | 1,319 | 16,594 | 16,937 | 1,183 | 1,205 |
+| executive 90 days | 33,967 | 34,250 | 1,319 | 1,354 | 32,297 | 32,907 | 1,170 | 1,217 |
+| executive 365 days | 33,874 | 34,116 | 1,532 | 1,538 | 32,840 | 35,616 | 1,359 | 1,374 |
+| posture by application | 15,635 | 15,893 | 461 | 468 | 15,037 | 15,050 | 417 | 420 |
+| posture applications | 15,556 | 15,888 | 466 | 479 | 15,023 | 15,059 | 422 | 431 |
+| posture benchmark (units) | 15,452 | 15,500 | 458 | 465 | 14,797 | 14,868 | 417 | 420 |
+| findings summary (open) | 488 | 489 | 32 | 33 | 471 | 472 | 29 | 31 |
+| findings summary (all) | 933 | 935 | 25 | 27 | 897 | 908 | 20 | 22 |
+| lifecycle overview | 136 | 145 | 62 | 73 | 95 | 99 | 38 | 52 |
+
+- Organization-wide callers read the per-day rollup for trends and period figures; unit- and repository-scoped callers read the per-repository rollups for counts and the findings themselves for trends, through the covering index `findings_repo_timeline_idx` (without it, after the rollups alone: 9 s for the dashboard and 17 s for the executive report).
+- What is left of the organization dashboard's 2 s is mostly the number of distinct vulnerable packages (2.3 million open SCA findings, 1.5 s, an index-only scan; not additive, so not in a rollup).
+- The application lifecycle page (one application) got slower by about 13 ms: it shares the query of the lifecycle overview, which now counts findings from the rollup.
+
+### Same results
+
+`aggbench -compare` requests every page as each caller with the live queries, with the rollups, and with the live queries again. 23 of 33 responses were identical; 9 differed only by values that lay between the two live responses (requests 20–30 s apart, while findings cross SLA due dates and period boundaries: the generator spreads about 27,000 findings per day). The remaining one was the previous-period count of resolved findings, which has two moving boundaries; the per-day rollup and the live query gave identical counts, time-to-fix sums and in-SLA counts per severity at 8 fixed instants in one SQL statement each. `pathosctl rollups verify` found no difference after the upgrade, after 300,000 logged changes were folded, and after the write tests. The integration tests compare every page for the three kinds of callers on a fixed dataset with every kind of change, exactly.
+
+### Upgrade and write cost
+
+| Step | Time with 10 million findings |
+|---|---:|
+| Migration 00072 (fills the rollups; writes to findings wait) | 29 s (measured as `pathosctl rollups rebuild`) |
+| Migration 00073 (five indexes, concurrently; 2.3 GB) | about 110 s (24 s for `findings_repo_timeline_idx`) |
+| Rollup rows | 278,227 per repository, 199,770 per SLA month, 2,105 per day; 96 MB |
+| Folding 300,000 logged changes | 3.6–5.0 s |
+
+The same statements on findings with the rollup triggers enabled and disabled (`ALTER TABLE … DISABLE TRIGGER`, measurement database only), second run of each, ms:
+
+| Statement (50,000 findings in 10,000 repositories) | Triggers on | Triggers off |
+|---|---:|---:|
+| insert | 5,632 | 5,496 |
+| status open → fixed | 11,774 | 9,681 |
+| status fixed → open | 10,538 | 10,568 |
+| `last_seen_at` (not counted by the rollups) | 6,474 | 6,672 |
+| delete | 7,879 | 7,539 |
+
+The differences are within the run-to-run variation of the shared machine (the first runs, with a colder cache, ranged from 5.0 to 9.0 s for the same insert), apart from the status change to fixed (+2 s, 20 %), which writes two log rows per finding.
+
+### Concurrent requests and admission control
+
+16 organization-wide requests at once (`-burst 16`), with the default limit of 4 at a time, 10 s queue wait, 30 s statement timeout:
+
+| Page | Result | p50 | p95 |
+|---|---|---:|---:|
+| dashboard 30 days | 16 × 200 | 5,164 ms | 10,013 ms |
+| executive 90 days | 16 × 200 | 1,359 ms | 2,668 ms |
+| posture by application | 16 × 200 | 3,447 ms | 6,682 ms |
+| dashboard 30 days, no limit | 16 × 200 | 5,224 ms | 5,645 ms |
+
+With the rollups switched off (`-rollups=false`, the old queries), 8 executive reports at once: 4 were shed after the 10 s wait (`503 PTH-PLAT-1016`), and the 4 admitted ones were cancelled by the statement timeout (`503 PTH-PLAT-1017`, after 40–43 s, because the page runs several statements of up to 30 s each). Before this change, 20 concurrent dashboards all ran into the 120 s client timeout and held database connections.
+
+The rollups and the covering index rely on index-only scans. After about 800,000 changed rows in `findings` (8 %, with PostgreSQL's default autovacuum threshold of 20 % not reached) and a cache emptied by a verify run, 4 concurrent dashboards ran past 60 s; after `VACUUM` they took 3.6 s. With 200,000 changed rows (2 %, the threshold migration 00074 sets) a dashboard took 2.2 s and 4 concurrent ones 2.7 s.

@@ -4,9 +4,11 @@
 //	pathosctl migrate-status      print current and latest migration versions
 //	pathosctl gen-key             print a new random master key (base64)
 //	pathosctl rotate-master-key   re-wrap all secret DEKs with the current master key
+//	pathosctl rewrap-sources      re-wrap stored source archives and evidence files (resumable)
 //	pathosctl multi-tenancy enable|disable|status
 //	pathosctl installation-admin grant|revoke <email> | list
 //	pathosctl organizations       list organizations
+//	pathosctl worker-tokens create|list|revoke  organization worker registration tokens
 //	pathosctl version             print the version and build metadata
 package main
 
@@ -14,6 +16,8 @@ import (
 	"context"
 	"crypto/rand"
 	"encoding/base64"
+	"errors"
+	"flag"
 	"fmt"
 	"log/slog"
 	"os"
@@ -28,7 +32,9 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"pathos/internal/ai"
+	"pathos/internal/audit"
 	"pathos/internal/authz"
+	"pathos/internal/keyrotation"
 	"pathos/internal/notify"
 	"pathos/internal/org"
 	"pathos/internal/platform/buildinfo"
@@ -37,7 +43,10 @@ import (
 	"pathos/internal/platform/db"
 	"pathos/internal/platform/logging"
 	"pathos/internal/platform/objstore"
+	"pathos/internal/platform/sourcestore"
+	"pathos/internal/platform/tenant"
 	"pathos/internal/review"
+	"pathos/internal/rollup"
 	"pathos/internal/scanners"
 	"pathos/internal/scans"
 	"pathos/internal/secrets"
@@ -56,11 +65,21 @@ commands:
   gen-key             print a new random 32-byte master key (base64)
   rbac-matrix         print the role/permission matrix as Markdown
   rotate-master-key   re-wrap every secret's data key with the current master key
+  rewrap-sources [--dry-run] [--restart] [--batch N]
+                      re-wrap stored source archives, snapshots and Human Eye evidence files
+                      with the current master key (batched, resumable, audited); run it in the
+                      jobs service; --dry-run reports what still needs a previous key
   multi-tenancy enable|disable|status
                       turn multi-tenancy (row-level security on every tenant table) on or off
   installation-admin grant <email> | revoke <email> | list
                       manage installation administrators (the person must have signed in once)
   organizations       list organizations with their status
+  worker-tokens create <org-slug> <name> [expires-in-days] | list <org-slug> | revoke <org-slug> <id> [--revoke-workers]
+                      manage worker registration tokens of an organization (a worker
+                      registered with one serves that organization only)
+  rollups rebuild|compact|verify
+                      recompute the finding rollups of the aggregate pages from the findings
+                      table, fold their change log, or compare them with the findings table
   version             print the version and build metadata`)
 }
 
@@ -130,12 +149,18 @@ func main() {
 		}
 	case "rotate-master-key":
 		err = rotate(ctx, pool, cfg, log)
+	case "rewrap-sources":
+		err = rewrapSources(ctx, pool, cfg, os.Args[2:], log)
 	case "multi-tenancy":
 		err = multiTenancy(ctx, pool, os.Args[2:], log)
 	case "installation-admin":
 		err = installationAdmin(ctx, pool, os.Args[2:], log)
 	case "organizations":
 		err = listOrganizations(ctx, pool)
+	case "worker-tokens":
+		err = workerTokens(ctx, pool, os.Args[2:], log)
+	case "rollups":
+		err = rollups(ctx, pool, os.Args[2:])
 	case "migrate-artifacts":
 		if cfg.S3Bucket == "" {
 			err = fmt.Errorf("PATHOS_S3_BUCKET is not set; configure object storage first")
@@ -236,12 +261,80 @@ func rotate(ctx context.Context, pool *pgxpool.Pool, cfg *config.Config, log *sl
 	})
 	if err == nil {
 		log.Info("rotation complete", "rewrapped", n, "key_version", kr.CurrentVersion())
-		// Stored source archives and Human Eye evidence files seal their
-		// data keys with the master key too and are not rewrapped: they
-		// stay readable only while their key version is configured.
-		log.Warn("keep the previous master keys in PATHOS_MASTER_KEYS_PREVIOUS: stored source archives and evidence files are not rewrapped and need them until they are deleted by retention")
+		// Stored source archives and Human Eye evidence files (object
+		// storage or the sources volume) are rewrapped by a separate,
+		// resumable command that runs where the store is mounted.
+		log.Warn("keep the previous master keys in PATHOS_MASTER_KEYS_PREVIOUS until stored source archives and evidence files are rewrapped: run `pathosctl rewrap-sources` in the jobs service, and remove a previous key only after `pathosctl rewrap-sources --dry-run` reports nothing remaining")
 	}
 	return err
+}
+
+// rewrapSources rewraps the encrypted source store (S3 and/or the sources
+// directory) under the current master key.
+func rewrapSources(ctx context.Context, pool *pgxpool.Pool, cfg *config.Config, args []string, log *slog.Logger) error {
+	fs := flag.NewFlagSet("rewrap-sources", flag.ContinueOnError)
+	dryRun := fs.Bool("dry-run", false, "only report objects that still need a previous master key")
+	restart := fs.Bool("restart", false, "ignore the last checkpoint and scan from the beginning")
+	batch := fs.Int("batch", 200, "objects per checkpoint")
+	if err := fs.Parse(args); err != nil {
+		return err
+	}
+	if *batch < 1 || *batch > 10000 {
+		return fmt.Errorf("--batch must be between 1 and 10000")
+	}
+	kr, err := crypto.NewKeyring(cfg.MasterKeys)
+	if err != nil {
+		return err
+	}
+	var stores []keyrotation.Store
+	if cfg.S3Bucket != "" {
+		st, err := sourcestore.NewS3(objstore.Config{Endpoint: cfg.S3Endpoint, Region: cfg.S3Region, Bucket: cfg.S3Bucket,
+			AccessKey: cfg.S3AccessKey, SecretKey: cfg.S3SecretKey, PathStyle: cfg.S3PathStyle}, cfg.SourceS3Prefix, kr)
+		if err != nil {
+			return err
+		}
+		st.TempDir = cfg.ImportWorkDir
+		if err := os.MkdirAll(st.TempDir, 0o700); err != nil {
+			return fmt.Errorf("PATHOS_IMPORT_WORK_DIR: %w", err)
+		}
+		stores = append(stores, keyrotation.Store{Name: "s3", Store: st})
+	}
+	if cfg.SourceStoreDir != "" {
+		if fi, err := os.Stat(cfg.SourceStoreDir); err == nil && fi.IsDir() {
+			st, err := sourcestore.NewFS(cfg.SourceStoreDir, kr)
+			if err != nil {
+				return fmt.Errorf("PATHOS_SOURCE_STORE_DIR: %w", err)
+			}
+			stores = append(stores, keyrotation.Store{Name: "disk", Store: st})
+		} else if cfg.S3Bucket == "" {
+			return fmt.Errorf("PATHOS_SOURCE_STORE_DIR %s is not mounted here: run the command in the jobs service", cfg.SourceStoreDir)
+		}
+	}
+	if len(stores) == 0 {
+		log.Info("no source store configured: nothing to rewrap")
+		return nil
+	}
+	results, err := keyrotation.RewrapSources(ctx, pool, stores, kr, keyrotation.Options{BatchSize: *batch, DryRun: *dryRun,
+		Restart: *restart, Actor: "pathosctl"}, log)
+	remaining := false
+	for _, r := range results {
+		fmt.Printf("%s: scanned=%d rewrapped=%d current=%d failed=%d foreign=%d vanished=%d remaining=%v\n", r.Store,
+			r.Stats.Scanned, r.Stats.Rewrapped, r.Stats.Current, r.Stats.Failed, r.Stats.Foreign, r.Stats.Vanished, r.Stats.Remaining)
+		remaining = remaining || !r.Done()
+	}
+	if err != nil {
+		return err
+	}
+	switch {
+	case *dryRun && remaining:
+		log.Warn("objects still need a previous master key: run `pathosctl rewrap-sources`", "key_version", kr.CurrentVersion())
+	case remaining:
+		log.Warn("some objects could not be rewrapped (see the log lines with error_code PTH-PLAT-1014); keep the key versions listed as remaining")
+	default:
+		log.Info("every stored object uses the current master key; previous keys are no longer needed by the source store",
+			"key_version", kr.CurrentVersion())
+	}
+	return nil
 }
 
 // multiTenancy turns multi-tenancy on or off (pathos_set_multi_tenant).
@@ -327,6 +420,122 @@ func listOrganizations(ctx context.Context, pool *pgxpool.Pool) error {
 	}
 	for _, o := range orgs {
 		fmt.Printf("%s\t%s\t%s\tusers=%d\trepositories=%d\t%s\n", o.Slug, o.Status, o.ID, o.Users, o.Repositories, o.Name)
+	}
+	return nil
+}
+
+// workerTokens manages organization worker registration tokens
+// (internal/scans/worker_tokens.go).
+func workerTokens(ctx context.Context, pool *pgxpool.Pool, args []string, log *slog.Logger) error {
+	const use = "usage: pathosctl worker-tokens create <org-slug> <name> [expires-in-days] | list <org-slug> | revoke <org-slug> <id> [--revoke-workers]"
+	if len(args) < 2 {
+		return errors.New(use)
+	}
+	o, err := tenancy.GetOrganizationBySlug(ctx, pool, args[1])
+	if err != nil {
+		return fmt.Errorf("organization %q: %w", args[1], err)
+	}
+	ctx = tenant.WithOrg(ctx, o.ID)
+	switch {
+	case args[0] == "list" && len(args) == 2:
+		toks, err := scans.ListRegistrationTokens(ctx, pool, o.ID)
+		if err != nil {
+			return err
+		}
+		for _, t := range toks {
+			state := "active"
+			switch {
+			case t.RevokedAt != nil:
+				state = "revoked"
+			case t.ExpiresAt != nil && t.ExpiresAt.Before(time.Now()):
+				state = "expired"
+			}
+			fmt.Printf("%s\t%s\t%s\tworkers=%d\t%s\n", t.ID, state, t.CreatedAt.Format(time.RFC3339), t.Workers, t.Name)
+		}
+		return nil
+	case args[0] == "create" && (len(args) == 3 || len(args) == 4):
+		var ttl time.Duration
+		if len(args) == 4 {
+			days, err := strconv.Atoi(args[3])
+			if err != nil || days < 1 || days > 3650 {
+				return errors.New("expires-in-days must be between 1 and 3650")
+			}
+			ttl = time.Duration(days) * 24 * time.Hour
+		}
+		var t scans.RegistrationToken
+		err := db.InTx(ctx, pool, func(tx pgx.Tx) error {
+			var err error
+			if t, err = scans.CreateRegistrationToken(ctx, tx, o.ID, args[2], ttl, nil); err != nil {
+				return err
+			}
+			return audit.Write(ctx, tx, audit.Entry{OrganizationID: o.ID, ActorEmail: "pathosctl", Action: "worker_registration_token.create",
+				TargetType: "worker_registration_token", TargetID: t.ID.String(), Metadata: map[string]any{"name": t.Name, "expires_at": t.ExpiresAt}})
+		})
+		if err != nil {
+			return err
+		}
+		log.Info("worker registration token created; it is shown only once", "organization", o.Slug, "id", t.ID)
+		// The secret goes to stdout alone, for scripts.
+		fmt.Println(t.Token)
+		return nil
+	case args[0] == "revoke" && (len(args) == 3 || (len(args) == 4 && args[3] == "--revoke-workers")):
+		id, err := uuid.Parse(args[2])
+		if err != nil {
+			return errors.New("revoke: the token id must be a UUID (see worker-tokens list)")
+		}
+		var n int64
+		err = db.InTx(ctx, pool, func(tx pgx.Tx) error {
+			var name string
+			var err error
+			if name, n, err = scans.RevokeRegistrationToken(ctx, tx, o.ID, id, len(args) == 4); err != nil {
+				return err
+			}
+			return audit.Write(ctx, tx, audit.Entry{OrganizationID: o.ID, ActorEmail: "pathosctl", Action: "worker_registration_token.revoke",
+				TargetType: "worker_registration_token", TargetID: id.String(), Metadata: map[string]any{"name": name, "workers_revoked": n}})
+		})
+		if err != nil {
+			return err
+		}
+		log.Info("worker registration token revoked", "organization", o.Slug, "id", id, "workers_revoked", n)
+		return nil
+	}
+	return errors.New(use)
+}
+
+// rollups maintains the finding rollups (migration 00072, docs/OPERATIONS.md
+// "Aggregate pages"). Runs as the schema owner, like migrate.
+func rollups(ctx context.Context, pool *pgxpool.Pool, args []string) error {
+	if len(args) != 1 {
+		return fmt.Errorf("usage: pathosctl rollups rebuild|compact|verify")
+	}
+	t := time.Now()
+	switch args[0] {
+	case "rebuild":
+		n, err := rollup.Rebuild(ctx, pool)
+		if err != nil {
+			return err
+		}
+		fmt.Printf("finding rollups rebuilt: %d findings in %.1f s\n", n, time.Since(t).Seconds())
+	case "compact":
+		n, err := rollup.CompactAll(ctx, pool, 50000)
+		if err != nil {
+			return err
+		}
+		fmt.Printf("finding rollup log folded: %d rows in %.1f s\n", n, time.Since(t).Seconds())
+	case "verify":
+		diffs, err := rollup.Verify(ctx, pool)
+		if err != nil {
+			return err
+		}
+		for _, d := range diffs {
+			fmt.Println(d)
+		}
+		if len(diffs) > 0 {
+			return fmt.Errorf("%d rollup rows differ from the findings table; run pathosctl rollups rebuild", len(diffs))
+		}
+		fmt.Printf("finding rollups match the findings table (%.1f s)\n", time.Since(t).Seconds())
+	default:
+		return fmt.Errorf("usage: pathosctl rollups rebuild|compact|verify")
 	}
 	return nil
 }

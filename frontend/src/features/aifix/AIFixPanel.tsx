@@ -10,6 +10,7 @@ import { useSession } from "@/features/auth/session";
 import type { FixPR } from "@/features/fixprs/FixPRPanel";
 import { cn, formatDateTime } from "@/lib/utils";
 import { ErrorPanel } from "@/components/ui/error-panel";
+import { safeHttpUrl } from "@/lib/url";
 
 export type AIFixStatus = "generating" | "rejected" | "queued" | "running" | "tests_queued" | "testing" | "verified" | "failed";
 
@@ -265,8 +266,8 @@ function ProposalCard({ fix, elig }: { fix: AIFix; elig: AIFixEligibility }) {
         <div className="flex flex-wrap items-center gap-1.5">
           <GitPullRequestArrow className="size-3.5" />
           <span>Pull request: {pr.status}</span>
-          {pr.pr_url && (
-            <a href={pr.pr_url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-0.5 text-primary hover:underline">
+          {safeHttpUrl(pr.pr_url) && (
+            <a href={safeHttpUrl(pr.pr_url)} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-0.5 text-primary hover:underline">
               #{pr.pr_number} <ExternalLink className="size-3" />
             </a>
           )}

@@ -8,6 +8,7 @@ import { Alert, Badge, Card, EmptyState, Input, Label, PageHeader, Select, Skele
 import { useSession } from "@/features/auth/session";
 import { formatDateTime } from "@/lib/utils";
 import { ErrorPanel } from "@/components/ui/error-panel";
+import { safeHttpUrl } from "@/lib/url";
 
 export interface TicketConnection {
   id: string;
@@ -192,7 +193,11 @@ export function FindingTickets({ findingId }: { findingId: string }) {
       <h3 className="mb-1 text-[12px] font-semibold">Tickets</h3>
       {tickets.data?.map((t) => (
         <div key={t.id} className="flex flex-wrap items-center gap-1.5">
-          <a href={t.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-0.5 font-mono text-primary hover:underline">{t.key}<ExternalLink className="size-3" /></a>
+          {safeHttpUrl(t.url) ? (
+            <a href={safeHttpUrl(t.url)} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-0.5 font-mono text-primary hover:underline">{t.key}<ExternalLink className="size-3" /></a>
+          ) : (
+            <span className="font-mono">{t.key}</span>
+          )}
           <span className="text-muted-foreground">{t.connection_name}</span>
           <Badge tone={t.done ? "success" : "neutral"}>{t.status || "open"}</Badge>
           {t.sync_error && <span className="text-[11px] text-danger" title={t.sync_error}>status unavailable</span>}

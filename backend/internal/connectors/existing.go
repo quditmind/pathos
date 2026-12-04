@@ -378,6 +378,10 @@ func checkWebhook(ctx context.Context, env *Env, t Target) Result {
 		code := "PTH-SYNC-1005"
 		st := h.LastResponse
 		switch {
+		case st == 0 && scm.UntrustedCertificateText(h.LastError):
+			// No HTTP answer: the TLS handshake failed on the server's
+			// certificate. The endpoint takes a private CA bundle.
+			code = scm.DiagCAUntrusted
 		case h.Format == "slack" && (st == http.StatusNotFound || st == http.StatusGone):
 			code = "PTH-CONN-1301"
 		case h.Format == "slack" && st == http.StatusBadRequest:
@@ -392,7 +396,14 @@ func checkWebhook(ctx context.Context, env *Env, t Target) Result {
 			code = "PTH-CONN-1330"
 		}
 		obs["last_response_status"] = st
-		steps = append(steps, Step{Check: "last_delivery", Status: StepFail, ErrorCode: code, Detail: fmt.Sprintf("the last delivery failed (HTTP %d)", st)})
+		detail := fmt.Sprintf("the last delivery failed (HTTP %d)", st)
+		if st == 0 {
+			detail = "the last delivery failed before an HTTP response"
+			if h.LastError != "" {
+				detail += ": " + h.LastError
+			}
+		}
+		steps = append(steps, Step{Check: "last_delivery", Status: StepFail, ErrorCode: code, Detail: detail})
 	}
 	return summarize(steps, "", obs)
 }

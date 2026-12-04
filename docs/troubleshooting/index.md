@@ -17,7 +17,7 @@ Every error PATHOS reports carries a code of the form `PTH-<AREA>-<NNNN>` and a 
 
 | Area | Page | Codes |
 |---|---|---|
-| `PLAT` | [Platform](plat.md) | 23 |
+| `PLAT` | [Platform](plat.md) | 27 |
 | `AUTH` | [Authentication and access](auth.md) | 19 |
 | `CONN` | [Connections](conn.md) | 62 |
 | `SYNC` | [Synchronisation](sync.md) | 7 |
@@ -27,7 +27,7 @@ Every error PATHOS reports carries a code of the form `PTH-<AREA>-<NNNN>` and a 
 | `TM` | [Threat modelling](tm.md) | 14 |
 | `REA` | [Reverse engineering](rea.md) | 12 |
 | `SCAN` | [Scanning](scan.md) | 11 |
-| `WORK` | [Workers](work.md) | 6 |
+| `WORK` | [Workers](work.md) | 10 |
 | `AI` | [AI](ai.md) | 21 |
 | `GATE` | [Security gates](gate.md) | 10 |
 | `REM` | [Remediation](rem.md) | 12 |

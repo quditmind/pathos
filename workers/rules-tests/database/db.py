@@ -23,6 +23,22 @@ def dbapi(cursor, name, uid):
     cursor.execute("SELECT * FROM users WHERE id = %s", (uid,))
     # ok: pathos.database.python.sql-string-building
     cursor.execute("SELECT 1")
+    table = "users"
+    constant = "SELECT * FROM " + table
+    # ok: pathos.database.python.sql-string-building
+    cursor.execute(constant)
+
+
+def view(cursor):
+    user = request.args.get("user", "")
+    sql = f"SELECT * FROM users WHERE name = '{user}'"
+    # ruleid: pathos.database.python.sql-string-building
+    cursor.execute(sql)
+    # ok: pathos.database.python.sql-string-building
+    cursor.execute("SELECT * FROM users WHERE name = ?", (user,))
+    limit = int(request.args.get("limit", "10"))
+    # ok: pathos.database.python.sql-string-building
+    cursor.execute(f"SELECT * FROM users LIMIT {limit}")
 
 
 def django(name, order):

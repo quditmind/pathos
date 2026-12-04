@@ -135,7 +135,7 @@ var Catalog = []Scanner{
 	s("trufflehog", "TruffleHog", "secrets", "AGPL-3.0", "use", "secrets", note("Verification mode off by default")),
 	s("detect-secrets", "detect-secrets", "secrets", "Apache-2.0", "use", "secrets", format("json")),
 	s("kingfisher", "Kingfisher", "secrets", "Apache-2.0", "use", "secrets"),
-	s(Opengrep, "Opengrep", "sast", "LGPL-2.1", "use", "core", core, home("https://github.com/opengrep/opengrep"), note("Runs the PATHOS baseline rules plus administrator rule sets")),
+	s(Opengrep, "Opengrep", "sast", "LGPL-2.1", "use", "core", core, home("https://github.com/opengrep/opengrep"), note("Runs the PATHOS rules (baseline, Java and Python taint rules, rule packs) plus administrator rule sets")),
 	s("semgrep-ce", "Semgrep CE", "sast", "LGPL-2.1", "optional", "lang", note("Registry rules are license-restricted")),
 	s("codeql", "CodeQL", "sast", "LicenseRef-GitHub-CodeQL-Terms", "restricted", "build", build, note("Free only for OSS/research")),
 	s("bandit", "Bandit", "sast", "Apache-2.0", "use", "sast", available, format("json"), home("https://github.com/PyCQA/bandit"),

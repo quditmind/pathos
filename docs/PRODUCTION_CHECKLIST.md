@@ -4,7 +4,7 @@ A practical checklist for deploying PATHOS 2.2 (2.2.2 or later recommended) to a
 
 ## 1. Before you start
 
-- [ ] **Release.** Install a tagged release from the signed GHCR images rather than a local build: `PATHOS_IMAGE_PREFIX=ghcr.io/quditmind/` and `PATHOS_VERSION=3.0.2` (or later) in `.env`, then `deploy/scripts/upgrade.sh --pull` ([OPERATIONS.md](OPERATIONS.md#installing-a-release-signed-images)). **(validated)**
+- [ ] **Release.** Install a tagged release from the signed GHCR images rather than a local build: `PATHOS_IMAGE_PREFIX=ghcr.io/quditmind/` and `PATHOS_VERSION=3.0.3` (or later) in `.env`, then `deploy/scripts/upgrade.sh --pull` ([OPERATIONS.md](OPERATIONS.md#installing-a-release-signed-images)). **(validated)**
 - [ ] **Verify the images** with `cosign verify …` before the first start and after every upgrade (same section).
 - [ ] **Releases after 2.2.0.** Check that the fixes listed in [VALIDATION_REPORT.md §6](VALIDATION_REPORT.md#6-bugs-found-and-fixed) are in the release you deploy. In 2.2.0 every family-worker scan ends *partial*, the SBOM download is empty, and API targets cannot be scanned without the intrusive flag. 2.2.2 fixes most open issues of [§9](VALIDATION_REPORT.md#9-open-issues-and-their-status-222) (anonymous public repositories, concurrent imports and target scans, private CAs, Dependency-Check stalls, secret noise); its migrations 00043 and 00044 are additive.
 - [ ] **Host.** Docker Engine with the Compose plugin, `linux/amd64`. The host must not run other Compose projects that use the project name `pathos`. The images are tagged `pathos:<version>`, so two local builds of different trees overwrite each other's `:dev` images; use release images or distinct `PATHOS_VERSION` values.
@@ -24,7 +24,7 @@ Worker memory, measured in the validation:
 
 - [ ] `worker-core` and family workers sit at 150–400 MB while idle. Allow **4 GB per concurrent scan** (`PATHOS_WORKER_MEMORY`, the default). Also allow the tmpfs workspace (`PATHOS_WORKER_TMPFS`, 3 GB), which counts as RAM when it fills.
 - [ ] gosec was OOM-killed at the 4 GB limit on alertmanager and gitlab-cli (mid-size Go repositories). 2.2.2 scans per module and top-level directory under `GOMEMLIMIT`; a directory that still runs out of memory is named in the scan and the rest is kept. For very large Go monorepos, raise `PATHOS_WORKER_MEMORY` for `worker-sast` to 6–8 GB.
-- [ ] Scanner caches (the `scanner_cache` volume): the Trivy database is 1.7 GB, Grype about 1 GB, the Dependency-Check NVD data about 250 MB, and the CVE Binary Tool database about 600 MB. Plan **10 GB** for this volume and **2× the uploaded source size** for the `sources` volume.
+- [ ] Scanner caches (one `scanner_cache_<family>` volume per worker family since 3.0.3, and per organization with multi-tenancy): the Trivy database is 1.7 GB and Grype about 1 GB in every family that runs them, plus the Dependency-Check NVD data (about 250 MB, sca) and the CVE Binary Tool database (about 600 MB, binary). Plan **4 GB per enabled family** (10 GB for core) and **2× the uploaded source size** for the `sources` volume.
 - [ ] **Concurrency (2.2.2).** Result imports and target scans (image, URL, API, artifact, SBOM) run next to a repository scan; only two code scans of the same repository (or pull request) and two scans of the same target wait for each other. Before 2.2.2, a 15–30 minute DAST scan held back the repository's other scans and its CI imports (409). Plan worker capacity for the extra parallelism.
 
 ## 3. TLS and domain

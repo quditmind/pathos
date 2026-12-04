@@ -96,7 +96,55 @@ func (st *poolState) prepare(ctx context.Context, c *pgx.Conn) (bool, error) {
 		// Never hand out a connection whose scope could not be set.
 		return false, fmt.Errorf("set tenant scope: %w", err)
 	}
+	// Statement timeout of the context (WithStatementTimeout); a
+	// connection that had one gets the server default back.
+	want := StatementTimeout(ctx)
+	data := c.PgConn().CustomData()
+	had, _ := data[statementTimeoutKey].(time.Duration)
+	if want != had {
+		var err error
+		if want > 0 {
+			_, err = c.Exec(ctx, `SELECT set_config('statement_timeout', $1, false)`, strconv.FormatInt(want.Milliseconds(), 10))
+		} else {
+			_, err = c.Exec(ctx, `RESET statement_timeout`)
+		}
+		if err != nil {
+			return false, fmt.Errorf("set statement timeout: %w", err)
+		}
+		data[statementTimeoutKey] = want
+	}
 	return true, nil
+}
+
+const statementTimeoutKey = "pathos.statement_timeout"
+
+type statementTimeoutCtx struct{}
+
+// WithStatementTimeout makes every statement run with ctx (on connections
+// checked out of a pool opened with Connect) subject to PostgreSQL's
+// statement_timeout of d: the server cancels a statement that runs longer
+// (SQLSTATE 57014, IsStatementTimeout). d <= 0 keeps the server default.
+func WithStatementTimeout(ctx context.Context, d time.Duration) context.Context {
+	if d > 0 && d < time.Millisecond {
+		d = time.Millisecond
+	}
+	return context.WithValue(ctx, statementTimeoutCtx{}, d)
+}
+
+// StatementTimeout returns the statement timeout set on ctx (0: none).
+func StatementTimeout(ctx context.Context) time.Duration {
+	d, _ := ctx.Value(statementTimeoutCtx{}).(time.Duration)
+	if d < 0 {
+		return 0
+	}
+	return d
+}
+
+// IsStatementTimeout reports whether err is PostgreSQL cancelling a
+// statement because of statement_timeout.
+func IsStatementTimeout(err error) bool {
+	var pg *pgconn.PgError
+	return errors.As(err, &pg) && pg.Code == "57014" && strings.Contains(pg.Message, "statement timeout")
 }
 
 // SetDefaultOrganization makes orgID the scope of queries whose context

@@ -61,6 +61,12 @@ env: {FAKE_MODE: strict}
 	}
 	_ = os.Chmod(bin, 0o755)
 
+	// This test is about manifests; network isolation is tested in
+	// netns_test.go (go.sh runs the tests in a container whose default
+	// seccomp profile forbids the namespaces).
+	if !currentNetIsolation().available {
+		withNetIsolation(t, netIsolation{configured: true, mode: "off"})
+	}
 	tool := pluginTool{def: defs[0], cacheDir: filepath.Join(dir, "cache")}
 	if v, err := tool.Version(context.Background()); err != nil || !strings.Contains(v, "1.2.3") {
 		t.Errorf("version: %q %v", v, err)

@@ -190,11 +190,22 @@ func (s *Service) provider(ctx context.Context, orgID uuid.UUID, pv ProviderView
 	return New(cfg)
 }
 
+// checkTimeout bounds a provider's connection check. A self-hosted server
+// loads the model on the first request: measured with Ollama and a 3B
+// model on a laptop GPU, the first check took 57 s, close to the 60 s that
+// suits cloud APIs.
+func checkTimeout(kind string) time.Duration {
+	if kind == SelfHosted {
+		return 3 * time.Minute
+	}
+	return 60 * time.Second
+}
+
 func (s *Service) checkProvider(ctx context.Context, orgID uuid.UUID, pv ProviderView, model string) ProviderView {
 	status, msg := "ok", "credentials accepted"
 	prov, err := s.provider(ctx, orgID, pv)
 	if err == nil {
-		cctx, cancel := context.WithTimeout(ctx, 60*time.Second)
+		cctx, cancel := context.WithTimeout(ctx, checkTimeout(pv.Kind))
 		err = prov.Validate(cctx, model)
 		cancel()
 	}

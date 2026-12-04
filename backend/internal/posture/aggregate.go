@@ -13,6 +13,7 @@ import (
 	"pathos/internal/authz"
 	"pathos/internal/platform/httpx"
 	"pathos/internal/risk"
+	fr "pathos/internal/rollup"
 )
 
 // Dimensions a posture can be grouped by: the repository column holding the
@@ -81,6 +82,50 @@ func rollup(maxRisk *float64, highRisk int) (float64, RiskFactors) {
 	return min(100, f.MaxFindingRisk+f.Uplift), f
 }
 
+// openGroupsSQL is the "fo" CTE of groups: open findings per group
+// (alias rs: the repositories in scope with their group k). The average
+// risk is sum / count on both paths, so they give the same value.
+func openGroupsSQL(rollups bool) string {
+	if !rollups {
+		return `fo AS (
+	  SELECT rs.k,
+	         count(*) FILTER (WHERE f.severity = 'critical') AS c, count(*) FILTER (WHERE f.severity = 'high') AS h,
+	         count(*) FILTER (WHERE f.severity = 'medium') AS m, count(*) FILTER (WHERE f.severity = 'low') AS l,
+	         count(*) FILTER (WHERE f.severity = 'info') AS i, count(*) FILTER (WHERE f.kev) AS kev,
+	         count(*) FILTER (WHERE f.sla_due_at < now()) AS breached, count(*) FILTER (WHERE f.risk_score >= 50) AS high_risk,
+	         max(f.risk_score)::float8 AS max_risk, (sum(f.risk_score) / NULLIF(count(f.risk_score), 0))::float8 AS avg_risk
+	  FROM findings f JOIN rs ON rs.id = f.repository_id
+	  WHERE f.status IN ` + openStatuses + ` GROUP BY rs.k)`
+	}
+	// Counts from the per-repository rollup, SLA breaches from the
+	// per-month rollup plus the current month, the highest risk per
+	// repository from the open-findings risk index.
+	return `fv AS (
+	  SELECT rs.k,
+	         sum(v.n) FILTER (WHERE v.severity = 'critical')::bigint AS c, sum(v.n) FILTER (WHERE v.severity = 'high')::bigint AS h,
+	         sum(v.n) FILTER (WHERE v.severity = 'medium')::bigint AS m, sum(v.n) FILTER (WHERE v.severity = 'low')::bigint AS l,
+	         sum(v.n) FILTER (WHERE v.severity = 'info')::bigint AS i, sum(v.kev)::bigint AS kev, sum(v.risk50)::bigint AS high_risk,
+	         (sum(v.risk_sum) / NULLIF(sum(v.risk_n), 0))::float8 AS avg_risk
+	  FROM finding_rollup_repo_v v JOIN rs ON rs.id = v.repository_id
+	  WHERE v.status IN ` + fr.OpenStatuses + ` GROUP BY rs.k),
+	fb AS (
+	  SELECT x.k, sum(x.n)::bigint AS breached FROM (
+	    SELECT rs.k, s.n FROM finding_rollup_sla_v s JOIN rs ON rs.id = s.repository_id
+	    WHERE s.due_month < date_trunc('month', now() AT TIME ZONE 'UTC')::date
+	    UNION ALL
+	    SELECT rs.k, 1 FROM findings f JOIN rs ON rs.id = f.repository_id
+	    WHERE f.organization_id = $1 AND f.status IN ` + openStatuses + `
+	      AND f.sla_due_at >= (date_trunc('month', now() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC') AND f.sla_due_at < now()) x
+	  GROUP BY x.k),
+	fm AS (
+	  SELECT rs.k, max((SELECT f.risk_score FROM findings f WHERE f.repository_id = rs.id AND f.status IN ` + openStatuses + `
+	                     AND f.risk_score IS NOT NULL ORDER BY f.risk_score DESC NULLS LAST LIMIT 1))::float8 AS max_risk
+	  FROM rs GROUP BY rs.k),
+	fo AS (
+	  SELECT fv.k, fv.c, fv.h, fv.m, fv.l, fv.i, fv.kev, COALESCE(fb.breached, 0) AS breached, fv.high_risk, fm.max_risk, fv.avg_risk
+	  FROM fv LEFT JOIN fb ON fb.k IS NOT DISTINCT FROM fv.k LEFT JOIN fm ON fm.k IS NOT DISTINCT FROM fv.k)`
+}
+
 // groups computes the posture of every group of repositories in scope.
 // extra filters repositories (alias r) with its own args.
 func (s *Service) groups(ctx context.Context, p *authz.Principal, dim string, days int, extra string, extraArgs ...any) ([]Group, error) {
@@ -103,21 +148,13 @@ func (s *Service) groups(ctx context.Context, p *authz.Principal, dim string, da
 	  SELECT r.id, %s AS k FROM repositories r
 	  WHERE r.organization_id = $1 AND r.archived_at IS NULL AND %s),
 	g AS (SELECT k, count(*) AS repos FROM rs GROUP BY k),
-	fo AS (
-	  SELECT rs.k,
-	         count(*) FILTER (WHERE f.severity = 'critical') AS c, count(*) FILTER (WHERE f.severity = 'high') AS h,
-	         count(*) FILTER (WHERE f.severity = 'medium') AS m, count(*) FILTER (WHERE f.severity = 'low') AS l,
-	         count(*) FILTER (WHERE f.severity = 'info') AS i, count(*) FILTER (WHERE f.kev) AS kev,
-	         count(*) FILTER (WHERE f.sla_due_at < now()) AS breached, count(*) FILTER (WHERE f.risk_score >= 50) AS high_risk,
-	         max(f.risk_score)::float8 AS max_risk, avg(f.risk_score)::float8 AS avg_risk
-	  FROM findings f JOIN rs ON rs.id = f.repository_id
-	  WHERE f.status IN `+openStatuses+` GROUP BY rs.k),
+	%s,
 	fx AS (
 	  SELECT rs.k, count(*) AS fixed,
 	         avg(EXTRACT(EPOCH FROM (f.resolved_at - f.first_seen_at)) / 86400)::float8 AS mttr,
 	         avg(CASE WHEN f.sla_due_at IS NULL OR f.resolved_at <= f.sla_due_at THEN 1.0 ELSE 0.0 END)::float8 AS in_sla
 	  FROM findings f JOIN rs ON rs.id = f.repository_id
-	  WHERE f.status = 'fixed' AND f.resolved_at >= now() - make_interval(days => $2) GROUP BY rs.k),
+	  WHERE f.organization_id = $1 AND f.status = 'fixed' AND f.resolved_at >= now() - make_interval(days => $2) GROUP BY rs.k),
 	sc AS (
 	  SELECT rs.k, max(j.finished_at) AS last_scan FROM scan_jobs j JOIN rs ON rs.id = j.repository_id
 	  WHERE j.status IN ('succeeded', 'partial') GROUP BY rs.k),
@@ -132,7 +169,7 @@ func (s *Service) groups(ctx context.Context, p *authz.Principal, dim string, da
 	       COALESCE(fo.kev, 0), COALESCE(fo.breached, 0), COALESCE(fo.high_risk, 0), fo.max_risk, fo.avg_risk,
 	       COALESCE(fx.fixed, 0), fx.mttr, fx.in_sla, sc.last_scan, cov.coverage
 	FROM g LEFT JOIN fo ON fo.k IS NOT DISTINCT FROM g.k LEFT JOIN fx ON fx.k IS NOT DISTINCT FROM g.k
-	LEFT JOIN sc ON sc.k IS NOT DISTINCT FROM g.k LEFT JOIN cov ON cov.k IS NOT DISTINCT FROM g.k`, d.col, cond)
+	LEFT JOIN sc ON sc.k IS NOT DISTINCT FROM g.k LEFT JOIN cov ON cov.k IS NOT DISTINCT FROM g.k`, d.col, cond, openGroupsSQL(fr.Enabled()))
 	rows, err := s.DB.Query(ctx, q, args...)
 	if err != nil {
 		return nil, err

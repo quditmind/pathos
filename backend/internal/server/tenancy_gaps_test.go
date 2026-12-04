@@ -95,20 +95,21 @@ func selectorCall(call *ast.CallExpr) (pkg, name string) {
 // installation-administrator check, or is background work that carries the
 // organization of every row it processes.
 var systemScopeAllowed = []string{
-	"cmd/pathos/main.go:runAPI",                        // MFA enforcement across users (background)
-	"cmd/pathos/main.go:runJobs",                       // background jobs
-	"cmd/pathos/main.go:runScheduler",                  // scheduler
-	"cmd/pathos/main.go:tenancyStartup",                // default organization lookup at startup
-	"internal/auth/oidc.go:Service.tokenPrincipal",     // API token hash lookup, then the token's organization
-	"internal/identity/http.go:hasOtherMemberships",    // does the same person belong elsewhere (boolean only)
-	"internal/identity/http.go:sharedAccount",          // is the same person's IdP account used by another organization (boolean only)
-	"internal/identity/http.go:multiTenant",            // installation-wide multi-tenancy switch (boolean only)
-	"internal/mcp/tokens.go:Service.authenticate",      // MCP token hash lookup, then the token's organization
-	"internal/repos/service.go:Service.webhookScope",   // connection id -> organization, then signature check
-	"internal/scans/worker_api.go:Service.workerAuth",  // worker token hash lookup, then the worker's organization
-	"internal/scans/worker_api.go:Service.register",    // organization slug lookup (operator bootstrap token)
-	"internal/tenancy/lifecycle.go:CreateOrganization", // installation administrator
-	"internal/tenancy/lifecycle.go:DeleteOrganization", // installation administrator
+	"cmd/pathos/main.go:runAPI",                                 // MFA enforcement across users (background)
+	"cmd/pathos/main.go:runJobs",                                // background jobs
+	"cmd/pathos/main.go:runScheduler",                           // scheduler
+	"cmd/pathos/main.go:tenancyStartup",                         // default organization lookup at startup
+	"internal/auth/oidc.go:Service.tokenPrincipal",              // API token hash lookup, then the token's organization
+	"internal/identity/http.go:hasOtherMemberships",             // does the same person belong elsewhere (boolean only)
+	"internal/identity/http.go:sharedAccount",                   // is the same person's IdP account used by another organization (boolean only)
+	"internal/identity/http.go:multiTenant",                     // installation-wide multi-tenancy switch (boolean only)
+	"internal/mcp/tokens.go:Service.authenticate",               // MCP token hash lookup, then the token's organization
+	"internal/repos/service.go:Service.webhookScope",            // connection id -> organization, then signature check
+	"internal/scans/worker_api.go:Service.workerAuth",           // worker token hash lookup, then the worker's organization
+	"internal/scans/worker_api.go:Service.register",             // organization slug lookup (must match the registration token's organization)
+	"internal/scans/worker_tokens.go:Service.registrationGrant", // registration token hash lookup, which yields the token's organization
+	"internal/tenancy/lifecycle.go:CreateOrganization",          // installation administrator
+	"internal/tenancy/lifecycle.go:DeleteOrganization",          // installation administrator
 	"internal/tenancy/tenancy.go:MultiTenant",
 	"internal/tenancy/tenancy.go:RLSGaps",
 	"internal/tenancy/tenancy.go:CheckStartup",
@@ -179,7 +180,7 @@ func TestRequestCodeKeepsTheTenantScope(t *testing.T) {
 // Request bodies must never: the organization comes from the session.
 var orgFieldAllowed = []string{
 	"internal/identity/store.go:User.OrganizationID",                    // response only
-	"internal/scans/worker_api.go:registerRequest.Organization",         // worker registration (operator bootstrap token)
+	"internal/scans/worker_api.go:registerRequest.Organization",         // worker registration (must match the registration token's organization)
 	"internal/tenancy/http.go:MembershipsResponse.Active",               // response only
 	"internal/tenancy/tenancy.go:Membership.OrganizationID",             // response only
 	"internal/tenancy/tenancy.go:InstallationAuditEntry.OrganizationID", // response only (installation API)

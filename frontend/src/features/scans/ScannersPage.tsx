@@ -10,6 +10,7 @@ import { useSession } from "@/features/auth/session";
 import { categoryName } from "@/lib/findingCategories";
 import { formatDateTime } from "@/lib/utils";
 import { useCatalog, useScanMutation, useWorkers } from "./api";
+import { safeHttpUrl } from "@/lib/url";
 
 const columns: Column<CatalogScanner>[] = [
   {
@@ -20,7 +21,7 @@ const columns: Column<CatalogScanner>[] = [
       <div>
         <div className="flex items-center gap-1.5 font-medium">
           {s.name}
-          {s.homepage && <a href={s.homepage} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()} aria-label={`${s.name} homepage`}><ExternalLink className="size-3 text-muted-foreground" /></a>}
+          {safeHttpUrl(s.homepage) && <a href={safeHttpUrl(s.homepage)} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()} aria-label={`${s.name} homepage`}><ExternalLink className="size-3 text-muted-foreground" /></a>}
         </div>
         {s.notes && <div className="text-[12px] text-muted-foreground">{s.notes}</div>}
       </div>

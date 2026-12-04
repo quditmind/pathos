@@ -33,6 +33,7 @@ import (
 	"pathos/internal/monitoring"
 	"pathos/internal/notify"
 	"pathos/internal/org"
+	"pathos/internal/platform/admission"
 	"pathos/internal/platform/buildinfo"
 	"pathos/internal/platform/db"
 	"pathos/internal/platform/httpx"
@@ -93,6 +94,8 @@ type Deps struct {
 	EgressProxyURL         string
 	ConnectorCheckInterval time.Duration
 	ObjectStoreMeta        map[string]string
+	// Admission limits the aggregate pages (nil: unlimited).
+	Admission *admission.Limiter
 }
 
 // Handlers bundles the public handler and the internal worker handler.
@@ -298,7 +301,7 @@ func Build(d Deps) Handlers {
 		httpx.WriteError(w, r, d.Log, httpx.ErrNotFound)
 	})
 
-	public.Handle("/api/", d.Auth.RequireAuth(telemetry.RecordRoute(protected)))
+	public.Handle("/api/", d.Auth.RequireAuth(telemetry.RecordRoute(d.Admission.Middleware(protected))))
 	// "/api" without a slash: a JSON 404, not the mux's redirect to "/api/".
 	public.HandleFunc("/api", func(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, r, d.Log, httpx.ErrNotFound)

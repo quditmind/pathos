@@ -2,6 +2,7 @@ import { createContext, useContext, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, ApiError, setCsrfToken } from "@/api/client";
 import type { Me } from "@/api/types";
+import { safeHttpUrl } from "@/lib/url";
 
 interface SessionValue {
   me: Me;
@@ -37,7 +38,7 @@ export function SessionProvider({ me, children }: { me: Me; children: ReactNode 
     logout: async () => {
       const { logout_url } = await api<{ logout_url: string }>("/api/auth/logout", { method: "POST" });
       qc.clear();
-      window.location.assign(logout_url);
+      window.location.assign(safeHttpUrl(logout_url) ?? "/login?logged_out=1");
     },
   };
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
