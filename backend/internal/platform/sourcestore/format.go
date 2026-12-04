@@ -37,6 +37,9 @@ const (
 	maxField  = 1024
 )
 
+// errBadMagic is the ErrCorrupt of data without the store header.
+var errBadMagic = fmt.Errorf("%w: bad magic", ErrCorrupt)
+
 func headerAAD(key string) []byte { return []byte("pathos/sourcestore/v1\x00" + key) }
 
 func chunkAAD(key string, index uint64, final bool) []byte {
@@ -77,16 +80,10 @@ func encrypt(w io.Writer, key string, r io.Reader, keys *crypto.Keyring) (int64,
 	if err != nil {
 		return 0, err
 	}
-	if len(sealed.WrappedDEK) > maxField || len(sealed.Ciphertext) > maxField || sealed.KeyVersion < 0 {
-		return 0, errors.New("sourcestore: unexpected sealed key size")
+	hdr, err := marshalHeader(sealed)
+	if err != nil {
+		return 0, err
 	}
-	hdr := make([]byte, 0, len(magic)+8+len(sealed.WrappedDEK)+len(sealed.Ciphertext))
-	hdr = append(hdr, magic...)
-	hdr = binary.BigEndian.AppendUint32(hdr, uint32(sealed.KeyVersion))      // #nosec G115 -- checked non-negative above
-	hdr = binary.BigEndian.AppendUint16(hdr, uint16(len(sealed.WrappedDEK))) // #nosec G115 -- bounded by maxField above
-	hdr = append(hdr, sealed.WrappedDEK...)
-	hdr = binary.BigEndian.AppendUint16(hdr, uint16(len(sealed.Ciphertext))) // #nosec G115 -- bounded by maxField above
-	hdr = append(hdr, sealed.Ciphertext...)
 	if _, err := w.Write(hdr); err != nil {
 		return 0, err
 	}
@@ -144,26 +141,11 @@ type decrypter struct {
 // newDecrypter reads and opens the header; chunk errors surface from Read.
 func newDecrypter(key string, r io.Reader, keys *crypto.Keyring) (io.Reader, error) {
 	br := bufio.NewReaderSize(r, chunkSize+tagSize+1)
-	fixed := make([]byte, len(magic)+4)
-	if _, err := io.ReadFull(br, fixed); err != nil {
-		return nil, corruptOr(err)
-	}
-	if string(fixed[:len(magic)]) != magic {
-		return nil, fmt.Errorf("%w: bad magic", ErrCorrupt)
-	}
-	version := binary.BigEndian.Uint32(fixed[len(magic):])
-	wrapped, err := readField(br)
+	sealed, err := readHeader(br)
 	if err != nil {
 		return nil, err
 	}
-	sealedDEK, err := readField(br)
-	if err != nil {
-		return nil, err
-	}
-	if version > 1<<30 {
-		return nil, fmt.Errorf("%w: bad key version", ErrCorrupt)
-	}
-	dek, err := keys.Open(crypto.Sealed{Ciphertext: sealedDEK, WrappedDEK: wrapped, KeyVersion: int(version)}, headerAAD(key))
+	dek, err := keys.Open(sealed, headerAAD(key))
 	if err != nil {
 		return nil, fmt.Errorf("%w: %v", ErrCorrupt, err)
 	}
@@ -173,6 +155,50 @@ func newDecrypter(key string, r io.Reader, keys *crypto.Keyring) (io.Reader, err
 		return nil, err
 	}
 	return &decrypter{key: key, r: br, gcm: gcm, buf: make([]byte, chunkSize+tagSize)}, nil
+}
+
+// marshalHeader encodes the object header for a sealed DEK.
+func marshalHeader(sealed crypto.Sealed) ([]byte, error) {
+	if len(sealed.WrappedDEK) == 0 || len(sealed.Ciphertext) == 0 || len(sealed.WrappedDEK) > maxField ||
+		len(sealed.Ciphertext) > maxField || sealed.KeyVersion < 0 || sealed.KeyVersion > 1<<30 {
+		return nil, errors.New("sourcestore: unexpected sealed key size")
+	}
+	hdr := make([]byte, 0, len(magic)+8+len(sealed.WrappedDEK)+len(sealed.Ciphertext))
+	hdr = append(hdr, magic...)
+	hdr = binary.BigEndian.AppendUint32(hdr, uint32(sealed.KeyVersion))      // #nosec G115 -- checked above
+	hdr = binary.BigEndian.AppendUint16(hdr, uint16(len(sealed.WrappedDEK))) // #nosec G115 -- bounded by maxField above
+	hdr = append(hdr, sealed.WrappedDEK...)
+	hdr = binary.BigEndian.AppendUint16(hdr, uint16(len(sealed.Ciphertext))) // #nosec G115 -- bounded by maxField above
+	hdr = append(hdr, sealed.Ciphertext...)
+	return hdr, nil
+}
+
+// readHeader reads the object header (magic, key version, sealed DEK)
+// and leaves r positioned at the first chunk.
+func readHeader(r io.Reader) (crypto.Sealed, error) {
+	fixed := make([]byte, len(magic)+4)
+	if n, err := io.ReadFull(r, fixed); err != nil {
+		if got := fixed[:min(n, len(magic))]; (err == io.EOF || err == io.ErrUnexpectedEOF) && string(got) != magic[:len(got)] {
+			return crypto.Sealed{}, errBadMagic
+		}
+		return crypto.Sealed{}, corruptOr(err)
+	}
+	if string(fixed[:len(magic)]) != magic {
+		return crypto.Sealed{}, errBadMagic
+	}
+	version := binary.BigEndian.Uint32(fixed[len(magic):])
+	wrapped, err := readField(r)
+	if err != nil {
+		return crypto.Sealed{}, err
+	}
+	sealedDEK, err := readField(r)
+	if err != nil {
+		return crypto.Sealed{}, err
+	}
+	if version > 1<<30 {
+		return crypto.Sealed{}, fmt.Errorf("%w: bad key version", ErrCorrupt)
+	}
+	return crypto.Sealed{Ciphertext: sealedDEK, WrappedDEK: wrapped, KeyVersion: int(version)}, nil
 }
 
 func readField(r io.Reader) ([]byte, error) {

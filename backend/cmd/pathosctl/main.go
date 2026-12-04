@@ -4,6 +4,7 @@
 //	pathosctl migrate-status      print current and latest migration versions
 //	pathosctl gen-key             print a new random master key (base64)
 //	pathosctl rotate-master-key   re-wrap all secret DEKs with the current master key
+//	pathosctl rewrap-sources      re-wrap stored source archives and evidence files (resumable)
 //	pathosctl multi-tenancy enable|disable|status
 //	pathosctl installation-admin grant|revoke <email> | list
 //	pathosctl organizations       list organizations
@@ -14,6 +15,7 @@ import (
 	"context"
 	"crypto/rand"
 	"encoding/base64"
+	"flag"
 	"fmt"
 	"log/slog"
 	"os"
@@ -29,6 +31,7 @@ import (
 
 	"pathos/internal/ai"
 	"pathos/internal/authz"
+	"pathos/internal/keyrotation"
 	"pathos/internal/notify"
 	"pathos/internal/org"
 	"pathos/internal/platform/buildinfo"
@@ -37,6 +40,7 @@ import (
 	"pathos/internal/platform/db"
 	"pathos/internal/platform/logging"
 	"pathos/internal/platform/objstore"
+	"pathos/internal/platform/sourcestore"
 	"pathos/internal/review"
 	"pathos/internal/scanners"
 	"pathos/internal/scans"
@@ -56,6 +60,10 @@ commands:
   gen-key             print a new random 32-byte master key (base64)
   rbac-matrix         print the role/permission matrix as Markdown
   rotate-master-key   re-wrap every secret's data key with the current master key
+  rewrap-sources [--dry-run] [--restart] [--batch N]
+                      re-wrap stored source archives, snapshots and Human Eye evidence files
+                      with the current master key (batched, resumable, audited); run it in the
+                      jobs service; --dry-run reports what still needs a previous key
   multi-tenancy enable|disable|status
                       turn multi-tenancy (row-level security on every tenant table) on or off
   installation-admin grant <email> | revoke <email> | list
@@ -130,6 +138,8 @@ func main() {
 		}
 	case "rotate-master-key":
 		err = rotate(ctx, pool, cfg, log)
+	case "rewrap-sources":
+		err = rewrapSources(ctx, pool, cfg, os.Args[2:], log)
 	case "multi-tenancy":
 		err = multiTenancy(ctx, pool, os.Args[2:], log)
 	case "installation-admin":
@@ -236,12 +246,80 @@ func rotate(ctx context.Context, pool *pgxpool.Pool, cfg *config.Config, log *sl
 	})
 	if err == nil {
 		log.Info("rotation complete", "rewrapped", n, "key_version", kr.CurrentVersion())
-		// Stored source archives and Human Eye evidence files seal their
-		// data keys with the master key too and are not rewrapped: they
-		// stay readable only while their key version is configured.
-		log.Warn("keep the previous master keys in PATHOS_MASTER_KEYS_PREVIOUS: stored source archives and evidence files are not rewrapped and need them until they are deleted by retention")
+		// Stored source archives and Human Eye evidence files (object
+		// storage or the sources volume) are rewrapped by a separate,
+		// resumable command that runs where the store is mounted.
+		log.Warn("keep the previous master keys in PATHOS_MASTER_KEYS_PREVIOUS until stored source archives and evidence files are rewrapped: run `pathosctl rewrap-sources` in the jobs service, and remove a previous key only after `pathosctl rewrap-sources --dry-run` reports nothing remaining")
 	}
 	return err
+}
+
+// rewrapSources rewraps the encrypted source store (S3 and/or the sources
+// directory) under the current master key.
+func rewrapSources(ctx context.Context, pool *pgxpool.Pool, cfg *config.Config, args []string, log *slog.Logger) error {
+	fs := flag.NewFlagSet("rewrap-sources", flag.ContinueOnError)
+	dryRun := fs.Bool("dry-run", false, "only report objects that still need a previous master key")
+	restart := fs.Bool("restart", false, "ignore the last checkpoint and scan from the beginning")
+	batch := fs.Int("batch", 200, "objects per checkpoint")
+	if err := fs.Parse(args); err != nil {
+		return err
+	}
+	if *batch < 1 || *batch > 10000 {
+		return fmt.Errorf("--batch must be between 1 and 10000")
+	}
+	kr, err := crypto.NewKeyring(cfg.MasterKeys)
+	if err != nil {
+		return err
+	}
+	var stores []keyrotation.Store
+	if cfg.S3Bucket != "" {
+		st, err := sourcestore.NewS3(objstore.Config{Endpoint: cfg.S3Endpoint, Region: cfg.S3Region, Bucket: cfg.S3Bucket,
+			AccessKey: cfg.S3AccessKey, SecretKey: cfg.S3SecretKey, PathStyle: cfg.S3PathStyle}, cfg.SourceS3Prefix, kr)
+		if err != nil {
+			return err
+		}
+		st.TempDir = cfg.ImportWorkDir
+		if err := os.MkdirAll(st.TempDir, 0o700); err != nil {
+			return fmt.Errorf("PATHOS_IMPORT_WORK_DIR: %w", err)
+		}
+		stores = append(stores, keyrotation.Store{Name: "s3", Store: st})
+	}
+	if cfg.SourceStoreDir != "" {
+		if fi, err := os.Stat(cfg.SourceStoreDir); err == nil && fi.IsDir() {
+			st, err := sourcestore.NewFS(cfg.SourceStoreDir, kr)
+			if err != nil {
+				return fmt.Errorf("PATHOS_SOURCE_STORE_DIR: %w", err)
+			}
+			stores = append(stores, keyrotation.Store{Name: "disk", Store: st})
+		} else if cfg.S3Bucket == "" {
+			return fmt.Errorf("PATHOS_SOURCE_STORE_DIR %s is not mounted here: run the command in the jobs service", cfg.SourceStoreDir)
+		}
+	}
+	if len(stores) == 0 {
+		log.Info("no source store configured: nothing to rewrap")
+		return nil
+	}
+	results, err := keyrotation.RewrapSources(ctx, pool, stores, kr, keyrotation.Options{BatchSize: *batch, DryRun: *dryRun,
+		Restart: *restart, Actor: "pathosctl"}, log)
+	remaining := false
+	for _, r := range results {
+		fmt.Printf("%s: scanned=%d rewrapped=%d current=%d failed=%d foreign=%d vanished=%d remaining=%v\n", r.Store,
+			r.Stats.Scanned, r.Stats.Rewrapped, r.Stats.Current, r.Stats.Failed, r.Stats.Foreign, r.Stats.Vanished, r.Stats.Remaining)
+		remaining = remaining || !r.Done()
+	}
+	if err != nil {
+		return err
+	}
+	switch {
+	case *dryRun && remaining:
+		log.Warn("objects still need a previous master key: run `pathosctl rewrap-sources`", "key_version", kr.CurrentVersion())
+	case remaining:
+		log.Warn("some objects could not be rewrapped (see the log lines with error_code PTH-PLAT-1014); keep the key versions listed as remaining")
+	default:
+		log.Info("every stored object uses the current master key; previous keys are no longer needed by the source store",
+			"key_version", kr.CurrentVersion())
+	}
+	return nil
 }
 
 // multiTenancy turns multi-tenancy on or off (pathos_set_multi_tenant).
