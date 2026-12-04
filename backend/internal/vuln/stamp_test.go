@@ -50,7 +50,7 @@ func TestExportsAreVersionStamped(t *testing.T) {
 	if err := json.Unmarshal(raw, &spdx); err != nil {
 		t.Fatal(err)
 	}
-	if len(spdx.CreationInfo.Creators) != 1 || spdx.CreationInfo.Creators[0] != "Tool: GOVERNEDCODE-"+buildinfo.Version || spdx.CreationInfo.Comment != stamp {
+	if len(spdx.CreationInfo.Creators) != 1 || spdx.CreationInfo.Creators[0] != "Tool: GovernedCode-"+buildinfo.Version || spdx.CreationInfo.Comment != stamp {
 		t.Errorf("SPDX creationInfo: %+v", spdx.CreationInfo)
 	}
 }
