@@ -3,48 +3,10 @@
 # Original rules written for PATHOS; they deliberately avoid third-party rule
 # sets with redistribution restrictions (see docs/ARCHITECTURE.md, D5).
 # Administrators add further rule sets by mounting them at /rules.
+# The Python and Java injection, deserialisation and command execution rules
+# moved to the taint rules of pathos-sast-python.yml and pathos-sast-java.yml
+# (3.0.3); weak Java hashes are reported by pathos-crypto.yml.
 rules:
-  - id: pathos.python.eval-injection
-    languages: [python]
-    severity: ERROR
-    message: eval() on a non-literal value can execute attacker-controlled code.
-    metadata: { cwe: ["CWE-95: Eval Injection"], category: security, license: Apache-2.0 }
-    patterns:
-      - pattern-either:
-          - pattern: eval($X)
-          - pattern: exec($X)
-      - pattern-not: eval("...")
-      - pattern-not: exec("...")
-
-  - id: pathos.python.subprocess-shell-true
-    languages: [python]
-    severity: ERROR
-    message: subprocess with shell=True enables shell injection when arguments are not constant.
-    metadata: { cwe: ["CWE-78: OS Command Injection"], category: security, license: Apache-2.0 }
-    patterns:
-      - pattern: subprocess.$F(..., shell=True, ...)
-      - pattern-not: subprocess.$F("...", ..., shell=True, ...)
-
-  - id: pathos.python.yaml-unsafe-load
-    languages: [python]
-    severity: ERROR
-    message: yaml.load without a safe Loader can construct arbitrary Python objects; use yaml.safe_load.
-    metadata: { cwe: ["CWE-502: Deserialization of Untrusted Data"], category: security, license: Apache-2.0 }
-    patterns:
-      - pattern: yaml.load(...)
-      - pattern-not: yaml.load(..., Loader=yaml.SafeLoader, ...)
-      - pattern-not: yaml.load(..., Loader=SafeLoader, ...)
-      - pattern-not: yaml.load(..., Loader=yaml.CSafeLoader, ...)
-
-  - id: pathos.python.pickle-loads
-    languages: [python]
-    severity: WARNING
-    message: Unpickling data from an untrusted source executes arbitrary code.
-    metadata: { cwe: ["CWE-502: Deserialization of Untrusted Data"], category: security, license: Apache-2.0 }
-    pattern-either:
-      - pattern: pickle.loads(...)
-      - pattern: pickle.load(...)
-
   - id: pathos.python.requests-verify-false
     languages: [python]
     severity: WARNING
@@ -135,22 +97,3 @@ rules:
           - pattern: $DB.Exec(fmt.Sprintf(...), ...)
           - pattern: $DB.QueryContext($CTX, fmt.Sprintf(...), ...)
           - pattern: $DB.ExecContext($CTX, fmt.Sprintf(...), ...)
-
-  - id: pathos.java.runtime-exec
-    languages: [java]
-    severity: WARNING
-    message: Runtime.exec with non-constant input can lead to command injection.
-    metadata: { cwe: ["CWE-78: OS Command Injection"], category: security, license: Apache-2.0 }
-    patterns:
-      - pattern: Runtime.getRuntime().exec($X)
-      - pattern-not: Runtime.getRuntime().exec("...")
-
-  - id: pathos.java.weak-hash
-    languages: [java]
-    severity: WARNING
-    message: MD5 and SHA-1 are not collision resistant; do not use them for security purposes.
-    metadata: { cwe: ["CWE-328: Use of Weak Hash"], category: security, license: Apache-2.0 }
-    pattern-either:
-      - pattern: MessageDigest.getInstance("MD5")
-      - pattern: MessageDigest.getInstance("SHA-1")
-      - pattern: MessageDigest.getInstance("SHA1")

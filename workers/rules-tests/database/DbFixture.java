@@ -8,6 +8,7 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.Statement;
 import javax.persistence.EntityManager;
+import javax.servlet.http.HttpServletRequest;
 import org.springframework.jdbc.core.JdbcTemplate;
 
 public class DbFixture {
@@ -42,6 +43,27 @@ public class DbFixture {
         jt.queryForList(String.format("SELECT * FROM orders WHERE id = '%s'", id));
         // ok: pathos.database.java.jdbc-string-building
         jt.queryForList("SELECT * FROM orders WHERE id = ?", id);
+    }
+
+    void servlet(HttpServletRequest request, Connection conn) throws Exception {
+        String id = request.getParameter("id");
+        String sql = "{call order_details(" + id + ")}";
+        // ruleid: pathos.database.java.jdbc-string-building
+        conn.prepareCall(sql);
+        String status = "open";
+        String fixed = "SELECT * FROM orders WHERE status = '" + status + "'";
+        // ok: pathos.database.java.jdbc-string-building
+        conn.createStatement().executeQuery(fixed);
+        int n = Integer.parseInt(request.getParameter("n"));
+        // ok: pathos.database.java.jdbc-string-building
+        conn.createStatement().executeQuery("SELECT * FROM orders LIMIT " + n);
+        String bar = lookup(id);
+        // ruleid: pathos.database.java.jdbc-string-building
+        conn.createStatement().execute("DELETE FROM orders WHERE id = " + bar);
+    }
+
+    private static String lookup(String value) {
+        return value.trim();
     }
 
     void mongo(String expr) {
