@@ -34,6 +34,18 @@ Follow-ups of the 2026-11-23 manual security review:
 - **Ticket creation in Jira or ServiceNow behind an untrusted private CA** now reports `PTH-CONN-1702` instead of the generic `PTH-CONN-1250`.
 - **Keycloak no longer waits for cluster peers at start-up.** Compose installs use local caches (`KEYCLOAK_CACHE=local`). Installations with several Keycloak nodes set `KEYCLOAK_CACHE=ispn`. Fixes #22.
 - **Keycloak starts without deprecation warnings.** The unused deprecated features `identity-brokering-api` (v1) and `twitter-broker` (v1) are disabled (`KEYCLOAK_FEATURES_DISABLED`), and the deprecated `shouldAttachRoute` session-cookie option is off. Fixes #23.
+### Added
+- **Opt-in live tests** against real services instead of stubs ([CONTRIBUTING.md](CONTRIBUTING.md#live-tests-opt-in)): `make test-live-ai` (AI triage, fix proposal and fix verification against a real model server, by default a throw-away Ollama with `qwen2.5-coder:3b`) and `make test-live-secrets` (live secret validation through the real Squid egress proxy: deliberately invalid credentials against the real provider endpoints, and the "active" path against a local HTTPS mock; the "active" path against real providers is not tested). None of them runs in the default CI jobs.
+- **Runtime context: opt-in live test `make test-live-k8s`** runs the cluster inventory, the health-check probes, the registry client and image matching against a throw-away kind cluster and a TLS registry, with the shipped least-privilege `pathos-reader` role.
+- **JetBrains plugin: opt-in UI test in a real IntelliJ IDEA** (`make test-jetbrains-ui`, CI job `jetbrains-ui-test` on a manual run or the `jetbrains-ui-test` pull-request label): settings, repository detection, findings from a stub API, the tool window, editor annotations and the rejected-token path, driven by Remote-Robot under Xvfb in a container.
+
+### Changed
+- **Rootless Docker is now tested** for the fuzzing and reverse-engineering sandboxes: the isolation tests pass against a rootless daemon started with `DOCKERD_ROOTLESS_ROOTLESSKIT_DETACH_NETNS=false`. A rootless daemon cannot apply AppArmor profiles ([OPERATIONS.md](docs/OPERATIONS.md#fuzzing-worker)). `sandbox-e2e.sh` and `rea-e2e.sh` accept `BUILD_DOCKER_HOST` for that setup.
+
+### Fixed
+- **JetBrains plugin: a repeated error (for example a rejected token on every refresh) stacked identical notifications.** It now replaces the earlier one.
+- **Runtime context: a cluster sync whose credential could list none of the resource kinds stored an empty "partial" inventory.** It now fails with a clear message, like the connector health check (`PTH-CONN-1009`).
+- **Adding a self-hosted AI provider could report a timeout on the first connection check** while the server was still loading the model (the first check against Ollama with a 3B model took 57 s of the 60 s allowed). Self-hosted providers now get 3 minutes for the check.
 - **Container image scans of Docker Hub images failed with "the egress proxy denied access to index.docker.io".** Docker Hub (its registry, token service and layer CDNs) is now in the default egress allowlist, like `ghcr.io`. Installations that must not pull from Docker Hub can remove those lines from `deploy/egress/allowlist.txt`.
 - **An image that does not exist was reported as a raw Trivy error.** The scan now says that the registry has no such image or that it is private (Docker Hub answers both the same way), names the reference, and tells you to check the name and tag or add credentials; with credentials, it says the registry refused them.
 
