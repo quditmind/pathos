@@ -4,11 +4,11 @@ section: api-reference
 order: 40
 version: "1.0"
 updated: 2026-11-19
-summary: AI providers and versioned AI configurations, AI reviews of findings with their approval queue, the MCP server registry and the PATHOS MCP endpoint.
+summary: AI providers and versioned AI configurations, AI reviews of findings with their approval queue, the MCP server registry and the Governed Code MCP endpoint.
 ---
 # AI providers, finding reviews and MCP
 
-PATHOS can ask an AI model to triage findings. Administrators register **providers** (API credentials) and **configurations** (model, policy, limits). Reviews are queued, run in the background and, depending on the approval policy, change the finding's status directly or wait for a person to approve them.
+Governed Code can ask an AI model to triage findings. Administrators register **providers** (API credentials) and **configurations** (model, policy, limits). Reviews are queued, run in the background and, depending on the approval policy, change the finding's status directly or wait for a person to approve them.
 
 Other AI features are described elsewhere: [AI suggestions in Human Eye reviews](human-reviews.md#ai-suggestions) and the [AI Security Analyst, AI reports and AI usage](ai-analyst.md).
 
@@ -95,7 +95,7 @@ Approve and reject take an optional `{ "note" }` (at most 2000 characters). Erro
 
 Review fields: `id`, `finding_id`, `finding_title`, `finding_severity`, `finding_status`, `repository_name`, `source` (`automated` or `interactive_mcp`), `provider`, `model`, `verdict` (`true_positive`, `false_positive`, `needs_review`), `confidence` (0–1), `suggested_severity`, `rationale`, `remediation`, `evidence_cited`, `status`, `reviewed_by` (MCP submitter), `decided_by`, `decided_at`, `decision_note`, `transmitted_sha256` (hash of what was sent to the provider), `created_at`.
 
-**What a verdict does.** `false_positive` sets the finding to `false_positive`, `needs_review` sets it to `needs_review`, `true_positive` leaves the status unchanged; only open findings (`open`, `needs_review`) change. Whether this happens at once or after approval follows the configuration's `approval_policy`, except that a **false-positive verdict always waits for a person's approval** whatever the policy (PATHOS 3.0 M7: no silent suppression; `never` still applies `needs_review` at once). A false-positive verdict on a **Critical** finding is proposed as `needs_review`. A new review supersedes a pending one for the same finding.
+**What a verdict does.** `false_positive` sets the finding to `false_positive`, `needs_review` sets it to `needs_review`, `true_positive` leaves the status unchanged; only open findings (`open`, `needs_review`) change. Whether this happens at once or after approval follows the configuration's `approval_policy`, except that a **false-positive verdict always waits for a person's approval** whatever the policy (Governed Code 3.0 M7: no silent suppression; `never` still applies `needs_review` at once). A false-positive verdict on a **Critical** finding is proposed as `needs_review`. A new review supersedes a pending one for the same finding.
 
 **Queue.** Reviews run in the background, one finding at a time, each with a 4-minute timeout. Provider rate limits are retried up to 5 times with growing delays; other errors set the finding's `ai_status` to `failed`.
 
@@ -105,7 +105,7 @@ Every review has an AI evidence record (`evidence_record_id` on the review; appr
 
 ## AI-proposed fixes
 
-A user with `ai.fix` asks the organization's **default AI configuration** for a code fix of a SAST, secrets or IaC finding. The provider returns a unified diff; PATHOS checks it, a worker verifies it, and only a **verified** fix can become a pull request, opened by a person. Nothing is merged automatically, and the finding is resolved only by a later scan. The user guide explains the flow: [AI-proposed fixes](../user-guide/findings.md#ai-proposed-fixes).
+A user with `ai.fix` asks the organization's **default AI configuration** for a code fix of a SAST, secrets or IaC finding. The provider returns a unified diff; Governed Code checks it, a worker verifies it, and only a **verified** fix can become a pull request, opened by a person. Nothing is merged automatically, and the finding is resolved only by a later scan. The user guide explains the flow: [AI-proposed fixes](../user-guide/findings.md#ai-proposed-fixes).
 
 | Method | Path | Permission | Description |
 |---|---|---|---|
@@ -137,7 +137,7 @@ Audit actions: `ai_fix.request`, `ai_fix.proposed`, `ai_fix.rejected`, `ai_fix.v
 
 ## MCP server registry
 
-The registry records which MCP servers may be used with PATHOS data and which of their tools are allowed. The built-in **PATHOS** server is seeded approved with its tools allowed; it can be disabled but not deleted. Other servers start as `pending`.
+The registry records which MCP servers may be used with Governed Code data and which of their tools are allowed. The built-in **Governed Code** server is seeded approved with its tools allowed; it can be disabled but not deleted. Other servers start as `pending`.
 
 | Method | Path | Permission | Description |
 |---|---|---|---|
@@ -162,9 +162,9 @@ Server fields: `id`, `name`, `description`, `transport`, `endpoint`, `status`, `
 
 Audit actions: `mcp_server.request`, `mcp_server.approved`, `mcp_server.rejected`, `mcp_server.disabled`, `mcp_server.set_tools`, `mcp_server.delete`.
 
-## PATHOS MCP endpoint
+## Governed Code MCP endpoint
 
-`POST /mcp` is a JSON-RPC 2.0 (MCP streamable HTTP) endpoint for your own AI assistant. It is authenticated with a personal access token (`Authorization: Bearer <personal-access-token>`), not a session, and acts with the token owner's permissions. It returns `403` while the built-in PATHOS server is not `approved` in the registry, and offers only the tools allowed there:
+`POST /mcp` is a JSON-RPC 2.0 (MCP streamable HTTP) endpoint for your own AI assistant. It is authenticated with a personal access token (`Authorization: Bearer <personal-access-token>`), not a session, and acts with the token owner's permissions. It returns `403` while the built-in Governed Code server is not `approved` in the registry, and offers only the tools allowed there:
 
 | Tool | Access | Description |
 |---|---|---|

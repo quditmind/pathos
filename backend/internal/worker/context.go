@@ -17,7 +17,7 @@ const (
 
 var workspacePrefix = regexp.MustCompile(`^/?work/[^/]+/src/`)
 
-// enrichSARIF adds the code around each result (properties.pathos_context)
+// enrichSARIF adds the code around each result (properties.governedcode_context)
 // so AI review has evidence after the checkout is deleted. Paths are
 // resolved strictly inside src; the API redacts the text again on ingest.
 func enrichSARIF(path, src string) error {
@@ -66,8 +66,8 @@ func enrichSARIF(path, src string) error {
 				props = map[string]any{}
 				res["properties"] = props
 			}
-			props["pathos_context"] = b.String()
-			props["pathos_context_start"] = from
+			props["governedcode_context"] = b.String()
+			props["governedcode_context_start"] = from
 			budget -= b.Len()
 		}
 	}

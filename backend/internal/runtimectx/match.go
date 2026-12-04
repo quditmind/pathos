@@ -207,7 +207,7 @@ type RuntimeContext struct {
 	Total       int                  `json:"total_deployments"`
 	// NotDeployed explains a not_deployed status.
 	NotDeployed string   `json:"not_deployed_reason,omitempty"`
-	Images      []string `json:"images,omitempty"` // images PATHOS knows for the finding
+	Images      []string `json:"images,omitempty"` // images Governed Code knows for the finding
 	Clusters    []string `json:"clusters"`         // connected clusters with a recent inventory
 }
 
@@ -215,7 +215,7 @@ type RuntimeContext struct {
 const maxEvidence = 25
 
 // Summarize computes a finding's runtime facts from its deployments.
-// eligible: PATHOS knows which image(s) the finding ships in (an image
+// eligible: Governed Code knows which image(s) the finding ships in (an image
 // scan target, or a repository whose images are known), so the absence of
 // a deployment means "not deployed". clusters are the connected clusters
 // with a recent successful inventory (none: the status stays unknown).

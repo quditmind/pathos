@@ -12,8 +12,8 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"pathos/internal/authz"
-	"pathos/internal/platform/db"
+	"governedcode/internal/authz"
+	"governedcode/internal/platform/db"
 )
 
 var (
@@ -123,7 +123,7 @@ func SetStatus(ctx context.Context, q db.Querier, orgID, id uuid.UUID, status st
 		WHERE organization_id = $1 AND id = $2 RETURNING `+userCols, orgID, id, status))
 }
 
-// SetKeycloakSubject links a PATHOS user to a Keycloak user ID.
+// SetKeycloakSubject links a Governed Code user to a Keycloak user ID.
 func SetKeycloakSubject(ctx context.Context, q db.Querier, orgID, id uuid.UUID, sub string) error {
 	_, err := q.Exec(ctx, `UPDATE users SET keycloak_subject = $3, updated_at = now() WHERE organization_id = $1 AND id = $2`, orgID, id, sub)
 	return err
@@ -218,7 +218,7 @@ func ProvisionOnLogin(ctx context.Context, tx pgx.Tx, orgID uuid.UUID, li LoginI
 
 func grantBootstrapSuperAdmin(ctx context.Context, tx pgx.Tx, orgID, userID uuid.UUID) (bool, error) {
 	// Serialize concurrent first logins.
-	if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtext('pathos.bootstrap_admin'))`); err != nil {
+	if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtext('governedcode.bootstrap_admin'))`); err != nil {
 		return false, err
 	}
 	var exists bool

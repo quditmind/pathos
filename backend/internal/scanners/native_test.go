@@ -20,19 +20,19 @@ func TestMisconfigurationCategory(t *testing.T) {
 	for _, f := range fs {
 		by[f.RuleID] = f
 	}
-	dbg := by["pathos.misconfig.django.debug-true"]
+	dbg := by["governedcode.misconfig.django.debug-true"]
 	if dbg.Category != "misconfiguration" || dbg.FilePath != "django/settings.py" || dbg.Severity != "high" ||
 		!slices.Contains(dbg.CWE, "CWE-489") || dbg.Confidence != "high" {
 		t.Errorf("Django DEBUG finding: %+v", dbg)
 	}
-	if f := by["pathos.misconfig.django.csrf-exempt"]; f.Category != "misconfiguration" || f.Severity != "medium" {
+	if f := by["governedcode.misconfig.django.csrf-exempt"]; f.Category != "misconfiguration" || f.Severity != "medium" {
 		t.Errorf("csrf_exempt: %+v", f)
 	}
-	if f := by["pathos.misconfig.django.transport-security-disabled"]; f.Severity != "low" {
+	if f := by["governedcode.misconfig.django.transport-security-disabled"]; f.Severity != "low" {
 		t.Errorf("INFO rules are low: %+v", f)
 	}
 	// A hard-coded secret key never ends up in the finding's code context.
-	if f := by["pathos.misconfig.django.insecure-secret-key"]; f.Category != "misconfiguration" || strings.Contains(f.Snippet, "django-insecure") {
+	if f := by["governedcode.misconfig.django.insecure-secret-key"]; f.Category != "misconfiguration" || strings.Contains(f.Snippet, "django-insecure") {
 		t.Errorf("secret key finding: %+v", f)
 	}
 	// The baseline security rules stay SAST.

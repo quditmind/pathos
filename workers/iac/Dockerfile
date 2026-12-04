@@ -1,15 +1,15 @@
 # syntax=docker/dockerfile:1
-# PATHOS worker-iac: the core worker image plus the infrastructure-as-code
+# Governed Code worker-iac: the core worker image plus the infrastructure-as-code
 # and CI/CD pipeline family tools KICS, KubeLinter, Kubescape, TFLint,
-# Conftest (PATHOS policy bundle), Hadolint, cfn-lint, cfn_nag, Polaris,
+# Conftest (Governed Code policy bundle), Hadolint, cfn-lint, cfn_nag, Polaris,
 # kube-score, Trivy (config mode, the core image's binary) and OpenSSF
 # Scorecard (--local). The tools are defined only by manifests
-# (workers/iac/tools.d, installed read-only at /opt/pathos/tools.d).
+# (workers/iac/tools.d, installed read-only at /opt/governedcode/tools.d).
 # Build context: repository root.
 #
 # A family image extends the core image (see workers/sast/Dockerfile): a
 # family worker runs every job the core worker runs, plus the jobs that use
-# its family's tools. CORE_IMAGE is the worker-core image of the same PATHOS
+# its family's tools. CORE_IMAGE is the worker-core image of the same Governed Code
 # version (CI and docker compose pass it).
 #
 # Every download is pinned: Go tools by module version (integrity: Go
@@ -19,7 +19,7 @@
 # by version and SHA-256 (Gemfile.lock CHECKSUMS). Every tool runs offline
 # (network: none); repository code is never built or executed.
 
-ARG CORE_IMAGE=pathos-worker-core:dev
+ARG CORE_IMAGE=governedcode-worker-core:dev
 
 # Go tools, built from their modules with the current toolchain (the
 # upstream release binaries are built with older Go releases). Patched
@@ -103,55 +103,55 @@ RUN set -eux; \
 FROM python:3.13-slim-trixie@sha256:e48f59cdba69a3cbd9ed2cf0f348d90d45a8d350d98134cf1070bc106ee9ed90 AS python-tools
 COPY workers/iac/requirements.txt /tmp/requirements.txt
 RUN --mount=type=cache,target=/root/.cache/pip set -eux; \
-    python -m venv /opt/pathos/iac/venv; \
-    /opt/pathos/iac/venv/bin/pip install --no-compile --require-hashes --no-deps -r /tmp/requirements.txt; \
-    /opt/pathos/iac/venv/bin/cfn-lint --version; \
-    /opt/pathos/iac/venv/bin/python -m pip uninstall -y pip; \
-    find /opt/pathos/iac/venv -name '__pycache__' -prune -exec rm -rf {} +
+    python -m venv /opt/governedcode/iac/venv; \
+    /opt/governedcode/iac/venv/bin/pip install --no-compile --require-hashes --no-deps -r /tmp/requirements.txt; \
+    /opt/governedcode/iac/venv/bin/cfn-lint --version; \
+    /opt/governedcode/iac/venv/bin/python -m pip uninstall -y pip; \
+    find /opt/governedcode/iac/venv -name '__pycache__' -prune -exec rm -rf {} +
 
 # cfn_nag (Ruby): gems installed by Bundler from the checksummed lockfile;
 # native extensions are compiled here, the runtime image only gets Ruby.
 FROM debian:trixie-slim@sha256:a72b4433de1cf7d6bae0c4cee74d0547f58601a643b3375f070c51600d63b6b2 AS ruby-tools
 RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates ruby ruby-dev ruby-bundler build-essential libyaml-dev \
     && rm -rf /var/lib/apt/lists/*
-COPY workers/iac/ruby/Gemfile workers/iac/ruby/Gemfile.lock /opt/pathos/iac/ruby/
-WORKDIR /opt/pathos/iac/ruby
+COPY workers/iac/ruby/Gemfile workers/iac/ruby/Gemfile.lock /opt/governedcode/iac/ruby/
+WORKDIR /opt/governedcode/iac/ruby
 RUN set -eux; \
     bundle config set --local deployment true; \
-    bundle config set --local path /opt/pathos/iac/ruby/gems; \
+    bundle config set --local path /opt/governedcode/iac/ruby/gems; \
     bundle config set --local without development:test; \
     bundle install --jobs 4; \
-    bundle binstubs cfn-nag --path /opt/pathos/iac/ruby/bin; \
-    /opt/pathos/iac/ruby/bin/cfn_nag_scan --version; \
-    rm -rf /opt/pathos/iac/ruby/gems/ruby/*/cache
+    bundle binstubs cfn-nag --path /opt/governedcode/iac/ruby/bin; \
+    /opt/governedcode/iac/ruby/bin/cfn_nag_scan --version; \
+    rm -rf /opt/governedcode/iac/ruby/gems/ruby/*/cache
 
 FROM ${CORE_IMAGE}
 USER root
 # Ruby for cfn_nag (Debian package of the same release as the builder).
 RUN apt-get update && apt-get install -y --no-install-recommends ruby && rm -rf /var/lib/apt/lists/*
-COPY --from=gotools /out/ /opt/pathos/iac/bin/
-COPY --from=gotools /data/kics/ /opt/pathos/iac/kics/
-COPY --from=kubescape-artifacts /data/kubescape/ /opt/pathos/iac/kubescape/
-COPY --from=hadolint /out/hadolint /opt/pathos/iac/bin/hadolint
-COPY --from=python-tools /opt/pathos/iac/venv/ /opt/pathos/iac/venv/
-COPY --from=ruby-tools /opt/pathos/iac/ruby/ /opt/pathos/iac/ruby/
-COPY --chmod=0755 workers/iac/bin/ /opt/pathos/iac/bin/
-COPY workers/iac/policy/ /opt/pathos/iac/policy/
-COPY workers/iac/polaris.yaml workers/iac/tflint.hcl /opt/pathos/iac/
-COPY workers/iac/tools.d/ /opt/pathos/tools.d/
+COPY --from=gotools /out/ /opt/governedcode/iac/bin/
+COPY --from=gotools /data/kics/ /opt/governedcode/iac/kics/
+COPY --from=kubescape-artifacts /data/kubescape/ /opt/governedcode/iac/kubescape/
+COPY --from=hadolint /out/hadolint /opt/governedcode/iac/bin/hadolint
+COPY --from=python-tools /opt/governedcode/iac/venv/ /opt/governedcode/iac/venv/
+COPY --from=ruby-tools /opt/governedcode/iac/ruby/ /opt/governedcode/iac/ruby/
+COPY --chmod=0755 workers/iac/bin/ /opt/governedcode/iac/bin/
+COPY workers/iac/policy/ /opt/governedcode/iac/policy/
+COPY workers/iac/polaris.yaml workers/iac/tflint.hcl /opt/governedcode/iac/
+COPY workers/iac/tools.d/ /opt/governedcode/tools.d/
 RUN set -eux; \
-    chmod 0644 /opt/pathos/iac/bin/iacfiles.py; \
+    chmod 0644 /opt/governedcode/iac/bin/iacfiles.py; \
     # The policy bundle's unit tests run here and are not installed.
-    /opt/pathos/iac/bin/conftest verify --no-color --policy /opt/pathos/iac/policy; \
-    rm /opt/pathos/iac/policy/*_test.rego; \
-    chmod -R go-w /opt/pathos/iac /opt/pathos/tools.d; \
+    /opt/governedcode/iac/bin/conftest verify --no-color --policy /opt/governedcode/iac/policy; \
+    rm /opt/governedcode/iac/policy/*_test.rego; \
+    chmod -R go-w /opt/governedcode/iac /opt/governedcode/tools.d; \
     for t in kics kics-scan kube-linter kubescape kubescape-scan tflint tflint-tree conftest conftest-tree kube-score scorecard polaris hadolint \
-             hadolint-tree cfn-lint-tree cfn-nag-tree kube-score-tree; do test -x "/opt/pathos/iac/bin/$t"; done; \
-    /opt/pathos/iac/bin/cfn-nag-tree --version; /opt/pathos/iac/bin/hadolint-tree --version | grep -q 2.15.1; \
+             hadolint-tree cfn-lint-tree cfn-nag-tree kube-score-tree; do test -x "/opt/governedcode/iac/bin/$t"; done; \
+    /opt/governedcode/iac/bin/cfn-nag-tree --version; /opt/governedcode/iac/bin/hadolint-tree --version | grep -q 2.15.1; \
     # A repository without Kubernetes manifests is an empty result, not a
     # failure (the bundled Kubescape's wording is matched by kubescape-scan).
     mkdir /tmp/ks-empty; echo 'foo: bar' > /tmp/ks-empty/config.yml; \
-    /opt/pathos/iac/bin/kubescape-scan /tmp/ks-empty /tmp/ks-empty.json; test ! -s /tmp/ks-empty.json; rm -rf /tmp/ks-empty /tmp/ks-empty.json
+    /opt/governedcode/iac/bin/kubescape-scan /tmp/ks-empty /tmp/ks-empty.json; test ! -s /tmp/ks-empty.json; rm -rf /tmp/ks-empty /tmp/ks-empty.json
 USER 10001:10001
-ENV PATHOS_WORKER_FAMILY=iac PATHOS_TOOLS_DIR=/opt/pathos/tools.d
-ENTRYPOINT ["/usr/local/bin/pathos-worker"]
+ENV GOVERNED_CODE_WORKER_FAMILY=iac GOVERNED_CODE_TOOLS_DIR=/opt/governedcode/tools.d
+ENTRYPOINT ["/usr/local/bin/governedcode-worker"]

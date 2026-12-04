@@ -23,7 +23,7 @@ export interface Column<T> {
 
 function loadHidden<T>(tableId: string, columns: Column<T>[]): Set<string> {
   try {
-    const raw = localStorage.getItem(`pathos-columns:${tableId}`);
+    const raw = localStorage.getItem(`governedcode-columns:${tableId}`);
     if (raw) {
       const saved = JSON.parse(raw) as string[] | { hidden: string[]; known: string[] };
       if (Array.isArray(saved)) return new Set(saved);
@@ -118,7 +118,7 @@ export function DataTable<T>({
     else next.add(id);
     setHidden(next);
     try {
-      localStorage.setItem(`pathos-columns:${tableId}`, JSON.stringify({ hidden: [...next], known: columns.map((c) => c.id) }));
+      localStorage.setItem(`governedcode-columns:${tableId}`, JSON.stringify({ hidden: [...next], known: columns.map((c) => c.id) }));
     } catch {
       /* storage unavailable */
     }
@@ -135,7 +135,7 @@ export function DataTable<T>({
               size="sm"
               disabled={!rows.length}
               onClick={() => download(stampedFileName(exportName, "csv"), toCsv(columns.filter((c) => !hidden.has(c.id) || c.exportAlways), rows))}
-              title="Export loaded rows as CSV (the file name carries the PATHOS version and build)"
+              title="Export loaded rows as CSV (the file name carries the Governed Code version and build)"
             >
               <Download /> Export
             </Button>

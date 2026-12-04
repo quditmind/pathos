@@ -13,9 +13,9 @@ import (
 )
 
 // TestMain lets the test binary act as the netns helper, like
-// cmd/pathos-worker does.
+// cmd/governedcode-worker does.
 func TestMain(m *testing.M) {
-	if len(os.Args) > 1 && strings.HasPrefix(os.Args[1], "__pathos-netns-") {
+	if len(os.Args) > 1 && strings.HasPrefix(os.Args[1], "__governedcode-netns-") {
 		RunNetnsHelper(os.Args[1:])
 	}
 	os.Exit(m.Run())
@@ -38,10 +38,10 @@ func TestIsolateCommandModes(t *testing.T) {
 	if err := isolateCommand(ctx, c); err != nil || c.Path != "/bin/true" {
 		t.Fatalf("network tool changed: %v %v", c.Args, err)
 	}
-	// Required but unavailable: refused with PTH-WORK-1008.
+	// Required but unavailable: refused with GC-WORK-1008.
 	withNetIsolation(t, netIsolation{configured: true, mode: "required", reason: "seccomp"})
 	err := isolateCommand(withoutNetwork(ctx), newCmd())
-	if err == nil || !strings.Contains(err.Error(), "PTH-WORK-1008") || !strings.Contains(err.Error(), "seccomp") {
+	if err == nil || !strings.Contains(err.Error(), "GC-WORK-1008") || !strings.Contains(err.Error(), "seccomp") {
 		t.Fatalf("required isolation without namespaces: %v", err)
 	}
 	// Off: run like before (no isolation).
@@ -51,12 +51,12 @@ func TestIsolateCommandModes(t *testing.T) {
 		t.Fatalf("off: %v %v", c.Args, err)
 	}
 	// Available: through the helper, with the resolved tool path.
-	withNetIsolation(t, netIsolation{configured: true, mode: "required", available: true, self: "/usr/local/bin/pathos-worker"})
+	withNetIsolation(t, netIsolation{configured: true, mode: "required", available: true, self: "/usr/local/bin/governedcode-worker"})
 	c = newCmd()
 	if err := isolateCommand(withoutNetwork(ctx), c); err != nil {
 		t.Fatal(err)
 	}
-	want := []string{"/usr/local/bin/pathos-worker", NetnsExecArg, "/bin/true", "/bin/true", "a"}
+	want := []string{"/usr/local/bin/governedcode-worker", NetnsExecArg, "/bin/true", "/bin/true", "a"}
 	if c.Path != want[0] || strings.Join(c.Args, " ") != strings.Join(want, " ") {
 		t.Fatalf("args %q, want %q", c.Args, want)
 	}
@@ -71,7 +71,7 @@ func TestNetworkNoneToolRefusedWithoutIsolation(t *testing.T) {
 	tool := pluginTool{def: PluginDef{Name: "nonet", Command: "/bin/sh", Args: []string{"-c", "touch " + marker}, Network: "none",
 		Targets: []string{"repository"}, Output: "file"}, cacheDir: dir}
 	_, err := tool.Run(context.Background(), RunInput{Src: dir, Out: filepath.Join(dir, "out")})
-	if err == nil || !strings.Contains(err.Error(), "PTH-WORK-1008") {
+	if err == nil || !strings.Contains(err.Error(), "GC-WORK-1008") {
 		t.Fatalf("err = %v", err)
 	}
 	if _, err := os.Stat(marker); err == nil {

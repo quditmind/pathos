@@ -1,4 +1,4 @@
-// Package remediation is the remediation workspace (PATHOS 3.0 M8): one
+// Package remediation is the remediation workspace (Governed Code 3.0 M8): one
 // item per finding or group of findings of a repository, with an owner, a
 // due date from the SLA engine, a status, a root cause, secure fix
 // guidance (from the finding, its AI and Human Eye reviews, dependency
@@ -28,14 +28,14 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"pathos/internal/audit"
-	"pathos/internal/authz"
-	"pathos/internal/featureflags"
-	"pathos/internal/gates"
-	"pathos/internal/org"
-	"pathos/internal/platform/db"
-	"pathos/internal/platform/httpx"
-	"pathos/internal/scm"
+	"governedcode/internal/audit"
+	"governedcode/internal/authz"
+	"governedcode/internal/featureflags"
+	"governedcode/internal/gates"
+	"governedcode/internal/org"
+	"governedcode/internal/platform/db"
+	"governedcode/internal/platform/httpx"
+	"governedcode/internal/scm"
 )
 
 // Service serves the remediation API.
@@ -96,14 +96,14 @@ func CanTransition(from, to string) bool {
 // Errors.
 var (
 	ErrTransition = httpx.E(http.StatusConflict, "invalid_transition",
-		"this status change is not allowed; an item closes only when a verification proves the fix").WithDiag("PTH-REM-1101")
+		"this status change is not allowed; an item closes only when a verification proves the fix").WithDiag("GC-REM-1101")
 	ErrNotVerifiable = func(reason string) *httpx.Error {
-		return httpx.E(http.StatusConflict, "fix_not_verifiable", "the fix cannot be verified: "+reason).WithDiag("PTH-REM-1102")
+		return httpx.E(http.StatusConflict, "fix_not_verifiable", "the fix cannot be verified: "+reason).WithDiag("GC-REM-1102")
 	}
 	ErrAlreadyTracked = httpx.E(http.StatusConflict, "finding_already_tracked",
-		"a finding already belongs to an open remediation item").WithDiag("PTH-REM-1103")
+		"a finding already belongs to an open remediation item").WithDiag("GC-REM-1103")
 	ErrVerificationRunning = httpx.E(http.StatusConflict, "verification_running",
-		"a verification of this item is already queued or running").WithDiag("PTH-REM-1104")
+		"a verification of this item is already queued or running").WithDiag("GC-REM-1104")
 )
 
 const openFindingStatuses = `('open', 'in_progress', 'needs_review')`

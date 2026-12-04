@@ -1,5 +1,5 @@
 /*
- * PATHOS M11 test sample for a non-native architecture (aarch64, static,
+ * Governed Code M11 test sample for a non-native architecture (aarch64, static,
  * no C library): emulated by Qiling inside the VM. Harmless: a write
  * outside the working directory, a connection attempt to TEST-NET-1
  * (RFC 5737) and a setuid(0) attempt, then exit.

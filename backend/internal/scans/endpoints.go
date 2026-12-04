@@ -12,11 +12,11 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"pathos/internal/audit"
-	"pathos/internal/authz"
-	"pathos/internal/platform/db"
-	"pathos/internal/platform/httpx"
-	"pathos/internal/scanners"
+	"governedcode/internal/audit"
+	"governedcode/internal/authz"
+	"governedcode/internal/platform/db"
+	"governedcode/internal/platform/httpx"
+	"governedcode/internal/scanners"
 )
 
 // Verification of a repository's declared public endpoints (URLs, domains,
@@ -28,7 +28,7 @@ import (
 const (
 	endpointsTargetName = "Declared public endpoints"
 	endpointsTargetRef  = "declared-public-endpoints"
-	errOfflineEndpoints = "endpoint verification is disabled in offline mode (PATHOS_OFFLINE=true)"
+	errOfflineEndpoints = "endpoint verification is disabled in offline mode (GOVERNED_CODE_OFFLINE=true)"
 	defaultEndpointRate = 2
 	maxEndpointRate     = 10
 )

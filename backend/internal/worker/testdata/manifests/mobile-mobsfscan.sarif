@@ -527,7 +527,7 @@
                   "startLine": 14
                 },
                 "artifactLocation": {
-                  "uri": "sources/org/pathos/testapp/MainActivity.java"
+                  "uri": "sources/org/governedcode/testapp/MainActivity.java"
                 }
               }
             }
@@ -551,7 +551,7 @@
               "physicalLocation": {
                 "region": {
                   "snippet": {
-                    "text": "    private static final String API_KEY = \"pathosTestApiKeyValue0123456789abcd\";"
+                    "text": "    private static final String API_KEY = \"governedCodeTestApiKeyValue0123456789abcd\";"
                   },
                   "endColumn": 80,
                   "endLine": 20,
@@ -559,7 +559,7 @@
                   "startLine": 20
                 },
                 "artifactLocation": {
-                  "uri": "sources/org/pathos/testapp/MainActivity.java"
+                  "uri": "sources/org/governedcode/testapp/MainActivity.java"
                 }
               }
             }
@@ -591,7 +591,7 @@
                   "startLine": 50
                 },
                 "artifactLocation": {
-                  "uri": "sources/org/pathos/testapp/MainActivity.java"
+                  "uri": "sources/org/governedcode/testapp/MainActivity.java"
                 }
               }
             }
@@ -623,7 +623,7 @@
                   "startLine": 51
                 },
                 "artifactLocation": {
-                  "uri": "sources/org/pathos/testapp/MainActivity.java"
+                  "uri": "sources/org/governedcode/testapp/MainActivity.java"
                 }
               }
             }
@@ -648,7 +648,7 @@
               "physicalLocation": {
                 "region": {
                   "snippet": {
-                    "text": "        Log.d(\"PathosTest\", \"login password=\" + getIntent().getStringExtra(\"password\"));"
+                    "text": "        Log.d(\"GovernedCodeTest\", \"login password=\" + getIntent().getStringExtra(\"password\"));"
                   },
                   "endColumn": 89,
                   "endLine": 54,
@@ -656,7 +656,7 @@
                   "startLine": 54
                 },
                 "artifactLocation": {
-                  "uri": "sources/org/pathos/testapp/MainActivity.java"
+                  "uri": "sources/org/governedcode/testapp/MainActivity.java"
                 }
               }
             }
@@ -681,7 +681,7 @@
               "physicalLocation": {
                 "region": {
                   "snippet": {
-                    "text": "        Log.i(\"PathosTest\", \"session token \" + new Random().nextInt());"
+                    "text": "        Log.i(\"GovernedCodeTest\", \"session token \" + new Random().nextInt());"
                   },
                   "endColumn": 72,
                   "endLine": 55,
@@ -689,7 +689,7 @@
                   "startLine": 55
                 },
                 "artifactLocation": {
-                  "uri": "sources/org/pathos/testapp/MainActivity.java"
+                  "uri": "sources/org/governedcode/testapp/MainActivity.java"
                 }
               }
             }
@@ -722,7 +722,7 @@
                   "startLine": 59
                 },
                 "artifactLocation": {
-                  "uri": "sources/org/pathos/testapp/MainActivity.java"
+                  "uri": "sources/org/governedcode/testapp/MainActivity.java"
                 }
               }
             }
@@ -754,7 +754,7 @@
                   "startLine": 63
                 },
                 "artifactLocation": {
-                  "uri": "sources/org/pathos/testapp/MainActivity.java"
+                  "uri": "sources/org/governedcode/testapp/MainActivity.java"
                 }
               }
             }
@@ -787,7 +787,7 @@
                   "startLine": 65
                 },
                 "artifactLocation": {
-                  "uri": "sources/org/pathos/testapp/MainActivity.java"
+                  "uri": "sources/org/governedcode/testapp/MainActivity.java"
                 }
               }
             }

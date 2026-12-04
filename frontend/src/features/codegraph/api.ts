@@ -22,7 +22,7 @@ export const redactRef = (r: EvidenceRef): EvidenceRef => ({
 export const displaySnapshot = (s: CodeGraphSnapshot): CodeGraphSnapshot => ({ ...s, error: s.error ? redactToolNames(s.error) : s.error, engines: undefined });
 
 /**
- * Typed client for the CodeGraph API (contract in docs/aspm/PATHOS_API_DESIGN.md,
+ * Typed client for the CodeGraph API (contract in docs/aspm/GOVERNED_CODE_API_DESIGN.md,
  * M4; all routes behind the `codegraph` flag). Responses are normalised so the
  * shared graph component gets its own shapes.
  */
@@ -110,7 +110,7 @@ export function normaliseEdge(e: RawEdge): GraphEdge {
   };
 }
 
-/** The graph endpoint's answer (contract: PATHOS_API_DESIGN.md, docs/api-reference/codegraph.md#views). */
+/** The graph endpoint's answer (contract: GOVERNED_CODE_API_DESIGN.md, docs/api-reference/codegraph.md#views). */
 export interface RawGraph {
   snapshot_id?: string;
   view?: string;

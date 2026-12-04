@@ -18,12 +18,12 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"pathos/internal/auth"
-	"pathos/internal/authz"
-	"pathos/internal/org"
-	"pathos/internal/platform/db"
-	"pathos/internal/review"
-	"pathos/internal/vuln"
+	"governedcode/internal/auth"
+	"governedcode/internal/authz"
+	"governedcode/internal/org"
+	"governedcode/internal/platform/db"
+	"governedcode/internal/review"
+	"governedcode/internal/vuln"
 )
 
 type memBlobs struct {
@@ -556,12 +556,12 @@ func TestHumanReviewMigrationRollback(t *testing.T) {
 	if err := db.Migrate(ctx, ownerPool, log); err != nil {
 		t.Fatalf("up again: %v", err)
 	}
-	if _, err := ownerPool.Exec(ctx, `SELECT pathos_apply_app_grants()`); err != nil {
+	if _, err := ownerPool.Exec(ctx, `SELECT governedcode_apply_app_grants()`); err != nil {
 		t.Fatal(err)
 	}
 	// The rollback went below the multi-tenancy migrations: re-enable
 	// row-level security as TestMain did.
-	if _, err := ownerPool.Exec(ctx, `SELECT pathos_set_multi_tenant(true)`); err != nil {
+	if _, err := ownerPool.Exec(ctx, `SELECT governedcode_set_multi_tenant(true)`); err != nil {
 		t.Fatal(err)
 	}
 	var settings int

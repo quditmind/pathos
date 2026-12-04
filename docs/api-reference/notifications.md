@@ -9,7 +9,7 @@ summary: Notification events, SMTP settings, notification rules, email templates
 
 # Notifications and outbound webhooks
 
-PATHOS turns platform events (new findings, failed scans, SLA breaches, …) into email and in-app notifications according to **notification rules**, and can also post them to **outbound webhooks**. Emails and webhook calls are sent by the background jobs process, so the API only queues them.
+Governed Code turns platform events (new findings, failed scans, SLA breaches, …) into email and in-app notifications according to **notification rules**, and can also post them to **outbound webhooks**. Emails and webhook calls are sent by the background jobs process, so the API only queues them.
 
 Every endpoint on this page needs `notifications.manage` at organization scope (`403` otherwise). A user reads their own in-app notifications with [`GET /api/v1/me/notifications`](administration.md#in-app-notifications). All endpoints follow the [common conventions](index.md#authentication).
 
@@ -63,8 +63,8 @@ Every endpoint on this page needs `notifications.manage` at organization scope (
 | `review.independent_decided` | yes | yes | `requester`, `assignee` |
 | `review.overdue` | yes | yes | see the `events` response |
 | `secret.pushed` | yes | yes | `owners` |
-| `gate.failed` | yes | yes | `requester`, `owners` (PATHOS 3.0 M9: a gate blocked or required approval under a policy; needs `continuous_monitoring`) |
-| `architecture.drift` | yes | yes | `owners` (PATHOS 3.0 M9: only when drift alerts are on in [monitoring settings](monitoring.md#settings)) |
+| `gate.failed` | yes | yes | `requester`, `owners` (Governed Code 3.0 M9: a gate blocked or required approval under a policy; needs `continuous_monitoring`) |
+| `architecture.drift` | yes | yes | `owners` (Governed Code 3.0 M9: only when drift alerts are on in [monitoring settings](monitoring.md#settings)) |
 
 Dynamic recipients: `assignee` (the finding's or review's assignee), `requester` (who asked for it), `approvers` (users who may accept risk for the repository, except the requester), `owners` (the application owner and security owner of the repository's application, plus the repository's business, technical and application owners), `independent_reviewers` (the named independent reviewer, otherwise users with `reviews.approve` for the repository, except the requester) and `report_recipients`. Only active users receive notifications.
 
@@ -78,15 +78,15 @@ Dynamic recipients: `assignee` (the finding's or review's assignee), `requester`
   "host": "smtp.example.com",
   "port": 587,
   "tls_mode": "starttls",
-  "username": "pathos",
+  "username": "governedcode",
   "has_password": true,
-  "from_address": "pathos@example.com",
-  "from_name": "PATHOS",
+  "from_address": "governedcode@example.com",
+  "from_name": "Governed Code",
   "updated_at": "2026-11-19T10:00:00Z"
 }
 ```
 
-The password is never returned. Before anything is saved, the response shows the defaults (port 587, `starttls`, from name `PATHOS`). On first start, PATHOS copies the `PATHOS_SMTP_*` environment variables (the ones Keycloak uses) into these settings; after that, only the API changes them.
+The password is never returned. Before anything is saved, the response shows the defaults (port 587, `starttls`, from name `Governed Code`). On first start, Governed Code copies the `GOVERNED_CODE_SMTP_*` environment variables (the ones Keycloak uses) into these settings; after that, only the API changes them.
 
 `PUT /api/v1/notifications/smtp` replaces the settings and returns them:
 
@@ -99,7 +99,7 @@ The password is never returned. Before anything is saved, the response shows the
 | `username` | Optional. Authentication requires `starttls` or `tls`. |
 | `password` | Omit to keep the stored password, `""` to delete it, or a new value. Stored encrypted. |
 | `from_address` | Required when enabled; one valid address. |
-| `from_name` | Default `PATHOS`, at most 100 characters. |
+| `from_name` | Default `Governed Code`, at most 100 characters. |
 
 Audited as `notifications.smtp_update` (without the password; `password_changed` tells whether it changed).
 
@@ -107,7 +107,7 @@ Audited as `notifications.smtp_update` (without the password; `password_changed`
 
 ## Notification rules
 
-A rule says which event notifies whom, on which channels. PATHOS seeds built-in rules (for example *New critical findings*, *Scan failures*, *Assigned to me*); they can be edited and disabled but not deleted, and their event cannot change.
+A rule says which event notifies whom, on which channels. Governed Code seeds built-in rules (for example *New critical findings*, *Scan failures*, *Assigned to me*); they can be edited and disabled but not deleted, and their event cannot change.
 
 Rule object:
 
@@ -178,8 +178,8 @@ An unknown `{event}` returns `404` for `PUT` and preview.
       "event_key": "scan.failed",
       "channel": "email",
       "recipient": "sam.security@example.com",
-      "subject": "[PATHOS] Scan failed: payments/api",
-      "link": "https://pathos.example.com/scans/0190c0de-…",
+      "subject": "[Governed Code] Scan failed: payments/api",
+      "link": "https://governedcode.example.com/scans/0190c0de-…",
       "status": "failed",
       "attempts": 5,
       "last_error": "dial tcp: connection refused",
@@ -200,7 +200,7 @@ Email delivery: a failed attempt is retried after 1 minute, 5 minutes, 30 minute
 
 ## Outbound webhooks
 
-Outbound webhooks post events to chat tools and other systems. (Webhooks that source providers send *to* PATHOS are described in [Webhook receivers](integrations.md#webhook-receivers).)
+Outbound webhooks post events to chat tools and other systems. (Webhooks that source providers send *to* Governed Code are described in [Webhook receivers](integrations.md#webhook-receivers).)
 
 | Method | Path | Description |
 |---|---|---|
@@ -213,11 +213,11 @@ Outbound webhooks post events to chat tools and other systems. (Webhooks that so
 
 **Fields**: `name` is required (at most 120 characters, unique; `409` for a duplicate). `events` are [event keys](#notification-events) (at least one). `min_severity` filters events that carry a severity. `sign` creates a signing secret (JSON format only): for `slack` and `teams`, `sign: true` is accepted but the response has a `warnings` entry saying that deliveries are not signed (2.2.2; it was silently ignored). `ca_bundle_pem` (2.2.2) is a [private CA bundle](runtime.md#private-ca-bundles) for an endpoint with a certificate from the customer's PKI; webhook responses include `ca_bundle_pem` and `ca_certificates`. Creating a webhook needs the secrets store (`409 secrets_unavailable` if it is not configured).
 
-**Teams trigger authentication** (`trigger_auth`, Teams format only): `{ tenant_id, client_id, client_secret, audience? }` for a Workflows trigger whose *Who can trigger the flow* is *Any user in my tenant* or *Specific users in my tenant*. PATHOS obtains a token from Microsoft Entra with the client credentials grant (`POST https://login.microsoftonline.com/{tenant}/oauth2/v2.0/token`, scope `<audience>/.default`) and sends `Authorization: Bearer <token>` with each message. `audience` is the flow service of the cloud, matched exactly: `https://service.flow.microsoft.com/` (default, public cloud), `https://gov.service.flow.microsoft.us/` (GCC), `https://high.service.flow.microsoft.us/` (GCC High), `https://service.flow.appsplatform.us/` (DoD) or `https://service.powerautomate.cn/` (China). For *Specific users*, add the app's service principal object ID to the trigger. The client secret is write-only (encrypted, kind `integration`); responses return `trigger_auth: { tenant_id, client_id, audience }` or `null`. On update, omit `trigger_auth` to keep it, send a new `client_secret` to replace it, or `{"tenant_id": ""}` to remove it. Microsoft documents no signature or shared-secret header for this trigger; sources: [Teams connector, *When a Teams webhook request is received*](https://learn.microsoft.com/en-us/connectors/teams/) and [OAuth authentication for HTTP request triggers](https://learn.microsoft.com/en-us/power-automate/oauth-authentication) (checked 2026-11-20). Office 365 connector URLs (`*.webhook.office.com`, retired in May 2026) are refused with `400` (`PTH-CONN-1310`).
+**Teams trigger authentication** (`trigger_auth`, Teams format only): `{ tenant_id, client_id, client_secret, audience? }` for a Workflows trigger whose *Who can trigger the flow* is *Any user in my tenant* or *Specific users in my tenant*. Governed Code obtains a token from Microsoft Entra with the client credentials grant (`POST https://login.microsoftonline.com/{tenant}/oauth2/v2.0/token`, scope `<audience>/.default`) and sends `Authorization: Bearer <token>` with each message. `audience` is the flow service of the cloud, matched exactly: `https://service.flow.microsoft.com/` (default, public cloud), `https://gov.service.flow.microsoft.us/` (GCC), `https://high.service.flow.microsoft.us/` (GCC High), `https://service.flow.appsplatform.us/` (DoD) or `https://service.powerautomate.cn/` (China). For *Specific users*, add the app's service principal object ID to the trigger. The client secret is write-only (encrypted, kind `integration`); responses return `trigger_auth: { tenant_id, client_id, audience }` or `null`. On update, omit `trigger_auth` to keep it, send a new `client_secret` to replace it, or `{"tenant_id": ""}` to remove it. Microsoft documents no signature or shared-secret header for this trigger; sources: [Teams connector, *When a Teams webhook request is received*](https://learn.microsoft.com/en-us/connectors/teams/) and [OAuth authentication for HTTP request triggers](https://learn.microsoft.com/en-us/power-automate/oauth-authentication) (checked 2026-11-20). Office 365 connector URLs (`*.webhook.office.com`, retired in May 2026) are refused with `400` (`GC-CONN-1310`).
 
 **URL**: `https` only, no credentials. Loopback, link-local (cloud metadata) and CGNAT addresses are always refused, private networks only with `allow_private`. The address is checked again after DNS resolution on every request, and redirects to other hosts are not followed. URLs and signing secrets are stored encrypted.
 
-**JSON format**: `POST` with `Content-Type: application/json` and the headers `X-PATHOS-Event`, `X-PATHOS-Delivery` (unique ID; use it to de-duplicate), `X-PATHOS-Timestamp` (Unix seconds) and, when signed, `X-PATHOS-Signature: sha256=<hex HMAC-SHA256 of "<timestamp>.<body>" with the signing secret>`. Body: `id`, `event`, `event_label`, `occurred_at`, `summary`, `organization`, `repository`, `severity`, `link`, `count`, `findings[]` (`id`, `title`, `severity`, `location`; at most 10), and `scan` or `policy` when relevant. `scan` is `{ id, trigger, new, fixed, gate_failed }`; for push and merge scans it adds `changes`: `{ base_commit, head_commit, new: {severity: n}, fixed: {severity: n}, new_total, fixed_total }` (the [change summary](scans.md#the-execution-object)). The default *New findings* e-mail shows the same summary; custom templates can use `{{with .Scan.Changes}}…{{.BaseShort}} {{.HeadShort}} {{.NewTotal}} {{.NewText}} {{.FixedTotal}} {{.FixedText}}…{{end}}`. **Slack**: an incoming-webhook message (`text`). **Teams**: a message with an Adaptive Card (works with Teams Workflows webhooks).
+**JSON format**: `POST` with `Content-Type: application/json` and the headers `X-GovernedCode-Event`, `X-GovernedCode-Delivery` (unique ID; use it to de-duplicate), `X-GovernedCode-Timestamp` (Unix seconds) and, when signed, `X-GovernedCode-Signature: sha256=<hex HMAC-SHA256 of "<timestamp>.<body>" with the signing secret>`. Body: `id`, `event`, `event_label`, `occurred_at`, `summary`, `organization`, `repository`, `severity`, `link`, `count`, `findings[]` (`id`, `title`, `severity`, `location`; at most 10), and `scan` or `policy` when relevant. `scan` is `{ id, trigger, new, fixed, gate_failed }`; for push and merge scans it adds `changes`: `{ base_commit, head_commit, new: {severity: n}, fixed: {severity: n}, new_total, fixed_total }` (the [change summary](scans.md#the-execution-object)). The default *New findings* e-mail shows the same summary; custom templates can use `{{with .Scan.Changes}}…{{.BaseShort}} {{.HeadShort}} {{.NewTotal}} {{.NewText}} {{.FixedTotal}} {{.FixedText}}…{{end}}`. **Slack**: an incoming-webhook message (`text`). **Teams**: a message with an Adaptive Card (works with Teams Workflows webhooks).
 
 **Delivery**: queued with the event; a `2xx` response succeeds. Network errors, `408`, `429` and `5xx` are retried after 1 minute, 5 minutes, 30 minutes, 2 hours and 6 hours; other `4xx` responses fail at once.
 

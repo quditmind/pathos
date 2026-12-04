@@ -105,7 +105,7 @@ CREATE TABLE saved_reports (
 );
 CREATE INDEX saved_reports_due_idx ON saved_reports (next_run_at) WHERE schedule IS NOT NULL;
 
-SELECT pathos_apply_app_grants();
+SELECT governedcode_apply_app_grants();
 
 -- +goose Down
 DROP TABLE IF EXISTS saved_reports;

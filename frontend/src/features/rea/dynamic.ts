@@ -3,7 +3,7 @@ import { api } from "@/api/client";
 import { REA, type Ref } from "./api";
 
 /**
- * Typed client for the reverse-engineering sandbox tier (PATHOS 3.1 M11,
+ * Typed client for the reverse-engineering sandbox tier (Governed Code 3.1 M11,
  * docs/api-reference/reverse-engineering.md, "Sandbox tier"; every route
  * behind the `reverse_engineering` and `reverse_engineering_sandbox` flags):
  * dynamic analysis of an artifact in a throwaway KVM virtual machine.

@@ -86,7 +86,7 @@ function Thread({ id }: { id: string }) {
       <div className="flex-1 space-y-3 overflow-auto p-4" aria-live="polite">
         {!msgs.length && (
           <div className="space-y-2">
-            <p className="text-[13px] text-muted-foreground">Ask about your findings, applications and risks. Answers use only the data you can see in PATHOS and cite the findings they rely on.</p>
+            <p className="text-[13px] text-muted-foreground">Ask about your findings, applications and risks. Answers use only the data you can see in Governed Code and cite the findings they rely on.</p>
             <div className="flex flex-wrap gap-2">
               {starters.map((s) => <Button key={s} size="sm" variant="secondary" onClick={() => send(s)} disabled={ask.isPending}>{s}</Button>)}
             </div>

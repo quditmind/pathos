@@ -1320,7 +1320,7 @@ export interface ScanTypeTool {
   name: string;
   category: string;
   license_spdx: string;
-  /** catalog, plugin (operator plugin advertised by a worker) or server (evaluated by PATHOS). */
+  /** catalog, plugin (operator plugin advertised by a worker) or server (evaluated by Governed Code). */
   source: "catalog" | "plugin" | "server";
   adapter_available: boolean;
   runnable: boolean;
@@ -1364,7 +1364,7 @@ export interface ScanTypesResponse {
 export interface KindTool {
   name: string;
   key?: string;
-  source: "catalog" | "feed" | "pathos" | "gap";
+  source: "catalog" | "feed" | "governedcode" | "gap";
   mode?: string;
   after_v2?: boolean;
   runnable: boolean;

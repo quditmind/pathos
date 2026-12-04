@@ -7,7 +7,7 @@
 # THE ACTIVE SCAN SENDS ATTACK PAYLOADS AND MODIFIES DATA (creates, updates
 # and deletes through the API). Run it only against a disposable stack:
 # CI, or a throwaway compose project. Never against real data. Rate
-# limiting should be off for the scan: PATHOS_RATE_LIMIT_SCALE=0 docker compose up -d api
+# limiting should be off for the scan: GOVERNED_CODE_RATE_LIMIT_SCALE=0 docker compose up -d api
 #
 # Login/logout endpoints are excluded so the scan keeps its session. Gate:
 # any High-risk alert not listed in deploy/security/zap-api.conf fails the
@@ -40,7 +40,7 @@ ok, why = m.login(c, m.ADMIN, [m.TEMP_PW, m.NEW_PW])
 if not ok:
     sys.exit("login failed: " + why)
 s, me = c.api("GET", "/api/v1/me")
-cookie = next(f"{ck.name}={ck.value}" for ck in c.jar if ck.name.endswith("pathos_session"))
+cookie = next(f"{ck.name}={ck.value}" for ck in c.jar if ck.name.endswith("governedcode_session"))
 print(cookie, me["csrf_token"], m.BASE)
 PY
 )"
@@ -56,7 +56,7 @@ print(f"scanning {len(d['paths'])} paths", file=sys.stderr)
 PY
 
 # Headers added to every request: session cookie, CSRF token and a matching
-# Origin (PATHOS checks both on state-changing requests).
+# Origin (Governed Code checks both on state-changing requests).
 z=""
 i=0
 for h in "Cookie=$cookie" "X-CSRF-Token=$csrf" "Origin=$base"; do

@@ -12,15 +12,15 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"pathos/internal/auth"
-	"pathos/internal/authz"
-	"pathos/internal/intel"
-	"pathos/internal/org"
-	"pathos/internal/platform/db"
-	"pathos/internal/posture"
-	"pathos/internal/risk"
-	"pathos/internal/scans"
-	"pathos/internal/vuln"
+	"governedcode/internal/auth"
+	"governedcode/internal/authz"
+	"governedcode/internal/intel"
+	"governedcode/internal/org"
+	"governedcode/internal/platform/db"
+	"governedcode/internal/posture"
+	"governedcode/internal/risk"
+	"governedcode/internal/scans"
+	"governedcode/internal/vuln"
 )
 
 func TestVulnIntelligencePhase4(t *testing.T) {

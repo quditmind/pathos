@@ -6,7 +6,7 @@
 // and the UI shows "Not yet available" instead of a made-up number.
 package dashboard
 
-import "pathos/internal/authz"
+import "governedcode/internal/authz"
 
 // Unit controls value formatting in the UI.
 type Unit string
@@ -76,7 +76,7 @@ var KPIs = []KPIDef{
 	{"sbom_components", "SBOM components", "Supply chain", "Distinct components across the latest SBOMs", UnitCount, Neutral, 6, "/sbom", authz.PermSBOMRead, true},
 	{"license_violations", "License violations", "Supply chain", "Components with a disallowed license", UnitCount, LowerIsBetter, 6, "/sbom?license=violations", authz.PermSBOMRead, true},
 
-	{"active_users", "Active users", "Platform", "Users with access to PATHOS", UnitCount, Neutral, 1, "/admin/users?status=active", authz.PermUsersRead, false},
+	{"active_users", "Active users", "Platform", "Users with access to Governed Code", UnitCount, Neutral, 1, "/admin/users?status=active", authz.PermUsersRead, false},
 	{"pending_invitations", "Pending invitations", "Platform", "Invited users who have not signed in yet", UnitCount, LowerIsBetter, 1, "/admin/users?status=invited", authz.PermUsersRead, false},
 	{"security_events", "Security events", "Platform", "Denied actions and failed sign-ins in the period", UnitCount, LowerIsBetter, 1, "/admin/audit?outcome=denied", authz.PermAuditRead, false},
 }

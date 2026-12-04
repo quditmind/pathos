@@ -39,7 +39,7 @@ export function InviteUserDialog({
       roles: grantIsComplete(grant) ? [grant] : [],
     });
     if (res.provisioning.status === "failed" || res.provisioning.message?.includes("could not")) {
-      setNotice(`User created in PATHOS. ${res.provisioning.message ?? ""}`);
+      setNotice(`User created in Governed Code. ${res.provisioning.message ?? ""}`);
       return;
     }
     reset();
@@ -55,7 +55,7 @@ export function InviteUserDialog({
         onOpenChange(o);
       }}
       title="Invite user"
-      description="Creates the PATHOS user and a Keycloak account. The user receives an email to set a password."
+      description="Creates the Governed Code user and a Keycloak account. The user receives an email to set a password."
       footer={
         notice ? (
           <Button onClick={() => { reset(); onOpenChange(false); }}>Close</Button>

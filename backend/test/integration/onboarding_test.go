@@ -20,18 +20,18 @@ import (
 
 	"github.com/google/uuid"
 
-	"pathos/internal/audit"
-	"pathos/internal/auth"
-	"pathos/internal/authz"
-	"pathos/internal/identity"
-	"pathos/internal/ingest"
-	"pathos/internal/org"
-	"pathos/internal/platform/crypto"
-	"pathos/internal/platform/sourcestore"
-	"pathos/internal/repos"
-	"pathos/internal/scans"
-	"pathos/internal/scm"
-	"pathos/internal/secrets"
+	"governedcode/internal/audit"
+	"governedcode/internal/auth"
+	"governedcode/internal/authz"
+	"governedcode/internal/identity"
+	"governedcode/internal/ingest"
+	"governedcode/internal/org"
+	"governedcode/internal/platform/crypto"
+	"governedcode/internal/platform/sourcestore"
+	"governedcode/internal/repos"
+	"governedcode/internal/scans"
+	"governedcode/internal/scm"
+	"governedcode/internal/secrets"
 )
 
 // onboarding is a harness exposing the service, so tests can run the import
@@ -60,7 +60,7 @@ func newOnboarding(t *testing.T) *onboarding {
 	lim.UploadMaxBytes = 64 << 20
 	svc := &repos.Service{
 		DB: appPool, Authz: &authz.Authorizer{H: &org.Hierarchy{DB: appPool, OrgID: orgID}},
-		Secrets: &secrets.Store{Keys: kr}, Log: log, Principal: auth.PrincipalFrom, PublicURL: "https://pathos.test",
+		Secrets: &secrets.Store{Keys: kr}, Log: log, Principal: auth.PrincipalFrom, PublicURL: "https://governedcode.test",
 		NewClient: func(scm.Config) (scm.FullClient, error) { return fake, nil },
 		Sources:   store, Limits: lim,
 	}

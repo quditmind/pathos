@@ -14,13 +14,13 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"pathos/internal/audit"
-	"pathos/internal/authz"
-	"pathos/internal/platform/db"
-	"pathos/internal/platform/httpx"
+	"governedcode/internal/audit"
+	"governedcode/internal/authz"
+	"governedcode/internal/platform/db"
+	"governedcode/internal/platform/httpx"
 )
 
-// SourceRef identifies a repository to onboard: an existing PATHOS
+// SourceRef identifies a repository to onboard: an existing Governed Code
 // repository (repository_id) or a repository discovered through an SCM
 // connection.
 type SourceRef struct {
@@ -85,7 +85,7 @@ func (sr *SourceRef) normalize() error {
 }
 
 // resolve checks each source: the connection belongs to the organization,
-// whether the repository already exists in PATHOS (same connection and
+// whether the repository already exists in Governed Code (same connection and
 // external ID, or the same normalised location) and whether it is already
 // being onboarded.
 func (s *Service) resolve(ctx context.Context, q db.Querier, p *authz.Principal, refs []SourceRef) ([]resolvedSource, error) {
@@ -459,10 +459,10 @@ type OnboardingSource struct {
 	MoveRequested bool `json:"move_requested"`
 }
 
-// errAlreadyOnboarding is PTH-ONB-1008.
+// errAlreadyOnboarding is GC-ONB-1008.
 func errAlreadyOnboarding(rs resolvedSource, visible bool) error {
 	e := httpx.E(http.StatusConflict, "already_onboarding",
-		rs.FullName+" is already being onboarded; open the existing application instead of registering it again").WithDiag("PTH-ONB-1008")
+		rs.FullName+" is already being onboarded; open the existing application instead of registering it again").WithDiag("GC-ONB-1008")
 	if visible && rs.Onboarding != nil {
 		e.Details = map[string]any{"application_id": rs.Onboarding.ApplicationID, "application_name": rs.Onboarding.ApplicationName,
 			"repository": rs.FullName}
@@ -476,7 +476,7 @@ func errAlreadyOnboarding(rs resolvedSource, visible bool) error {
 // application or registers a new draft application, records one
 // onboarding row per repository and fills detected classification. The
 // unique key of asset_onboardings makes a second (or concurrent)
-// onboarding of the same repository fail with PTH-ONB-1008 and roll back
+// onboarding of the same repository fail with GC-ONB-1008 and roll back
 // everything, so no duplicate application or repository is created.
 func (s *Service) register(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
@@ -525,7 +525,7 @@ func (s *Service) register(w http.ResponseWriter, r *http.Request) {
 		for _, rs := range srcs {
 			if rs.ExistingInvisible {
 				return httpx.E(http.StatusConflict, "already_registered", rs.FullName+
-					" is already registered in PATHOS in a scope you cannot see; ask an administrator to link it").WithDiag("PTH-ONB-1004")
+					" is already registered in Governed Code in a scope you cannot see; ask an administrator to link it").WithDiag("GC-ONB-1004")
 			}
 			if rs.Onboarding != nil {
 				_, verr := s.loadVisibleApp(ctx, tx, p, rs.Onboarding.ApplicationID)
@@ -556,7 +556,7 @@ func (s *Service) register(w http.ResponseWriter, r *http.Request) {
 					_ = s.DB.QueryRow(ctx, `SELECT id FROM applications WHERE organization_id = $1 AND lower(name) = lower($2) AND archived_at IS NULL`,
 						p.OrganizationID, name).Scan(&existing)
 					e := httpx.E(http.StatusConflict, "application_exists", "an application named "+fmt.Sprintf("%q", name)+
-						" already exists; link the repositories to it or choose another name").WithDiag("PTH-ONB-1011")
+						" already exists; link the repositories to it or choose another name").WithDiag("GC-ONB-1011")
 					if _, verr := s.loadVisibleApp(ctx, s.DB, p, existing); verr == nil {
 						e.Details = map[string]any{"application_id": existing}
 					}
@@ -668,7 +668,7 @@ func detectInto(ctx context.Context, tx pgx.Tx, orgID, appID uuid.UUID) error {
 		}
 	}
 	repoLangs := TopLanguages(sizes)
-	// Provider hints of repositories not yet in PATHOS.
+	// Provider hints of repositories not yet in Governed Code.
 	hrows, err := tx.Query(ctx, `SELECT hints->>'language' FROM asset_onboardings WHERE application_id = $1 AND repository_id IS NULL
 		AND COALESCE(hints->>'language', '') <> ''`, appID)
 	if err != nil {
@@ -873,11 +873,11 @@ type completeRequest struct {
 
 // completeOnboarding: POST /api/v1/applications/{id}/onboarding/complete
 // ("Save to inventory"). Mandatory fields and tag categories must be set
-// (PTH-ONB-1009, PTH-ONB-1010). Existing repositories without an
+// (GC-ONB-1009, GC-ONB-1010). Existing repositories without an
 // application are linked to it. A repository that belongs to another
 // application is never moved silently: the request must list it in
 // move_repositories (moved, audited) or keep_repositories (left there,
-// source "kept"); otherwise 409 PTH-ONB-1012. Repositories still to import
+// source "kept"); otherwise 409 GC-ONB-1012. Repositories still to import
 // are registered by the client through the import pipeline.
 func (s *Service) completeOnboarding(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
@@ -920,7 +920,7 @@ func (s *Service) completeOnboarding(w http.ResponseWriter, r *http.Request) {
 				fields[f] = "required"
 				names = append(names, FieldLabels[f])
 			}
-			return errFields(http.StatusUnprocessableEntity, "mandatory_fields_missing", "PTH-ONB-1009",
+			return errFields(http.StatusUnprocessableEntity, "mandatory_fields_missing", "GC-ONB-1009",
 				"fill the mandatory fields before saving to the inventory: "+strings.Join(names, ", "), fields)
 		}
 		if len(a.Progress.MissingTagCategories) > 0 {
@@ -928,7 +928,7 @@ func (s *Service) completeOnboarding(w http.ResponseWriter, r *http.Request) {
 			for _, c := range a.Progress.MissingTagCategories {
 				names = append(names, c.Name)
 			}
-			return errFields(http.StatusUnprocessableEntity, "mandatory_tags_missing", "PTH-ONB-1010",
+			return errFields(http.StatusUnprocessableEntity, "mandatory_tags_missing", "GC-ONB-1010",
 				"a tag is required in: "+strings.Join(names, ", "), map[string]string{"tags": "a tag is required in: " + strings.Join(names, ", ")})
 		}
 		srcs, err := loadSources(ctx, tx, id)
@@ -986,7 +986,7 @@ func (s *Service) completeOnboarding(w http.ResponseWriter, r *http.Request) {
 			}
 			e := httpx.E(http.StatusConflict, "repository_in_other_application",
 				"these repositories belong to another application; list each in move_repositories to move it here or in keep_repositories to leave it: "+
-					strings.Join(names, ", ")).WithDiag("PTH-ONB-1012")
+					strings.Join(names, ", ")).WithDiag("GC-ONB-1012")
 			e.Details = map[string]any{"conflicts": conflicts}
 			return e
 		}
@@ -1051,7 +1051,7 @@ func (s *Service) startDiscovery(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if row.Status != "complete" {
-		s.fail(w, r, httpx.E(http.StatusConflict, "onboarding_incomplete", "save the application to the inventory before starting discovery").WithDiag("PTH-ONB-1009"))
+		s.fail(w, r, httpx.E(http.StatusConflict, "onboarding_incomplete", "save the application to the inventory before starting discovery").WithDiag("GC-ONB-1009"))
 		return
 	}
 	err = db.InTx(ctx, s.DB, func(tx pgx.Tx) error {

@@ -1,5 +1,5 @@
 // Package monitoring is the continuous monitoring feed and architecture
-// drift of PATHOS 3.0 M9 (flag "continuous_monitoring", off by default).
+// drift of Governed Code 3.0 M9 (flag "continuous_monitoring", off by default).
 //
 // The feed is a per-organization stream of the lifecycle feedback loops
 // and other changes (docs/user-guide/monitoring.md):
@@ -36,8 +36,8 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"pathos/internal/featureflags"
-	"pathos/internal/platform/db"
+	"governedcode/internal/featureflags"
+	"governedcode/internal/platform/db"
 )
 
 // Flag is the feature flag of the module.
@@ -78,15 +78,15 @@ func loopN(n int) *int { return &n }
 
 // Types is the catalogue, in display order.
 var Types = []TypeDef{
-	{TypeRediscoveryQueued, "CodeGraph rediscovery queued", loopN(1), "A new commit was scanned on a repository with a CodeGraph; PATHOS queued a rediscovery (rate-limited)."},
-	{TypeDependencyChanged, "Dependencies changed", loopN(2), "A new CodeGraph snapshot has other components than the previous one; PATHOS re-evaluated the component policies and re-scores the repository's dependency findings."},
+	{TypeRediscoveryQueued, "CodeGraph rediscovery queued", loopN(1), "A new commit was scanned on a repository with a CodeGraph; Governed Code queued a rediscovery (rate-limited)."},
+	{TypeDependencyChanged, "Dependencies changed", loopN(2), "A new CodeGraph snapshot has other components than the previous one; Governed Code re-evaluated the component policies and re-scores the repository's dependency findings."},
 	{TypeArchitectureDrift, "Architecture drift", loopN(3), "A new CodeGraph snapshot adds or removes routes, external services, datastores, internet exposure or trust-boundary crossings."},
-	{TypeThreatModelUpdated, "Threat model draft updated", loopN(3), "After an architecture change PATHOS regenerated the application's threat model as a draft; approved versions are never changed."},
+	{TypeThreatModelUpdated, "Threat model draft updated", loopN(3), "After an architecture change Governed Code regenerated the application's threat model as a draft; approved versions are never changed."},
 	{TypeThreatModelReview, "Threat model needs review", loopN(3), "The architecture changed after the threat model was generated, and automatic updates are off: review the model."},
 	{TypeRiskRescored, "Risk re-scored after new intelligence", loopN(4), "Vulnerability intelligence (EPSS, CISA KEV, OSV) changed the risk of existing findings."},
-	{TypeFixVerificationQueued, "Fix verification queued", loopN(5), "A fix pull request was merged or an item was marked fix submitted; PATHOS queued a targeted rescan of the affected files."},
+	{TypeFixVerificationQueued, "Fix verification queued", loopN(5), "A fix pull request was merged or an item was marked fix submitted; Governed Code queued a targeted rescan of the affected files."},
 	{TypeFixVerified, "Fix verification finished", loopN(5), "A targeted rescan finished: fixed, still present, regressed or inconclusive, with before-and-after evidence."},
-	{TypeGateFailed, "Gate failed", loopN(6), "A security gate blocked or required approval under an explicit policy; developers got feedback in the pull request, through webhooks and in PATHOS."},
+	{TypeGateFailed, "Gate failed", loopN(6), "A security gate blocked or required approval under an explicit policy; developers got feedback in the pull request, through webhooks and in Governed Code."},
 	{TypeFindingsNew, "New findings", loopN(7), "A scan reported findings that were not known before."},
 	{TypeAITriageQueued, "Queued for AI triage", loopN(7), "New findings were queued for AI review. AI conclusions are labelled AI-inferred and never approve anything on their own."},
 	{TypeAITriageConcluded, "AI triage concluded", loopN(7), "The AI reviewed a new finding. Its conclusion is stored as an AI evidence record (prompt, response, model) and is labelled AI-inferred; a false-positive verdict always waits for a person."},

@@ -15,10 +15,10 @@ import (
 	"time"
 )
 
-// Reverse engineering, static tier (PATHOS 3.0 M10, ADR-009). The
+// Reverse engineering, static tier (Governed Code 3.0 M10, ADR-009). The
 // worker-rea family image contains pathos-rea, which analyses a build
 // artifact with radare2, binwalk and the optional Ghidra, Jadx and ILSpy
-// and writes normalised facts (pathos.rea/v1: sections, functions,
+// and writes normalised facts (governedcode.rea/v1: sections, functions,
 // imports, strings with secrets redacted, the call graph). Parsing an
 // untrusted binary can trigger a parser bug, so pathos-rea never runs in
 // the worker container: like repository code it runs only in the sandbox
@@ -28,9 +28,9 @@ import (
 // (never runs elsewhere).
 
 // REABinary is pathos-rea in the worker-rea image.
-const REABinary = "/opt/pathos/rea/bin/pathos-rea"
+const REABinary = "/opt/governedcode/rea/bin/pathos-rea"
 
-// REAKey is the catalog key of the analysis (scanners.PathosREA).
+// REAKey is the catalog key of the analysis (scanners.GovernedCodeREA).
 const REAKey = "pathos-rea"
 
 // JobKindREA marks reverse-engineering executions (trigger "rea"): only

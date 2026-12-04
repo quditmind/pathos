@@ -3,7 +3,7 @@
 # errorlint, nilerr). The image's golangci-lint-tree helper runs it with the
 # image's configuration in every Go module of the repository (a
 # repository's .golangci.yml is never read) with the image's Go toolchain,
-# offline, and merges the JSON reports. Parsed with the PATHOS
+# offline, and merges the JSON reports. Parsed with the Governed Code
 # golangci-lint import parser.
 name: golangci-lint
 display_name: golangci-lint
@@ -13,7 +13,7 @@ license_spdx: GPL-3.0-only
 homepage: https://github.com/golangci/golangci-lint
 family: sast
 targets: [repository]
-command: /opt/pathos/sast/bin/golangci-lint-tree
+command: /opt/governedcode/sast/bin/golangci-lint-tree
 version_args: ["--version"]
 # {tmp}: Go build, module and lint caches of this run.
 args: ["{source}", "{output}", "{tmp}"]

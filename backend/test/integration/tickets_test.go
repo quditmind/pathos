@@ -15,12 +15,12 @@ import (
 
 	"github.com/google/uuid"
 
-	"pathos/internal/auth"
-	"pathos/internal/authz"
-	"pathos/internal/org"
-	"pathos/internal/platform/crypto"
-	"pathos/internal/secrets"
-	"pathos/internal/tickets"
+	"governedcode/internal/auth"
+	"governedcode/internal/authz"
+	"governedcode/internal/org"
+	"governedcode/internal/platform/crypto"
+	"governedcode/internal/secrets"
+	"governedcode/internal/tickets"
 )
 
 type fakeTracker struct {
@@ -37,7 +37,7 @@ func (f *fakeTracker) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
 	switch {
 	case r.URL.Path == "/rest/api/2/myself":
-		_, _ = w.Write([]byte(`{"displayName":"PATHOS bot"}`))
+		_, _ = w.Write([]byte(`{"displayName":"Governed Code bot"}`))
 	case r.URL.Path == "/rest/api/2/project/SEC":
 		_, _ = w.Write([]byte(`{"key":"SEC"}`))
 	case r.Method == "POST" && r.URL.Path == "/rest/api/2/issue":
@@ -74,7 +74,7 @@ func TestTicketingConnectors(t *testing.T) {
 	tracker := &fakeTracker{}
 	srv := httptest.NewTLSServer(tracker)
 	defer srv.Close()
-	ts := &tickets.Service{DB: appPool, Authz: az, Secrets: store, Log: log, Principal: auth.PrincipalFrom, PublicURL: "https://pathos.test", HTTP: srv.Client()}
+	ts := &tickets.Service{DB: appPool, Authz: az, Secrets: store, Log: log, Principal: auth.PrincipalFrom, PublicURL: "https://governedcode.test", HTTP: srv.Client()}
 	mux := newMux(ts.Register)
 	call := func(p *authz.Principal, method, path string, body any) (int, map[string]any) {
 		raw, _ := json.Marshal(body)
@@ -98,7 +98,7 @@ func TestTicketingConnectors(t *testing.T) {
 		t.Errorf("viewer: %d", code)
 	}
 	code, jira := call(admin, "POST", "/api/v1/ticket-connections", map[string]any{"kind": "jira", "name": "Jira " + tag, "base_url": "https://acme.atlassian.example",
-		"auth_type": "basic", "username": "bot@acme.test", "secret": "jira-api-token", "config": map[string]any{"project_key": "sec", "issue_type": "Bug", "labels": []string{"pathos"}}})
+		"auth_type": "basic", "username": "bot@acme.test", "secret": "jira-api-token", "config": map[string]any{"project_key": "sec", "issue_type": "Bug", "labels": []string{"governedcode"}}})
 	if code != 201 || jira["config"].(map[string]any)["project_key"] != "SEC" || jira["secret"] != nil {
 		t.Fatalf("create jira: %d %v", code, jira)
 	}
@@ -110,7 +110,7 @@ func TestTicketingConnectors(t *testing.T) {
 	// Point both at the fake tracker.
 	_, _ = appPool.Exec(ctx, `UPDATE ticket_connections SET base_url = $1 WHERE id IN ($2, $3)`, srv.URL, jira["id"], sn["id"])
 
-	if code, out := call(admin, "POST", "/api/v1/ticket-connections/"+jira["id"].(string)+"/test", nil); code != 200 || out["ok"] != true || out["identity"] != "PATHOS bot" {
+	if code, out := call(admin, "POST", "/api/v1/ticket-connections/"+jira["id"].(string)+"/test", nil); code != 200 || out["ok"] != true || out["identity"] != "Governed Code bot" {
 		t.Errorf("jira test: %d %v", code, out)
 	}
 	if code, out := call(admin, "POST", "/api/v1/ticket-connections/"+sn["id"].(string)+"/test", nil); code != 200 || out["ok"] != true {
@@ -147,13 +147,13 @@ func TestTicketingConnectors(t *testing.T) {
 	fields := tracker.created[0]["fields"].(map[string]any)
 	desc := fields["description"].(string)
 	tracker.mu.Unlock()
-	if fields["project"].(map[string]any)["key"] != "SEC" || !strings.HasPrefix(fields["summary"].(string), "[PATHOS] High: AWS access key") {
+	if fields["project"].(map[string]any)["key"] != "SEC" || !strings.HasPrefix(fields["summary"].(string), "[Governed Code] High: AWS access key") {
 		t.Errorf("issue fields: %v", fields)
 	}
 	if strings.Contains(desc, "AKIAABCDEFGHIJKLMNOP") || strings.Contains(desc, "aws_key =") {
 		t.Errorf("no secret values or code snippets in the ticket: %s", desc)
 	}
-	if !strings.Contains(desc, "config/app.env:3") || !strings.Contains(desc, "https://pathos.test/findings?finding="+fid.String()) {
+	if !strings.Contains(desc, "config/app.env:3") || !strings.Contains(desc, "https://governedcode.test/findings?finding="+fid.String()) {
 		t.Errorf("location and link: %s", desc)
 	}
 	code, inc := call(admin, "POST", "/api/v1/findings/"+fid.String()+"/tickets", map[string]any{"connection_id": sn["id"]})

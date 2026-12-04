@@ -14,9 +14,9 @@ import (
 	"time"
 )
 
-// Routes, data access, queues and outbound HTTP calls come from the PATHOS
+// Routes, data access, queues and outbound HTTP calls come from the Governed Code
 // graph rules (workers/graph/rules), run by Opengrep as a separate
-// process. A rule's metadata.pathos_graph says what a match means; its
+// process. A rule's metadata.governedcode_graph says what a match means; its
 // message carries the values ("route|METHOD|PATH|HANDLER",
 // "db|SQL-or-method", "queue|TOPIC", "http|URL"). The match location is
 // the evidence.
@@ -42,7 +42,7 @@ type ogResult struct {
 	Extra struct {
 		Message  string `json:"message"`
 		Metadata struct {
-			PathosGraph ogMeta `json:"pathos_graph"`
+			GovernedCodeGraph ogMeta `json:"governedcode_graph"`
 		} `json:"metadata"`
 	} `json:"extra"`
 }
@@ -261,7 +261,7 @@ func (p *project) applyOpengrep(data []byte, src string) (int, error) {
 	// @Controller, ASP.NET [Route]).
 	var prefixes []routePrefix
 	for _, r := range out.Results {
-		m := r.Extra.Metadata.PathosGraph
+		m := r.Extra.Metadata.GovernedCodeGraph
 		if m.Kind != "route_prefix" {
 			continue
 		}
@@ -273,7 +273,7 @@ func (p *project) applyOpengrep(data []byte, src string) (int, error) {
 	}
 	n := 0
 	for _, r := range out.Results {
-		m := r.Extra.Metadata.PathosGraph
+		m := r.Extra.Metadata.GovernedCodeGraph
 		rel := rels(r.Path)
 		if m.Kind == "" || m.Kind == "route_prefix" || !p.fileImports(rel, m.RequiresImport) {
 			continue

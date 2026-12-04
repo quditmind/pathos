@@ -11,12 +11,12 @@ import (
 	"github.com/google/uuid"
 	"go.yaml.in/yaml/v3"
 
-	"pathos/internal/auth"
-	"pathos/internal/authz"
-	"pathos/internal/org"
-	"pathos/internal/platform/crypto"
-	"pathos/internal/scans"
-	"pathos/internal/secrets"
+	"governedcode/internal/auth"
+	"governedcode/internal/authz"
+	"governedcode/internal/org"
+	"governedcode/internal/platform/crypto"
+	"governedcode/internal/scans"
+	"governedcode/internal/secrets"
 )
 
 // The worker-dast pack: a worker that advertises the real manifests of

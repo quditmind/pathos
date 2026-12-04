@@ -1,5 +1,5 @@
-// Package rea is reverse engineering, static tier (PATHOS 3.0 M10,
-// docs/aspm/PATHOS_REVERSE_ENGINEERING.md, ADR-009): the input policy (own
+// Package rea is reverse engineering, static tier (Governed Code 3.0 M10,
+// docs/aspm/GOVERNED_CODE_REVERSE_ENGINEERING.md, ADR-009): the input policy (own
 // builds by default), analyses queued in their own lane for worker-rea (the
 // analyser runs in the sandbox runner and never executes the artifact),
 // the facts stored as a binary graph in the CodeGraph store, the source ↔
@@ -19,13 +19,13 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"pathos/internal/ai"
-	"pathos/internal/codegraph"
-	"pathos/internal/platform/logging"
+	"governedcode/internal/ai"
+	"governedcode/internal/codegraph"
+	"governedcode/internal/platform/logging"
 )
 
 // Schema is the analysis document schema (pathos-rea output).
-const Schema = "pathos.rea/v1"
+const Schema = "governedcode.rea/v1"
 
 // Doc is an analysis document.
 type Doc struct {
@@ -207,7 +207,7 @@ const (
 	maxValue     = 500
 )
 
-// ValidationError is a document that cannot be stored (PTH-REA-1005).
+// ValidationError is a document that cannot be stored (GC-REA-1005).
 type ValidationError struct{ Msg string }
 
 func (e *ValidationError) Error() string { return "invalid analysis document: " + e.Msg }
@@ -445,7 +445,7 @@ func hexRef(off int64) string { return "0x" + strconv.FormatInt(max(off, 0), 16)
 // defines, calls, imports and references edges. Every edge carries the
 // file offset and the tool as binary evidence.
 func (d *Doc) Graph() *codegraph.Doc {
-	g := &codegraph.Doc{Schema: "pathos.codegraph.binary/v1", Engines: map[string]string{}}
+	g := &codegraph.Doc{Schema: "governedcode.codegraph.binary/v1", Engines: map[string]string{}}
 	for k, t := range d.Tools {
 		if t.Status == "succeeded" {
 			g.Engines[k] = t.Version

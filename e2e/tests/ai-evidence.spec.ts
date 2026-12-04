@@ -3,12 +3,12 @@ import type { APIRequestContext, Page } from "@playwright/test";
 import { createHash } from "node:crypto";
 import { zipSync } from "./zip";
 
-// PATHOS 3.0 M7 AI security intelligence (flag `ai_intelligence`): the AI
+// Governed Code 3.0 M7 AI security intelligence (flag `ai_intelligence`): the AI
 // evidence log behind the flag (roadmap item while off), its filters and
 // empty state, the model-per-task and retention settings, and the
 // correlation and AI evidence sections of the finding drawer, with light
 // and dark screenshots (screenshots/out/ai-evidence, copied to
-// ~/.cache/pathos-m7-screens). No AI provider is called: the stack has no
+// ~/.cache/governedcode-m7-screens). No AI provider is called: the stack has no
 // model configured, so every AI action stays a button (rule: tests never
 // make a real AI call; record completeness is covered by the Go
 // integration test with stub providers).
@@ -35,7 +35,7 @@ async function shot(page: Page, name: string) {
 
 /**
  * A finding to open in the drawer. A stack without findings gets a test
- * repository (uploaded test data) and one finding imported as PATHOS
+ * repository (uploaded test data) and one finding imported as Governed Code
  * findings JSON, both labelled as test data.
  */
 async function someFinding(request: APIRequestContext): Promise<string> {

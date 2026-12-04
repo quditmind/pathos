@@ -31,7 +31,7 @@
          {
             "id" : "999100",
             "method" : "PROPFIND",
-            "msg" : "Uncommon header(s) 'x-pathos-scope' found, with contents: outside the scan target.",
+            "msg" : "Uncommon header(s) 'x-governedcode-scope' found, with contents: outside the scan target.",
             "references" : "",
             "url" : "/"
          },

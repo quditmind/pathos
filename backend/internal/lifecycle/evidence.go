@@ -1,5 +1,5 @@
 // Package lifecycle computes the lifecycle evidence sections of the
-// technical and compliance reports (PATHOS 3.0 M9): CodeGraph, threat
+// technical and compliance reports (Governed Code 3.0 M9): CodeGraph, threat
 // models, remediation and gates, for the repositories of a report's scope.
 // Every section states where its figures come from and whether they are
 // available (module flag on, caller permission); figures are counted from
@@ -11,10 +11,10 @@ import (
 
 	"github.com/google/uuid"
 
-	"pathos/internal/authz"
-	"pathos/internal/featureflags"
-	"pathos/internal/org"
-	"pathos/internal/platform/db"
+	"governedcode/internal/authz"
+	"governedcode/internal/featureflags"
+	"governedcode/internal/org"
+	"governedcode/internal/platform/db"
 )
 
 // Section is one lifecycle evidence section of a report.

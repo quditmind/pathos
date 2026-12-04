@@ -15,7 +15,7 @@ import (
 	"sort"
 	"strings"
 
-	"pathos/internal/scanners"
+	"governedcode/internal/scanners"
 )
 
 // Binary hardening checks (checksec-style) on ELF, PE and Mach-O files,

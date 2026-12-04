@@ -8,7 +8,7 @@ import (
 	"strings"
 )
 
-// Provenance attestations of build artifacts (PATHOS 3.0 M10). An artifact
+// Provenance attestations of build artifacts (Governed Code 3.0 M10). An artifact
 // can carry an in-toto SLSA provenance statement signed with
 // `cosign attest-blob --bundle` (a Sigstore bundle with a DSSE envelope).
 // The worker verifies it with `cosign verify-blob-attestation` against the
@@ -36,7 +36,7 @@ func ValidProvenanceMaterial(v string) error {
 	return nil
 }
 
-// Provenance is what PATHOS reads from a provenance statement.
+// Provenance is what Governed Code reads from a provenance statement.
 type Provenance struct {
 	PredicateType string            `json:"predicate_type"`
 	Builder       string            `json:"builder"`

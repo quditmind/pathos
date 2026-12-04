@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# PATHOS benchmark harness (docs/BENCHMARKS.md).
+# Governed Code benchmark harness (docs/BENCHMARKS.md).
 #
 #   benchmarks/run.sh [--build] [--smoke] [suite ...]
 #
@@ -9,15 +9,15 @@
 #             Gitleaks only, and the reachability benchmark; nothing is
 #             downloaded. Fails if Gitleaks' recall falls below the floor.
 #
-# Scanners run in the PATHOS worker images (`pathos-worker run-local`): the
+# Scanners run in the Governed Code worker images (`governedcode-worker run-local`): the
 # same tool table, manifests, arguments and parsers as a scan job. Reports
-# are parsed and merged with PATHOS's own code (backend/cmd/pathos-bench).
+# are parsed and merged with Governed Code's own code (backend/cmd/governedcode-bench).
 #
 # Environment:
-#   PATHOS_BENCH_DIR           downloads, scan copies and results (default ~/.cache/pathos-benchmarks)
-#   PATHOS_BENCH_IMAGE_PREFIX  prefix of the worker image names (default none: pathos-worker-core:dev ...)
-#   PATHOS_BENCH_IMAGE_TAG     image tag (default dev)
-#   PATHOS_BENCH_OUT           results directory (default $PATHOS_BENCH_DIR/results/<UTC time>)
+#   GOVERNED_CODE_BENCH_DIR           downloads, scan copies and results (default ~/.cache/governedcode-benchmarks)
+#   GOVERNED_CODE_BENCH_IMAGE_PREFIX  prefix of the worker image names (default none: governedcode-worker-core:dev ...)
+#   GOVERNED_CODE_BENCH_IMAGE_TAG     image tag (default dev)
+#   GOVERNED_CODE_BENCH_OUT           results directory (default $GOVERNED_CODE_BENCH_DIR/results/<UTC time>)
 #
 # Network: suite downloads (curl, verified against benchmarks/suites.lock)
 # and the SCA suite's vulnerability databases and registry lookups need the
@@ -25,12 +25,12 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-BENCH_DIR="${PATHOS_BENCH_DIR:-$HOME/.cache/pathos-benchmarks}"
-PREFIX="${PATHOS_BENCH_IMAGE_PREFIX:-}"
-TAG="${PATHOS_BENCH_IMAGE_TAG:-dev}"
-OUT="${PATHOS_BENCH_OUT:-$BENCH_DIR/results/$(date -u +%Y%m%dT%H%M%SZ)}"
+BENCH_DIR="${GOVERNED_CODE_BENCH_DIR:-$HOME/.cache/governedcode-benchmarks}"
+PREFIX="${GOVERNED_CODE_BENCH_IMAGE_PREFIX:-}"
+TAG="${GOVERNED_CODE_BENCH_IMAGE_TAG:-dev}"
+OUT="${GOVERNED_CODE_BENCH_OUT:-$BENCH_DIR/results/$(date -u +%Y%m%dT%H%M%SZ)}"
 LOCK="$ROOT/benchmarks/suites.lock"
-CACHE_VOLUME="${PREFIX}pathos-bench-cache"
+CACHE_VOLUME="${PREFIX}governedcode-bench-cache"
 SMOKE_RECALL_FLOOR="0.5"
 
 BUILD=0
@@ -51,7 +51,7 @@ elif [ ${#SUITES[@]} -eq 0 ]; then
   SUITES=(owasp-java owasp-python secrets sca reach)
 fi
 
-image() { echo "${PREFIX}pathos-worker-$1:${TAG}"; }
+image() { echo "${PREFIX}governedcode-worker-$1:${TAG}"; }
 log() { printf '[bench %s] %s\n' "$(date -u +%H:%M:%S)" "$*" >&2; }
 
 mkdir -p "$BENCH_DIR/dl" "$BENCH_DIR/bin" "$OUT"
@@ -68,9 +68,9 @@ if [ "$BUILD" = 1 ]; then
 fi
 
 # The scorer, built from this checkout (static binary, run on the host).
-log "building pathos-bench"
-GO_DOCKER_ARGS="-v $BENCH_DIR/bin:/binout -e CGO_ENABLED=0" "$ROOT/scripts/go.sh" build -o /binout/pathos-bench ./cmd/pathos-bench
-BENCH="$BENCH_DIR/bin/pathos-bench"
+log "building governedcode-bench"
+GO_DOCKER_ARGS="-v $BENCH_DIR/bin:/binout -e CGO_ENABLED=0" "$ROOT/scripts/go.sh" build -o /binout/governedcode-bench ./cmd/governedcode-bench
+BENCH="$BENCH_DIR/bin/governedcode-bench"
 
 # fetch NAME: download the pinned archive (once), verify its SHA-256 and
 # extract it to $BENCH_DIR/x/NAME. Prints the extracted top directory.

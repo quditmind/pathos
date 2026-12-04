@@ -1,5 +1,5 @@
 -- +goose Up
--- PATHOS 1.1: automatic fix pull requests, VEX and application versions,
+-- Governed Code 1.1: automatic fix pull requests, VEX and application versions,
 -- SBOM portfolio policies, and secret push protection. Additive only.
 
 ----------------------------------------------------------------------------
@@ -242,7 +242,7 @@ CREATE TABLE pushed_secrets (
 );
 CREATE INDEX pushed_secrets_repo_idx ON pushed_secrets (repository_id, created_at DESC);
 
-SELECT pathos_apply_app_grants();
+SELECT governedcode_apply_app_grants();
 
 -- +goose Down
 DROP TABLE IF EXISTS pushed_secrets;

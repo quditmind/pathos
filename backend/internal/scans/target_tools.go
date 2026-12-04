@@ -10,10 +10,10 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"pathos/internal/audit"
-	"pathos/internal/authz"
-	"pathos/internal/platform/db"
-	"pathos/internal/platform/httpx"
+	"governedcode/internal/audit"
+	"governedcode/internal/authz"
+	"governedcode/internal/platform/db"
+	"governedcode/internal/platform/httpx"
 )
 
 // Manifest tools on scan targets: a target's config may name tools of

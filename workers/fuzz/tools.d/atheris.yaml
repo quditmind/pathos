@@ -16,7 +16,7 @@ license_spdx: Apache-2.0
 homepage: https://github.com/google/atheris
 family: fuzz
 targets: [repository]
-command: /opt/pathos/fuzz/bin/pathos-fuzz
+command: /opt/governedcode/fuzz/bin/governedcode-fuzz
 version_args: ["version", "atheris"]
 args: ["atheris", "{source}", "{output}", "{tmp}"]
 timeout: 45m

@@ -5,15 +5,15 @@ group: inventory, discover
 order: 19
 version: "2.0"
 updated: 2026-11-19
-summary: Connect Kubernetes clusters (read-only) and container registries so PATHOS knows which images run where, which workloads the internet can reach, and ranks findings by what is actually deployed.
+summary: Connect Kubernetes clusters (read-only) and container registries so Governed Code knows which images run where, which workloads the internet can reach, and ranks findings by what is actually deployed.
 ---
 # Runtime context (Kubernetes and registries)
 
-A scanner tells you what is wrong in an image or in code. **Runtime context** tells you whether that image runs, where, and whether the internet can reach it. PATHOS reads your Kubernetes clusters and, optionally, your container registries, links the running images to image scan findings and repositories, and uses the result in the [contextual risk](vulnerability-intelligence.md#contextual-risk) score.
+A scanner tells you what is wrong in an image or in code. **Runtime context** tells you whether that image runs, where, and whether the internet can reach it. Governed Code reads your Kubernetes clusters and, optionally, your container registries, links the running images to image scan findings and repositories, and uses the result in the [contextual risk](vulnerability-intelligence.md#contextual-risk) score.
 
-Both connectors are optional and off until an administrator adds a connection. They only read. The **jobs** service contacts the clusters and registries on a schedule; the PATHOS API server never does.
+Both connectors are optional and off until an administrator adds a connection. They only read. The **jobs** service contacts the clusters and registries on a schedule; the Governed Code API server never does.
 
-## What PATHOS reads from a cluster
+## What Governed Code reads from a cluster
 
 | Object | What is kept |
 |---|---|
@@ -25,7 +25,7 @@ Both connectors are optional and off until an administrator adds a connection. T
 | Ingresses | Hosts, paths, backend Services, TLS hosts, the ingress class and load balancer addresses |
 | NetworkPolicies | Name, pod selector and policy types (shown as evidence; not used in the score) |
 
-PATHOS never reads Secrets, ConfigMaps, pod logs or environment variables, and the shipped role cannot.
+Governed Code never reads Secrets, ConfigMaps, pod logs or environment variables, and the shipped role cannot.
 
 ### Internet exposure
 
@@ -34,7 +34,7 @@ A workload is **internet-exposed** when:
 - an **Ingress** routes a host (or every host, for an Ingress without a host) to a Service that selects the workload's pods; or
 - a Service of type **LoadBalancer** selects them.
 
-It is **not** counted as internet-exposed when the load balancer carries an internal annotation (AWS, Azure, GCP, Oracle, OpenStack, DigitalOcean, IBM), when the ingress class name contains `internal`, or when an AWS load balancer controller Ingress has `alb.ingress.kubernetes.io/scheme: internal`. **NodePort** Services and `externalIPs` are listed as exposure but not counted as internet exposure, because PATHOS cannot tell whether the nodes are reachable from the internet. Gateway API routes, service meshes and cloud firewalls are not read.
+It is **not** counted as internet-exposed when the load balancer carries an internal annotation (AWS, Azure, GCP, Oracle, OpenStack, DigitalOcean, IBM), when the ingress class name contains `internal`, or when an AWS load balancer controller Ingress has `alb.ingress.kubernetes.io/scheme: internal`. **NodePort** Services and `externalIPs` are listed as exposure but not counted as internet exposure, because Governed Code cannot tell whether the nodes are reachable from the internet. Gateway API routes, service meshes and cloud firewalls are not read.
 
 Every exposure is stored with its evidence, for example *Ingress shop routes https://shop.example.com/*.
 
@@ -42,35 +42,35 @@ Every exposure is stored with its evidence, for example *Ingress shop routes htt
 
 You need `settings.manage` for the whole organization.
 
-1. Apply the read-only role shipped with PATHOS in the cluster:
+1. Apply the read-only role shipped with Governed Code in the cluster:
 
    ```bash
-   kubectl apply -f deploy/kubernetes/pathos-reader-clusterrole.yaml
+   kubectl apply -f deploy/kubernetes/governedcode-reader-clusterrole.yaml
    ```
 
-   It creates the `pathos-reader` namespace, a service account, a long-lived token for it and a ClusterRole that grants `get`, `list` and `watch` on the objects above, and nothing else. Details are in [OPERATIONS.md](https://github.com/quditmind/pathos/blob/main/docs/OPERATIONS.md#kubernetes-runtime-inventory).
+   It creates the `governedcode-reader` namespace, a service account, a long-lived token for it and a ClusterRole that grants `get`, `list` and `watch` on the objects above, and nothing else. Details are in [OPERATIONS.md](https://github.com/quditmind/pathos/blob/main/docs/OPERATIONS.md#kubernetes-runtime-inventory).
 2. Copy the token and the CA certificate:
 
    ```bash
-   kubectl -n pathos-reader get secret pathos-reader-token -o jsonpath='{.data.token}' | base64 -d
-   kubectl -n pathos-reader get secret pathos-reader-token -o jsonpath='{.data.ca\.crt}' | base64 -d
+   kubectl -n governedcode-reader get secret governedcode-reader-token -o jsonpath='{.data.token}' | base64 -d
+   kubectl -n governedcode-reader get secret governedcode-reader-token -o jsonpath='{.data.ca\.crt}' | base64 -d
    ```
 
 3. Open **Assets → Runtime → Clusters → Add cluster**, enter a name, the API server URL (`https://…:6443`), the token and the CA certificate. Alternatively choose **Kubeconfig** and paste a kubeconfig whose user has an inline `token` or `client-certificate-data` / `client-key-data`.
-4. Optional: list the **Namespaces** to read (empty means every namespace the role can list). To limit PATHOS to some namespaces in the cluster too, bind the ClusterRole with one RoleBinding per namespace instead of the ClusterRoleBinding.
+4. Optional: list the **Namespaces** to read (empty means every namespace the role can list). To limit Governed Code to some namespaces in the cluster too, bind the ClusterRole with one RoleBinding per namespace instead of the ClusterRoleBinding.
 5. Tick **The API server is on a private network address** when the API server has an RFC 1918 or ULA address. Loopback, link-local and cloud metadata addresses are always refused.
 6. Save. The first synchronisation is requested immediately and runs within a minute; then every **Sync every** minutes (default 60).
 
-Credentials are stored encrypted and never shown again. PATHOS refuses kubeconfigs with `exec` or `auth-provider` plugins, credentials in files (`tokenFile`, `client-certificate`) and `insecure-skip-tls-verify`. For managed clusters that normally use an exec plugin (EKS, GKE, AKS), use the service-account token from step 2.
+Credentials are stored encrypted and never shown again. Governed Code refuses kubeconfigs with `exec` or `auth-provider` plugins, credentials in files (`tokenFile`, `client-certificate`) and `insecure-skip-tls-verify`. For managed clusters that normally use an exec plugin (EKS, GKE, AKS), use the service-account token from step 2.
 
 **Sync now** records a request; the jobs service carries it out within a minute and the page refreshes the status. **History** shows the last 30 synchronisations with counts and warnings. A resource the role does not grant (for example CronJobs) makes the synchronisation *Partial*: what was read is kept, and nothing is removed until a complete read.
 
 ## Connect a container registry (optional)
 
-A registry connection lists the tags and digests of the repositories you name, through the OCI distribution API (`GET /v2/…`, read-only), and reads the `org.opencontainers.image.source` and `org.opencontainers.image.revision` labels (or annotations) of each image. That tells PATHOS which built images exist and which repository and commit each digest was built from.
+A registry connection lists the tags and digests of the repositories you name, through the OCI distribution API (`GET /v2/…`, read-only), and reads the `org.opencontainers.image.source` and `org.opencontainers.image.revision` labels (or annotations) of each image. That tells Governed Code which built images exist and which repository and commit each digest was built from.
 
 1. **Assets → Runtime → Registries → Add registry**.
-2. Enter the registry URL (`https://ghcr.io`, `https://registry.example.com`), the repositories (`namespace/name`, one per line; the catalog API is not used) and the credentials: anonymous, user and password or token, or a bearer token. Registries that use token authentication (Docker Hub, GHCR, Harbor, GitLab) are supported; PATHOS asks the token service for `pull` scope only.
+2. Enter the registry URL (`https://ghcr.io`, `https://registry.example.com`), the repositories (`namespace/name`, one per line; the catalog API is not used) and the credentials: anonymous, user and password or token, or a bearer token. Registries that use token authentication (Docker Hub, GHCR, Harbor, GitLab) are supported; Governed Code asks the token service for `pull` scope only.
 3. **Tags to read** limits the tags per repository (default 50). Requests are spaced 200 ms apart.
 
 For multi-platform images, the labels of the `linux/amd64` image are read (or the first image that is not an attestation). Open a registry row to see its images, their digests, their source and revision, and whether the digest runs in a connected cluster.
@@ -93,11 +93,11 @@ A finding is **deployed** when:
 - it is a finding of an image scan target linked to a running image; or
 - it is a finding of the repository's own code (not of a scan target) and the repository is linked to a running image, except infrastructure-as-code, CI/CD, compliance, runtime, DAST, API, mobile and fuzzing findings, which are not part of the image.
 
-A finding is **not deployed** when PATHOS knows which image ships it (an image scan target, or a repository with an image scan target or a registry image whose source label names it), at least one cluster had a successful synchronisation in the last 7 days, and no workload in the connected clusters runs that image. Otherwise its deployment is **unknown** and the score is unchanged. PATHOS cannot see clusters you have not connected: if the image also runs elsewhere (another cluster, a VM, a serverless platform), connect that cluster or set the *not deployed* weight to 1 in the risk model.
+A finding is **not deployed** when Governed Code knows which image ships it (an image scan target, or a repository with an image scan target or a registry image whose source label names it), at least one cluster had a successful synchronisation in the last 7 days, and no workload in the connected clusters runs that image. Otherwise its deployment is **unknown** and the score is unchanged. Governed Code cannot see clusters you have not connected: if the image also runs elsewhere (another cluster, a VM, a serverless platform), connect that cluster or set the *not deployed* weight to 1 in the risk model.
 
 ### Runtime alerts
 
-Imported [Falco, Tetragon and Tracee](scanning.md) alerts have a location `namespace/pod`. PATHOS matches the alert to the workload that owns the pod: by the pod name seen at the last synchronisation, or by the name pattern the controller gives its pods (`<deployment>-<hash>-<suffix>`, `<statefulset>-<n>`, `<daemonset>-<suffix>`, `<cronjob>-<time>-<suffix>`), because alerts often outlive the pod. Alerts do not name the cluster; an alert matches a workload of that namespace and pod in any connected cluster. Only open alerts count.
+Imported [Falco, Tetragon and Tracee](scanning.md) alerts have a location `namespace/pod`. Governed Code matches the alert to the workload that owns the pod: by the pod name seen at the last synchronisation, or by the name pattern the controller gives its pods (`<deployment>-<hash>-<suffix>`, `<statefulset>-<n>`, `<daemonset>-<suffix>`, `<cronjob>-<time>-<suffix>`), because alerts often outlive the pod. Alerts do not name the cluster; an alert matches a workload of that namespace and pod in any connected cluster. Only open alerts count.
 
 ### Applications
 
@@ -135,7 +135,7 @@ When no cluster is connected, the page explains how to connect one; it shows no 
 
 ## Limits
 
-- PATHOS does not watch clusters continuously; it lists them on the schedule. Changes between synchronisations are not seen.
+- Governed Code does not watch clusters continuously; it lists them on the schedule. Changes between synchronisations are not seen.
 - Up to 20,000 objects per resource kind are read per synchronisation; beyond that the synchronisation is partial.
 - Exposure covers Ingress and LoadBalancer Services only (not Gateway API, service meshes, `hostPort` or cloud firewalls). NetworkPolicies are shown, not evaluated.
-- The OCI source label must name the repository's URL as registered in PATHOS.
+- The OCI source label must name the repository's URL as registered in Governed Code.

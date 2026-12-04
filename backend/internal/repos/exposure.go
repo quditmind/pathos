@@ -17,7 +17,7 @@ var publicExposures = []string{"yes", "no", "unknown"}
 const maxEndpoints = 50
 
 // normalizeAppURL validates and normalizes an application URL (staging,
-// production or public-facing). URLs are metadata: PATHOS never fetches
+// production or public-facing). URLs are metadata: Governed Code never fetches
 // them, so no network checks happen here.
 func normalizeAppURL(raw string) (string, error) {
 	raw = strings.TrimSpace(raw)

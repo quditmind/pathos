@@ -1,7 +1,7 @@
 import express from "express";
 import helmet from "helmet";
 
-// ok: pathos.misconfig.express.helmet-missing, pathos.misconfig.express.x-powered-by
+// ok: governedcode.misconfig.express.helmet-missing, governedcode.misconfig.express.x-powered-by
 const app = express();
 app.use(helmet());
 app.disable("x-powered-by");

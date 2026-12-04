@@ -12,13 +12,13 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"pathos/internal/authz"
-	"pathos/internal/codegraph"
-	"pathos/internal/featureflags"
-	"pathos/internal/gates"
-	"pathos/internal/platform/db"
-	"pathos/internal/platform/httpx"
-	"pathos/internal/threatmodel/frameworks"
+	"governedcode/internal/authz"
+	"governedcode/internal/codegraph"
+	"governedcode/internal/featureflags"
+	"governedcode/internal/gates"
+	"governedcode/internal/platform/db"
+	"governedcode/internal/platform/httpx"
+	"governedcode/internal/threatmodel/frameworks"
 )
 
 func (s *Service) threats(w http.ResponseWriter, r *http.Request) {
@@ -326,7 +326,7 @@ func (s *Service) getThreat(w http.ResponseWriter, r *http.Request) {
 	httpx.WriteJSON(w, http.StatusOK, map[string]any{"threat": t, "events": evs, "remediation_items": items})
 }
 
-// RemediationRef is a remediation item that mitigates a threat (PATHOS
+// RemediationRef is a remediation item that mitigates a threat (Governed Code
 // 3.0 M9 link; the item side is internal/remediation).
 type RemediationRef struct {
 	ID       uuid.UUID `json:"id"`

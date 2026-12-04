@@ -2,7 +2,7 @@
 
 package integration
 
-// PATHOS 3.0 M3: application onboarding, classification, tag framework and
+// Governed Code 3.0 M3: application onboarding, classification, tag framework and
 // lifecycle (docs/user-guide/application-onboarding.md). The central
 // guarantee: onboarding the same repository twice, sequentially or
 // concurrently, never creates a duplicate application, onboarding or
@@ -18,12 +18,12 @@ import (
 
 	"github.com/google/uuid"
 
-	"pathos/internal/auth"
-	"pathos/internal/authz"
-	"pathos/internal/identity"
-	"pathos/internal/inventory"
-	"pathos/internal/org"
-	"pathos/internal/repos"
+	"governedcode/internal/auth"
+	"governedcode/internal/authz"
+	"governedcode/internal/identity"
+	"governedcode/internal/inventory"
+	"governedcode/internal/org"
+	"governedcode/internal/repos"
 )
 
 func setFlag(t *testing.T, name string, on bool) {
@@ -54,7 +54,7 @@ func TestOnboardingNoDuplicatesAndDrafts(t *testing.T) {
 
 	// Flag off: the module looks absent.
 	setFlag(t, "onboarding", false)
-	if code, m := h.do(admin, "POST", "/api/v1/onboarding/match", map[string]any{}); code != 404 || errCode(m) != "PTH-PLAT-1007" {
+	if code, m := h.do(admin, "POST", "/api/v1/onboarding/match", map[string]any{}); code != 404 || errCode(m) != "GC-PLAT-1007" {
 		t.Fatalf("flag off: %d %v", code, m)
 	}
 	setFlag(t, "onboarding", true)
@@ -105,7 +105,7 @@ func TestOnboardingNoDuplicatesAndDrafts(t *testing.T) {
 		other := "Other " + sfx + uuid.NewString()[:4]
 		code, m := h.do(admin, "POST", "/api/v1/onboarding", map[string]any{"mode": "new", "application": map[string]any{"name": other},
 			"repositories": []any{src("999-"+uuid.NewString()[:4], "acme/payments-api", u)}})
-		if code != 409 || errCode(m) != "PTH-ONB-1008" {
+		if code != 409 || errCode(m) != "GC-ONB-1008" {
 			t.Fatalf("second onboarding (%s): %d %v", u, code, m)
 		}
 		if d, _ := m["error"].(map[string]any)["details"].(map[string]any); d == nil || d["application_id"] != appID {
@@ -123,7 +123,7 @@ func TestOnboardingNoDuplicatesAndDrafts(t *testing.T) {
 		t.Fatal(code, other)
 	}
 	if code, m := h.do(admin, "POST", "/api/v1/onboarding", map[string]any{"mode": "link", "application_id": id(other, "id"),
-		"repositories": []any{src("101", "acme/payments-api", "https://github.com/acme/payments-api")}}); code != 409 || errCode(m) != "PTH-ONB-1008" {
+		"repositories": []any{src("101", "acme/payments-api", "https://github.com/acme/payments-api")}}); code != 409 || errCode(m) != "GC-ONB-1008" {
 		t.Fatalf("link of an onboarded repository: %d %v", code, m)
 	}
 	// The match step now reports the onboarding in progress and proposes the application.
@@ -173,7 +173,7 @@ func TestOnboardingNoDuplicatesAndDrafts(t *testing.T) {
 		switch {
 		case c == 201:
 			wins++
-		case c == 409 && (errs[i] == "PTH-ONB-1008" || errs[i] == "PTH-ONB-1011"):
+		case c == 409 && (errs[i] == "GC-ONB-1008" || errs[i] == "GC-ONB-1011"):
 		default:
 			t.Errorf("concurrent onboarding %d: %d %s", i, c, errs[i])
 		}
@@ -191,7 +191,7 @@ func TestOnboardingNoDuplicatesAndDrafts(t *testing.T) {
 		t.Fatal("unique constraint missing on asset_onboardings")
 	}
 
-	// 6. A repository already in PATHOS is linked, never imported again.
+	// 6. A repository already in Governed Code is linked, never imported again.
 	repoID := uuid.Must(uuid.NewV7())
 	if _, err := appPool.Exec(ctx, `INSERT INTO repositories (id, organization_id, scm_connection_id, external_id, full_name, name, url, clone_url,
 		default_branch, languages, hosting_region) VALUES ($1, $2, $3, '103', 'acme/website', 'website', 'https://github.com/acme/website',
@@ -236,7 +236,7 @@ func TestOnboardingNoDuplicatesAndDrafts(t *testing.T) {
 
 	// 7. Drafts: incomplete applications save with status and are listed.
 	code, m = h.do(admin, "POST", "/api/v1/applications/"+webID+"/onboarding/complete", nil)
-	if code != 422 || errCode(m) != "PTH-ONB-1009" || m["error"].(map[string]any)["fields"].(map[string]any)["owner"] == nil {
+	if code != 422 || errCode(m) != "GC-ONB-1009" || m["error"].(map[string]any)["fields"].(map[string]any)["owner"] == nil {
 		t.Fatalf("incomplete save must be refused with the missing fields: %d %v", code, m)
 	}
 	code, m = h.do(admin, "GET", "/api/v1/onboarding", nil)
@@ -290,7 +290,7 @@ func TestOnboardingNoDuplicatesAndDrafts(t *testing.T) {
 		t.Errorf("unknown application type must be rejected: %d %v", code, m)
 	}
 	code, m = h.do(admin, "POST", "/api/v1/applications/"+webID+"/onboarding/complete", nil)
-	if code != 422 || errCode(m) != "PTH-ONB-1010" {
+	if code != 422 || errCode(m) != "GC-ONB-1010" {
 		t.Fatalf("missing mandatory tag category: %d %v", code, m)
 	}
 	code, rule := h.do(admin, "POST", "/api/v1/tag-rules", map[string]any{"name": "PCI scope " + sfx, "tag_id": id(pci, "id"),
@@ -415,7 +415,7 @@ func TestOnboardingNoDuplicatesAndDrafts(t *testing.T) {
 }
 
 // Draft completion never moves a repository out of another application
-// silently: refused by default (PTH-ONB-1012), kept or moved only when the
+// silently: refused by default (GC-ONB-1012), kept or moved only when the
 // request lists it, and every move is audited.
 func TestOnboardingDoesNotMoveRepositoriesSilently(t *testing.T) {
 	ctx := t.Context()
@@ -479,7 +479,7 @@ func TestOnboardingDoesNotMoveRepositoriesSilently(t *testing.T) {
 	r1 := repo("kept")
 	yID := onboard("App Y "+sfx, r1, false)
 	code, m := h.do(admin, "POST", "/api/v1/applications/"+yID+"/onboarding/complete", nil)
-	if code != 409 || errCode(m) != "PTH-ONB-1012" {
+	if code != 409 || errCode(m) != "GC-ONB-1012" {
 		t.Fatalf("silent move must be refused: %d %v", code, m)
 	}
 	conflicts := m["error"].(map[string]any)["details"].(map[string]any)["conflicts"].([]any)

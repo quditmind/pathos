@@ -29,7 +29,7 @@ import (
 // and IPC namespaces, a read-only root filesystem, no capabilities, another
 // UID (10002), no worker token and no proxy settings, and its own cgroup
 // limits (memory, CPU, pids). The two containers share only one volume, the
-// sandbox directory (PATHOS_SANDBOX_DIR, a size-limited tmpfs volume).
+// sandbox directory (GOVERNED_CODE_SANDBOX_DIR, a size-limited tmpfs volume).
 // Docker's own isolation enforces all of this; nothing depends on the
 // repository code cooperating. The agent never needs the Docker socket.
 //
@@ -61,7 +61,7 @@ import (
 // source is copied in.
 
 // SandboxDirEnv names the sandbox directory in both containers.
-const SandboxDirEnv = "PATHOS_SANDBOX_DIR"
+const SandboxDirEnv = "GOVERNED_CODE_SANDBOX_DIR"
 
 // ErrNoSandbox means this worker has no sandbox runner: repository code
 // must not run, and the caller reports the step as skipped.
@@ -94,7 +94,7 @@ var sandboxIDRe = regexp.MustCompile(`^[0-9a-f]{32}$`)
 //	{home}    an empty writable directory (also HOME)
 //
 // The environment is only PATH, LANG, HOME, TMPDIR and Env: never the
-// worker's token, proxy settings or any PATHOS_ variable.
+// worker's token, proxy settings or any GOVERNED_CODE_ variable.
 type UntrustedJob struct {
 	// Source is a local directory copied into {source}: directories,
 	// regular files (mode 0660, 0770 if executable) and symbolic links
@@ -106,7 +106,7 @@ type UntrustedJob struct {
 	Command        string
 	Args           []string
 	// Env entries are KEY=value; PATH, HOME, TMPDIR, LD_*, *_PROXY and
-	// PATHOS_* are not allowed.
+	// GOVERNED_CODE_* are not allowed.
 	Env []string
 	// Dir is the working directory: "source" (default), "tmp" or "home".
 	Dir string
@@ -162,7 +162,7 @@ type sandboxResult struct {
 func (r sandboxResult) mac(key []byte) string {
 	m := hmac.New(sha256.New, key)
 	sum := sha256.Sum256(r.Log)
-	fmt.Fprintf(m, "pathos-sandbox-result\x00%s\x00%d\x00%s\x00%t\x00%t\x00%s\x00%s\x00%x", r.ID, r.ExitCode, r.Signal, r.TimedOut,
+	fmt.Fprintf(m, "governedcode-sandbox-result\x00%s\x00%d\x00%s\x00%t\x00%t\x00%s\x00%s\x00%x", r.ID, r.ExitCode, r.Signal, r.TimedOut,
 		r.Canceled, r.Error, strconv.FormatFloat(r.Seconds, 'f', 3, 64), sum)
 	return hex.EncodeToString(m.Sum(nil))
 }
@@ -401,7 +401,7 @@ func checkUntrustedEnv(env []string) error {
 		k, _, ok := strings.Cut(e, "=")
 		u := strings.ToUpper(k)
 		if !ok || !envKeyRe.MatchString(k) || u == "PATH" || u == "HOME" || u == "TMPDIR" || strings.HasPrefix(u, "LD_") ||
-			strings.HasSuffix(u, "_PROXY") || strings.HasPrefix(u, "PATHOS_") {
+			strings.HasSuffix(u, "_PROXY") || strings.HasPrefix(u, "GOVERNED_CODE_") {
 			return fmt.Errorf("sandbox: env %q is not allowed", k)
 		}
 	}

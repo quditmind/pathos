@@ -1,8 +1,8 @@
 -- +goose Up
--- PATHOS 3.1 M11 reverse engineering, sandbox tier
--- (docs/aspm/PATHOS_REVERSE_ENGINEERING_SANDBOX.md, ADR-014). A dynamic
+-- Governed Code 3.1 M11 reverse engineering, sandbox tier
+-- (docs/aspm/GOVERNED_CODE_REVERSE_ENGINEERING_SANDBOX.md, ADR-014). A dynamic
 -- analysis executes a build artifact inside a throwaway KVM virtual
--- machine (worker-rea-vm and its sandbox runner; never on the PATHOS host
+-- machine (worker-rea-vm and its sandbox runner; never on the Governed Code host
 -- or in a plain container) and records what it did: system calls (strace),
 -- library calls (Frida) and emulated system calls of other architectures
 -- (Qiling). Observed behaviour (network attempts, writes outside the work
@@ -33,7 +33,7 @@ CREATE UNIQUE INDEX scan_jobs_running_target_uq ON scan_jobs (target_id,
 -- Organization settings of the sandbox tier (Configurations > Reverse
 -- engineering tools). Egress is off unless an administrator allows jobs to
 -- opt in; each opt-in is still per job, with a reason, by a user with
--- rea.authorize, and needs the operator's proxy relay (PATHOS_REVM_EGRESS_PROXY).
+-- rea.authorize, and needs the operator's proxy relay (GOVERNED_CODE_REVM_EGRESS_PROXY).
 ALTER TABLE rea_settings
     ADD COLUMN dynamic_tools text[] NOT NULL DEFAULT ARRAY['strace', 'frida', 'qiling']::text[]
         CHECK (dynamic_tools <@ ARRAY['strace', 'frida', 'qiling']::text[]),
@@ -75,7 +75,7 @@ CREATE TABLE rea_dynamic_runs (
     stats              jsonb NOT NULL DEFAULT '{}' CHECK (jsonb_typeof(stats) = 'object' AND pg_column_size(stats) <= 16384),
     -- The end of the sample's output (secrets redacted).
     output             text NOT NULL DEFAULT '' CHECK (length(output) <= 10000),
-    error_code         text NOT NULL DEFAULT '' CHECK (error_code = '' OR error_code ~ '^PTH-[A-Z]+-[0-9]{4}$'),
+    error_code         text NOT NULL DEFAULT '' CHECK (error_code = '' OR error_code ~ '^GC-[A-Z]+-[0-9]{4}$'),
     error              text NOT NULL DEFAULT '' CHECK (length(error) <= 2000),
     requested_by       uuid,
     created_at         timestamptz NOT NULL DEFAULT now(),
@@ -155,7 +155,7 @@ CREATE TABLE rea_dynamic_behaviours (
 );
 CREATE INDEX rea_dynamic_behaviours_run_idx ON rea_dynamic_behaviours (run_id, status);
 
-SELECT pathos_apply_app_grants();
+SELECT governedcode_apply_app_grants();
 
 -- +goose Down
 DROP TABLE IF EXISTS rea_dynamic_behaviours;

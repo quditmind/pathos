@@ -111,7 +111,7 @@ CREATE TABLE ai_review_queue (
 CREATE UNIQUE INDEX ai_review_queue_active_uq ON ai_review_queue (finding_id) WHERE status IN ('queued', 'running');
 CREATE INDEX ai_review_queue_ready_idx ON ai_review_queue (not_before) WHERE status = 'queued';
 
--- Personal API tokens (used by the PATHOS MCP server).
+-- Personal API tokens (used by the Governed Code MCP server).
 CREATE TABLE api_tokens (
     id              uuid PRIMARY KEY,
     organization_id uuid NOT NULL,
@@ -128,7 +128,7 @@ CREATE TABLE api_tokens (
 );
 CREATE INDEX api_tokens_user_idx ON api_tokens (user_id);
 
--- Registry of MCP servers approved for use with PATHOS data.
+-- Registry of MCP servers approved for use with Governed Code data.
 CREATE TABLE mcp_servers (
     id              uuid PRIMARY KEY,
     organization_id uuid NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
@@ -158,7 +158,7 @@ CREATE TABLE mcp_tool_permissions (
     FOREIGN KEY (organization_id, server_id) REFERENCES mcp_servers(organization_id, id) ON DELETE CASCADE
 );
 
-SELECT pathos_apply_app_grants();
+SELECT governedcode_apply_app_grants();
 
 -- +goose Down
 DROP TABLE IF EXISTS mcp_tool_permissions;

@@ -1,14 +1,14 @@
 package diag
 
-// PATHOS 3.0 M9: continuous monitoring, architecture drift, feedback
+// Governed Code 3.0 M9: continuous monitoring, architecture drift, feedback
 // loops, remediation ↔ threat links and compliance exports.
 
 var m9Entries = []Entry{
 	{
-		Code: "PTH-MON-1101", Area: "MON", Category: "validation", Severity: SevInfo, HTTPStatus: 400,
+		Code: "GC-MON-1101", Area: "MON", Category: "validation", Severity: SevInfo, HTTPStatus: 400,
 		Title:          "Invalid monitoring filter",
 		Description:    "A filter of the monitoring feed or drift timeline is not valid (event type, severity, loop, time, limit or cursor).",
-		ConfirmedCause: "The request carries a filter value PATHOS does not accept (named in the message).",
+		ConfirmedCause: "The request carries a filter value Governed Code does not accept (named in the message).",
 		Proven:         true,
 		ProbableCauses: []string{"A bookmarked link with an old or edited filter", "A script that sends a time without a time zone (RFC 3339 is required)"},
 		Impact:         "The feed was not returned.",
@@ -18,7 +18,7 @@ var m9Entries = []Entry{
 		Source:         "internal/monitoring/api.go",
 	},
 	{
-		Code: "PTH-MON-1102", Area: "MON", Category: "validation", Severity: SevInfo, HTTPStatus: 422,
+		Code: "GC-MON-1102", Area: "MON", Category: "validation", Severity: SevInfo, HTTPStatus: 422,
 		Title:          "Invalid monitoring settings",
 		Description:    "The drift alert settings were refused: the minimum severity must be critical, high, medium or low.",
 		ConfirmedCause: "The submitted minimum severity is not one of critical, high, medium or low.",
@@ -30,7 +30,7 @@ var m9Entries = []Entry{
 		Source:         "internal/monitoring/api.go",
 	},
 	{
-		Code: "PTH-MON-1103", Area: "MON", Category: "internal", Severity: SevWarning,
+		Code: "GC-MON-1103", Area: "MON", Category: "internal", Severity: SevWarning,
 		Title:          "Architecture drift could not be computed",
 		Description:    "After a new CodeGraph snapshot was stored, comparing it with the previous snapshot of the repository failed, so no drift record or feed event was written for it.",
 		ConfirmedCause: "The comparison or storing the drift record failed (see the API log line with this code).",
@@ -42,11 +42,11 @@ var m9Entries = []Entry{
 		Source:         "internal/codegraph/drift.go",
 	},
 	{
-		Code: "PTH-MON-1104", Area: "MON", Category: "internal", Severity: SevWarning,
+		Code: "GC-MON-1104", Area: "MON", Category: "internal", Severity: SevWarning,
 		Title:          "A feedback loop step failed",
 		Description:    "A lifecycle feedback loop could not complete its target action: the threat model update, the dependency reassessment (component policies, re-scoring) or queuing a drift alert.",
 		ConfirmedCause: "The step returned an error (see the log line with this code; the feed event says which part failed).",
-		ProbableCauses: []string{"A database error", "A threat model generation error (see PTH-TM codes)"},
+		ProbableCauses: []string{"A database error", "A threat model generation error (see GC-TM codes)"},
 		Impact:         "The source event happened, but its follow-up did not run this time; the next event of the same kind runs it again.",
 		Actions:        []string{"Read the log line for the failing step.", "Run the step by hand: regenerate the threat model, or re-evaluate component policies (they also run hourly)."},
 		Verify:         []string{"The next feed event of the loop shows the follow-up without the failure note."},
@@ -54,7 +54,7 @@ var m9Entries = []Entry{
 		Source:         "internal/feedback/feedback.go",
 	},
 	{
-		Code: "PTH-MON-1105", Area: "MON", Category: "internal", Severity: SevWarning,
+		Code: "GC-MON-1105", Area: "MON", Category: "internal", Severity: SevWarning,
 		Title:          "Monitoring event not recorded",
 		Description:    "A module could not add an event to the monitoring feed, or the yearly feed retention failed.",
 		ConfirmedCause: "Writing or pruning monitoring_events failed (see the log line with this code).",
@@ -63,10 +63,10 @@ var m9Entries = []Entry{
 		Actions:        []string{"Check the log for the error and the database health."},
 		Verify:         []string{"New events appear in Continuous monitoring."},
 		AIHelp:         true,
-		Source:         "internal/monitoring, internal/codegraph, internal/feedback, cmd/pathos (jobs role)",
+		Source:         "internal/monitoring, internal/codegraph, internal/feedback, cmd/governedcode (jobs role)",
 	},
 	{
-		Code: "PTH-REM-1107", Area: "REM", Category: "validation", Severity: SevInfo, HTTPStatus: 422,
+		Code: "GC-REM-1107", Area: "REM", Category: "validation", Severity: SevInfo, HTTPStatus: 422,
 		Title:          "Threat cannot be linked",
 		Description:    "A remediation item can reference a threat only when the item is a threat mitigation and the threat belongs to a threat model of the item's application.",
 		ConfirmedCause: "The threat does not exist or is not visible, belongs to another application, or the item has another kind (named in the message).",
@@ -79,7 +79,7 @@ var m9Entries = []Entry{
 		Source:         "internal/remediation/threats.go",
 	},
 	{
-		Code: "PTH-REP-1101", Area: "REP", Category: "validation", Severity: SevInfo, HTTPStatus: 400,
+		Code: "GC-REP-1101", Area: "REP", Category: "validation", Severity: SevInfo, HTTPStatus: 400,
 		Title:          "Unsupported export format",
 		Description:    "The compliance report export supports the formats json and csv only.",
 		ConfirmedCause: "The format parameter is not json or csv.",
@@ -87,7 +87,7 @@ var m9Entries = []Entry{
 		ProbableCauses: []string{"An edited link or an API client using another format"},
 		Impact:         "No file was produced.",
 		Actions:        []string{"Use format=json or format=csv; print the page for a PDF."},
-		Verify:         []string{"The export downloads with the X-PATHOS-Generated-By header."},
+		Verify:         []string{"The export downloads with the X-GovernedCode-Generated-By header."},
 		Legacy:         []string{"unsupported_format"},
 		Source:         "internal/compliance/service.go",
 	},

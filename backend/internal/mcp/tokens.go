@@ -1,6 +1,6 @@
-// Package mcp provides personal API tokens, the PATHOS MCP server
+// Package mcp provides personal API tokens, the Governed Code MCP server
 // (interactive AI review with the user's own assistant) and the registry
-// of MCP servers approved for use with PATHOS data.
+// of MCP servers approved for use with Governed Code data.
 package mcp
 
 import (
@@ -20,13 +20,13 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"pathos/internal/ai"
-	"pathos/internal/audit"
-	"pathos/internal/authz"
-	"pathos/internal/identity"
-	"pathos/internal/platform/db"
-	"pathos/internal/platform/httpx"
-	"pathos/internal/platform/tenant"
+	"governedcode/internal/ai"
+	"governedcode/internal/audit"
+	"governedcode/internal/authz"
+	"governedcode/internal/identity"
+	"governedcode/internal/platform/db"
+	"governedcode/internal/platform/httpx"
+	"governedcode/internal/platform/tenant"
 )
 
 // Service holds the MCP dependencies.
@@ -39,9 +39,9 @@ type Service struct {
 	PublicURL string
 }
 
-// TokenPrefix identifies PATHOS personal access tokens (and lets secret
+// TokenPrefix identifies Governed Code personal access tokens (and lets secret
 // scanners recognise leaked ones).
-const TokenPrefix = "pathos_pat_"
+const TokenPrefix = "governedcode_pat_"
 
 // ScopeMCP allows use of the MCP endpoint only.
 const ScopeMCP = "mcp"

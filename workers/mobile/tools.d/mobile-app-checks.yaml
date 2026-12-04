@@ -1,4 +1,4 @@
-# PATHOS mobile app checks (workers/mobile/bin/pathos_mobile_checks.py,
+# Governed Code mobile app checks (workers/mobile/bin/governedcode_mobile_checks.py,
 # androguard): Android manifest (debuggable, allowBackup, cleartext traffic,
 # exported components without a permission, minSdkVersion) and signing
 # schemes; iOS Info.plist (App Transport Security exceptions, URL schemes,
@@ -12,7 +12,7 @@ license_spdx: Apache-2.0
 homepage: https://github.com/quditmind/pathos
 family: mobile
 targets: [mobile-app]
-command: /opt/pathos/mobile/bin/pathos-mobile
+command: /opt/governedcode/mobile/bin/governedcode-mobile
 version_args: ["version", "checks"]
 args: ["checks", "{artifact}", "{output}", "{tmp}"]
 timeout: 15m

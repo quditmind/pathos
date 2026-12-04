@@ -18,11 +18,11 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"pathos/internal/audit"
-	"pathos/internal/authz"
-	"pathos/internal/eol"
-	"pathos/internal/platform/httpx"
-	"pathos/internal/tenancy"
+	"governedcode/internal/audit"
+	"governedcode/internal/authz"
+	"governedcode/internal/eol"
+	"governedcode/internal/platform/httpx"
+	"governedcode/internal/tenancy"
 )
 
 // Service exposes feed management and CVE lookups.
@@ -249,7 +249,7 @@ func (s *Service) Fetch(ctx context.Context, feed string, by *[16]byte) (Run, er
 		return Run{}, err
 	}
 	if s.Offline {
-		return Run{}, errors.New("PATHOS runs offline (PATHOS_OFFLINE=true): import the feed from a file instead")
+		return Run{}, errors.New("Governed Code runs offline (GOVERNED_CODE_OFFLINE=true): import the feed from a file instead")
 	}
 	if s.HTTP == nil {
 		return Run{}, errors.New("online feeds are not available in this process")
@@ -267,7 +267,7 @@ func (s *Service) Fetch(ctx context.Context, feed string, by *[16]byte) (Run, er
 	if err != nil {
 		return Run{}, err
 	}
-	req.Header.Set("User-Agent", "PATHOS-ASPM")
+	req.Header.Set("User-Agent", "GovernedCode-ASPM")
 	resp, err := s.HTTP.Do(req)
 	if err != nil {
 		return s.recordFailure(ctx, feed, by, fmt.Errorf("download failed: %w", err))
@@ -362,7 +362,7 @@ func (s *Service) importFeed(w http.ResponseWriter, r *http.Request) {
 	httpx.WriteJSON(w, http.StatusOK, run)
 }
 
-// CVE is the intelligence PATHOS holds about one CVE.
+// CVE is the intelligence Governed Code holds about one CVE.
 type CVE struct {
 	ID       string     `json:"id"`
 	EPSS     *float64   `json:"epss"`
@@ -441,7 +441,7 @@ func (s *Service) RunBackground(ctx context.Context) {
 			for _, f := range due {
 				run, err := s.Fetch(ctx, f, nil)
 				if err != nil {
-					s.Log.Warn("intel feed update failed", "feed", f, "err", err, "error_code", "PTH-SYNC-1020")
+					s.Log.Warn("intel feed update failed", "feed", f, "err", err, "error_code", "GC-SYNC-1020")
 				} else {
 					s.Log.Info("intel feed updated", "feed", f, "records", run.Records, "as_of", run.AsOf)
 				}

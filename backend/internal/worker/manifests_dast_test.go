@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"pathos/internal/scanners"
+	"governedcode/internal/scanners"
 )
 
 // The worker-dast manifests (workers/dast/tools.d). The fixtures in
@@ -81,7 +81,7 @@ func TestDASTManifests(t *testing.T) {
 			t.Errorf("%s: manifest scan types %v, catalog %v", key, got, catalog)
 		}
 		// Every tool runs through dast-run, which confines it to the target.
-		if d.Command != "/opt/pathos/dast/bin/dast-run" || len(d.Args) < 4 || d.Args[1] != "{target_url}" || d.Args[2] != "{output}" ||
+		if d.Command != "/opt/governedcode/dast/bin/dast-run" || len(d.Args) < 4 || d.Args[1] != "{target_url}" || d.Args[2] != "{output}" ||
 			d.Args[3] != "{tmp}" || d.VersionArgs[0] != d.Args[0] || d.VersionArgs[1] != "--version" {
 			t.Errorf("%s: command %s %v", key, d.Command, d.Args)
 		}
@@ -147,7 +147,7 @@ func TestDASTIntrusiveToolsNeedTheFlag(t *testing.T) {
 func TestTargetToolRateLimitEnv(t *testing.T) {
 	dir := t.TempDir()
 	body := "name: rate\ncategory: dast\ncommand: /bin/sh\ntargets: [url]\nnetwork: target\n" +
-		"args: [\"-c\", \"printf '%s %s' \\\"$PATHOS_TARGET_RATE_LIMIT\\\" \\\"$1\\\" > \\\"$0\\\"\", \"{output}\", \"{target_url}\"]\n"
+		"args: [\"-c\", \"printf '%s %s' \\\"$GOVERNED_CODE_TARGET_RATE_LIMIT\\\" \\\"$1\\\" > \\\"$0\\\"\", \"{output}\", \"{target_url}\"]\n"
 	d, err := decodeManifestSpec([]byte(body), false)
 	if err != nil {
 		t.Fatal(err)

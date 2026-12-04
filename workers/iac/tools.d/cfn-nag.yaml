@@ -8,7 +8,7 @@ license_spdx: MIT
 homepage: https://github.com/stelligent/cfn_nag
 family: iac
 targets: [repository]
-command: /opt/pathos/iac/bin/cfn-nag-tree
+command: /opt/governedcode/iac/bin/cfn-nag-tree
 version_args: ["--version"]
 args: ["{source}"]
 ok_exit_codes: [0]

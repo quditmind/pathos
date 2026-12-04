@@ -1,4 +1,4 @@
-// Package parser is the PATHOS worker-fuzz test sample: a length-prefixed
+// Package parser is the Governed Code worker-fuzz test sample: a length-prefixed
 // record parser with a planted bug (it trusts the length byte), found by
 // FuzzParse.
 package parser

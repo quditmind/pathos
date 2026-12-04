@@ -1,7 +1,7 @@
 // Package scanners holds the scanner catalog and turns raw tool output into
 // normalized, fingerprinted findings.
 //
-// The catalog mirrors docs/SCANNER_CATALOG.md. `pathosctl migrate` syncs it
+// The catalog mirrors docs/SCANNER_CATALOG.md. `governedcodectl migrate` syncs it
 // into scanner_catalog. AdapterAvailable marks tools that a shipped worker
 // image runs today; the rest are catalogued but not yet executable.
 package scanners
@@ -14,7 +14,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"pathos/internal/platform/db"
+	"governedcode/internal/platform/db"
 )
 
 // Scanner is one catalog entry.
@@ -59,7 +59,7 @@ type Scanner struct {
 // "misconfiguration" findings come from the framework configuration rules
 // (Opengrep rules tagged misconfiguration), "malware" from ClamAV and
 // "binary" from the binary hardening checks, "eol" from end-of-life dates
-// and "supply-chain" from signature verification. The PATHOS 2.0 scan types
+// and "supply-chain" from signature verification. The Governed Code 2.0 scan types
 // added api (API security), iast, mobile (MAST), fuzz, crypto, cicd (CI/CD
 // pipelines), ai (AI/LLM), runtime, compliance, database and code-quality
 // (code-quality security); configuration scanning keeps misconfiguration.
@@ -135,7 +135,7 @@ var Catalog = []Scanner{
 	s("trufflehog", "TruffleHog", "secrets", "AGPL-3.0", "use", "secrets", note("Verification mode off by default")),
 	s("detect-secrets", "detect-secrets", "secrets", "Apache-2.0", "use", "secrets", format("json")),
 	s("kingfisher", "Kingfisher", "secrets", "Apache-2.0", "use", "secrets"),
-	s(Opengrep, "Opengrep", "sast", "LGPL-2.1", "use", "core", core, home("https://github.com/opengrep/opengrep"), note("Runs the PATHOS rules (baseline, Java and Python taint rules, rule packs) plus administrator rule sets")),
+	s(Opengrep, "Opengrep", "sast", "LGPL-2.1", "use", "core", core, home("https://github.com/opengrep/opengrep"), note("Runs the Governed Code rules (baseline, Java and Python taint rules, rule packs) plus administrator rule sets")),
 	s("semgrep-ce", "Semgrep CE", "sast", "LGPL-2.1", "optional", "lang", note("Registry rules are license-restricted")),
 	s("codeql", "CodeQL", "sast", "LicenseRef-GitHub-CodeQL-Terms", "restricted", "build", build, note("Free only for OSS/research")),
 	s("bandit", "Bandit", "sast", "Apache-2.0", "use", "sast", available, format("json"), home("https://github.com/PyCQA/bandit"),
@@ -185,7 +185,7 @@ var Catalog = []Scanner{
 	s(LicenseCheck, "File licences (licensecheck)", "license", "BSD-3-Clause", "use", "core", core, format("json"), home("https://github.com/google/licensecheck"),
 		note("Built into the worker: SPDX headers and licence texts in source files; files whose licence the licence policy denies or flags for review become findings")),
 	s(ClamAV, "ClamAV (repository content)", "malware", "GPL-2.0-only", "use", "core", available, format("json"), home("https://www.clamav.net"),
-		note("Opt-in: streams every repository file to the clamd service; skipped when PATHOS_CLAMAV_ADDRESS is not set for the worker")),
+		note("Opt-in: streams every repository file to the clamd service; skipped when GOVERNED_CODE_CLAMAV_ADDRESS is not set for the worker")),
 	s(BinaryHardening, "Binary hardening (checksec)", "binary", "Apache-2.0", "use", "core", available, format("json"),
 		note("Built into the worker: PIE, RELRO, stack canaries, NX, FORTIFY_SOURCE, RPATH (ELF), ASLR, DEP, CFG, SafeSEH (PE), Mach-O flags; always runs for build artifacts, optional for repositories")),
 	s("zap", "OWASP ZAP", "dast", "Apache-2.0", "use", "dast", intrusive, note("Targets a URL, not a repository; the active scan is intrusive")),

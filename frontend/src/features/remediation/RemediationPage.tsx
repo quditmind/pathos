@@ -66,7 +66,7 @@ export function DueDate({ item }: { item: Pick<RemediationItem, "due_at" | "due_
 }
 
 /**
- * Remediation workspace (/remediation, PATHOS 3.0 M8): one item per finding
+ * Remediation workspace (/remediation, Governed Code 3.0 M8): one item per finding
  * or group, with owner, due date (from the SLA engine), status, fix PR and
  * the last verification. Server-side filters and sort, saved views, bulk
  * assign / status / due date / priority with confirmation.

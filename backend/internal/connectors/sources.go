@@ -10,7 +10,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"pathos/internal/platform/db"
+	"governedcode/internal/platform/db"
 )
 
 // sourceRow is one live connection of a legacy table, with non-secret
@@ -35,7 +35,7 @@ const (
 var legacyTables = []string{"scm_connections", "ticket_connections", "outbound_webhooks", "runtime_clusters", "registry_connections",
 	"ai_providers", "smtp_settings", "intel_feeds", "secret_validation_settings", tableObjectStore, tableEgressProxy}
 
-// SCM API versions PATHOS uses (shown as metadata).
+// SCM API versions Governed Code uses (shown as metadata).
 var scmAPIVersion = map[string]string{
 	"github": "REST 2022-11-28", "github_enterprise": "REST 2022-11-28", "gitlab": "REST v4", "bitbucket": "REST 2.0",
 	"azure_devops": "REST 7.1", "azure_devops_server": "REST 7.1",
@@ -257,7 +257,7 @@ func listSources(ctx context.Context, q db.Querier, env *Env, orgID uuid.UUID) (
 		eg.Enabled = true
 		eg.Meta["host"] = HostOf(env.EgressProxy)
 	} else {
-		eg.Meta["configured"] = "no (PATHOS_EGRESS_PROXY_URL is not set)"
+		eg.Meta["configured"] = "no (GOVERNED_CODE_EGRESS_PROXY_URL is not set)"
 	}
 	out = append(out, eg)
 	return out, nil

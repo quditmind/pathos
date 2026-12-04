@@ -11,9 +11,9 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"pathos/internal/authz"
-	"pathos/internal/org"
-	"pathos/internal/platform/httpx"
+	"governedcode/internal/authz"
+	"governedcode/internal/org"
+	"governedcode/internal/platform/httpx"
 )
 
 // Service serves a repository's end-of-life view.

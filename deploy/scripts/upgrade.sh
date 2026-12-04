@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Upgrade PATHOS in place with a safety backup.
+# Upgrade Governed Code in place with a safety backup.
 #
 #   deploy/scripts/upgrade.sh [--no-backup] [--pull]
 #
@@ -7,7 +7,7 @@
 #   1. validates the compose configuration
 #   2. takes a backup (deploy/scripts/backup.sh) unless --no-backup
 #   3. builds the images, or pulls signed release images with --pull
-#      (set PATHOS_IMAGE_PREFIX=ghcr.io/quditmind/ and PATHOS_VERSION in .env)
+#      (set GOVERNED_CODE_IMAGE_PREFIX=ghcr.io/quditmind/ and GOVERNED_CODE_VERSION in .env)
 #   4. recreates the services; the one-shot "migrate" service applies new
 #      database migrations before api/jobs/scheduler start
 #   5. waits for every health check and prints the version change
@@ -34,22 +34,22 @@ compose config -q
 
 before_schema="$(schema_version)"
 before_version="$(app_version || echo unknown)"
-log "current: PATHOS ${before_version:-unknown}, schema $before_schema"
+log "current: Governed Code ${before_version:-unknown}, schema $before_schema"
 
 last=""
 if [ "$backup" = 1 ]; then
   if compose ps --status running --services | grep -qx postgres; then
     "$(dirname "$0")/backup.sh"
-    last="$(ls -1d backups/pathos-* | sort | tail -1)"
+    last="$(ls -1d backups/governedcode-* | sort | tail -1)"
   else
     log "postgres is not running; skipping the pre-upgrade backup"
   fi
 fi
 
 if [ "$pull" = 1 ]; then
-  [ -n "$(envval PATHOS_IMAGE_PREFIX)" ] || die "--pull needs PATHOS_IMAGE_PREFIX (e.g. ghcr.io/quditmind/) and PATHOS_VERSION in .env"
-  log "pulling images $(envval PATHOS_IMAGE_PREFIX)*:$(envval PATHOS_VERSION)"
-  # Not --ignore-buildable: every PATHOS image also has a build section.
+  [ -n "$(envval GOVERNED_CODE_IMAGE_PREFIX)" ] || die "--pull needs GOVERNED_CODE_IMAGE_PREFIX (e.g. ghcr.io/quditmind/) and GOVERNED_CODE_VERSION in .env"
+  log "pulling images $(envval GOVERNED_CODE_IMAGE_PREFIX)*:$(envval GOVERNED_CODE_VERSION)"
+  # Not --ignore-buildable: every Governed Code image also has a build section.
   compose pull
 else
   log "building images"
@@ -67,5 +67,5 @@ fi
 
 after_schema="$(schema_version)"
 after_version="$(app_version || echo unknown)"
-log "upgraded: PATHOS ${before_version:-?} -> ${after_version:-?}, schema $before_schema -> $after_schema"
+log "upgraded: Governed Code ${before_version:-?} -> ${after_version:-?}, schema $before_schema -> $after_schema"
 [ -n "$last" ] && log "pre-upgrade backup: $last"

@@ -1,4 +1,4 @@
-# PATHOS continuous integration.
+# Governed Code continuous integration.
 #
 #   backend      gofmt, go vet, unit tests with the race detector, gosec, govulncheck
 #   integration  Go integration tests against PostgreSQL 18 (race detector)
@@ -8,7 +8,7 @@
 #                     (two IDE versions) of ide/jetbrains, built in a pinned JDK container
 #   jetbrains-ui-test opt-in (manual run with jetbrains_ui_test, or a pull request with
 #                     the label jetbrains-ui-test): the plugin in a real IntelliJ IDEA
-#                     under Xvfb, driven by Remote-Robot against a stub PATHOS API
+#                     under Xvfb, driven by Remote-Robot against a stub Governed Code API
 #   revm-engine  the dynamic-analysis launcher and guest init (workers/rea-vm/revm)
 #   stack        builds every image, starts the full Compose stack from a fresh
 #                install, then: smoke test, Playwright browser tests, Trivy on
@@ -69,21 +69,21 @@ jobs:
       - run: go vet ./... && go vet -tags integration ./test/integration/...
       - run: go test -race -count=1 ./...
       # The worker-sca wrapper (stand-in tools; no image needed).
-      - run: python3 -I ../workers/sca/test/test_pathos_sca.py
+      - run: python3 -I ../workers/sca/test/test_governedcode_sca.py
       # The worker-fuzz wrapper (stand-in go binary).
-      - run: python3 -I ../workers/fuzz/test/test_pathos_fuzz.py
+      - run: python3 -I ../workers/fuzz/test/test_governedcode_fuzz.py
       # gosec-tree (stand-in gosec): chunked scans, OOM handling.
       - run: python3 -I ../workers/sast/test/test_gosec_tree.py
       # tflint-tree (stand-in tflint): module errors reported, issues kept.
       - run: python3 -I ../workers/iac/test/test_tflint_tree.py
-      # pathos-ai garak runner (stand-in garak): one failing probe keeps the others.
-      - run: python3 -I ../workers/ai/test/test_pathos_ai.py
+      # governedcode-ai garak runner (stand-in garak): one failing probe keeps the others.
+      - run: python3 -I ../workers/ai/test/test_governedcode_ai.py
       # The CLI (unit-tested above) must build for every release platform.
-      - name: Build the pathos CLI (linux, darwin, windows; amd64, arm64)
+      - name: Build the governedcode CLI (linux, darwin, windows; amd64, arm64)
         run: |
           for os in linux darwin windows; do
             for arch in amd64 arm64; do
-              GOOS=$os GOARCH=$arch CGO_ENABLED=0 go build -trimpath -o /dev/null ./cmd/pathos-cli
+              GOOS=$os GOARCH=$arch CGO_ENABLED=0 go build -trimpath -o /dev/null ./cmd/governedcode-cli
             done
           done
       - name: gosec
@@ -92,7 +92,7 @@ jobs:
         run: go run "golang.org/x/vuln/cmd/govulncheck@${GOVULNCHECK_VERSION}" ./...
 
   # CodeGraph discovery engine (workers/graph/discover: its own Go module,
-  # cgo for tree-sitter) and the PATHOS graph rules.
+  # cgo for tree-sitter) and the Governed Code graph rules.
   graph-engine:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
@@ -143,7 +143,7 @@ jobs:
         run: go run "golang.org/x/vuln/cmd/govulncheck@${GOVULNCHECK_VERSION}" ./...
 
   # Dynamic-analysis launcher and guest init (workers/rea-vm/revm: its own
-  # Go module, PATHOS 3.1 M11).
+  # Go module, Governed Code 3.1 M11).
   revm-engine:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
@@ -192,7 +192,7 @@ jobs:
           cache-dependency-path: backend/go.sum
       - run: go test -race -count=1 -tags integration ./test/integration/...
         env:
-          PATHOS_TEST_DATABASE_URL: postgres://postgres:it@localhost:5432/postgres?sslmode=disable
+          GOVERNED_CODE_TEST_DATABASE_URL: postgres://postgres:it@localhost:5432/postgres?sslmode=disable
 
   frontend:
     runs-on: ubuntu-24.04
@@ -240,7 +240,7 @@ jobs:
       - run: node ../../scripts/npm-audit-gate.mjs
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: pathos-vscode-vsix
+          name: governedcode-vscode-vsix
           path: ide/vscode/*.vsix
           if-no-files-found: error
           retention-days: 14
@@ -261,7 +261,7 @@ jobs:
       # to cached files.
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: ~/.cache/pathos-gradle
+          path: ~/.cache/governedcode-gradle
           key: jetbrains-gradle-${{ hashFiles('ide/jetbrains/gradle/verification-metadata.xml', 'ide/jetbrains/gradle/wrapper/gradle-wrapper.properties', 'ide/jetbrains/*.gradle.kts', 'ide/jetbrains/gradle.properties') }}
           restore-keys: jetbrains-gradle-
       - name: Build, test and package
@@ -271,7 +271,7 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
-          name: pathos-jetbrains-reports
+          name: governedcode-jetbrains-reports
           path: |
             ide/jetbrains/build/reports/tests/
             ide/jetbrains/build/reports/pluginVerifier/
@@ -279,7 +279,7 @@ jobs:
           retention-days: 7
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: pathos-jetbrains-plugin
+          name: governedcode-jetbrains-plugin
           path: ide/jetbrains/build/distributions/*.zip
           if-no-files-found: error
           retention-days: 14
@@ -297,17 +297,17 @@ jobs:
       # Own cache key: this job also holds the Remote-Robot server plugin and client.
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: ~/.cache/pathos-gradle
+          path: ~/.cache/governedcode-gradle
           key: jetbrains-ui-gradle-${{ hashFiles('ide/jetbrains/gradle/verification-metadata.xml', 'ide/jetbrains/gradle/wrapper/gradle-wrapper.properties', 'ide/jetbrains/*.gradle.kts', 'ide/jetbrains/gradle.properties') }}
           restore-keys: |
             jetbrains-ui-gradle-
             jetbrains-gradle-
-      - name: UI test in IntelliJ IDEA (Xvfb, Remote-Robot, stub PATHOS API)
+      - name: UI test in IntelliJ IDEA (Xvfb, Remote-Robot, stub Governed Code API)
         run: scripts/jetbrains-ui-test.sh
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
-          name: pathos-jetbrains-ui-test
+          name: governedcode-jetbrains-ui-test
           path: |
             ide/jetbrains/build/reports/ui-test/
             ide/jetbrains/build/reports/tests/uiTest/
@@ -323,22 +323,22 @@ jobs:
         with:
           persist-credentials: false
       - name: Fresh install (.env with generated secrets)
-        run: PATHOS_BOOTSTRAP_ADMIN_EMAIL=admin@example.com ./deploy/scripts/install.sh
+        run: GOVERNED_CODE_BOOTSTRAP_ADMIN_EMAIL=admin@example.com ./deploy/scripts/install.sh
       - name: Build images
         # Family worker images are opt-in profiles; build them too so the
         # image scan covers them.
         env:
-          PATHOS_COMMIT: ${{ github.sha }}
+          GOVERNED_CODE_COMMIT: ${{ github.sha }}
         run: docker compose --profile sast --profile iac --profile sca --profile dast --profile mobile --profile binary --profile ai --profile fuzz --profile graph --profile rea --profile rea-vm build
       - name: Fuzz sandbox isolation (malicious harness in the built image)
-        run: workers/fuzz/test/sandbox-e2e.sh pathos-worker-fuzz:dev
+        run: workers/fuzz/test/sandbox-e2e.sh governedcode-worker-fuzz:dev
       - name: Reverse-engineering sandbox (own C, Go and firmware builds analysed in the built image; isolation probe)
-        run: workers/rea/test/rea-e2e.sh pathos-worker-rea:dev
+        run: workers/rea/test/rea-e2e.sh governedcode-worker-rea:dev
       # Dynamic analysis (M11) boots a real KVM VM, so it needs /dev/kvm. The
       # standard ubuntu-24.04 runners are expected to expose it (the udev
       # rule makes it usable by the runner's containers); where a runner
       # has no KVM the script prints SKIP and passes, unless the
-      # repository variable PATHOS_REQUIRE_KVM is "1".
+      # repository variable GOVERNED_CODE_REQUIRE_KVM is "1".
       - name: Enable KVM for containers (if the runner has it)
         run: |
           if [ -e /dev/kvm ]; then
@@ -350,8 +350,8 @@ jobs:
           fi
       - name: Dynamic-analysis sandbox (in-repo probes run in the KVM VM; no-KVM and tampered-image refusals; escape checks)
         env:
-          REVM_E2E_SKIP_EXIT: ${{ vars.PATHOS_REQUIRE_KVM == '1' && '1' || '0' }}
-        run: workers/rea-vm/test/revm-e2e.sh pathos-worker-rea-vm:dev
+          REVM_E2E_SKIP_EXIT: ${{ vars.GOVERNED_CODE_REQUIRE_KVM == '1' && '1' || '0' }}
+        run: workers/rea-vm/test/revm-e2e.sh governedcode-worker-rea-vm:dev
       - name: Start the stack
         run: docker compose up -d --wait --wait-timeout 600
       - name: Smoke test
@@ -363,7 +363,7 @@ jobs:
       # it). seed-e2e-app.py seeds an application holding this repository
       # (git archive HEAD, ~11 MB zip); e2e.sh then passes E2E_CODEGRAPH_APP
       # to codegraph.spec.ts, and threatmodels.spec.ts runs because a graph
-      # worker is online. Discovery of the PATHOS tree takes ~30 s on 2 CPUs
+      # worker is online. Discovery of the Governed Code tree takes ~30 s on 2 CPUs
       # / 1 GiB; the whole addition is estimated at +3-5 min (CONTRIBUTING.md,
       # Tests).
       - name: Start the CodeGraph and reverse-engineering workers
@@ -378,14 +378,14 @@ jobs:
       - name: Image scan (Trivy) and DAST baseline (ZAP)
         run: scripts/security-scan.sh --no-code
         env:
-          PATHOS_REQUIRE_FAMILY_IMAGES: "1"
+          GOVERNED_CODE_REQUIRE_FAMILY_IMAGES: "1"
       # Active, authenticated scan of every API endpoint. It modifies data, so
       # it runs on this disposable stack only, and not on pull requests (they
       # get the passive baseline). Runs on main, releases, weekly and manually.
       - name: Authenticated DAST (ZAP API scan)
         if: github.event_name != 'pull_request'
         run: |
-          PATHOS_RATE_LIMIT_SCALE=0 docker compose up -d --wait api
+          GOVERNED_CODE_RATE_LIMIT_SCALE=0 docker compose up -d --wait api
           scripts/dast.sh --destructive-ok --minutes 20
       - name: Service logs
         if: failure()

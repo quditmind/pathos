@@ -13,7 +13,7 @@ type CVSS struct {
 	Version string            // "3.0", "3.1" or "4.0"
 	Metrics map[string]string // metric -> value
 	// Score is computed for CVSS 3.x base vectors. CVSS 4.0 scores come
-	// from the analyst (FIRST calculator); PATHOS validates the vector.
+	// from the analyst (FIRST calculator); Governed Code validates the vector.
 	Score *float64
 }
 
@@ -134,7 +134,7 @@ func cvss3BaseScore(m map[string]string) float64 {
 	return roundUp1(math.Min(impact+expl, 10))
 }
 
-// SeverityForScore maps a CVSS score to a PATHOS severity (CVSS "None"
+// SeverityForScore maps a CVSS score to a Governed Code severity (CVSS "None"
 // maps to info).
 func SeverityForScore(s float64) string {
 	switch {

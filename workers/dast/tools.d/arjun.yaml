@@ -12,7 +12,7 @@ license_spdx: AGPL-3.0-only
 homepage: https://github.com/s0md3v/Arjun
 family: dast
 targets: [url]
-command: /opt/pathos/dast/bin/dast-run
+command: /opt/governedcode/dast/bin/dast-run
 version_args: ["arjun", "--version"]
 args: ["arjun", "{target_url}", "{output}", "{tmp}"]
 ok_exit_codes: [0]

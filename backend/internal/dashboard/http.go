@@ -14,10 +14,10 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"pathos/internal/authz"
-	"pathos/internal/org"
-	"pathos/internal/platform/httpx"
-	"pathos/internal/rollup"
+	"governedcode/internal/authz"
+	"governedcode/internal/org"
+	"governedcode/internal/platform/httpx"
+	"governedcode/internal/rollup"
 )
 
 // Handlers serves /api/v1/dashboard/*.

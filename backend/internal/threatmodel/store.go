@@ -12,8 +12,8 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"pathos/internal/platform/db"
-	"pathos/internal/threatmodel/frameworks"
+	"governedcode/internal/platform/db"
+	"governedcode/internal/threatmodel/frameworks"
 )
 
 // Person is a user reference.
@@ -67,7 +67,7 @@ type Counts struct {
 	Unverified        int            `json:"unverified"`
 	WithoutMitigation int            `json:"without_mitigation"`
 	// AIPending counts AI-suggested threats no person has accepted yet
-	// (PATHOS 3.0 M7); they block submission.
+	// (Governed Code 3.0 M7); they block submission.
 	AIPending int `json:"ai_pending"`
 }
 

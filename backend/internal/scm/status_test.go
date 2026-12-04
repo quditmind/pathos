@@ -30,7 +30,7 @@ func TestSetCommitStatus(t *testing.T) {
 		_, _ = w.Write([]byte(`{}`))
 	})
 	ctx := context.Background()
-	st := CommitStatus{State: CommitFailure, Context: "PATHOS / security", Description: strings.Repeat("x", 200), TargetURL: "https://pathos.example/pr/1"}
+	st := CommitStatus{State: CommitFailure, Context: "Governed Code / security", Description: strings.Repeat("x", 200), TargetURL: "https://governedcode.example/pr/1"}
 	ref := RepoRef{ExternalID: "7", FullName: "acme/api", Project: "acme"}
 	for _, cfg := range []Config{
 		{Provider: GitHub, BaseURL: srv.URL, AuthType: AuthPAT, Secret: []byte("t")},
@@ -65,13 +65,13 @@ func TestSetCommitStatus(t *testing.T) {
 		}
 	}
 	check("/repos/acme/api/statuses/"+sha, "state", "failure")
-	check("/repos/acme/api/statuses/"+sha, "context", "PATHOS / security")
+	check("/repos/acme/api/statuses/"+sha, "context", "Governed Code / security")
 	if d := got["/repos/acme/api/statuses/"+sha]["description"].(string); len([]rune(d)) != 140 {
 		t.Errorf("description clipped to 140: %d", len([]rune(d)))
 	}
 	check("/api/v4/projects/7/statuses/"+sha, "state", "failed")
 	check("/repositories/acme/api/commit/"+sha+"/statuses/build", "state", "FAILED")
-	check("/repositories/acme/api/commit/"+sha+"/statuses/build", "url", "https://pathos.example/pr/1")
+	check("/repositories/acme/api/commit/"+sha+"/statuses/build", "url", "https://governedcode.example/pr/1")
 	var azure string
 	for p := range got {
 		if strings.Contains(p, "/_apis/git/repositories/") && strings.HasSuffix(p, "/commits/"+sha+"/statuses") {

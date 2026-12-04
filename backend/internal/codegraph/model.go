@@ -1,10 +1,10 @@
-// Package codegraph is the CodeGraph store, service and API (PATHOS 3.0
-// M4, docs/aspm/PATHOS_CODEGRAPH_ARCHITECTURE.md).
+// Package codegraph is the CodeGraph store, service and API (Governed Code 3.0
+// M4, docs/aspm/GOVERNED_CODE_CODEGRAPH_ARCHITECTURE.md).
 //
 // A discovery job (the pathos-graph tool in the worker-graph family image,
 // run as a scan execution with trigger "codegraph") uploads a graph
-// document (schema pathos.codegraph/v1). The API validates it, adds the
-// ownership layer (application → repository, from the PATHOS inventory),
+// document (schema governedcode.codegraph/v1). The API validates it, adds the
+// ownership layer (application → repository, from the Governed Code inventory),
 // observed runtime edges (Kubernetes runtime context) and the open findings
 // of the repository (attached by file and line), and stores it as one
 // snapshot per application, repository and commit in PostgreSQL (ADR-004).
@@ -23,10 +23,10 @@ import (
 )
 
 // Schema is the discovery document schema this package accepts.
-const Schema = "pathos.codegraph/v1"
+const Schema = "governedcode.codegraph/v1"
 
 // ExportSchema is the schema of GET .../export?format=json.
-const ExportSchema = "pathos.codegraph.export/v1"
+const ExportSchema = "governedcode.codegraph.export/v1"
 
 // Node types of the engine ↔ UI contract.
 var NodeTypes = []string{"repository", "module", "file", "function", "class", "route", "api_operation", "datastore", "queue",
@@ -49,7 +49,7 @@ const (
 // EvidenceTypes lists the three evidence types, strongest first.
 var EvidenceTypes = []string{EvidenceVerified, EvidenceObserved, EvidenceAIInferred}
 
-// Evidence reference kinds. registry (an inventory record of PATHOS, the
+// Evidence reference kinds. registry (an inventory record of Governed Code, the
 // ownership layer) extends the contract's file_line|sbom|scan|runtime|ai_record.
 var RefKinds = []string{"file_line", "sbom", "scan", "registry", "runtime", "ai_record"}
 
@@ -74,7 +74,7 @@ func evidenceRank(e string) int {
 	return len(EvidenceTypes)
 }
 
-// Doc is a discovery document (pathos.codegraph/v1).
+// Doc is a discovery document (governedcode.codegraph/v1).
 type Doc struct {
 	Schema    string            `json:"schema"`
 	Generator map[string]string `json:"generator"`
@@ -125,7 +125,7 @@ const (
 )
 
 // ValidationError is a discovery document that cannot be stored
-// (PTH-DISC-1004).
+// (GC-DISC-1004).
 type ValidationError struct{ Msg string }
 
 func (e *ValidationError) Error() string { return "invalid CodeGraph document: " + e.Msg }
@@ -212,7 +212,7 @@ func Validate(d *Doc) error {
 		if e.Evidence != EvidenceVerified {
 			// Discovery is static: observed edges come from the runtime
 			// context and AI-inferred ones from AI evidence records, both
-			// added by PATHOS, never by the document.
+			// added by Governed Code, never by the document.
 			return invalid("edge %s→%s: evidence %q, discovery produces verified edges only", e.Source, e.Target, e.Evidence)
 		}
 		if len(e.EvidenceRefs) == 0 {

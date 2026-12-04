@@ -141,7 +141,7 @@ Response `202`: the new execution. Errors: `409 conflict` (wrong status, reposit
 
 ### Evaluate the security gate
 
-`GET /api/v1/scans/{id}/gate` — whether an execution passes the security gate, for CI pipelines (the [`pathos gate`](../user-guide/ci-cd-integration.md) command calls it). Permission `scans.read` on the repository. Session or API token (`api:read` is enough). Read-only.
+`GET /api/v1/scans/{id}/gate` — whether an execution passes the security gate, for CI pipelines (the [`governedcode gate`](../user-guide/ci-cd-integration.md) command calls it). Permission `scans.read` on the repository. Session or API token (`api:read` is enough). Read-only.
 
 | Parameter | Default | Description |
 |---|---|---|

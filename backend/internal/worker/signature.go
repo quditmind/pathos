@@ -9,7 +9,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"pathos/internal/scanners"
+	"governedcode/internal/scanners"
 )
 
 // Sigstore signature and attestation verification of image and artifact
@@ -80,7 +80,7 @@ func verifySignature(ctx context.Context, run runner, offline bool, in RunInput,
 		return rep
 	}
 	if offline && sc.Mode == "keyless" {
-		return fail("skipped", "keyless verification needs the Sigstore public-good infrastructure (Fulcio, Rekor, TUF); PATHOS runs offline. Use key-based verification")
+		return fail("skipped", "keyless verification needs the Sigstore public-good infrastructure (Fulcio, Rekor, TUF); Governed Code runs offline. Use key-based verification")
 	}
 	var flags []string
 	switch sc.Mode {

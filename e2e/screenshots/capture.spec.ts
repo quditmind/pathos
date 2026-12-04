@@ -85,7 +85,7 @@ function shooter(page: Page, ctx: Ctx) {
 }
 
 test("capture user guide screenshots", async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem("pathos-theme", "light"));
+  await page.addInitScript(() => localStorage.setItem("governedcode-theme", "light"));
   await page.goto("/");
   const meRes = await (await page.request.get("/api/v1/me")).json();
   const ctx: Ctx = { email: meRes.user.email, userId: meRes.user.id };
@@ -129,9 +129,9 @@ test("capture user guide screenshots", async ({ page }) => {
     await dlg.getByLabel("Business unit").selectOption({ label: "Payments" });
     await dlg.getByLabel("Criticality").selectOption("high");
     const owner = dlg.getByLabel("Owner", { exact: true });
-    if (await owner.count()) await selectMatching(owner, /PATHOS/);
+    if (await owner.count()) await selectMatching(owner, /Governed Code/);
     const sec = dlg.getByLabel("Security owner");
-    if (await sec.count()) await selectMatching(sec, /PATHOS/);
+    if (await sec.count()) await selectMatching(sec, /Governed Code/);
     await shot.el("application-new", dlg);
     await dlg.getByRole("button", { name: "Create" }).click();
     await expect(dlg).toHaveCount(0);
@@ -173,9 +173,9 @@ test("capture user guide screenshots", async ({ page }) => {
     // Business ownership
     await next();
     await expect(page.getByRole("heading", { name: "Business ownership" })).toBeVisible();
-    await pick(page, "Business owner", "PATHOS");
-    await pick(page, "Technical owner", "PATHOS");
-    await pick(page, "Application owner", "PATHOS");
+    await pick(page, "Business owner", "Governed Code");
+    await pick(page, "Technical owner", "Governed Code");
+    await pick(page, "Application owner", "Governed Code");
     await page.getByLabel("Business unit").selectOption({ label: "Payments" });
     await page.getByLabel("Cost centre").fill("CC-4711");
     await shot.el("wizard-ownership", wizard, { height: 1100 });
@@ -330,7 +330,7 @@ test("capture user guide screenshots", async ({ page }) => {
       ["Azure DevOps Services", "connect-azure-devops-methods"],
     ] as const) {
       await cdlg.getByRole("button", { name: new RegExp(`^${label}\\b`) }).first().click();
-      await expect(cdlg.getByText(/How PATHOS authenticates to/)).toBeVisible();
+      await expect(cdlg.getByText(/How Governed Code authenticates to/)).toBeVisible();
       await shot.el(file, cdlg, { height: 1100 });
       if (label === "GitHub") {
         await cdlg.getByRole("radio").first().check();

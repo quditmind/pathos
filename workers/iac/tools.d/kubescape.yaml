@@ -13,7 +13,7 @@ license_spdx: Apache-2.0
 homepage: https://github.com/kubescape/kubescape
 family: iac
 targets: [repository]
-command: /opt/pathos/iac/bin/kubescape-scan
+command: /opt/governedcode/iac/bin/kubescape-scan
 version_args: ["--version"]
 args: ["{source}", "{output}"]
 ok_exit_codes: [0]

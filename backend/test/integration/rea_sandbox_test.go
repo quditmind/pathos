@@ -12,8 +12,8 @@ import (
 
 	"github.com/google/uuid"
 
-	"pathos/internal/authz"
-	"pathos/internal/rea"
+	"governedcode/internal/authz"
+	"governedcode/internal/rea"
 )
 
 // revmDocument is pathos-revm output (test data shaped like a real run of
@@ -30,7 +30,7 @@ func revmDocument(sha, accel string) []byte {
 	doc := map[string]any{"schema": rea.DynamicSchema, "artifact_sha256": sha,
 		"vm": map[string]any{"accel": accel, "qemu": "10.0.13", "memory_mb": 2048, "vcpus": 1, "duration_ms": 900, "exit": "poweroff",
 			"network": "none", "image_version": "3.1.0-1", "kernel_sha256": strings.Repeat("a", 64), "rootfs_sha256": strings.Repeat("b", 64)},
-		"guest": map[string]any{"schema": "pathos.rea.dynamic.guest/v1", "artifact_sha256": sha, "image_version": "3.1.0-1", "kernel": "6.12.120",
+		"guest": map[string]any{"schema": "governedcode.rea.dynamic.guest/v1", "artifact_sha256": sha, "image_version": "3.1.0-1", "kernel": "6.12.120",
 			"sample": map[string]any{"format": "elf", "arch": "x86_64", "linkage": "dynamic"},
 			"runs":   []map[string]any{{"tool": "strace", "status": "ok", "exit_code": 0, "duration_ms": 300, "events": 7}},
 			"events": []map[string]any{
@@ -61,7 +61,7 @@ func TestReverseEngineeringSandbox(t *testing.T) {
 	setFlag(t, rea.Flag, true)
 	setFlag(t, rea.SandboxFlag, false)
 	t.Cleanup(func() { setFlag(t, rea.Flag, false); setFlag(t, rea.SandboxFlag, false) })
-	if code, b := h.user(admin, "GET", "/api/v1/rea/sandbox/health", nil); code != 404 || !strings.Contains(fmt.Sprint(b), "PTH-PLAT-1007") {
+	if code, b := h.user(admin, "GET", "/api/v1/rea/sandbox/health", nil); code != 404 || !strings.Contains(fmt.Sprint(b), "GC-PLAT-1007") {
 		t.Fatalf("sandbox flag off: %d %v", code, b)
 	}
 	setFlag(t, rea.SandboxFlag, true)
@@ -78,7 +78,7 @@ func TestReverseEngineeringSandbox(t *testing.T) {
 
 	// --- untrusted: refused and audited, nothing queued ---------------------------
 	code, out := h.user(admin, "POST", "/api/v1/rea/dynamic-runs", map[string]any{"target_id": tid})
-	if code != 403 || !strings.Contains(fmt.Sprint(out), "PTH-REA-1001") {
+	if code != 403 || !strings.Contains(fmt.Sprint(out), "GC-REA-1001") {
 		t.Fatalf("an untrusted artifact must never be executed: %d %v", code, out)
 	}
 	var n int
@@ -98,7 +98,7 @@ func TestReverseEngineeringSandbox(t *testing.T) {
 	if _, err := appPool.Exec(ctx, `UPDATE workers SET last_seen_at = now() - interval '1 hour' WHERE scanners ? 'pathos-revm'`); err != nil {
 		t.Fatal(err)
 	}
-	if code, out := h.user(admin, "POST", "/api/v1/rea/dynamic-runs", map[string]any{"target_id": tid}); code != 409 || !strings.Contains(fmt.Sprint(out), "PTH-REA-1017") {
+	if code, out := h.user(admin, "POST", "/api/v1/rea/dynamic-runs", map[string]any{"target_id": tid}); code != 409 || !strings.Contains(fmt.Sprint(out), "GC-REA-1017") {
 		t.Fatalf("no sandbox worker: %d %v", code, out)
 	}
 	// A static-tier worker does not count.
@@ -110,10 +110,10 @@ func TestReverseEngineeringSandbox(t *testing.T) {
 		"scanners": map[string]string{"pathos-revm": "pathos-revm test; kvm no; guest 3.1.0-1; kernel 6.12.120; strace 6.1"}})
 	vmToken := vreg["token"].(string)
 	code, hl := h.user(viewer, "GET", "/api/v1/rea/sandbox/health", nil)
-	if code != 200 || hl["worker_online"] != true || hl["kvm_available"] != false || hl["problem_code"] != "PTH-REA-1013" || hl["guest_image_version"] != "3.1.0-1" {
+	if code != 200 || hl["worker_online"] != true || hl["kvm_available"] != false || hl["problem_code"] != "GC-REA-1013" || hl["guest_image_version"] != "3.1.0-1" {
 		t.Fatalf("health without kvm: %d %v", code, hl)
 	}
-	if code, out := h.user(admin, "POST", "/api/v1/rea/dynamic-runs", map[string]any{"target_id": tid}); code != 409 || !strings.Contains(fmt.Sprint(out), "PTH-REA-1013") {
+	if code, out := h.user(admin, "POST", "/api/v1/rea/dynamic-runs", map[string]any{"target_id": tid}); code != 409 || !strings.Contains(fmt.Sprint(out), "GC-REA-1013") {
 		t.Fatalf("no kvm must be refused: %d %v", code, out)
 	}
 	_, vreg = h.worker(bootstrap, "POST", "/internal/worker/v1/register", map[string]any{"name": vmName, "family": "rea-vm",
@@ -129,7 +129,7 @@ func TestReverseEngineeringSandbox(t *testing.T) {
 		t.Errorf("executing needs rea.execute: %d", code)
 	}
 	if code, out := h.user(admin, "POST", "/api/v1/rea/dynamic-runs", map[string]any{"target_id": tid, "egress": true,
-		"egress_reason": "needs its licence server"}); code != 409 || !strings.Contains(fmt.Sprint(out), "PTH-REA-1016") {
+		"egress_reason": "needs its licence server"}); code != 409 || !strings.Contains(fmt.Sprint(out), "GC-REA-1016") {
 		t.Errorf("egress is off by default: %d %v", code, out)
 	}
 	if code, _ := h.user(analyst, "PUT", "/api/v1/rea/sandbox/settings", map[string]any{"tools": []string{"strace"}, "memory_mb": 2048, "vcpus": 1,
@@ -142,7 +142,7 @@ func TestReverseEngineeringSandbox(t *testing.T) {
 		t.Fatalf("sandbox settings: %d %v", code, sst)
 	}
 	if code, out := h.user(admin, "POST", "/api/v1/rea/dynamic-runs", map[string]any{"target_id": tid, "egress": true, "egress_reason": "short"}); code != 422 ||
-		!strings.Contains(fmt.Sprint(out), "PTH-REA-1016") {
+		!strings.Contains(fmt.Sprint(out), "GC-REA-1016") {
 		t.Errorf("egress without a reason: %d %v", code, out)
 	}
 	if _, err := appPool.Exec(ctx, `UPDATE rea_settings SET dynamic_egress_allowed = false WHERE organization_id = $1`, orgID); err != nil {
@@ -258,19 +258,19 @@ func TestReverseEngineeringSandbox(t *testing.T) {
 	h.worker(vmToken, "POST", "/internal/worker/v1/jobs/"+j2+"/results", map[string]any{"scanner": "pathos-revm", "version": "test",
 		"status": "succeeded", "duration_ms": 1, "output_gzip": gzB64(revmDocument(sha, "tcg"))})
 	h.worker(vmToken, "POST", "/internal/worker/v1/jobs/"+j2+"/complete", map[string]any{"status": "succeeded"})
-	if _, g := h.user(admin, "GET", "/api/v1/rea/dynamic-runs/"+r2, nil); g["status"] != "failed" || g["error_code"] != "PTH-REA-1005" {
+	if _, g := h.user(admin, "GET", "/api/v1/rea/dynamic-runs/"+r2, nil); g["status"] != "failed" || g["error_code"] != "GC-REA-1005" {
 		t.Errorf("a non-KVM result: %v", g)
 	}
 	_ = appPool.QueryRow(ctx, `SELECT count(*) FROM rea_dynamic_events WHERE run_id = $1`, r2).Scan(&n)
 	if n != 0 {
 		t.Errorf("a refused document stored events: %d", n)
 	}
-	// The worker's PTH code reaches the run (no KVM in the runner).
+	// The worker's GC code reaches the run (no KVM in the runner).
 	r3, j3 := runAgain()
 	h.worker(vmToken, "POST", "/internal/worker/v1/jobs/"+j3+"/results", map[string]any{"scanner": "pathos-revm", "version": "test",
-		"status": "failed", "duration_ms": 1, "error": "PTH-REA-1013: KVM is not available in the sandbox runner; the artifact was not executed"})
+		"status": "failed", "duration_ms": 1, "error": "GC-REA-1013: KVM is not available in the sandbox runner; the artifact was not executed"})
 	h.worker(vmToken, "POST", "/internal/worker/v1/jobs/"+j3+"/complete", map[string]any{"status": "failed", "error": "pathos-revm failed"})
-	if _, g := h.user(admin, "GET", "/api/v1/rea/dynamic-runs/"+r3, nil); g["status"] != "failed" || g["error_code"] != "PTH-REA-1013" {
+	if _, g := h.user(admin, "GET", "/api/v1/rea/dynamic-runs/"+r3, nil); g["status"] != "failed" || g["error_code"] != "GC-REA-1013" {
 		t.Errorf("a no-KVM failure: %v", g)
 	}
 	code, list := h.user(viewer, "GET", "/api/v1/rea/dynamic-runs?target_id="+tid, nil)

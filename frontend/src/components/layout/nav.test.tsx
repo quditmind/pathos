@@ -157,7 +157,7 @@ describe("sidebar regroup (prompt §5)", () => {
   });
 
   it("CodeGraph items are links only while the codegraph flag is on", async () => {
-    mockApi({ "GET /api/v1/meta": () => ({ product: "PATHOS", vendor: "Quditmind", version: "dev", feature_flags: { codegraph: true } }) });
+    mockApi({ "GET /api/v1/meta": () => ({ product: "Governed Code", vendor: "Quditmind", version: "dev", feature_flags: { codegraph: true } }) });
     renderApp(
       <AppShell>
         <div />
@@ -170,7 +170,7 @@ describe("sidebar regroup (prompt §5)", () => {
   });
 
   it("CodeGraph items stay disabled roadmap items while the flag is off", async () => {
-    mockApi({ "GET /api/v1/meta": () => ({ product: "PATHOS", vendor: "Quditmind", version: "dev", feature_flags: { codegraph: false } }) });
+    mockApi({ "GET /api/v1/meta": () => ({ product: "Governed Code", vendor: "Quditmind", version: "dev", feature_flags: { codegraph: false } }) });
     renderApp(
       <AppShell>
         <div />
@@ -202,7 +202,7 @@ describe("sidebar regroup (prompt §5)", () => {
   });
 
   it("enables flagged items only when their flag is on", async () => {
-    mockApi({ "GET /api/v1/meta": () => ({ product: "PATHOS", vendor: "Quditmind", version: "dev", feature_flags: { onboarding: true, lifecycle_overview: false } }) });
+    mockApi({ "GET /api/v1/meta": () => ({ product: "Governed Code", vendor: "Quditmind", version: "dev", feature_flags: { onboarding: true, lifecycle_overview: false } }) });
     renderApp(
       <AppShell>
         <div />
@@ -216,7 +216,7 @@ describe("sidebar regroup (prompt §5)", () => {
   });
 
   it("Threat models is a link only while the threat_models flag is on", async () => {
-    mockApi({ "GET /api/v1/meta": () => ({ product: "PATHOS", vendor: "Quditmind", version: "dev", feature_flags: { threat_models: true } }) });
+    mockApi({ "GET /api/v1/meta": () => ({ product: "Governed Code", vendor: "Quditmind", version: "dev", feature_flags: { threat_models: true } }) });
     renderApp(
       <AppShell>
         <div />
@@ -228,7 +228,7 @@ describe("sidebar regroup (prompt §5)", () => {
   });
 
   it("reverse-engineering items are links only while the reverse_engineering flag is on", async () => {
-    mockApi({ "GET /api/v1/meta": () => ({ product: "PATHOS", vendor: "Quditmind", version: "dev", feature_flags: { reverse_engineering: true } }) });
+    mockApi({ "GET /api/v1/meta": () => ({ product: "Governed Code", vendor: "Quditmind", version: "dev", feature_flags: { reverse_engineering: true } }) });
     renderApp(
       <AppShell>
         <div />
@@ -241,7 +241,7 @@ describe("sidebar regroup (prompt §5)", () => {
   });
 
   it("reverse-engineering items stay disabled roadmap items while the flag is off", async () => {
-    mockApi({ "GET /api/v1/meta": () => ({ product: "PATHOS", vendor: "Quditmind", version: "dev", feature_flags: { reverse_engineering: false } }) });
+    mockApi({ "GET /api/v1/meta": () => ({ product: "Governed Code", vendor: "Quditmind", version: "dev", feature_flags: { reverse_engineering: false } }) });
     renderApp(
       <AppShell>
         <div />
@@ -272,7 +272,7 @@ describe("sidebar regroup (prompt §5)", () => {
   });
 
   it("makes Connectors a link only while the connectors flag is on", async () => {
-    mockApi({ "GET /api/v1/meta": () => ({ product: "PATHOS", vendor: "Quditmind", version: "dev", feature_flags: { connectors: true } }) });
+    mockApi({ "GET /api/v1/meta": () => ({ product: "Governed Code", vendor: "Quditmind", version: "dev", feature_flags: { connectors: true } }) });
     renderApp(
       <AppShell>
         <div />
@@ -291,7 +291,7 @@ describe("sidebar regroup (prompt §5)", () => {
   });
 
   it("makes the Remediation workspace a link only while the remediation_workspace flag is on", async () => {
-    mockApi({ "GET /api/v1/meta": () => ({ product: "PATHOS", vendor: "Quditmind", version: "dev", feature_flags: { remediation_workspace: true } }) });
+    mockApi({ "GET /api/v1/meta": () => ({ product: "Governed Code", vendor: "Quditmind", version: "dev", feature_flags: { remediation_workspace: true } }) });
     renderApp(
       <AppShell>
         <div />
@@ -304,7 +304,7 @@ describe("sidebar regroup (prompt §5)", () => {
   });
 
   it("makes the AI evidence log a link only while the ai_intelligence flag is on", async () => {
-    mockApi({ "GET /api/v1/meta": () => ({ product: "PATHOS", vendor: "Quditmind", version: "dev", feature_flags: { ai_intelligence: true } }) });
+    mockApi({ "GET /api/v1/meta": () => ({ product: "Governed Code", vendor: "Quditmind", version: "dev", feature_flags: { ai_intelligence: true } }) });
     renderApp(
       <AppShell>
         <div />
@@ -316,7 +316,7 @@ describe("sidebar regroup (prompt §5)", () => {
   });
 
   it("keeps the AI evidence log a disabled roadmap item while the flag is off", async () => {
-    mockApi({ "GET /api/v1/meta": () => ({ product: "PATHOS", vendor: "Quditmind", version: "dev", feature_flags: { ai_intelligence: false } }) });
+    mockApi({ "GET /api/v1/meta": () => ({ product: "Governed Code", vendor: "Quditmind", version: "dev", feature_flags: { ai_intelligence: false } }) });
     renderApp(
       <AppShell>
         <div />

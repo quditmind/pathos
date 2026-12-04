@@ -13,12 +13,12 @@ import (
 
 	"github.com/google/uuid"
 
-	"pathos/internal/auth"
-	"pathos/internal/authz"
-	"pathos/internal/org"
-	"pathos/internal/policy"
-	"pathos/internal/review"
-	"pathos/internal/scm"
+	"governedcode/internal/auth"
+	"governedcode/internal/authz"
+	"governedcode/internal/org"
+	"governedcode/internal/policy"
+	"governedcode/internal/review"
+	"governedcode/internal/scm"
 )
 
 func TestSecurityPolicies(t *testing.T) {

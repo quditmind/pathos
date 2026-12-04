@@ -10,12 +10,12 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"pathos/internal/audit"
-	"pathos/internal/authz"
-	"pathos/internal/featureflags"
-	"pathos/internal/platform/crypto"
-	"pathos/internal/platform/db"
-	"pathos/internal/platform/httpx"
+	"governedcode/internal/audit"
+	"governedcode/internal/authz"
+	"governedcode/internal/featureflags"
+	"governedcode/internal/platform/crypto"
+	"governedcode/internal/platform/db"
+	"governedcode/internal/platform/httpx"
 )
 
 // FlagIntelligence gates the M7 API and pages (evidence log, model per
@@ -254,7 +254,7 @@ func (s *Service) putTaskAssignments(w http.ResponseWriter, r *http.Request) {
 	}
 	for task := range req.Assignments {
 		if _, ok := TaskByKey(task); !ok {
-			s.fail(w, r, httpx.E(http.StatusUnprocessableEntity, "ai_task_invalid", "unknown task "+task).WithDiag("PTH-AI-1102"))
+			s.fail(w, r, httpx.E(http.StatusUnprocessableEntity, "ai_task_invalid", "unknown task "+task).WithDiag("GC-AI-1102"))
 			return
 		}
 	}
@@ -272,7 +272,7 @@ func (s *Service) putTaskAssignments(w http.ResponseWriter, r *http.Request) {
 				return err
 			}
 			if !ok {
-				return httpx.E(http.StatusUnprocessableEntity, "ai_task_invalid", "configuration "+cid.String()+" does not exist or is archived").WithDiag("PTH-AI-1102")
+				return httpx.E(http.StatusUnprocessableEntity, "ai_task_invalid", "configuration "+cid.String()+" does not exist or is archived").WithDiag("GC-AI-1102")
 			}
 			if _, err := tx.Exec(ctx, `INSERT INTO ai_task_assignments (organization_id, task, configuration_id, updated_by) VALUES ($1, $2, $3, $4)
 				ON CONFLICT (organization_id, task) DO UPDATE SET configuration_id = EXCLUDED.configuration_id, updated_by = EXCLUDED.updated_by, updated_at = now()`,
@@ -315,7 +315,7 @@ func (s *Service) putEvidenceSettings(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if req.RetentionDays < 1 || req.RetentionDays > 3650 {
-		s.fail(w, r, httpx.E(http.StatusUnprocessableEntity, "ai_evidence_settings_invalid", "retention_days must be between 1 and 3650").WithDiag("PTH-AI-1102"))
+		s.fail(w, r, httpx.E(http.StatusUnprocessableEntity, "ai_evidence_settings_invalid", "retention_days must be between 1 and 3650").WithDiag("GC-AI-1102"))
 		return
 	}
 	store := true
@@ -343,7 +343,7 @@ func (s *Service) putEvidenceSettings(w http.ResponseWriter, r *http.Request) {
 // (measured from the record's creation, so a shorter retention applies to
 // records already stored) and returns how many were purged. The record
 // rows stay (hashes, conclusion, model, review) until their finding is
-// deleted; a purged record can no longer be replayed (PTH-AI-1202).
+// deleted; a purged record can no longer be replayed (GC-AI-1202).
 func Retain(ctx context.Context, q db.Querier) (int64, error) {
 	tag, err := q.Exec(ctx, `WITH due AS (
 		SELECT r.id FROM ai_evidence_records r
@@ -361,7 +361,7 @@ func Retain(ctx context.Context, q db.Querier) (int64, error) {
 }
 
 // RewrapPayloads re-wraps the data keys of AI evidence payloads that are
-// not under the current master key (pathosctl rotate-keys). It returns the
+// not under the current master key (governedcodectl rotate-keys). It returns the
 // number of payloads updated.
 func RewrapPayloads(ctx context.Context, tx pgx.Tx, keys *crypto.Keyring) (int, error) {
 	rows, err := tx.Query(ctx, `SELECT record_id, ciphertext, wrapped_dek, key_version FROM ai_evidence_payloads WHERE key_version <> $1 FOR UPDATE`,
@@ -384,7 +384,7 @@ func RewrapPayloads(ctx context.Context, tx pgx.Tx, keys *crypto.Keyring) (int, 
 	for _, r := range all {
 		ns, err := keys.Rewrap(r.s, payloadAAD(r.id))
 		if err != nil {
-			return 0, errors.Join(errors.New("AI evidence payload "+r.id.String()+": is its key version listed in PATHOS_MASTER_KEYS_PREVIOUS?"), err)
+			return 0, errors.Join(errors.New("AI evidence payload "+r.id.String()+": is its key version listed in GOVERNED_CODE_MASTER_KEYS_PREVIOUS?"), err)
 		}
 		if _, err := tx.Exec(ctx, `UPDATE ai_evidence_payloads SET wrapped_dek = $2, key_version = $3 WHERE record_id = $1`, r.id, ns.WrappedDEK, ns.KeyVersion); err != nil {
 			return 0, err
@@ -394,7 +394,7 @@ func RewrapPayloads(ctx context.Context, tx pgx.Tx, keys *crypto.Keyring) (int, 
 }
 
 // ExternalDataControls returns the organization's AI data controls for data
-// leaving PATHOS for an AI the organization does not run (the MCP server's
+// leaving Governed Code for an AI the organization does not run (the MCP server's
 // tools): whether code context may be sent and the organization's extra
 // redaction patterns, from the default configuration. Without a
 // configuration no controls were set: code is allowed and only the built-in

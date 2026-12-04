@@ -13,10 +13,10 @@ import (
 
 	"github.com/google/uuid"
 
-	"pathos/internal/auth"
-	"pathos/internal/authz"
-	"pathos/internal/identity"
-	"pathos/internal/reporting"
+	"governedcode/internal/auth"
+	"governedcode/internal/authz"
+	"governedcode/internal/identity"
+	"governedcode/internal/reporting"
 )
 
 func TestExecutiveAndCustomReports(t *testing.T) {

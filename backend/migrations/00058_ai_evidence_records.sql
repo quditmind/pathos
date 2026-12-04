@@ -1,6 +1,6 @@
 -- +goose Up
--- PATHOS 3.0 M7: AI evidence records (ADR-008, docs/aspm/PATHOS_AI_SECURITY_INTELLIGENCE.md).
--- One row per AI decision or conclusion PATHOS stores: AI reviews, Human Eye
+-- Governed Code 3.0 M7: AI evidence records (ADR-008, docs/aspm/GOVERNED_CODE_AI_SECURITY_INTELLIGENCE.md).
+-- One row per AI decision or conclusion Governed Code stores: AI reviews, Human Eye
 -- suggestions, analyst answers and report narratives, fix proposals,
 -- troubleshooting answers, threat suggestions and correlation
 -- explanations. A record holds what is needed to show and replay the
@@ -11,7 +11,7 @@
 -- envelope-encrypted in ai_evidence_payloads until the organization's
 -- retention (default 180 days, assessment §8.6) and then purged; the record
 -- itself is deleted with its finding. Every table carries organization_id,
--- so pathos_apply_app_grants() gives each the standard tenant policy
+-- so governedcode_apply_app_grants() gives each the standard tenant policy
 -- (docs/MULTI_TENANCY.md).
 
 CREATE TABLE ai_evidence_records (
@@ -41,7 +41,7 @@ CREATE TABLE ai_evidence_records (
     -- anthropic, openai, xai, self_hosted; mcp for a review a person
     -- produced with their own assistant through the MCP server.
     provider            text NOT NULL CHECK (length(provider) BETWEEN 1 AND 32),
-    -- local (self-hosted), cloud, or user (outside PATHOS).
+    -- local (self-hosted), cloud, or user (outside Governed Code).
     provider_location   text NOT NULL CHECK (provider_location IN ('local', 'cloud', 'user')),
     model               text NOT NULL CHECK (length(model) <= 200),
     -- The model version the provider reported for this call.
@@ -65,7 +65,7 @@ CREATE TABLE ai_evidence_records (
     verdict             text NOT NULL DEFAULT '' CHECK (length(verdict) <= 32),
     confidence          numeric(4,3) CHECK (confidence BETWEEN 0 AND 1),
     status              text NOT NULL CHECK (status IN ('succeeded', 'invalid_output', 'failed', 'disabled')),
-    error_code          text NOT NULL DEFAULT '' CHECK (error_code = '' OR error_code ~ '^PTH-[A-Z]+-[0-9]{4}$'),
+    error_code          text NOT NULL DEFAULT '' CHECK (error_code = '' OR error_code ~ '^GC-[A-Z]+-[0-9]{4}$'),
     error               text NOT NULL DEFAULT '' CHECK (length(error) <= 1000),
     input_tokens        bigint NOT NULL DEFAULT 0,
     output_tokens       bigint NOT NULL DEFAULT 0,
@@ -102,7 +102,7 @@ CREATE INDEX ai_evidence_payload_exp_idx ON ai_evidence_records (payload_expires
 -- A record is immutable: only the review and the payload purge are
 -- recorded on it (ADR-008).
 -- +goose StatementBegin
-CREATE OR REPLACE FUNCTION pathos_ai_evidence_immutable() RETURNS trigger LANGUAGE plpgsql AS $$
+CREATE OR REPLACE FUNCTION governedcode_ai_evidence_immutable() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
     -- Only the review and the purge change; ON DELETE SET NULL of the
     -- requester or the replayed record (deleted user or record) is allowed.
@@ -120,7 +120,7 @@ END;
 $$;
 -- +goose StatementEnd
 CREATE TRIGGER ai_evidence_immutable BEFORE UPDATE ON ai_evidence_records
-    FOR EACH ROW EXECUTE FUNCTION pathos_ai_evidence_immutable();
+    FOR EACH ROW EXECUTE FUNCTION governedcode_ai_evidence_immutable();
 
 -- The redacted prompt (system and user parts), the response and the
 -- output schema, as one envelope-encrypted JSON document (the master key
@@ -147,11 +147,11 @@ CREATE TABLE ai_evidence_settings (
     updated_at      timestamptz NOT NULL DEFAULT now()
 );
 
-SELECT pathos_apply_app_grants();
+SELECT governedcode_apply_app_grants();
 
 -- +goose Down
 DROP TABLE IF EXISTS ai_evidence_settings;
 DROP TABLE IF EXISTS ai_evidence_payloads;
 DROP TRIGGER IF EXISTS ai_evidence_immutable ON ai_evidence_records;
 DROP TABLE IF EXISTS ai_evidence_records;
-DROP FUNCTION IF EXISTS pathos_ai_evidence_immutable();
+DROP FUNCTION IF EXISTS governedcode_ai_evidence_immutable();

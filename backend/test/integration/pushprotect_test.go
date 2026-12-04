@@ -17,15 +17,15 @@ import (
 
 	"github.com/google/uuid"
 
-	"pathos/internal/auth"
-	"pathos/internal/authz"
-	"pathos/internal/notify"
-	"pathos/internal/org"
-	"pathos/internal/platform/crypto"
-	"pathos/internal/pushprotect"
-	"pathos/internal/repos"
-	"pathos/internal/scm"
-	"pathos/internal/secrets"
+	"governedcode/internal/auth"
+	"governedcode/internal/authz"
+	"governedcode/internal/notify"
+	"governedcode/internal/org"
+	"governedcode/internal/platform/crypto"
+	"governedcode/internal/pushprotect"
+	"governedcode/internal/repos"
+	"governedcode/internal/scm"
+	"governedcode/internal/secrets"
 )
 
 func TestSecretPushProtection(t *testing.T) {
@@ -173,7 +173,7 @@ func TestSecretPushProtection(t *testing.T) {
 		t.Fatalf("secret.pushed events: %d", n)
 	}
 	// The event renders (rule, file, line, commit; never the value).
-	disp := &notify.Dispatcher{Pool: appPool, Secrets: st, BaseURL: "https://pathos.test", Log: log}
+	disp := &notify.Dispatcher{Pool: appPool, Secrets: st, BaseURL: "https://governedcode.test", Log: log}
 	if _, err := disp.DispatchEvents(ctx); err != nil {
 		t.Fatal(err)
 	}

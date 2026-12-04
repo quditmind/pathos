@@ -14,7 +14,7 @@ import { IntegrationsRoute, ScmConnectionsRoute } from "./redirects";
 
 afterEach(() => vi.unstubAllGlobals());
 
-const meta = (on: boolean) => () => ({ product: "PATHOS", vendor: "Quditmind", version: "dev", feature_flags: { connectors: on } });
+const meta = (on: boolean) => () => ({ product: "Governed Code", vendor: "Quditmind", version: "dev", feature_flags: { connectors: on } });
 
 const kinds: ConnectorKind[] = [
   { kind: "github", category: "scm_ide", label: "GitHub", status: "existing", auth_methods: ["github_app", "pat"], docs_slug: "provider-integrations", offline_ok: false },
@@ -85,12 +85,12 @@ const conns: Connector[] = [
   { id: "c1", kind: "github", category: "scm_ide", name: "GitHub (acme)", status: "healthy", last_check_at: ago(2), last_error_code: "", last_sync_at: ago(30), source: { table: "scm_connections", id: "s1" } },
   // A row that says healthy but was never checked must read "Never checked".
   { id: "c2", kind: "github", category: "scm_ide", name: "GitHub (never)", status: "healthy", last_check_at: null, last_error_code: "", last_sync_at: null, source: { table: "scm_connections", id: "s2" } },
-  { id: "c3", kind: "jira", category: "monitoring", name: "Jira SEC", status: "failing", last_check_at: ago(180), last_error_code: "PTH-CONN-1004", last_sync_at: null, source: { table: "ticket_connections", id: "t1" } },
+  { id: "c3", kind: "jira", category: "monitoring", name: "Jira SEC", status: "failing", last_check_at: ago(180), last_error_code: "GC-CONN-1004", last_sync_at: null, source: { table: "ticket_connections", id: "t1" } },
 ];
 
 const failure = {
   code: "scm_error",
-  error_code: "PTH-CONN-1004",
+  error_code: "GC-CONN-1004",
   title: "Connection uses an untrusted certificate",
   message: "x509: certificate signed by unknown authority",
   cause: { confirmed: true, text: "The server certificate is issued by a private CA." },
@@ -98,7 +98,7 @@ const failure = {
   impact: "No tickets can be created.",
   actions: ["Add the CA certificate in Configuration."],
   verify: ["Run Check now."],
-  docs_url: "/help/troubleshooting/conn#PTH-CONN-1004",
+  docs_url: "/help/troubleshooting/conn#GC-CONN-1004",
   request_id: "req-1",
   ai_help: true,
 };
@@ -148,10 +148,10 @@ describe("connectors model", () => {
   });
 
   it("reads a check failure from the envelope or from a flat error code", () => {
-    expect(checkError({ error: failure })?.errorCode).toBe("PTH-CONN-1004");
+    expect(checkError({ error: failure })?.errorCode).toBe("GC-CONN-1004");
     expect(checkError({ error: { error: failure } })?.envelope?.title).toBe("Connection uses an untrusted certificate");
-    const flat = checkError({ error_code: "PTH-CONN-1007", message: "401 from gitlab.invalid" });
-    expect(flat?.errorCode).toBe("PTH-CONN-1007");
+    const flat = checkError({ error_code: "GC-CONN-1007", message: "401 from gitlab.invalid" });
+    expect(flat?.errorCode).toBe("GC-CONN-1007");
     expect(flat?.message).toBe("401 from gitlab.invalid");
     expect(checkError({ error: null })).toBeUndefined();
     expect(checkError({})).toBeUndefined();
@@ -178,7 +178,7 @@ describe("connectors hub", () => {
   });
 
   it("shows the feature-disabled state when the API answers feature_disabled", async () => {
-    const off = () => jsonResponse({ error: { code: "feature_disabled", error_code: "PTH-PLAT-1007", message: "Connectors is not enabled" } }, 404);
+    const off = () => jsonResponse({ error: { code: "feature_disabled", error_code: "GC-PLAT-1007", message: "Connectors is not enabled" } }, 404);
     routes({ "GET /api/v1/connectors/kinds": off, "GET /api/v1/connectors": off });
     renderApp(<ConnectorsPage />, { path: "/connectors" });
     expect(await screen.findByText("Connectors is not enabled")).toBeInTheDocument();
@@ -200,7 +200,7 @@ describe("connectors hub", () => {
     expect(within(never).getByText("Never checked")).toBeInTheDocument();
     expect(within(never).queryByText("Healthy")).not.toBeInTheDocument();
     expect(within(connected).getByRole("button", { name: /GitHub \(acme\)/ })).toHaveTextContent("Healthy");
-    expect(within(connected).getByRole("button", { name: /Jira SEC/ })).toHaveTextContent("PTH-CONN-1004");
+    expect(within(connected).getByRole("button", { name: /Jira SEC/ })).toHaveTextContent("GC-CONN-1004");
     // Health tab badge counts the failing connector.
     expect(screen.getByRole("tab", { name: /Health/ })).toHaveTextContent("1");
   });
@@ -236,17 +236,17 @@ describe("connectors hub", () => {
     await userEvent.type(within(dlg).getByLabelText(/Instance URL/), "https://bitbucket.example.com");
     await userEvent.click(within(dlg).getByLabelText(/Reference a secret in Vault or OpenBao/));
     const submit = within(dlg).getByRole("button", { name: "Add connector" });
-    await userEvent.type(within(dlg).getByLabelText(/Secret reference/), "kv/pathos/bbdc");
+    await userEvent.type(within(dlg).getByLabelText(/Secret reference/), "kv/governedcode/bbdc");
     expect(within(dlg).getByText(/Use vault:/)).toBeInTheDocument();
     expect(submit).toBeDisabled();
     await userEvent.clear(within(dlg).getByLabelText(/Secret reference/));
-    await userEvent.type(within(dlg).getByLabelText(/Secret reference/), "vault:kv/pathos/bbdc#token");
+    await userEvent.type(within(dlg).getByLabelText(/Secret reference/), "vault:kv/governedcode/bbdc#token");
     await userEvent.click(submit);
     await waitFor(() => expect(posted).toBeDefined());
     expect(posted).toEqual({
       kind: "bitbucket_data_center",
       name: "BBDC",
-      config: { base_url: "https://bitbucket.example.com", auth_method: "http_access_token", credential_ref: "vault:kv/pathos/bbdc#token" },
+      config: { base_url: "https://bitbucket.example.com", auth_method: "http_access_token", credential_ref: "vault:kv/governedcode/bbdc#token" },
     });
     expect(JSON.stringify(posted)).not.toContain("credential\":");
     expect(await screen.findByText(/Connector “BBDC” added/)).toBeInTheDocument();
@@ -286,25 +286,25 @@ describe("connectors hub", () => {
     expect(within(dlg).getByRole("button", { name: "Add connector" })).toBeDisabled();
     await userEvent.selectOptions(within(dlg).getByLabelText(/Authentication/), "kubernetes");
     expect(within(dlg).queryByLabelText(/AppRole secret ID/)).not.toBeInTheDocument();
-    await userEvent.type(within(dlg).getByLabelText(/Kubernetes auth role/), "pathos");
+    await userEvent.type(within(dlg).getByLabelText(/Kubernetes auth role/), "governedcode");
     await userEvent.click(within(dlg).getByLabelText(/Allow private network/));
     await userEvent.click(within(dlg).getByRole("button", { name: "Add connector" }));
     await waitFor(() => expect(posted).toHaveLength(2));
     expect(posted[1]).toEqual({
       kind: "vault",
       name: "Vault",
-      config: { base_url: "https://vault.example.com:8200", auth_method: "kubernetes", kubernetes_role: "pathos", allow_private: true },
+      config: { base_url: "https://vault.example.com:8200", auth_method: "kubernetes", kubernetes_role: "governedcode", allow_private: true },
     });
   });
 
   it("opens the detail panel with history, a failure in the ErrorPanel and Check now", async () => {
     const api = routes({
-      "POST /api/v1/connectors/c3/check": () => ({ status: "failing", connector: conns[2], result: { id: "h2", status: "failing", checked_at: new Date().toISOString(), duration_ms: 900, steps: [{ check: "tls", status: "fail", error_code: "PTH-CONN-1004", detail: "unknown authority" }], error: failure } }),
+      "POST /api/v1/connectors/c3/check": () => ({ status: "failing", connector: conns[2], result: { id: "h2", status: "failing", checked_at: new Date().toISOString(), duration_ms: 900, steps: [{ check: "tls", status: "fail", error_code: "GC-CONN-1004", detail: "unknown authority" }], error: failure } }),
     });
     renderApp(<ConnectorsPage />, { path: "/connectors?connector=c3" });
     const panel = await screen.findByRole("region", { name: "Jira SEC details" });
     const alert = await within(panel).findByRole("alert", { name: "Connection uses an untrusted certificate" });
-    expect(within(alert).getByText("PTH-CONN-1004")).toBeInTheDocument();
+    expect(within(alert).getByText("GC-CONN-1004")).toBeInTheDocument();
     expect(within(alert).getByRole("button", { name: /Troubleshoot with AI/ })).toBeInTheDocument();
     expect(within(panel).getByText("812 ms")).toBeInTheDocument();
     expect(within(panel).getByRole("link", { name: /Manage in Integrations/ }).getAttribute("href")).toContain("manage=integrations");
@@ -345,7 +345,7 @@ describe("connectors hub", () => {
     const rows = within(table).getAllByRole("row").slice(1);
     expect(rows).toHaveLength(3);
     expect(rows[0]).toHaveTextContent("Failing");
-    expect(rows[0]).toHaveTextContent("PTH-CONN-1004");
+    expect(rows[0]).toHaveTextContent("GC-CONN-1004");
     expect(rows[0]).toHaveTextContent("3 h ago");
     expect(within(table).getByText("GitHub (never)").closest("tr")).toHaveTextContent("Never checked");
     await userEvent.selectOptions(screen.getByLabelText("Status"), "never");
@@ -360,7 +360,7 @@ describe("connectors hub", () => {
     const row = (name: string) => within(table).getByText(name).closest("tr")!;
     await waitFor(() => expect(row("GitHub (acme)")).toHaveTextContent("GitHub App"));
     expect(row("GitHub (acme)")).toHaveTextContent("Set");
-    expect(row("GitHub (acme)")).toHaveTextContent("PATHOS (encrypted)");
+    expect(row("GitHub (acme)")).toHaveTextContent("Governed Code (encrypted)");
     expect(row("GitHub (acme)")).toHaveTextContent("contents:read, checks:write");
     await waitFor(() => expect(row("GitHub (never)")).toHaveTextContent("Not set"));
     await waitFor(() => expect(row("Jira SEC")).toHaveTextContent("HashiCorp Vault · secret/data/jira#token"));

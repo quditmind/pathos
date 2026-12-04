@@ -6,7 +6,7 @@ import (
 	"path/filepath"
 )
 
-// Offline mode (PATHOS_OFFLINE=true): scanners use only the vulnerability
+// Offline mode (GOVERNED_CODE_OFFLINE=true): scanners use only the vulnerability
 // databases already in the cache (imported from an offline bundle with
 // scripts/offline-bundle.sh) and never download anything.
 

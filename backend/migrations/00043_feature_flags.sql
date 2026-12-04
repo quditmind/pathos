@@ -1,9 +1,9 @@
 -- +goose Up
--- PATHOS 3.0 feature flags (docs/api-reference/administration.md, "Feature
+-- Governed Code 3.0 feature flags (docs/api-reference/administration.md, "Feature
 -- flags"). One row per organization and flag that an administrator has set;
 -- a flag without a row is off. Every new module stays behind its flag until
 -- its milestone is approved. The table has organization_id, so
--- pathos_apply_app_grants() gives it the standard tenant policy
+-- governedcode_apply_app_grants() gives it the standard tenant policy
 -- (docs/MULTI_TENANCY.md).
 CREATE TABLE feature_flags (
     id              uuid PRIMARY KEY,
@@ -16,7 +16,7 @@ CREATE TABLE feature_flags (
     UNIQUE (organization_id, id)
 );
 
-SELECT pathos_apply_app_grants();
+SELECT governedcode_apply_app_grants();
 
 -- +goose Down
 DROP TABLE IF EXISTS feature_flags;

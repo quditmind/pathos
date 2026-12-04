@@ -22,7 +22,7 @@ import (
 // references); session 3 disassembles the selected functions.
 
 // r2Marker separates command outputs ("#" would start an r2 comment).
-const r2Marker = "PATHOS-REA-R2-MARK"
+const r2Marker = "GOVERNEDCODE-REA-R2-MARK"
 
 func r2Args(file string, cmds string, analTimeout int) []string {
 	return []string{"-N", "-q", "-2", "-e", "cfg.sandbox=true", "-e", "scr.color=0", "-e", "scr.utf8=false", "-e", "scr.interactive=false",

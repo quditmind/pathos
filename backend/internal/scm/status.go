@@ -8,7 +8,7 @@ import (
 	"net/url"
 )
 
-// Commit statuses: PATHOS reports the result of a pull request scan on
+// Commit statuses: Governed Code reports the result of a pull request scan on
 // the PR's head commit, where the provider shows it as a check and branch
 // protection can require it.
 
@@ -23,9 +23,9 @@ const (
 // CommitStatus is one status on a commit.
 type CommitStatus struct {
 	State       string
-	Context     string // stable name, e.g. "PATHOS / security"
+	Context     string // stable name, e.g. "Governed Code / security"
 	Description string // ≤ 140 characters
-	TargetURL   string // link back to PATHOS (absolute http(s) URL or empty)
+	TargetURL   string // link back to Governed Code (absolute http(s) URL or empty)
 }
 
 // StatusWriter sets commit statuses. Every provider client implements it;

@@ -12,9 +12,9 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"pathos/internal/authz"
-	"pathos/internal/org"
-	"pathos/internal/platform/httpx"
+	"governedcode/internal/authz"
+	"governedcode/internal/org"
+	"governedcode/internal/platform/httpx"
 )
 
 // Analysis is the API form of an analysis.

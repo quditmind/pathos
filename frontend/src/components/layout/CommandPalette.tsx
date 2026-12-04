@@ -132,7 +132,7 @@ export function CommandPalette({ open, onOpenChange, onToggleTheme }: { open: bo
         <D.Overlay className="fixed inset-0 z-40 bg-black/30" />
         <D.Content className="fixed left-1/2 top-[12vh] z-50 w-[calc(100vw-32px)] max-w-xl -translate-x-1/2 overflow-hidden rounded-lg border border-border bg-surface shadow-2xl">
           <D.Title className="sr-only">Search and commands</D.Title>
-          <D.Description className="sr-only">Search PATHOS or run a command</D.Description>
+          <D.Description className="sr-only">Search Governed Code or run a command</D.Description>
           <Command shouldFilter={false} label="Search and commands" value={selected} onValueChange={setSelected}>
             <div className="flex items-center gap-2 border-b border-border px-3">
               <Search className="size-4 text-muted-foreground" />

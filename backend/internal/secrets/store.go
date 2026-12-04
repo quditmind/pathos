@@ -13,8 +13,8 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"pathos/internal/platform/crypto"
-	"pathos/internal/platform/db"
+	"governedcode/internal/platform/crypto"
+	"governedcode/internal/platform/db"
 )
 
 // Kinds are stored separately so one class of credential cannot be
@@ -35,7 +35,7 @@ var ErrNotFound = errors.New("secret not found")
 
 // AAD binds a ciphertext to its secret ID and kind.
 func AAD(kind string, id uuid.UUID) []byte {
-	return append([]byte("pathos:secret:"+kind+":"), id[:]...)
+	return append([]byte("governedcode:secret:"+kind+":"), id[:]...)
 }
 
 type Store struct {
@@ -56,7 +56,7 @@ type RefResolver interface {
 var ErrRefUnavailable = errors.New("secret is an external reference but no Vault/OpenBao connection is available")
 
 // refKinds may hold references: connector credentials an administrator
-// enters. PATHOS-generated secrets (webhook signing secrets, worker tokens)
+// enters. GovernedCode-generated secrets (webhook signing secrets, worker tokens)
 // never do.
 var refKinds = map[string]bool{KindSCM: true, KindAI: true, KindMCP: true, KindSMTP: true, KindIntegration: true, "scan_target": true}
 
@@ -180,7 +180,7 @@ func (s *Store) RewrapAll(ctx context.Context, tx pgx.Tx) (int, error) {
 	for _, r := range all {
 		ns, err := s.Keys.Rewrap(r.s, AAD(r.kind, r.id))
 		if err != nil {
-			return 0, errors.Join(errors.New("secret "+r.id.String()+": is its key version listed in PATHOS_MASTER_KEYS_PREVIOUS?"), err)
+			return 0, errors.Join(errors.New("secret "+r.id.String()+": is its key version listed in GOVERNED_CODE_MASTER_KEYS_PREVIOUS?"), err)
 		}
 		if _, err := tx.Exec(ctx, `UPDATE secrets SET wrapped_dek = $2, key_version = $3, rotated_at = now() WHERE id = $1`,
 			r.id, ns.WrappedDEK, ns.KeyVersion); err != nil {

@@ -1,18 +1,18 @@
 ---
-title: Introduction to PATHOS
+title: Introduction to Governed Code
 section: user-guide
 group: home
 order: 1
 version: "1.0"
 updated: 2026-11-19
-summary: What PATHOS is, how it manages software security posture, how repositories, applications and findings fit together, and how this Help Center is organised.
+summary: What Governed Code is, how it manages software security posture, how repositories, applications and findings fit together, and how this Help Center is organised.
 ---
 
-# Introduction to PATHOS
+# Introduction to Governed Code
 
-PATHOS is a self-hosted platform for managing the security posture of the software your organization builds. It keeps an inventory of your source code repositories, records who owns them and how important they are, scans them with open-source security scanners in isolated workers, ranks the findings by contextual risk, supports their triage and manual review, and turns the results into dashboards, posture views and reports that can be filtered by business unit, region, application and owner.
+Governed Code is a self-hosted platform for managing the security posture of the software your organization builds. It keeps an inventory of your source code repositories, records who owns them and how important they are, scans them with open-source security scanners in isolated workers, ranks the findings by contextual risk, supports their triage and manual review, and turns the results into dashboards, posture views and reports that can be filtered by business unit, region, application and owner.
 
-This Help Center covers the whole product, from registering repositories to administration. It is bundled with PATHOS, so it always matches the version you run.
+This Help Center covers the whole product, from registering repositories to administration. It is bundled with Governed Code, so it always matches the version you run.
 
 ![The Help button in the top bar opens this Help Center](images/help-button.png "The Help button in the top bar opens the Help Center from any page")
 
@@ -25,20 +25,20 @@ This Help Center covers the whole product, from registering repositories to admi
 3. **what is wrong with it** (findings from secret scanning, static analysis, dependency analysis and infrastructure-as-code checks), and
 4. **what is being done about it** (triage, remediation deadlines, accepted risks, trends).
 
-PATHOS implements this as follows:
+Governed Code implements this as follows:
 
-| Posture question | Where PATHOS answers it |
+| Posture question | Where Governed Code answers it |
 |---|---|
 | What do we have? | **Repositories** inventory, each with a permanent Repository ID such as `QD-REPO-000042`, and **Applications** that group repositories |
 | Who owns it and how critical is it? | Registration metadata: business, technical and application owner, business unit, regions, criticality, data classification, environment, compliance scope, public exposure |
 | What is wrong with it? | **Scans** run by isolated workers (secrets, code, dependencies, infrastructure as code, CI/CD workflows) and **scan targets** (container images, web applications and APIs, SBOMs, build artifacts), normalized into **Findings** and ranked by **contextual risk** |
 | What is being done? | Finding status, assignment and SLA, **Risk acceptances**, **Human Eye** reviews, **security policies**, **Posture** and **Dashboard** trends, and the audit log |
 
-Application URLs, public domains and IP addresses that you record on a repository are **metadata only**: PATHOS never contacts, resolves or scans them. Running applications are tested only when someone registers them as an authorized [scan target](scanning.md#scan-targets).
+Application URLs, public domains and IP addresses that you record on a repository are **metadata only**: Governed Code never contacts, resolves or scans them. Running applications are tested only when someone registers them as an authorized [scan target](scanning.md#scan-targets).
 
 ## Repository asset management
 
-PATHOS makes sure every repository that should be assessed is known, described and owned:
+Governed Code makes sure every repository that should be assessed is known, described and owned:
 
 - **One registration process for every source.** All three import methods share the same registration wizard and the same background import engine, so a repository uploaded as a ZIP file and one imported from Azure DevOps carry the same metadata.
 - **A permanent identity.** Every repository receives a Repository ID that never changes and is never reused. It appears in the inventory, scan jobs, findings, CSV exports, global search and the audit log.
@@ -49,11 +49,11 @@ PATHOS makes sure every repository that should be assessed is known, described a
 
 ## Repositories, applications and business assets
 
-| Concept | What it is in PATHOS |
+| Concept | What it is in Governed Code |
 |---|---|
 | **Repository** | One code base: a Git repository from a provider, or an uploaded archive. It is the unit that is scanned, carries the Repository ID and holds all registration metadata, including staging and production URLs and public exposure. |
 | **Application** | A business application (for example "Payments Platform") that groups one or more repositories and has its own owner, security owner, business unit and criticality. |
-| **Business asset** | In PATHOS terms, the application together with its repositories. There is no separate asset object: the repository record plus its application *is* the asset record. |
+| **Business asset** | In Governed Code terms, the application together with its repositories. There is no separate asset object: the repository record plus its application *is* the asset record. |
 
 A repository belongs to at most one application; an application can have many repositories. See [Applications](applications.md).
 
@@ -66,11 +66,11 @@ A repository belongs to at most one application; an application can have many re
 
 ## How this Help Center is organised
 
-The Help Center home and its left navigation group these guides like the sidebar: **Home**, the nine lifecycle phases (**1 · Connect** to **9 · Report & monitor**), **Configurations** and **Administration**, followed by the troubleshooting articles and the API reference. A guide that covers several phases appears in each of them. [The PATHOS shell](navigation-and-shell.md) explains the sidebar and the top bar, and [Help and troubleshooting](help-and-troubleshooting.md) explains the Help menu, the help drawer and the Troubleshooting centre. The numbered list below is the reading order.
+The Help Center home and its left navigation group these guides like the sidebar: **Home**, the nine lifecycle phases (**1 · Connect** to **9 · Report & monitor**), **Configurations** and **Administration**, followed by the troubleshooting articles and the API reference. A guide that covers several phases appears in each of them. [The Governed Code shell](navigation-and-shell.md) explains the sidebar and the top bar, and [Help and troubleshooting](help-and-troubleshooting.md) explains the Help menu, the help drawer and the Troubleshooting centre. The numbered list below is the reading order.
 
 **Getting started**
 
-1. [Introduction to PATHOS](introduction.md) (this page)
+1. [Introduction to Governed Code](introduction.md) (this page)
 2. [Sign-in, MFA and single sign-on](sign-in-and-sso.md): signing in, two-factor authentication, recovery codes, SSO
 
 **Connecting providers and importing**
@@ -110,7 +110,7 @@ The Help Center home and its left navigation group these guides like the sidebar
 **Integrations and developer tools**
 
 22. [Integrations and API tokens](reporting-and-integrations.md): webhooks, Jira, ServiceNow, REST API tokens
-23. [CI/CD integration](ci-cd-integration.md): the `pathos` CLI, GitHub Action, GitLab, Azure Pipelines and Jenkins templates, security gate
+23. [CI/CD integration](ci-cd-integration.md): the `governedcode` CLI, GitHub Action, GitLab, Azure Pipelines and Jenkins templates, security gate
 24. IDE integration: [VS Code](ide-integration-vscode.md) and [JetBrains IDEs](ide-integration-jetbrains.md) (IntelliJ IDEA, GoLand, PyCharm, WebStorm and others): findings in the editor, triage from the IDE
 
 **AI and administration**
@@ -121,4 +121,4 @@ The Help Center home and its left navigation group these guides like the sidebar
 
 The [API reference](../api-reference/index.md) documents the endpoints behind every screen.
 
-> **Permissions.** What you can see and do depends on your role and its scope. This guide names the permission each task needs, for example `repos.manage` to import repositories. Ask your PATHOS administrator if a menu item or button is missing.
+> **Permissions.** What you can see and do depends on your role and its scope. This guide names the permission each task needs, for example `repos.manage` to import repositories. Ask your Governed Code administrator if a menu item or button is missing.

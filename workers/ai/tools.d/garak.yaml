@@ -16,7 +16,7 @@ license_spdx: Apache-2.0
 homepage: https://github.com/NVIDIA/garak
 family: ai
 targets: [llm-endpoint]
-command: /opt/pathos/ai/bin/pathos-ai
+command: /opt/governedcode/ai/bin/governedcode-ai
 version_args: ["version", "garak"]
 args: ["garak", "{llm_target}", "{output}", "{tmp}"]
 timeout: 2h

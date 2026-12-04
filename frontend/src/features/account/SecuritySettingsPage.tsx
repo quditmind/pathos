@@ -19,7 +19,7 @@ export function SecuritySettingsPage() {
   const m = st.data;
   return (
     <>
-      <PageHeader title="Sign-in security" description="Your two-factor authentication and recovery codes. Sign-in itself is handled by the PATHOS identity provider (Keycloak)." />
+      <PageHeader title="Sign-in security" description="Your two-factor authentication and recovery codes. Sign-in itself is handled by the Governed Code identity provider (Keycloak)." />
       <Card className="max-w-2xl p-4 text-[13px]">
         {st.isError ? <ErrorPanel error={st.error} /> : st.isPending ? <Skeleton className="h-24" /> : (
           <div className="space-y-4">

@@ -30,7 +30,7 @@ export interface FolderFile {
   file: File;
 }
 
-const storeKey = (it: { filename: string; size: number; lastModified?: number }) => `pathos-upload:${it.filename}:${it.size}:${it.lastModified ?? 0}`;
+const storeKey = (it: { filename: string; size: number; lastModified?: number }) => `governedcode-upload:${it.filename}:${it.size}:${it.lastModified ?? 0}`;
 
 function remember(key: string, v: { id: string; sha256: string } | null) {
   try {

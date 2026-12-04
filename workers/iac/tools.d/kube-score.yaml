@@ -9,7 +9,7 @@ license_spdx: MIT
 homepage: https://github.com/zegl/kube-score
 family: iac
 targets: [repository]
-command: /opt/pathos/iac/bin/kube-score-tree
+command: /opt/governedcode/iac/bin/kube-score-tree
 version_args: ["--version"]
 args: ["{source}"]
 ok_exit_codes: [0]

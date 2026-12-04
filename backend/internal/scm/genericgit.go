@@ -15,7 +15,7 @@ import (
 )
 
 // GenericGit is any Git server reached over HTTPS or SSH without a vendor
-// API (PATHOS 3.0, M2). One connection is one repository: the base URL is
+// API (Governed Code 3.0, M2). One connection is one repository: the base URL is
 // the repository URL, so a deploy key or a repository-scoped token maps to
 // exactly one connection. Discovery returns that repository; health and
 // sync are `git ls-remote` (gitremote.go).

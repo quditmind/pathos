@@ -2,7 +2,7 @@ import { Dialog } from "@/components/ui/dialog";
 
 const mod = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform) ? "⌘" : "Ctrl";
 
-/** Every keyboard shortcut in PATHOS. */
+/** Every keyboard shortcut in Governed Code. */
 export const shortcuts: { keys: string[]; action: string; where: string }[] = [
   { keys: [mod, "K"], action: "Open search and the command palette", where: "Everywhere" },
   { keys: ["F1"], action: "Help for this page", where: "Everywhere" },
@@ -18,7 +18,7 @@ export const shortcuts: { keys: string[]; action: string; where: string }[] = [
 
 export function ShortcutsDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (o: boolean) => void }) {
   return (
-    <Dialog open={open} onOpenChange={onOpenChange} title="Keyboard shortcuts" description="Shortcuts that work in PATHOS.">
+    <Dialog open={open} onOpenChange={onOpenChange} title="Keyboard shortcuts" description="Shortcuts that work in Governed Code.">
       <table className="w-full text-[13px]">
         <thead className="sr-only">
           <tr>

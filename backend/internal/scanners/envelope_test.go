@@ -9,10 +9,10 @@ import (
 
 // The worker-sca wrapper runs npm, yarn, pnpm and Composer audit and
 // pip-audit once per lockfile or requirements file and stores the reports
-// in a PATHOS envelope. Regression (benchmark 2026-11-19): npm audit read
+// in a Governed Code envelope. Regression (benchmark 2026-11-19): npm audit read
 // only the root lockfile and pip-audit refused a package pinned in two
 // requirements files, so monorepos got no findings from either.
-func TestPathosEnvelope(t *testing.T) {
+func TestGovernedCodeEnvelope(t *testing.T) {
 	for _, c := range []struct{ format, fixture, file string }{
 		{"npm-audit", "npm-audit.json", "package-lock.json"},
 		{"pip-audit", "pip-audit.json", "requirements.txt"},
@@ -34,7 +34,7 @@ func TestPathosEnvelope(t *testing.T) {
 			}
 			return map[string]any{"file": file, "report": json.RawMessage(raw)}
 		}
-		env, _ := json.Marshal(map[string]any{"pathos_reports": []any{entry("services/a/" + c.file), entry("services/b/" + c.file)}})
+		env, _ := json.Marshal(map[string]any{"governedcode_reports": []any{entry("services/a/" + c.file), entry("services/b/" + c.file)}})
 		fs, err := ParseImport(c.format, c.format, env)
 		if err != nil || len(fs) != 2*len(single) {
 			t.Fatalf("%s: %v: %d findings, want %d", c.format, err, len(fs), 2*len(single))
@@ -61,20 +61,20 @@ func TestPathosEnvelope(t *testing.T) {
 		}
 	}
 	// An empty envelope has no findings and no error; a broken one fails.
-	if fs, err := ParseImport("npm-audit", "npm-audit", []byte(`{"pathos_reports": []}`)); err != nil || len(fs) != 0 {
+	if fs, err := ParseImport("npm-audit", "npm-audit", []byte(`{"governedcode_reports": []}`)); err != nil || len(fs) != 0 {
 		t.Errorf("empty envelope: %v %d", err, len(fs))
 	}
-	if _, err := ParseImport("npm-audit", "npm-audit", []byte(`{"pathos_reports": [}`)); err == nil {
+	if _, err := ParseImport("npm-audit", "npm-audit", []byte(`{"governedcode_reports": [}`)); err == nil {
 		t.Error("broken envelope accepted")
 	}
 }
 
 // Findings located in a new file keep a legacy fingerprint with the file
-// PATHOS 2.0 used, so stored findings are re-keyed, not replaced.
+// Governed Code 2.0 used, so stored findings are re-keyed, not replaced.
 func TestLegacyPathFingerprints(t *testing.T) {
 	raw, _ := os.ReadFile("testdata/imports/pip-audit.json")
 	old, _ := ParseImport("pip-audit", "pip-audit", raw)
-	env, _ := json.Marshal(map[string]any{"pathos_reports": []any{map[string]any{"file": "svc/requirements.txt", "report": json.RawMessage(raw)}}})
+	env, _ := json.Marshal(map[string]any{"governedcode_reports": []any{map[string]any{"file": "svc/requirements.txt", "report": json.RawMessage(raw)}}})
 	cur, _ := ParseImport("pip-audit", "pip-audit", env)
 	if len(old) == 0 || len(cur) != len(old) {
 		t.Fatalf("%d %d", len(old), len(cur))
@@ -86,7 +86,7 @@ func TestLegacyPathFingerprints(t *testing.T) {
 	}
 	gv, _ := os.ReadFile("testdata/imports/govulncheck.json")
 	o, _ := ParseImport("govulncheck", "govulncheck", gv)
-	withDir := strings.Replace(string(gv), `"scanner_name"`, `"pathos_module_dir": "svc", "scanner_name"`, 1)
+	withDir := strings.Replace(string(gv), `"scanner_name"`, `"governedcode_module_dir": "svc", "scanner_name"`, 1)
 	n, _ := ParseImport("govulncheck", "govulncheck", []byte(withDir))
 	for i := range n {
 		if o[i].FilePath == "" {

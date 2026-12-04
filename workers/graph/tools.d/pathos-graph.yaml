@@ -1,9 +1,9 @@
-# pathos-graph: CodeGraph discovery (PATHOS worker-graph family). Reads the
+# pathos-graph: CodeGraph discovery (Governed Code worker-graph family). Reads the
 # repository's source files only: it never builds or runs repository code
 # and needs no network (network: none: it runs in a network namespace of its
 # own with loopback only, docs/SECURITY.md; the
 # helper engines Opengrep and Syft run as separate processes with a minimal
-# environment). Its output is a code graph (pathos.codegraph/v1 JSON:
+# environment). Its output is a code graph (governedcode.codegraph/v1 JSON:
 # modules, files, functions, classes, calls, imports, routes, API
 # operations, datastores, queues, external services, containers, IaC,
 # SBOM components, secret references and trust boundaries, each edge with
@@ -12,15 +12,15 @@
 # the API routes this tool's output to the graph store, and the graph
 # document has no "findings" array.
 name: pathos-graph
-display_name: PATHOS CodeGraph discovery
+display_name: Governed Code CodeGraph discovery
 category: other
 license_spdx: Apache-2.0
 homepage: https://github.com/quditmind/pathos
 family: graph
 targets: [repository]
-command: /opt/pathos/graph/bin/pathos-graph
+command: /opt/governedcode/graph/bin/pathos-graph
 version_args: ["version"]
-args: ["discover", "--rules", "/opt/pathos/graph/rules", "{source}", "{output}"]
+args: ["discover", "--rules", "/opt/governedcode/graph/rules", "{source}", "{output}"]
 timeout: 30m
 output: file
 network: none

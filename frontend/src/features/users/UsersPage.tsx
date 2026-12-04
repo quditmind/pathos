@@ -62,7 +62,7 @@ export function UsersPage() {
     <>
       <PageHeader
         title="Users"
-        description="People with access to PATHOS and the roles they hold."
+        description="People with access to Governed Code and the roles they hold."
         actions={
           canOrgWide("users.manage") && (
             <Button onClick={() => setInviteOpen(true)}>
@@ -74,7 +74,7 @@ export function UsersPage() {
       <Card>
         <DataTable
           tableId="users"
-          exportName="pathos-users"
+          exportName="governedcode-users"
           columns={columns}
           rows={rows}
           rowKey={(u) => u.id}

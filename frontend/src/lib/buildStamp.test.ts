@@ -22,14 +22,14 @@ describe("version stamps on client-side exports", () => {
   });
 
   it("builds the generated-by line", () => {
-    expect(generatedByStamp(info, now)).toBe("Quditmind PATHOS v3.0.0 · build 0123456789ab · generated 2026-11-20T10:11:12.000Z");
-    expect(generatedByStamp({}, now)).toBe("Quditmind PATHOS version unknown · build unknown · generated 2026-11-20T10:11:12.000Z");
+    expect(generatedByStamp(info, now)).toBe("Quditmind Governed Code v3.0.0 · build 0123456789ab · generated 2026-11-20T10:11:12.000Z");
+    expect(generatedByStamp({}, now)).toBe("Quditmind Governed Code version unknown · build unknown · generated 2026-11-20T10:11:12.000Z");
   });
 
   it("stamps export file names with the version, short build and UTC date", () => {
-    expect(stampedFileName("findings", "csv", info, now)).toBe("pathos-v3.0.0-b0123456789ab-findings-2026-11-20.csv");
-    expect(stampedFileName("Monitoring feed!", ".csv", { version: "dev" }, now)).toBe("pathos-dev-monitoring-feed-2026-11-20.csv");
-    expect(stampedFileName("", "json", {}, now)).toBe("pathos-export-2026-11-20.json");
+    expect(stampedFileName("findings", "csv", info, now)).toBe("governedcode-v3.0.0-b0123456789ab-findings-2026-11-20.csv");
+    expect(stampedFileName("Monitoring feed!", ".csv", { version: "dev" }, now)).toBe("governedcode-dev-monitoring-feed-2026-11-20.csv");
+    expect(stampedFileName("", "json", {}, now)).toBe("governedcode-export-2026-11-20.json");
   });
 
   it("adds generated_by to JSON objects only", () => {
@@ -42,6 +42,6 @@ describe("version stamps on client-side exports", () => {
   it("uses the recorded server build by default", () => {
     setBuildInfo({ version: "3.0.0", commit: "fedcba9876543210" });
     expect(getBuildInfo()).toEqual({ version: "3.0.0", commit: "fedcba9876543210" });
-    expect(stampedFileName("x", "csv", undefined, now)).toBe("pathos-v3.0.0-bfedcba987654-x-2026-11-20.csv");
+    expect(stampedFileName("x", "csv", undefined, now)).toBe("governedcode-v3.0.0-bfedcba987654-x-2026-11-20.csv");
   });
 });

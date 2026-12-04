@@ -1,5 +1,5 @@
 // Package featureflags is the per-organization feature flag framework.
-// Every module added after PATHOS 2.2 is behind a flag that is off by
+// Every module added after Governed Code 2.2 is behind a flag that is off by
 // default until its milestone is approved (prompt §1 rule 9). Flags are
 // server-side: GET /api/v1/meta lists them for the signed-in organization
 // and handlers of a flagged module call Require. Administrators with
@@ -19,17 +19,17 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"pathos/internal/audit"
-	"pathos/internal/authz"
-	"pathos/internal/platform/db"
-	"pathos/internal/platform/httpx"
+	"governedcode/internal/audit"
+	"governedcode/internal/authz"
+	"governedcode/internal/platform/db"
+	"governedcode/internal/platform/httpx"
 )
 
 // Flag is one known feature flag.
 type Flag struct {
 	Name        string `json:"name"`
 	Description string `json:"description"`
-	// Milestone is the PATHOS 3.0 milestone that delivers the module.
+	// Milestone is the Governed Code 3.0 milestone that delivers the module.
 	Milestone string `json:"milestone"`
 }
 
@@ -89,9 +89,9 @@ func Enabled(ctx context.Context, q db.Querier, orgID uuid.UUID, name string) (b
 }
 
 // Disabled is the API error of a module whose flag is off
-// (PTH-PLAT-1007, 404 so a disabled module looks absent).
+// (GC-PLAT-1007, 404 so a disabled module looks absent).
 func Disabled(name string) *httpx.Error {
-	return httpx.E(http.StatusNotFound, "feature_disabled", "the "+name+" feature is not enabled for this organization").WithDiag("PTH-PLAT-1007")
+	return httpx.E(http.StatusNotFound, "feature_disabled", "the "+name+" feature is not enabled for this organization").WithDiag("GC-PLAT-1007")
 }
 
 // Require returns Disabled(name) unless the flag is on.

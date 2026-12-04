@@ -4,8 +4,8 @@ import (
 	"encoding/json"
 	"net/http"
 
-	"pathos/internal/insights"
-	"pathos/internal/platform/httpx"
+	"governedcode/internal/insights"
+	"governedcode/internal/platform/httpx"
 )
 
 // jobChanges stores the material change report of the worker holding the

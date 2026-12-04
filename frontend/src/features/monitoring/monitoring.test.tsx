@@ -9,7 +9,7 @@ import { validateMonitoringSearch } from "./search";
 afterEach(() => vi.unstubAllGlobals());
 
 // Example data for tests only (labelled fixtures, not real events).
-const meta = (on: boolean) => () => ({ product: "PATHOS", vendor: "Quditmind", version: "3.0.0-test", feature_flags: { continuous_monitoring: on } });
+const meta = (on: boolean) => () => ({ product: "Governed Code", vendor: "Quditmind", version: "3.0.0-test", feature_flags: { continuous_monitoring: on } });
 const APP = "0190a000-0000-7000-8000-000000000001";
 
 const event = (over: Partial<MonitoringEvent> = {}): MonitoringEvent => ({
@@ -63,8 +63,8 @@ describe("continuous monitoring page", () => {
     expect(api.calls.some((c) => c.path.startsWith("/api/v1/monitoring"))).toBe(false);
   });
 
-  it("shows the feature-disabled state when the API answers PTH-PLAT-1007", async () => {
-    mockApi(routes({ "GET /api/v1/monitoring/events": () => jsonResponse({ error: { code: "feature_disabled", error_code: "PTH-PLAT-1007", message: "off" } }, 404) }));
+  it("shows the feature-disabled state when the API answers GC-PLAT-1007", async () => {
+    mockApi(routes({ "GET /api/v1/monitoring/events": () => jsonResponse({ error: { code: "feature_disabled", error_code: "GC-PLAT-1007", message: "off" } }, 404) }));
     renderApp(<MonitoringPage />, { permissions: ["findings.read"], path: "/monitoring" });
     expect(await screen.findByText("Continuous monitoring is not enabled")).toBeInTheDocument();
   });
@@ -89,7 +89,7 @@ describe("continuous monitoring page", () => {
   });
 
   it("renders the error envelope with ErrorPanel", async () => {
-    mockApi(routes({ "GET /api/v1/monitoring/events": () => jsonResponse({ error: { code: "invalid_filter", error_code: "PTH-MON-1101", message: "invalid since" } }, 422) }));
+    mockApi(routes({ "GET /api/v1/monitoring/events": () => jsonResponse({ error: { code: "invalid_filter", error_code: "GC-MON-1101", message: "invalid since" } }, 422) }));
     renderApp(<MonitoringPage />, { permissions: ["findings.read"], path: "/monitoring" });
     expect(await screen.findByText("The monitoring feed could not be loaded")).toBeInTheDocument();
   });

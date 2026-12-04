@@ -6,7 +6,7 @@ import (
 	"regexp"
 	"strings"
 
-	"pathos/internal/platform/logging"
+	"governedcode/internal/platform/logging"
 )
 
 // w3af XML report (output plugin xml_file): <w3af-run> with <scan-info

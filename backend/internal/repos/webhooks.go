@@ -10,14 +10,14 @@ import (
 
 	"github.com/google/uuid"
 
-	"pathos/internal/audit"
-	"pathos/internal/platform/httpx"
-	"pathos/internal/scm"
-	"pathos/internal/secrets"
+	"governedcode/internal/audit"
+	"governedcode/internal/platform/httpx"
+	"governedcode/internal/scm"
+	"governedcode/internal/secrets"
 )
 
 // maxWebhookBody is the largest inbound delivery read (GitHub and gitlab.com
-// send up to 25 MB; docs/aspm/PATHOS_INTEGRATION_TECHNICAL_SPEC.md).
+// send up to 25 MB; docs/aspm/GOVERNED_CODE_INTEGRATION_TECHNICAL_SPEC.md).
 const maxWebhookBody = 25 << 20
 
 // webhookConn loads a connection by ID without an organization context
@@ -51,7 +51,7 @@ func (s *Service) githubWebhook(w http.ResponseWriter, r *http.Request) {
 	}
 	body, err := io.ReadAll(http.MaxBytesReader(w, r.Body, maxWebhookBody))
 	if err != nil {
-		httpx.WriteError(w, r, s.Log, httpx.E(http.StatusRequestEntityTooLarge, "too_large", "payload too large").WithDiag("PTH-CONN-1106"))
+		httpx.WriteError(w, r, s.Log, httpx.E(http.StatusRequestEntityTooLarge, "too_large", "payload too large").WithDiag("GC-CONN-1106"))
 		return
 	}
 	if err := scm.VerifyGitHubSignature(secret, body, r.Header.Get("X-Hub-Signature-256")); err != nil {
@@ -79,7 +79,7 @@ func (s *Service) azureWebhook(w http.ResponseWriter, r *http.Request) {
 	}
 	body, err := io.ReadAll(http.MaxBytesReader(w, r.Body, maxWebhookBody))
 	if err != nil {
-		httpx.WriteError(w, r, s.Log, httpx.E(http.StatusRequestEntityTooLarge, "too_large", "payload too large").WithDiag("PTH-CONN-1106"))
+		httpx.WriteError(w, r, s.Log, httpx.E(http.StatusRequestEntityTooLarge, "too_large", "payload too large").WithDiag("GC-CONN-1106"))
 		return
 	}
 	ev, deliveryID, err := scm.ParseAzureEvent(body)
@@ -114,7 +114,7 @@ func (s *Service) gitlabWebhook(w http.ResponseWriter, r *http.Request) {
 	}
 	body, err := io.ReadAll(http.MaxBytesReader(w, r.Body, maxWebhookBody))
 	if err != nil {
-		httpx.WriteError(w, r, s.Log, httpx.E(http.StatusRequestEntityTooLarge, "too_large", "payload too large").WithDiag("PTH-CONN-1106"))
+		httpx.WriteError(w, r, s.Log, httpx.E(http.StatusRequestEntityTooLarge, "too_large", "payload too large").WithDiag("GC-CONN-1106"))
 		return
 	}
 	if signing != nil {
@@ -155,7 +155,7 @@ func (s *Service) bitbucketWebhook(w http.ResponseWriter, r *http.Request) {
 	}
 	body, err := io.ReadAll(http.MaxBytesReader(w, r.Body, maxWebhookBody))
 	if err != nil {
-		httpx.WriteError(w, r, s.Log, httpx.E(http.StatusRequestEntityTooLarge, "too_large", "payload too large").WithDiag("PTH-CONN-1106"))
+		httpx.WriteError(w, r, s.Log, httpx.E(http.StatusRequestEntityTooLarge, "too_large", "payload too large").WithDiag("GC-CONN-1106"))
 		return
 	}
 	if err := scm.VerifyBitbucketSignature(secret, body, r.Header.Get("X-Hub-Signature")); err != nil {

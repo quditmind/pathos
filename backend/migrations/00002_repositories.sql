@@ -144,7 +144,7 @@ CREATE TABLE webhook_deliveries (
 );
 CREATE INDEX webhook_deliveries_repo_idx ON webhook_deliveries (repository_id, received_at DESC);
 
-SELECT pathos_apply_app_grants();
+SELECT governedcode_apply_app_grants();
 
 -- +goose Down
 DROP TABLE IF EXISTS webhook_deliveries;

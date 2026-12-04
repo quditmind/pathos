@@ -9,11 +9,11 @@ summary: SCM providers and connections, repository discovery, SCM inventory, OAu
 
 # Source provider (SCM) connections
 
-An SCM connection stores the credential PATHOS uses to read repositories from a source-code platform. Connections feed repository discovery and [imports](imports.md#start-an-import), keep repositories in sync, and receive webhooks.
+An SCM connection stores the credential Governed Code uses to read repositories from a source-code platform. Connections feed repository discovery and [imports](imports.md#start-an-import), keep repositories in sync, and receive webhooks.
 
 Credentials are encrypted at rest and never returned by the API. All endpoints are under `/api/v1` and use the [common authentication](index.md#authentication) (a session with `X-CSRF-Token` on mutations, or a REST API token), except the [webhook receivers](#webhook-receivers), which are public and verified by signature.
 
-Outbound webhooks (PATHOS notifying other systems) are in [Notifications](notifications.md#outbound-webhooks); Jira and ServiceNow are in [Ticketing and reports](integrations-reporting.md#ticketing-jira-servicenow).
+Outbound webhooks (Governed Code notifying other systems) are in [Notifications](notifications.md#outbound-webhooks); Jira and ServiceNow are in [Ticketing and reports](integrations-reporting.md#ticketing-jira-servicenow).
 
 ## Providers and authentication methods
 
@@ -106,7 +106,7 @@ Database entities: none (static catalog).
   "status": "ok",
   "status_message": "authenticated as example-org (installation 78901234)",
   "last_checked_at": "2026-11-17T08:00:00Z",
-  "webhook_url": "https://pathos.example.com/api/webhooks/github/0190c0de-6666-7000-8000-000000000001",
+  "webhook_url": "https://governedcode.example.com/api/webhooks/github/0190c0de-6666-7000-8000-000000000001",
   "repository_count": 42,
   "created_at": "2026-09-01T10:00:00Z",
   "oauth_app_id": null,
@@ -288,7 +288,7 @@ Response `201 Created`: the [Connection object](#the-connection-object) after th
 | Status | Meaning |
 |---|---|
 | 201 | Created (check `status`). |
-| 400 `invalid_request` | "name is required (max 200 characters)", "unknown provider", "auth_type X is not available for ...", "base_url is required for this provider", invalid base URL, invalid organization name, "github_app_id and github_installation_id are required", "list the Azure DevOps organizations the service principal was added to", missing credential fields (for example "token is required", "tenant_id and client_id are required", "provide either client_secret or certificate_pem with private_key_pem"), an unparsable private key, or `auth_type: "oauth"` ("OAuth connections are created with POST /api/v1/scm-connections/oauth/start"). Connectors feature: `ca_bundle_pem` without the feature or not PEM certificates; unparsable SSH key or `known_hosts`; `ssh_host_key_fingerprint` not matching (`error_code` `PTH-CONN-1140`); `api_token` with an `ssh://` URL or `ssh_key` with an `https://` URL. |
+| 400 `invalid_request` | "name is required (max 200 characters)", "unknown provider", "auth_type X is not available for ...", "base_url is required for this provider", invalid base URL, invalid organization name, "github_app_id and github_installation_id are required", "list the Azure DevOps organizations the service principal was added to", missing credential fields (for example "token is required", "tenant_id and client_id are required", "provide either client_secret or certificate_pem with private_key_pem"), an unparsable private key, or `auth_type: "oauth"` ("OAuth connections are created with POST /api/v1/scm-connections/oauth/start"). Connectors feature: `ca_bundle_pem` without the feature or not PEM certificates; unparsable SSH key or `known_hosts`; `ssh_host_key_fingerprint` not matching (`error_code` `GC-CONN-1140`); `api_token` with an `ssh://` URL or `ssh_key` with an `https://` URL. |
 | 403 `forbidden` | No organization-wide `scm.manage`. |
 | 409 `conflict` | A connection with this name already exists. |
 | 415 `unsupported_media_type` | Wrong `Content-Type`. |
@@ -363,7 +363,7 @@ Response `200 OK`:
 
 ```json
 {
-  "webhook_url": "https://pathos.example.com/api/webhooks/github/0190c0de-6666-7000-8000-000000000001",
+  "webhook_url": "https://governedcode.example.com/api/webhooks/github/0190c0de-6666-7000-8000-000000000001",
   "webhook_secret": "<webhook-secret>"
 }
 ```
@@ -405,7 +405,7 @@ Database entities: `repositories`, `repository_sync_runs`, `scm_connections.last
 
 ### Refresh the SCM inventory
 
-The SCM inventory is the list of every repository a connection's credential can see. The [unmanaged and shadow repository report](posture.md) compares it with the repositories registered in PATHOS. PATHOS refreshes each active connection's inventory once a day; this endpoint refreshes it now.
+The SCM inventory is the list of every repository a connection's credential can see. The [unmanaged and shadow repository report](posture.md) compares it with the repositories registered in Governed Code. Governed Code refreshes each active connection's inventory once a day; this endpoint refreshes it now.
 
 | Property | Value |
 |---|---|
@@ -432,7 +432,7 @@ At most 20,000 repositories are recorded per connection (`truncated: true` beyon
 
 ### Delete a connection
 
-Deletes a connection that has no active repositories. Before the stored credential is destroyed, PATHOS revokes it at the provider where an API exists (OAuth tokens on GitHub and GitLab); this is best effort and the outcome is written to the audit log as `provider_revocation` (`revoked`, `not_applicable` or `failed: ...`). The row is kept (archived, `status: "revoked"`) because historical repositories reference it; the credential and webhook secret are overwritten.
+Deletes a connection that has no active repositories. Before the stored credential is destroyed, Governed Code revokes it at the provider where an API exists (OAuth tokens on GitHub and GitLab); this is best effort and the outcome is written to the audit log as `provider_revocation` (`revoked`, `not_applicable` or `failed: ...`). The row is kept (archived, `status: "revoked"`) because historical repositories reference it; the credential and webhook secret are overwritten.
 
 | Property | Value |
 |---|---|
@@ -562,7 +562,7 @@ Response `200 OK`:
 }
 ```
 
-`imported_id` is the PATHOS repository ID when the repository is already registered through this connection, otherwise `null`. `next_page_token` is `""` on the last page. `size_bytes` is `0` when unknown.
+`imported_id` is the Governed Code repository ID when the repository is already registered through this connection, otherwise `null`. `next_page_token` is `""` on the last page. `size_bytes` is `0` when unknown.
 
 | Status | Meaning |
 |---|---|
@@ -678,7 +678,7 @@ Administrators register an OAuth application per provider (GitHub OAuth App, Git
   "tenant_id": "",
   "client_id": "<client-id>",
   "scopes": "",
-  "redirect_uri": "https://pathos.example.com/api/v1/scm-oauth/callback",
+  "redirect_uri": "https://governedcode.example.com/api/v1/scm-oauth/callback",
   "connection_count": 2,
   "created_at": "2026-09-15T12:00:00Z"
 }
@@ -703,7 +703,7 @@ Response `200 OK`:
 ```json
 {
   "items": [{ "id": "0190c0de-aaaa-7000-8000-000000000001", "provider": "gitlab", "name": "GitLab (self-managed)", "...": "OAuth application object" }],
-  "redirect_uri": "https://pathos.example.com/api/v1/scm-oauth/callback"
+  "redirect_uri": "https://governedcode.example.com/api/v1/scm-oauth/callback"
 }
 ```
 
@@ -836,7 +836,7 @@ Starts the authorization-code flow (with PKCE, except for Bitbucket, which does 
 Response `200 OK`:
 
 ```json
-{ "authorize_url": "https://gitlab.example.com/oauth/authorize?client_id=<client-id>&code_challenge=<challenge>&code_challenge_method=S256&redirect_uri=https%3A%2F%2Fpathos.example.com%2Fapi%2Fv1%2Fscm-oauth%2Fcallback&response_type=code&scope=read_api+read_repository&state=<state>" }
+{ "authorize_url": "https://gitlab.example.com/oauth/authorize?client_id=<client-id>&code_challenge=<challenge>&code_challenge_method=S256&redirect_uri=https%3A%2F%2Fgovernedcode.example.com%2Fapi%2Fv1%2Fscm-oauth%2Fcallback&response_type=code&scope=read_api+read_repository&state=<state>" }
 ```
 
 | Status | Meaning |
@@ -909,7 +909,7 @@ Common behaviour of all four receivers:
 | Authentication | Public; signature or token verification as above |
 | Permission | None |
 | Path parameter `id` | Connection ID (UUID). An unknown or deleted connection, or a connection of another provider, returns `404 not_found`. |
-| Body | Provider JSON payload, max 25 MB (larger: `413 too_large`, `PTH-CONN-1106`). |
+| Body | Provider JSON payload, max 25 MB (larger: `413 too_large`, `GC-CONN-1106`). |
 
 Events are normalized to `push`, `pull_request`, `merge`, `ping` or `ignored`. For a verified delivery:
 
@@ -920,7 +920,7 @@ Events are normalized to `push`, `pull_request`, `merge`, `ping` or `ignored`. F
 
 ```http
 POST /api/webhooks/github/0190c0de-6666-7000-8000-000000000001 HTTP/1.1
-Host: pathos.example.com
+Host: governedcode.example.com
 Content-Type: application/json
 X-GitHub-Event: push
 X-GitHub-Delivery: 0190c0de-0000-7000-8000-00000000c001
@@ -939,7 +939,7 @@ Response `202 Accepted`:
 | 200 | Duplicate delivery: `{"status": "duplicate"}`. |
 | 400 `invalid_request` | Payload could not be parsed. |
 | 401 `invalid_signature` | "webhook signature verification failed" (also written to the audit log as `webhook.rejected`). |
-| 403 `csrf_failed` | The request carried an `Origin` header that is not the PATHOS origin (SCM providers do not send one). |
+| 403 `csrf_failed` | The request carried an `Origin` header that is not the Governed Code origin (SCM providers do not send one). |
 | 404 `not_found` | Unknown connection, deleted connection, or wrong provider path. |
 | 413 `too_large` | "payload too large" (over 5 MiB). |
 | 429 `rate_limited` | Webhook rate limit for the connection exceeded. |

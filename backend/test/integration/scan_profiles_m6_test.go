@@ -9,13 +9,13 @@ import (
 
 	"github.com/google/uuid"
 
-	"pathos/internal/authz"
-	"pathos/internal/org"
-	"pathos/internal/scanners"
-	"pathos/internal/scans"
+	"governedcode/internal/authz"
+	"governedcode/internal/org"
+	"governedcode/internal/scanners"
+	"governedcode/internal/scans"
 )
 
-// PATHOS 3.0 M6: scan profile tiers, kinds of check and "confirmed by N
+// Governed Code 3.0 M6: scan profile tiers, kinds of check and "confirmed by N
 // engines".
 
 func tierCount(t *testing.T, org uuid.UUID) map[string]int {
@@ -39,7 +39,7 @@ func tierCount(t *testing.T, org uuid.UUID) map[string]int {
 
 func TestScanProfileTiersSeedingIsIdempotent(t *testing.T) {
 	ctx := t.Context()
-	// A fresh organization, seeded the way pathosctl migrate and the
+	// A fresh organization, seeded the way governedcodectl migrate and the
 	// installation administration seed one.
 	o, _, err := org.EnsureOrganization(ctx, ownerPool, "Tiers "+uuid.NewString()[:6], "tiers-"+uuid.NewString()[:6])
 	if err != nil {
@@ -68,7 +68,7 @@ func TestScanProfileTiersSeedingIsIdempotent(t *testing.T) {
 		names = append(names, n)
 	}
 	rows.Close()
-	if fmt.Sprint(names) != "[Comprehensive Quick Quick (PATHOS) Standard]" {
+	if fmt.Sprint(names) != "[Comprehensive Quick Quick (Governed Code) Standard]" {
 		t.Fatalf("names %v", names)
 	}
 	// Every seeded version holds exactly its tier's tools.

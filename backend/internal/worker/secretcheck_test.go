@@ -27,7 +27,7 @@ import (
 	"testing"
 	"time"
 
-	"pathos/internal/scanners"
+	"governedcode/internal/scanners"
 )
 
 func rep(s string, n int) string { return strings.Repeat(s, n) }
@@ -299,10 +299,10 @@ func providerCases() []providerCase {
 		}})
 	// Azure Storage: a connection string; the stub verifies Shared Key.
 	azFile := func(key string) string {
-		return "STORAGE=DefaultEndpointsProtocol=https;AccountName=pathostest;AccountKey=" + key + ";EndpointSuffix=core.windows.net\n"
+		return "STORAGE=DefaultEndpointsProtocol=https;AccountName=governedcodetest;AccountKey=" + key + ";EndpointSuffix=core.windows.net\n"
 	}
 	cases = append(cases, providerCase{id: "azure-storage", good: "# storage\n" + azFile(az[0]), bad: "# storage\n" + azFile(az[1]),
-		flaky: "# storage\n" + azFile(az[2]), line: 2, wantIdentity: "storage account pathostest", secretsInRequests: az[:],
+		flaky: "# storage\n" + azFile(az[2]), line: 2, wantIdentity: "storage account governedcodetest", secretsInRequests: az[:],
 		handler: func(t *testing.T) http.HandlerFunc {
 			return func(w http.ResponseWriter, r *http.Request) {
 				if r.URL.Query().Get("comp") != "properties" || r.URL.Query().Get("restype") != "service" {
@@ -311,10 +311,10 @@ func providerCases() []providerCase {
 				good, _ := base64.StdEncoding.DecodeString(az[0])
 				bad, _ := base64.StdEncoding.DecodeString(az[1])
 				switch r.Header.Get("Authorization") {
-				case azureSignature(r, "pathostest", good):
+				case azureSignature(r, "governedcodetest", good):
 					w.WriteHeader(200)
 					_, _ = io.WriteString(w, `<?xml version="1.0"?><StorageServiceProperties></StorageServiceProperties>`)
-				case azureSignature(r, "pathostest", bad):
+				case azureSignature(r, "governedcodetest", bad):
 					w.WriteHeader(403)
 					_, _ = io.WriteString(w, `<?xml version="1.0"?><Error><Code>AuthenticationFailed</Code></Error>`)
 				default:

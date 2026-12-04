@@ -20,8 +20,8 @@ import re
 import subprocess
 import sys
 
-TFLINT = "/opt/pathos/iac/bin/tflint"
-CONFIG = "/opt/pathos/iac/tflint.hcl"
+TFLINT = "/opt/governedcode/iac/bin/tflint"
+CONFIG = "/opt/governedcode/iac/tflint.hcl"
 ANSI = re.compile(r"\x1b\[[0-9;]*m")
 
 

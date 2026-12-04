@@ -9,9 +9,9 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"pathos/internal/platform/db"
-	"pathos/internal/platform/httpx"
-	"pathos/internal/policy"
+	"governedcode/internal/platform/db"
+	"governedcode/internal/platform/httpx"
+	"governedcode/internal/policy"
 )
 
 // Pull request gates of repositories (decision C6). A repository's pull
@@ -22,9 +22,9 @@ import (
 // engine as every other gate and never blocks without a policy.
 
 // ErrPRModeRequired: enabling pull request checks needs an explicit choice
-// of block or warn (PTH-GATE-1106).
+// of block or warn (GC-GATE-1106).
 var ErrPRModeRequired = httpx.E(http.StatusUnprocessableEntity, "pr_gate_mode_required",
-	"choose whether pull request checks block the pull request or only warn (gate_mode block or warn)").WithDiag("PTH-GATE-1106")
+	"choose whether pull request checks block the pull request or only warn (gate_mode block or warn)").WithDiag("GC-GATE-1106")
 
 // PRGate is the managed policy and gate of a repository.
 type PRGate struct {

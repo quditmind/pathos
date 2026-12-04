@@ -91,7 +91,7 @@ export function ThreatModelList({ applicationId, status, onFilter }: { applicati
       ) : q.data.length === 0 ? (
         <EmptyStateCard icon={<ShieldHalf />} title={applicationId || status ? "No threat model matches" : "No threat models yet"} action={actions || undefined}>
           A threat model is generated from an application's CodeGraph (STRIDE rules on its routes, data stores, data flows and trust boundaries) and its attack paths. You can also
-          import an OWASP Threat Dragon or PATHOS JSON model.
+          import an OWASP Threat Dragon or Governed Code JSON model.
         </EmptyStateCard>
       ) : (
         <Card className="overflow-x-auto">

@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
-import { describeError, findingWebUrl, PathosApiError, PathosClient, PathosConfigError, validateBaseUrl, type FetchFn } from "../src/api";
+import { describeError, findingWebUrl, GovernedCodeApiError, GovernedCodeClient, GovernedCodeConfigError, validateBaseUrl, type FetchFn } from "../src/api";
 
-const TOKEN = "pathos_pat_secret123";
+const TOKEN = "governedcode_pat_secret123";
 
 function json(status: number, body: unknown, headers: Record<string, string> = {}): Response {
   return new Response(body === undefined ? null : JSON.stringify(body), {
@@ -11,27 +11,27 @@ function json(status: number, body: unknown, headers: Record<string, string> = {
 }
 
 function client(fetchFn: FetchFn, timeoutMs?: number) {
-  return new PathosClient({ baseUrl: "https://pathos.example.com/", token: TOKEN, fetch: fetchFn, timeoutMs });
+  return new GovernedCodeClient({ baseUrl: "https://governedcode.example.com/", token: TOKEN, fetch: fetchFn, timeoutMs });
 }
 
 describe("validateBaseUrl", () => {
   it("accepts https and strips the trailing slash", () => {
-    expect(validateBaseUrl("https://pathos.example.com/")).toBe("https://pathos.example.com");
-    expect(validateBaseUrl(" https://example.com/pathos/ ")).toBe("https://example.com/pathos");
+    expect(validateBaseUrl("https://governedcode.example.com/")).toBe("https://governedcode.example.com");
+    expect(validateBaseUrl(" https://example.com/governedcode/ ")).toBe("https://example.com/governedcode");
   });
   it("allows plain http only for localhost", () => {
     expect(validateBaseUrl("http://localhost:8080")).toBe("http://localhost:8080");
     expect(validateBaseUrl("http://127.0.0.1")).toBe("http://127.0.0.1");
-    expect(() => validateBaseUrl("http://pathos.example.com")).toThrow(/http/);
+    expect(() => validateBaseUrl("http://governedcode.example.com")).toThrow(/http/);
   });
   it("refuses empty, invalid, other schemes, credentials and queries", () => {
-    for (const bad of ["", "pathos.example.com", "ftp://pathos.example.com", "javascript:alert(1)", "https://u:p@pathos.example.com", "https://pathos.example.com/?a=1", "https://pathos.example.com/#x"]) {
-      expect(() => validateBaseUrl(bad), bad).toThrow(PathosConfigError);
+    for (const bad of ["", "governedcode.example.com", "ftp://governedcode.example.com", "javascript:alert(1)", "https://u:p@governedcode.example.com", "https://governedcode.example.com/?a=1", "https://governedcode.example.com/#x"]) {
+      expect(() => validateBaseUrl(bad), bad).toThrow(GovernedCodeConfigError);
     }
   });
   it("is enforced by the client", () => {
-    expect(() => new PathosClient({ baseUrl: "http://evil.example.com", token: TOKEN, fetch: vi.fn() })).toThrow(PathosConfigError);
-    expect(() => new PathosClient({ baseUrl: "https://ok.example.com", token: "", fetch: vi.fn() })).toThrow(PathosConfigError);
+    expect(() => new GovernedCodeClient({ baseUrl: "http://evil.example.com", token: TOKEN, fetch: vi.fn() })).toThrow(GovernedCodeConfigError);
+    expect(() => new GovernedCodeClient({ baseUrl: "https://ok.example.com", token: "", fetch: vi.fn() })).toThrow(GovernedCodeConfigError);
   });
 });
 
@@ -41,12 +41,12 @@ describe("findingWebUrl", () => {
   });
 });
 
-describe("PathosClient requests", () => {
+describe("GovernedCodeClient requests", () => {
   it("sends the bearer token and no cookies, and never follows redirects", async () => {
     const f = vi.fn<FetchFn>(async () => json(200, { items: [], next_cursor: null }));
     await client(f).listRepositories();
     const [url, init] = f.mock.calls[0];
-    expect(url).toBe("https://pathos.example.com/api/v1/repositories?limit=200&sort=name");
+    expect(url).toBe("https://governedcode.example.com/api/v1/repositories?limit=200&sort=name");
     expect((init?.headers as Record<string, string>).Authorization).toBe(`Bearer ${TOKEN}`);
     expect(init?.redirect).toBe("error");
     expect(init?.credentials).toBe("omit");
@@ -104,7 +104,7 @@ describe("PathosClient requests", () => {
     const c = client(f);
     await c.changeStatus("f/1", "false_positive", "  test fixture ");
     let [url, init] = f.mock.calls[0];
-    expect(url).toBe("https://pathos.example.com/api/v1/findings/f%2F1/status");
+    expect(url).toBe("https://governedcode.example.com/api/v1/findings/f%2F1/status");
     expect(init?.method).toBe("POST");
     expect((init?.headers as Record<string, string>)["Content-Type"]).toBe("application/json");
     expect(JSON.parse(String(init?.body))).toEqual({ status: "false_positive", reason: "test fixture" });
@@ -114,13 +114,13 @@ describe("PathosClient requests", () => {
 
     const res = await c.requestHumanReview("f1", "please check");
     [url, init] = f.mock.calls[2];
-    expect(url).toBe("https://pathos.example.com/api/v1/human-reviews");
+    expect(url).toBe("https://governedcode.example.com/api/v1/human-reviews");
     expect(JSON.parse(String(init?.body))).toEqual({ finding_ids: ["f1"], reason: "please check" });
     expect(res).toEqual({ created: ["r1"], existing: [] });
   });
 });
 
-describe("PathosClient errors", () => {
+describe("GovernedCodeClient errors", () => {
   const cases: [number, string | undefined, string][] = [
     [401, "invalid_token", "unauthorized"],
     [403, "token_read_only", "read_only"],
@@ -136,7 +136,7 @@ describe("PathosClient errors", () => {
     it(`maps ${status} ${code} to ${kind}`, async () => {
       const f = vi.fn<FetchFn>(async () => json(status, { error: { code, message: "msg" }, request_id: "rid" }));
       const err = await client(f).getFinding("x").catch((e) => e);
-      expect(err).toBeInstanceOf(PathosApiError);
+      expect(err).toBeInstanceOf(GovernedCodeApiError);
       expect(err).toMatchObject({ kind, status, code, requestId: "rid" });
     });
   }
@@ -174,9 +174,9 @@ describe("PathosClient errors", () => {
   });
 
   it("explains auth problems to the user", () => {
-    expect(describeError(new PathosApiError("unauthorized", "x", 401))).toMatch(/Set API token/);
-    expect(describeError(new PathosApiError("read_only", "x", 403), "Changing the status")).toMatch(/api:write/);
-    expect(describeError(new PathosApiError("forbidden", "x", 403))).toMatch(/your PATHOS role does not permit this/);
-    expect(describeError(new PathosConfigError("bad url"))).toBe("bad url");
+    expect(describeError(new GovernedCodeApiError("unauthorized", "x", 401))).toMatch(/Set API token/);
+    expect(describeError(new GovernedCodeApiError("read_only", "x", 403), "Changing the status")).toMatch(/api:write/);
+    expect(describeError(new GovernedCodeApiError("forbidden", "x", 403))).toMatch(/your Governed Code role does not permit this/);
+    expect(describeError(new GovernedCodeConfigError("bad url"))).toBe("bad url");
   });
 });

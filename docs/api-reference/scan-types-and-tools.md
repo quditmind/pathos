@@ -8,7 +8,7 @@ summary: The 25 scan types with their tools, import formats and live workers (GE
 ---
 # Scan types and tool manifests
 
-PATHOS reports on 25 **scan types** (SAST, DAST, SCA, secrets, IaC, container, API security, IAST, mobile, fuzzing, licence, SBOM, malware, code-quality security, supply chain, cryptography, configuration, CI/CD pipeline, binary, AI/LLM, runtime, compliance, licence policy, database security, manual review). Tools are added with **tool manifests**: first-party manifests shipped in family worker images, and operator plugins on a worker host. How to write one is described in the scanner catalog (`docs/SCANNER_CATALOG.md`, "Adding a tool"); this page lists the API and the formats.
+Governed Code reports on 25 **scan types** (SAST, DAST, SCA, secrets, IaC, container, API security, IAST, mobile, fuzzing, licence, SBOM, malware, code-quality security, supply chain, cryptography, configuration, CI/CD pipeline, binary, AI/LLM, runtime, compliance, licence policy, database security, manual review). Tools are added with **tool manifests**: first-party manifests shipped in family worker images, and operator plugins on a worker host. How to write one is described in the scanner catalog (`docs/SCANNER_CATALOG.md`, "Adding a tool"); this page lists the API and the formats.
 
 ## List scan types
 
@@ -17,7 +17,7 @@ PATHOS reports on 25 **scan types** (SAST, DAST, SCA, secrets, IaC, container, A
 ```json
 {
   "workers_online": 2,
-  "generic_import_formats": [ { "id": "sarif", "label": "SARIF 2.1", "tool": "" }, { "id": "pathos", "label": "PATHOS findings JSON", "tool": "" } ],
+  "generic_import_formats": [ { "id": "sarif", "label": "SARIF 2.1", "tool": "" }, { "id": "governedcode", "label": "Governed Code findings JSON", "tool": "" } ],
   "items": [
     {
       "id": "sast",
@@ -48,15 +48,15 @@ PATHOS reports on 25 **scan types** (SAST, DAST, SCA, secrets, IaC, container, A
 | `categories` | The finding categories its findings are recorded under (for example `cicd` also lists `iac`, the category of zizmor and actionlint findings; `sbom` and `manual` list none) |
 | `note` | Explains a mapping that is not obvious (optional) |
 | `tools[]` | The catalog tools that cover the type, plus operator plugins that online workers advertise for it |
-| `tools[].source` | `catalog`, `plugin` (operator plugin) or `server` (evaluated by PATHOS itself: licence policy, end-of-life feed) |
-| `tools[].adapter_available` | A PATHOS worker image or manifest can run the tool |
+| `tools[].source` | `catalog`, `plugin` (operator plugin) or `server` (evaluated by Governed Code itself: licence policy, end-of-life feed) |
+| `tools[].adapter_available` | A Governed Code worker image or manifest can run the tool |
 | `tools[].runnable`, `tools[].workers` | An online, non-revoked worker of this deployment advertises the tool, and how many do. For `server` tools: the check is active (the end-of-life feed only when it is enabled) |
 | `tools[].network`, `tools[].intrusive`, `tools[].targets` | What the tool contacts, whether it sends attack traffic, and what it scans ([manifests](#tool-manifests)) |
-| `import_formats` | [Result import formats](result-imports.md) specific to the type: the formats whose default category is the type's first category, and the formats the type names because their findings keep their own categories (for example `gitlab`, `asff`, `gcp-scc`, the linters with `code-quality` rules) or are recorded under another category (DAST tools under API security, TLS scanners under cryptography). The generic ones, listed once in `generic_import_formats` (SARIF, PATHOS findings JSON, CSV), apply to every type |
+| `import_formats` | [Result import formats](result-imports.md) specific to the type: the formats whose default category is the type's first category, and the formats the type names because their findings keep their own categories (for example `gitlab`, `asff`, `gcp-scc`, the linters with `code-quality` rules) or are recorded under another category (DAST tools under API security, TLS scanners under cryptography). The generic ones, listed once in `generic_import_formats` (SARIF, Governed Code findings JSON, CSV), apply to every type |
 | `runnable_tools`, `runnable` | How many tools are runnable now; `true` when at least one is |
 | `importable` | At least one specific import format exists |
-| `kind_of_check` | The kind of check the scan type is grouped under (PATHOS 3.0 M6, a display grouping; every scan type has exactly one) |
-| `kinds[]` | The 20 [kinds of check](../user-guide/security-scanning.md#tool-names-and-kinds-of-check), then `ai`, `manual` and `other` (`outside_kinds: true`): `id`, `name`, `phase`, `after_v2`, `scan_types`, `tools` (the kind's 10 reference tools: `name`, `key` when catalogued, `source` `catalog` \| `feed` \| `pathos` \| `gap`, `mode` for a mode of a catalogued tool that is not wired, `after_v2`, `runnable`), `extra_tools` (other catalogued tools of its scan types), `catalogued`, `runnable` and `gaps` counts |
+| `kind_of_check` | The kind of check the scan type is grouped under (Governed Code 3.0 M6, a display grouping; every scan type has exactly one) |
+| `kinds[]` | The 20 [kinds of check](../user-guide/security-scanning.md#tool-names-and-kinds-of-check), then `ai`, `manual` and `other` (`outside_kinds: true`): `id`, `name`, `phase`, `after_v2`, `scan_types`, `tools` (the kind's 10 reference tools: `name`, `key` when catalogued, `source` `catalog` \| `feed` \| `governedcode` \| `gap`, `mode` for a mode of a catalogued tool that is not wired, `after_v2`, `runnable`), `extra_tools` (other catalogued tools of its scan types), `catalogued`, `runnable` and `gaps` counts |
 
 Nothing in the response is fixed text: workers, plugins and formats come from the database and the registered parsers when the request is made.
 
@@ -68,7 +68,7 @@ A manifest is a YAML or JSON file read by the worker (never sent to the API). Th
 - **Routing**: a scan job that uses manifest tools is leased only by a worker that advertises all of them, unless no online worker does.
 - **Results** ([worker protocol](worker-protocol.md#results)): the worker uploads the tool's own output with the manifest's `parser`. The parser is stored with the raw report (`scan_artifacts.parser`) and is used again to locate a finding in it (for example when a Human Eye review captures the original output).
 - **Authorization**: tools with `network: target` run only for [web application, API and LLM endpoint targets](scan-targets.md) with an authorization statement; `intrusive` tools also need the target's intrusive testing flag (`intrusive_authorized`). Repository scan profiles refuse both.
-- **Rate limit**: a tool with `network: target` gets the target's rate limit (`config.rate_limit`, 1–100 requests per second, 20 when not set) in the environment variable `PATHOS_TARGET_RATE_LIMIT` (manifest `env` cannot set `PATHOS_` variables). The `worker-dast` tools pass it on to their own rate options and to the scope proxy of their `dast-run` helper ([DAST tools](../user-guide/dast.md)).
+- **Rate limit**: a tool with `network: target` gets the target's rate limit (`config.rate_limit`, 1–100 requests per second, 20 when not set) in the environment variable `GOVERNED_CODE_TARGET_RATE_LIMIT` (manifest `env` cannot set `GOVERNED_CODE_` variables). The `worker-dast` tools pass it on to their own rate options and to the scope proxy of their `dast-run` helper ([DAST tools](../user-guide/dast.md)).
 
 ### Parsers
 

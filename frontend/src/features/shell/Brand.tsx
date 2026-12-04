@@ -14,7 +14,7 @@ export function PreReleaseTag() {
   );
 }
 
-/** "v2.2.0 ▾": the backend version; opens About PATHOS. */
+/** "v2.2.0 ▾": the backend version; opens About Governed Code. */
 export function VersionChip() {
   const meta = useMeta();
   const { open } = useShell();
@@ -24,7 +24,7 @@ export function VersionChip() {
       type="button"
       onClick={() => open("about")}
       className="inline-flex h-6 items-center gap-0.5 rounded-full border border-border bg-surface-muted/60 px-2 text-[11px] font-medium text-muted-foreground hover:bg-surface-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
-      aria-label={v ? `PATHOS version ${displayVersion(v)}, about PATHOS` : "About PATHOS"}
+      aria-label={v ? `Governed Code version ${displayVersion(v)}, about Governed Code` : "About Governed Code"}
       aria-haspopup="dialog"
       data-testid="version-chip"
     >
@@ -34,7 +34,7 @@ export function VersionChip() {
   );
 }
 
-/** Top-left brand block: [LogoMark] Quditmind | PATHOS [v… ▾]; logo only (version in the tooltip) when collapsed. */
+/** Top-left brand block: [LogoMark] Quditmind | Governed Code [v… ▾]; logo only (version in the tooltip) when collapsed. */
 export function BrandBlock({ collapsed = false }: { collapsed?: boolean }) {
   const meta = useMeta();
   const { open } = useShell();
@@ -44,8 +44,8 @@ export function BrandBlock({ collapsed = false }: { collapsed?: boolean }) {
       <button
         type="button"
         onClick={() => open("about")}
-        title={v ? `Quditmind PATHOS ${displayVersion(v)}` : "Quditmind PATHOS"}
-        aria-label={v ? `Quditmind PATHOS ${displayVersion(v)}. About PATHOS` : "About PATHOS"}
+        title={v ? `Quditmind Governed Code ${displayVersion(v)}` : "Quditmind Governed Code"}
+        aria-label={v ? `Quditmind Governed Code ${displayVersion(v)}. About Governed Code` : "About Governed Code"}
         className="rounded-md focus-visible:outline-2 focus-visible:outline-ring"
       >
         <LogoMark />
@@ -69,7 +69,7 @@ export function VersionBanner() {
   return (
     <div role="status" className="flex items-center gap-3 border-b border-border bg-primary/10 px-5 py-1.5 text-[13px] text-foreground">
       <span className="flex-1">
-        A newer PATHOS version is available. Reload to update.{" "}
+        A newer Governed Code version is available. Reload to update.{" "}
         <span className="text-muted-foreground">
           (This page: {displayVersion(bundleVersion)} · server: {displayVersion(backend)})
         </span>

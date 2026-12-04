@@ -13,11 +13,11 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"pathos/internal/audit"
-	"pathos/internal/authz"
-	"pathos/internal/platform/db"
-	"pathos/internal/platform/httpx"
-	"pathos/internal/scanners"
+	"governedcode/internal/audit"
+	"governedcode/internal/authz"
+	"governedcode/internal/platform/db"
+	"governedcode/internal/platform/httpx"
+	"governedcode/internal/scanners"
 )
 
 // Live secret validation (off by default). Administrators enable
@@ -76,7 +76,7 @@ type SecretValidationSettings struct {
 	MaxChecks     int                     `json:"max_checks_per_scan"`
 	UpdatedAt     *time.Time              `json:"updated_at"`
 	CanManage     bool                    `json:"can_manage"`
-	// Offline: the platform runs with PATHOS_OFFLINE=true; nothing is checked.
+	// Offline: the platform runs with GOVERNED_CODE_OFFLINE=true; nothing is checked.
 	Offline bool `json:"offline"`
 }
 
@@ -419,7 +419,7 @@ func (s *Service) jobSecretValidation(w http.ResponseWriter, r *http.Request) {
 // --- re-check --------------------------------------------------------------------
 
 // recheckSecret queues a scan of the finding's repository: the secret is
-// read again from the checkout and validated by the worker (PATHOS does
+// read again from the checkout and validated by the worker (Governed Code does
 // not keep secrets, so it cannot check one without the source).
 func (s *Service) recheckSecret(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()

@@ -18,13 +18,13 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"pathos/internal/ai"
-	"pathos/internal/authz"
-	"pathos/internal/featureflags"
-	"pathos/internal/platform/buildinfo"
-	"pathos/internal/platform/diag"
-	"pathos/internal/platform/httpx"
-	"pathos/internal/platform/logging"
+	"governedcode/internal/ai"
+	"governedcode/internal/authz"
+	"governedcode/internal/featureflags"
+	"governedcode/internal/platform/buildinfo"
+	"governedcode/internal/platform/diag"
+	"governedcode/internal/platform/httpx"
+	"governedcode/internal/platform/logging"
 )
 
 // Troubleshooter is the AI part of troubleshooting (ai.Service).
@@ -191,7 +191,7 @@ func (s *Service) codes(w http.ResponseWriter, r *http.Request) {
 
 // TroubleshootRequest is the body of POST /api/v1/diagnostics/troubleshoot.
 type TroubleshootRequest struct {
-	// Code is the PTH-<AREA>-<NNNN> code (error.error_code).
+	// Code is the GC-<AREA>-<NNNN> code (error.error_code).
 	Code      string `json:"code"`
 	RequestID string `json:"request_id"`
 	// Message is the error message the user saw (optional).
@@ -258,7 +258,7 @@ func (s *Service) troubleshoot(w http.ResponseWriter, r *http.Request) {
 	entry, ok := diag.Lookup(strings.TrimSpace(in.Code))
 	if !ok {
 		httpx.WriteError(w, r, s.Log, &httpx.Error{Status: http.StatusUnprocessableEntity, Code: "validation_failed",
-			Message: "code must be a PATHOS error code (PTH-<AREA>-<NNNN>) from the catalogue", Fields: map[string]string{"code": "unknown error code"}})
+			Message: "code must be a Governed Code error code (GC-<AREA>-<NNNN>) from the catalogue", Fields: map[string]string{"code": "unknown error code"}})
 		return
 	}
 	if len(in.RequestID) > 64 || len(in.Context) > 20 {

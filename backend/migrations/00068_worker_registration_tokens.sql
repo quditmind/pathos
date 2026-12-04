@@ -1,13 +1,13 @@
 -- +goose Up
 -- 3.0.3: worker registration tokens per organization.
 --
--- Before 3.0.3 the installation bootstrap token (PATHOS_WORKER_BOOTSTRAP_TOKEN)
+-- Before 3.0.3 the installation bootstrap token (GOVERNED_CODE_WORKER_BOOTSTRAP_TOKEN)
 -- registered a worker for any active organization named in the
 -- registration. A registration token belongs to exactly one organization:
 -- a worker registered with it serves that organization only (the per-worker
 -- credential it receives is bound to the organization, and every worker API
 -- request runs in that organization's scope). The installation bootstrap
--- token keeps working, for the default organization only (PATHOS_ORG_SLUG),
+-- token keeps working, for the default organization only (GOVERNED_CODE_ORG_SLUG),
 -- so single-organization installs need no change.
 --
 -- Only the SHA-256 of a token is stored; the token is shown once.
@@ -34,7 +34,7 @@ ALTER TABLE workers ADD CONSTRAINT workers_registration_token_fk FOREIGN KEY (or
     REFERENCES worker_registration_tokens(organization_id, id) ON DELETE SET NULL (registration_token_id);
 CREATE INDEX workers_registration_token_idx ON workers (registration_token_id) WHERE registration_token_id IS NOT NULL;
 
-SELECT pathos_apply_app_grants();
+SELECT governedcode_apply_app_grants();
 
 -- +goose Down
 DROP INDEX IF EXISTS workers_registration_token_idx;

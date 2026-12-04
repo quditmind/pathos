@@ -1,4 +1,4 @@
-"""PATHOS worker-fuzz test sample: an Atheris harness for a key=value
+"""Governed Code worker-fuzz test sample: an Atheris harness for a key=value
 config parser with a planted bug (an unchecked index)."""
 import sys
 

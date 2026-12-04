@@ -20,7 +20,7 @@ const base: ScmConnection = {
   github_app_id: null,
   github_installation_id: null,
   oauth_app_id: null,
-  account: "pathos-bot",
+  account: "governedcode-bot",
   organizations: [],
   token_expires_at: null,
   status: "ok",
@@ -39,7 +39,7 @@ const base: ScmConnection = {
 
 function routes(conn: ScmConnection, flag: boolean, extra: Parameters<typeof mockApi>[0] = {}) {
   return mockApi({
-    "GET /api/v1/meta": () => ({ product: "PATHOS", vendor: "Quditmind", version: "dev", feature_flags: { connectors: flag } }),
+    "GET /api/v1/meta": () => ({ product: "Governed Code", vendor: "Quditmind", version: "dev", feature_flags: { connectors: flag } }),
     "GET /api/v1/scm-connections": () => ({ items: [conn] }),
     "GET /api/v1/scm-providers": () => ({ items: [] }),
     "GET /api/v1/scm-oauth-apps": () => ({ items: [] }),

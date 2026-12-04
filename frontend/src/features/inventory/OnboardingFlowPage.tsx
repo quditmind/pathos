@@ -115,7 +115,7 @@ function Header() {
   return (
     <PageHeader
       title="Onboard an application"
-      description="Connect a source, find what PATHOS already knows, register or link, classify, and start discovery. You can save a draft at any point."
+      description="Connect a source, find what Governed Code already knows, register or link, classify, and start discovery. You can save a draft at any point."
       actions={
         canOrgWide("scm.manage") && (
           <Button variant="secondary" asChild>
@@ -223,7 +223,7 @@ function NewFlow() {
                   <span className="font-mono">{s.full_name}</span>
                   {s.existing_repository && (
                     <Badge tone="primary">
-                      Already in PATHOS{s.existing_repository.application ? ` (in ${s.existing_repository.application.name})` : ""}: it will be linked, not imported again
+                      Already in Governed Code{s.existing_repository.application ? ` (in ${s.existing_repository.application.name})` : ""}: it will be linked, not imported again
                     </Badge>
                   )}
                   {s.registered_elsewhere && <Badge tone="danger">Registered in a scope you cannot see</Badge>}
@@ -232,7 +232,7 @@ function NewFlow() {
                       Already being onboarded{s.onboarding.application_name ? ` into ${s.onboarding.application_name}` : ""}
                     </Badge>
                   )}
-                  {!s.existing_repository && !s.registered_elsewhere && !s.onboarding && <Badge>New to PATHOS</Badge>}
+                  {!s.existing_repository && !s.registered_elsewhere && !s.onboarding && <Badge>New to Governed Code</Badge>}
                   {s.existing_repository?.application && !s.onboarding && (
                     <MoveChoice
                       repo={s.full_name}

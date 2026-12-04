@@ -12,7 +12,7 @@ license_spdx: BSD-3-Clause
 homepage: https://pkg.go.dev/golang.org/x/vuln/cmd/govulncheck
 family: sca
 targets: [repository]
-command: /opt/pathos/sca/bin/pathos-sca
+command: /opt/governedcode/sca/bin/governedcode-sca
 version_args: ["govulncheck", "--version"]
 args: ["govulncheck", "{source}", "{output}", "{cache}"]
 timeout: 60m

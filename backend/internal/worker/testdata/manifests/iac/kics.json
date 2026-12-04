@@ -23,8 +23,8 @@
 	"start": "2026-11-19T07:57:59.862278925Z",
 	"end": "2026-11-19T07:58:06.107407782Z",
 	"paths": [
-		"/opt/pathos/iac/kics/assets/queries",
-		"/opt/pathos/iac/kics/assets/libraries",
+		"/opt/governedcode/iac/kics/assets/queries",
+		"/opt/governedcode/iac/kics/assets/libraries",
 		"/work/fixture/src"
 	],
 	"queries": [
@@ -1188,7 +1188,7 @@
 					"similarity_id": "9a5880f4f1ee514c063cca56035bc010df9c7386bd2b77b0f169a183a2fde505",
 					"line": 23,
 					"resource_type": "aws_s3_bucket",
-					"resource_name": "pathos-fixture-data",
+					"resource_name": "governedcode-fixture-data",
 					"issue_type": "MissingAttribute",
 					"search_key": "aws_s3_bucket[data]",
 					"search_line": 23,
@@ -1362,7 +1362,7 @@
 					"similarity_id": "6e3e45b9f0ec278ac457284332eef85b7347cb704845aa453be59a9857c0d400",
 					"line": 23,
 					"resource_type": "aws_s3_bucket",
-					"resource_name": "pathos-fixture-data",
+					"resource_name": "governedcode-fixture-data",
 					"issue_type": "MissingAttribute",
 					"search_key": "aws_s3_bucket[data]",
 					"search_line": 23,

@@ -1,4 +1,4 @@
-# Contributing to PATHOS
+# Contributing to Governed Code
 
 Thanks for helping! This guide gets you from clone to pull request.
 
@@ -7,7 +7,7 @@ Thanks for helping! This guide gets you from clone to pull request.
 The only requirement is Docker with the Compose plugin. Go and Node run in containers, so you don't need them installed locally.
 
 ```bash
-git clone https://github.com/quditmind/pathos.git && cd pathos
+git clone https://github.com/quditmind/pathos.git governedcode && cd governedcode
 ./deploy/scripts/install.sh       # creates .env with generated secrets
 docker compose up -d --wait       # https://localhost
 ```
@@ -35,9 +35,9 @@ These tests talk to real services instead of stubs. They never run in the normal
 | `make test-live-k8s` | Kubernetes and registry runtime context against a throw-away kind cluster and TLS registry (`scripts/test-live-k8s.sh`; needs `kind` and `kubectl`) |
 | `make test-jetbrains-ui` | The JetBrains plugin in a real IntelliJ IDEA under Xvfb, driven by Remote-Robot against a stub API ([ide/jetbrains/README.md](ide/jetbrains/README.md)) |
 
-`make test-live-ai` starts a throw-away Ollama container on its own network and pulls `PATHOS_LIVE_AI_MODEL` (default `qwen2.5-coder:3b`, about 1.9 GB, cached in `~/.cache/pathos-live-ollama`; `LIVE_AI_GPU=true` passes `--gpus all`), or uses your own OpenAI-compatible server with `PATHOS_LIVE_AI_URL` (for example `http://host.docker.internal:11434/v1`; the model must already be there). It runs `TestLiveAI` in the worker-sast image (`LIVE_AI_SAST_IMAGE`, default `pathos-worker-sast:dev`): a real Opengrep finding on a small Flask handler, the review prompt, the model's answer through the strict output validation and the approval policy, a fix proposal, and its verification (the diff applied with `internal/aifix`, Opengrep run on the original and the fixed file). Then `TestLiveAIService` runs triage through the API, the review worker and a throw-away PostgreSQL. A small model may propose a fix that the verification rejects; the test reports that and passes, because the verification did its job. `PATHOS_LIVE_AI_REQUIRE_VERIFIED=true` makes it fail instead.
+`make test-live-ai` starts a throw-away Ollama container on its own network and pulls `GOVERNED_CODE_LIVE_AI_MODEL` (default `qwen2.5-coder:3b`, about 1.9 GB, cached in `~/.cache/governedcode-live-ollama`; `LIVE_AI_GPU=true` passes `--gpus all`), or uses your own OpenAI-compatible server with `GOVERNED_CODE_LIVE_AI_URL` (for example `http://host.docker.internal:11434/v1`; the model must already be there). It runs `TestLiveAI` in the worker-sast image (`LIVE_AI_SAST_IMAGE`, default `governedcode-worker-sast:dev`): a real Opengrep finding on a small Flask handler, the review prompt, the model's answer through the strict output validation and the approval policy, a fix proposal, and its verification (the diff applied with `internal/aifix`, Opengrep run on the original and the fixed file). Then `TestLiveAIService` runs triage through the API, the review worker and a throw-away PostgreSQL. A small model may propose a fix that the verification rejects; the test reports that and passes, because the verification did its job. `GOVERNED_CODE_LIVE_AI_REQUIRE_VERIFIED=true` makes it fail instead.
 
-`make test-live-secrets` runs the checks of live secret validation in the worker-core image (`IMAGE=`, default `pathos-worker-core:dev`) behind a real Squid egress proxy with `deploy/egress/squid.conf`. It sends one random, never-valid credential in each provider's format to each provider's real read-only endpoint (11 providers, about 12 requests, one per second) and expects "inactive"; Azure Storage is left out because its endpoint is a customer's storage account. It then checks the "active" path over TLS against a local HTTPS mock of every provider. **The "active" path against the real providers is not tested**: that needs real, live credentials, which the test never uses.
+`make test-live-secrets` runs the checks of live secret validation in the worker-core image (`IMAGE=`, default `governedcode-worker-core:dev`) behind a real Squid egress proxy with `deploy/egress/squid.conf`. It sends one random, never-valid credential in each provider's format to each provider's real read-only endpoint (11 providers, about 12 requests, one per second) and expects "inactive"; Azure Storage is left out because its endpoint is a customer's storage account. It then checks the "active" path over TLS against a local HTTPS mock of every provider. **The "active" path against the real providers is not tested**: that needs real, live credentials, which the test never uses.
 
 ### CodeGraph and threat-model browser tests
 
@@ -49,7 +49,7 @@ export E2E_CODEGRAPH_APP=$(python3 scripts/seed-e2e-app.py | tail -1)
 scripts/e2e.sh -g "CodeGraph|threat model"
 ```
 
-`scripts/seed-e2e-app.py` signs in like `scripts/smoke-test.py`, creates the application `PATHOS` (`--name` to change it), uploads a zip of this repository (`git archive HEAD`, or `--zip <file>`) as a Local PC source and imports it without a scan. It is idempotent (an application that already has a repository is left alone) and prints the application id on the last line; `--github-env` also appends `E2E_CODEGRAPH_APP=<id>` to `$GITHUB_ENV`. The threat-model test uploads its own fixture (`e2e/tests/fixtures-data/threat-model-repo`) and only needs the worker. `E2E_CODEGRAPH_WAIT_S` (default 900) bounds the wait for the graph build.
+`scripts/seed-e2e-app.py` signs in like `scripts/smoke-test.py`, creates the application `Governed Code` (`--name` to change it), uploads a zip of this repository (`git archive HEAD`, or `--zip <file>`) as a Local PC source and imports it without a scan. It is idempotent (an application that already has a repository is left alone) and prints the application id on the last line; `--github-env` also appends `E2E_CODEGRAPH_APP=<id>` to `$GITHUB_ENV`. The threat-model test uploads its own fixture (`e2e/tests/fixtures-data/threat-model-repo`) and only needs the worker. `E2E_CODEGRAPH_WAIT_S` (default 900) bounds the wait for the graph build.
 
 The CI `stack` job does this before the browser tests (`E2E_CODEGRAPH_WAIT_S=600`). Measured cost: the archive of HEAD is ~29 MB as tar, ~11.5 MB as zip (~2,300 files); `pathos-graph discover` on it took 23 s with 4 CPUs / 4 GiB and 32 s with 2 CPUs / 1 GiB (1,237 source files, 12,650 nodes, 32,357 edges, 13.6 MB graph), well inside the worker's 4 GiB limit. The worker image is already built in that job, so the addition (worker start, upload and import, graph build, the two specs) is estimated at 3-5 minutes on a GitHub-hosted runner, under the 10-minute budget. If it ever grows past that, remove the two steps before *Browser tests*: both specs then skip again.
 

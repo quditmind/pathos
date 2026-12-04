@@ -52,12 +52,12 @@ func TestSASTPackCatalog(t *testing.T) {
 			t.Errorf("scan type %s: %v", id, st.Tools)
 		}
 	}
-	if st, _ := LookupScanType("cicd"); !strings.Contains(st.Note, "zizmor") || !strings.Contains(st.Note, "pathos.cicd") {
+	if st, _ := LookupScanType("cicd"); !strings.Contains(st.Note, "zizmor") || !strings.Contains(st.Note, "governedcode.cicd") {
 		t.Errorf("cicd note keeps the zizmor mapping and adds the rules: %q", st.Note)
 	}
 }
 
-// The PATHOS rule packs are recorded in their own finding categories. The
+// The Governed Code rule packs are recorded in their own finding categories. The
 // fixture is real Opengrep 2.0.0 output of the four packs on their test
 // fixtures (workers/rules-tests), mounted at /work/fixture/src.
 func TestRulePackCategories(t *testing.T) {
@@ -74,7 +74,7 @@ func TestRulePackCategories(t *testing.T) {
 		for _, f := range fs {
 			pack := strings.Split(f.RuleID, ".")[1]
 			want := map[string]string{"crypto": "crypto", "database": "database", "ai": "ai", "cicd": "cicd"}[pack]
-			if !strings.HasPrefix(f.RuleID, "pathos.") || f.Category != want || strings.HasPrefix(f.FilePath, "/") || f.Title == "" {
+			if !strings.HasPrefix(f.RuleID, "governedcode.") || f.Category != want || strings.HasPrefix(f.FilePath, "/") || f.Title == "" {
 				t.Errorf("%s: %s %s %s", key, f.RuleID, f.Category, f.FilePath)
 			}
 			cats[f.Category]++
@@ -88,8 +88,8 @@ func TestRulePackCategories(t *testing.T) {
 			}
 		}
 	}
-	for id, want := range map[string]string{"x.rules.pathos.crypto.go.weak-hash": "crypto", "pathos.database.connection-string-tls-disabled": "database",
-		"pathos.python.eval-injection": "", "pathos.cryptography.x": "", "custom.rule": ""} {
+	for id, want := range map[string]string{"x.rules.governedcode.crypto.go.weak-hash": "crypto", "governedcode.database.connection-string-tls-disabled": "database",
+		"governedcode.python.eval-injection": "", "governedcode.cryptography.x": "", "custom.rule": ""} {
 		if got := ruleCategory(id, nil); got != want {
 			t.Errorf("%s: %q, want %q", id, got, want)
 		}

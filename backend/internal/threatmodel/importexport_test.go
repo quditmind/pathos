@@ -9,7 +9,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"pathos/internal/platform/httpx"
+	"governedcode/internal/platform/httpx"
 )
 
 // sampleExport is test data: a small exported model.
@@ -40,7 +40,7 @@ func sampleExport() Export {
 		{ID: uuid.Must(uuid.NewV7()), Title: "Attack path to SQL injection", Category: Tampering, Method: MethodAttackPath, RuleID: "TM-AP-001", RuleVersion: "1",
 			Severity: "medium", Confidence: 0.8, Status: "accepted", Mitigation: "Fix the finding.", Label: "verified", EvidenceType: EvidenceVerified},
 	}
-	return Export{Schema: ExportSchema, GeneratedBy: "Quditmind PATHOS vtest · build x · generated now", Notices: []string{"notice"}, Model: m,
+	return Export{Schema: ExportSchema, GeneratedBy: "Quditmind Governed Code vtest · build x · generated now", Notices: []string{"notice"}, Model: m,
 		Elements: []ElementOut{route, store, flow}, Threats: threats}
 }
 
@@ -164,8 +164,8 @@ func TestParseErrors(t *testing.T) {
 		"no diagrams":      {`{"version": "2.0", "summary": {"title": "x"}, "detail": {}}`, ParseThreatDragon, CodeImportParse},
 		"v1":               {`{"summary": {"title": "x"}, "detail": {"diagrams": [{"diagramJson": {"cells": []}}]}}`, ParseThreatDragon, CodeImportParse},
 		"flow without end": {`{"detail": {"diagrams": [{"cells": [{"id": "f", "shape": "flow", "data": {"type": "tm.Flow"}}]}]}}`, ParseThreatDragon, CodeImportParse},
-		"wrong schema":     {`{"schema": "other"}`, ParsePathos, CodeImportParse},
-		"bad threat":       {`{"schema": "pathos.threatmodel/v1", "threats": [{"title": "x", "category": "nope", "severity": "high"}]}`, ParsePathos, CodeImportParse},
+		"wrong schema":     {`{"schema": "other"}`, ParseGovernedCode, CodeImportParse},
+		"bad threat":       {`{"schema": "governedcode.threatmodel/v1", "threats": [{"title": "x", "category": "nope", "severity": "high"}]}`, ParseGovernedCode, CodeImportParse},
 	} {
 		_, err := c.f([]byte(c.raw))
 		var he *httpx.Error
@@ -180,10 +180,10 @@ func TestParseErrors(t *testing.T) {
 	}
 }
 
-func TestPathosRoundTrip(t *testing.T) {
+func TestGovernedCodeRoundTrip(t *testing.T) {
 	ex := sampleExport()
 	raw, _ := json.Marshal(ex)
-	doc, err := ParsePathos(raw)
+	doc, err := ParseGovernedCode(raw)
 	if err != nil {
 		t.Fatal(err)
 	}

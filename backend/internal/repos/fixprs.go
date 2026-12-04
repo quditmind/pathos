@@ -6,7 +6,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"pathos/internal/scm"
+	"governedcode/internal/scm"
 )
 
 // PullRequestTarget is what fix pull requests need from a repository's SCM

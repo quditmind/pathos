@@ -9,9 +9,9 @@ import (
 
 	"github.com/google/uuid"
 
-	"pathos/internal/platform/tenant"
-	"pathos/internal/scans"
-	"pathos/internal/tenancy"
+	"governedcode/internal/platform/tenant"
+	"governedcode/internal/scans"
+	"governedcode/internal/tenancy"
 )
 
 // Worker registration tokens (3.0.3): per organization, the installation
@@ -43,7 +43,7 @@ func TestWorkerRegistrationTokens(t *testing.T) {
 		t.Fatalf("installation token, default organization by slug: %d %v", code, reg)
 	}
 	code, out := h.worker(bootstrap, "POST", "/internal/worker/v1/register", map[string]any{"name": "tok-x-" + tag, "family": "core", "organization": other.Slug})
-	if code != 403 || !strings.Contains(fmt.Sprint(out), "PTH-WORK-1007") {
+	if code != 403 || !strings.Contains(fmt.Sprint(out), "GC-WORK-1007") {
 		t.Fatalf("installation token registered a worker for another organization: %d %v", code, out)
 	}
 

@@ -12,14 +12,14 @@ import (
 
 	"github.com/google/uuid"
 
-	"pathos/internal/auth"
-	"pathos/internal/authz"
-	"pathos/internal/eol"
-	"pathos/internal/intel"
-	"pathos/internal/org"
-	"pathos/internal/platform/crypto"
-	"pathos/internal/scans"
-	"pathos/internal/secrets"
+	"governedcode/internal/auth"
+	"governedcode/internal/authz"
+	"governedcode/internal/eol"
+	"governedcode/internal/intel"
+	"governedcode/internal/org"
+	"governedcode/internal/platform/crypto"
+	"governedcode/internal/scans"
+	"governedcode/internal/secrets"
 )
 
 // leaseFor leases jobs until it gets the one for repo (others are

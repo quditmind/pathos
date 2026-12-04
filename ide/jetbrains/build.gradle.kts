@@ -1,4 +1,4 @@
-// PATHOS plugin for JetBrains IDEs (IntelliJ Platform).
+// Governed Code plugin for JetBrains IDEs (IntelliJ Platform).
 // Every version is pinned here or in gradle.properties; Gradle verifies the
 // SHA-256 of every downloaded artifact against gradle/verification-metadata.xml.
 
@@ -13,7 +13,7 @@ plugins {
     id("org.jetbrains.intellij.platform") version "2.20.1"
 }
 
-group = "io.github.quditmind.pathos"
+group = "io.github.quditmind.governedcode"
 version = providers.gradleProperty("pluginVersion").get()
 
 repositories {
@@ -72,8 +72,8 @@ intellijPlatform {
     instrumentCode = false
 
     pluginConfiguration {
-        id = "io.github.quditmind.pathos"
-        name = "PATHOS Security"
+        id = "io.github.quditmind.governedcode"
+        name = "Governed Code Security"
         version = providers.gradleProperty("pluginVersion")
         ideaVersion {
             sinceBuild = providers.gradleProperty("pluginSinceBuild")
@@ -135,9 +135,9 @@ tasks {
         outputs.upToDateWhen { false }
         // Gson in the Remote-Robot client reads JDK exception fields.
         jvmArgs("--add-opens", "java.base/java.lang=ALL-UNNAMED")
-        systemProperty("pathos.uitest.robotUrl", providers.gradleProperty("uiTestRobotUrl").getOrElse("http://127.0.0.1:8082"))
-        systemProperty("pathos.uitest.stubPort", providers.gradleProperty("uiTestStubPort").getOrElse("18090"))
-        systemProperty("pathos.uitest.reportDir", layout.buildDirectory.dir("reports/ui-test").get().asFile.absolutePath)
+        systemProperty("governedcode.uitest.robotUrl", providers.gradleProperty("uiTestRobotUrl").getOrElse("http://127.0.0.1:8082"))
+        systemProperty("governedcode.uitest.stubPort", providers.gradleProperty("uiTestStubPort").getOrElse("18090"))
+        systemProperty("governedcode.uitest.reportDir", layout.buildDirectory.dir("reports/ui-test").get().asFile.absolutePath)
         testLogging {
             events("passed", "failed", "skipped", "standard_out", "standard_error")
             exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL

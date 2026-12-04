@@ -1,4 +1,4 @@
-// Shapes of the PATHOS REST API objects used by the extension. Only the
+// Shapes of the Governed Code REST API objects used by the extension. Only the
 // fields the extension reads are declared; the API returns more.
 // See docs/api-reference/findings.md and docs/api-reference/repositories.md.
 

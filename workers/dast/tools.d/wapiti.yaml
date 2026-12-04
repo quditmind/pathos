@@ -11,7 +11,7 @@ license_spdx: GPL-2.0-only
 homepage: https://github.com/wapiti-scanner/wapiti
 family: dast
 targets: [url]
-command: /opt/pathos/dast/bin/dast-run
+command: /opt/governedcode/dast/bin/dast-run
 version_args: ["wapiti", "--version"]
 args: ["wapiti", "{target_url}", "{output}", "{tmp}"]
 ok_exit_codes: [0]

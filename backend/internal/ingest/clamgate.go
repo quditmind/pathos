@@ -15,7 +15,7 @@ import (
 )
 
 // ClamGate is a TCP proxy in front of clamd that forwards only the
-// commands PATHOS uses: INSTREAM (stream scan), PING and VERSION, with the
+// commands Governed Code uses: INSTREAM (stream scan), PING and VERSION, with the
 // z (NUL-terminated) or n (newline-terminated) prefix. clamd itself has no
 // authentication and no way to disable commands: anyone who can reach its
 // TCP port can stop it (SHUTDOWN), reload it (RELOAD), make it scan files
@@ -29,7 +29,7 @@ import (
 // zero-length chunk, so nothing can follow the stream.
 type ClamGate struct {
 	Backend     string        // clamd host:port, e.g. 127.0.0.1:3311
-	Log         *slog.Logger  // refused commands are logged (PTH-WORK-1009)
+	Log         *slog.Logger  // refused commands are logged (GC-WORK-1009)
 	IdleTimeout time.Duration // per read or write; default 2 minutes
 	MaxConns    int           // concurrent connections; default 64
 }
@@ -165,7 +165,7 @@ func (g *ClamGate) handle(ctx context.Context, c net.Conn) {
 	if err != nil {
 		if errors.Is(err, errClamRefused) {
 			if g.Log != nil {
-				g.Log.Warn("clamd gate refused a command", "command", name, "client", c.RemoteAddr().String(), "error_code", "PTH-WORK-1009")
+				g.Log.Warn("clamd gate refused a command", "command", name, "client", c.RemoteAddr().String(), "error_code", "GC-WORK-1009")
 			}
 			_, _ = client.Write([]byte("COMMAND REFUSED\x00"))
 		}

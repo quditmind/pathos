@@ -19,10 +19,10 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"pathos/internal/audit"
-	"pathos/internal/authz"
-	"pathos/internal/platform/db"
-	"pathos/internal/platform/httpx"
+	"governedcode/internal/audit"
+	"governedcode/internal/authz"
+	"governedcode/internal/platform/db"
+	"governedcode/internal/platform/httpx"
 )
 
 // Evidence is one evidence record.
@@ -49,7 +49,7 @@ type Evidence struct {
 	DeleteReason   string     `json:"delete_reason"`
 }
 
-// allowedUploads maps file extensions to the content type PATHOS serves
+// allowedUploads maps file extensions to the content type Governed Code serves
 // and the sniffed type the content must match ("text" = UTF-8 text).
 // Active content (HTML, SVG, scripts, archives, executables) is refused.
 var allowedUploads = map[string]struct{ serve, sniff string }{

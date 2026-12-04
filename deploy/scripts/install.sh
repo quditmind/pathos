@@ -14,7 +14,7 @@ hex() { openssl rand -hex 32; }
 # Readable admin password that satisfies the realm password policy (>= 12 chars).
 admin_pw="$(openssl rand -base64 18 | tr -d '/+=' | cut -c1-20)"
 
-email="${PATHOS_BOOTSTRAP_ADMIN_EMAIL:-}"
+email="${GOVERNED_CODE_BOOTSTRAP_ADMIN_EMAIL:-}"
 if [ -z "$email" ] && [ -t 0 ]; then
   read -r -p "Bootstrap administrator email [admin@example.com]: " email
 fi
@@ -22,20 +22,20 @@ email="$(echo "${email:-admin@example.com}" | tr '[:upper:]' '[:lower:]')"
 
 umask 077
 sed \
-  -e "s|^PATHOS_BOOTSTRAP_ADMIN_EMAIL=.*|PATHOS_BOOTSTRAP_ADMIN_EMAIL=${email}|" \
-  -e "s|^PATHOS_BOOTSTRAP_ADMIN_PASSWORD=.*|PATHOS_BOOTSTRAP_ADMIN_PASSWORD=${admin_pw}|" \
-  -e "s|^PATHOS_MASTER_KEY=.*|PATHOS_MASTER_KEY=$(openssl rand -base64 32)|" \
+  -e "s|^GOVERNED_CODE_BOOTSTRAP_ADMIN_EMAIL=.*|GOVERNED_CODE_BOOTSTRAP_ADMIN_EMAIL=${email}|" \
+  -e "s|^GOVERNED_CODE_BOOTSTRAP_ADMIN_PASSWORD=.*|GOVERNED_CODE_BOOTSTRAP_ADMIN_PASSWORD=${admin_pw}|" \
+  -e "s|^GOVERNED_CODE_MASTER_KEY=.*|GOVERNED_CODE_MASTER_KEY=$(openssl rand -base64 32)|" \
   -e "s|^POSTGRES_SUPERUSER_PASSWORD=.*|POSTGRES_SUPERUSER_PASSWORD=$(hex)|" \
-  -e "s|^PATHOS_DB_OWNER_PASSWORD=.*|PATHOS_DB_OWNER_PASSWORD=$(hex)|" \
-  -e "s|^PATHOS_DB_APP_PASSWORD=.*|PATHOS_DB_APP_PASSWORD=$(hex)|" \
+  -e "s|^GOVERNED_CODE_DB_OWNER_PASSWORD=.*|GOVERNED_CODE_DB_OWNER_PASSWORD=$(hex)|" \
+  -e "s|^GOVERNED_CODE_DB_APP_PASSWORD=.*|GOVERNED_CODE_DB_APP_PASSWORD=$(hex)|" \
   -e "s|^KEYCLOAK_DB_PASSWORD=.*|KEYCLOAK_DB_PASSWORD=$(hex)|" \
   -e "s|^VALKEY_PASSWORD=.*|VALKEY_PASSWORD=$(hex)|" \
   -e "s|^KEYCLOAK_ADMIN_PASSWORD=.*|KEYCLOAK_ADMIN_PASSWORD=$(hex)|" \
-  -e "s|^PATHOS_OIDC_CLIENT_SECRET=.*|PATHOS_OIDC_CLIENT_SECRET=$(hex)|" \
-  -e "s|^PATHOS_KEYCLOAK_PROVISIONER_CLIENT_SECRET=.*|PATHOS_KEYCLOAK_PROVISIONER_CLIENT_SECRET=$(hex)|" \
-  -e "s|^PATHOS_WORKER_BOOTSTRAP_TOKEN=.*|PATHOS_WORKER_BOOTSTRAP_TOKEN=$(hex)|" \
-  -e "s|^PATHOS_S3_ACCESS_KEY=.*|PATHOS_S3_ACCESS_KEY=pathos$(openssl rand -hex 8)|" \
-  -e "s|^PATHOS_S3_SECRET_KEY=.*|PATHOS_S3_SECRET_KEY=$(hex)|" \
+  -e "s|^GOVERNED_CODE_OIDC_CLIENT_SECRET=.*|GOVERNED_CODE_OIDC_CLIENT_SECRET=$(hex)|" \
+  -e "s|^GOVERNED_CODE_KEYCLOAK_PROVISIONER_CLIENT_SECRET=.*|GOVERNED_CODE_KEYCLOAK_PROVISIONER_CLIENT_SECRET=$(hex)|" \
+  -e "s|^GOVERNED_CODE_WORKER_BOOTSTRAP_TOKEN=.*|GOVERNED_CODE_WORKER_BOOTSTRAP_TOKEN=$(hex)|" \
+  -e "s|^GOVERNED_CODE_S3_ACCESS_KEY=.*|GOVERNED_CODE_S3_ACCESS_KEY=governedcode$(openssl rand -hex 8)|" \
+  -e "s|^GOVERNED_CODE_S3_SECRET_KEY=.*|GOVERNED_CODE_S3_SECRET_KEY=$(hex)|" \
   .env.example > .env
 
 cat <<MSG
@@ -44,8 +44,8 @@ Created .env (mode 600).
   Admin login:    ${email}
   Temporary pass: ${admin_pw}   (you must change it at first login)
 
-IMPORTANT: back up PATHOS_MASTER_KEY from .env somewhere safe. Without it,
+IMPORTANT: back up GOVERNED_CODE_MASTER_KEY from .env somewhere safe. Without it,
 stored credentials cannot be decrypted.
 
-Next: docker compose up -d   then open the PATHOS_PUBLIC_URL from .env
+Next: docker compose up -d   then open the GOVERNED_CODE_PUBLIC_URL from .env
 MSG

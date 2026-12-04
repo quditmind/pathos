@@ -1,9 +1,9 @@
-# PATHOS secret check on the Git server (pre-receive)
+# Governed Code secret check on the Git server (pre-receive)
 
-`pathos-pre-receive` is a server-side `pre-receive` hook for self-hosted Git
+`governedcode-pre-receive` is a server-side `pre-receive` hook for self-hosted Git
 servers. It rejects a push when the commits it adds contain a secret, using
 [Gitleaks](https://github.com/gitleaks/gitleaks) (MIT licence, v8.30.1 — the
-version the PATHOS worker runs). It cannot be skipped with
+version the Governed Code worker runs). It cannot be skipped with
 `git commit --no-verify`.
 
 How it works:
@@ -15,16 +15,16 @@ How it works:
   resolved to their commit.
 - Runs `gitleaks git --redact --log-opts="<tips> --not --all"`, so values are
   redacted in the messages shown to the pusher.
-- Bounded: pushes with more than `PATHOS_PRERECEIVE_MAX_COMMITS` new commits
+- Bounded: pushes with more than `GOVERNED_CODE_PRERECEIVE_MAX_COMMITS` new commits
   (default 2000) are not scanned, and a scan stops after
-  `PATHOS_PRERECEIVE_TIMEOUT` seconds (default 60, needs `timeout` from
+  `GOVERNED_CODE_PRERECEIVE_TIMEOUT` seconds (default 60, needs `timeout` from
   coreutils or BusyBox).
 - When the push could not be checked (Gitleaks missing, too large, timeout,
   Gitleaks error) it is accepted with a warning, unless
-  `PATHOS_PRERECEIVE_STRICT=1`, which rejects it instead.
-- Uses `pathos-gitleaks.toml` placed next to the script (copy it from
-  `../pre-commit/`), or `PATHOS_GITLEAKS_CONFIG`; otherwise the Gitleaks
-  defaults. `PATHOS_GITLEAKS` sets the binary path.
+  `GOVERNED_CODE_PRERECEIVE_STRICT=1`, which rejects it instead.
+- Uses `governedcode-gitleaks.toml` placed next to the script (copy it from
+  `../pre-commit/`), or `GOVERNED_CODE_GITLEAKS_CONFIG`; otherwise the Gitleaks
+  defaults. `GOVERNED_CODE_GITLEAKS` sets the binary path.
 
 Install Gitleaks v8.30.1 on the Git server (or every Gitaly node) from the
 [official release](https://github.com/gitleaks/gitleaks/releases/tag/v8.30.1),
@@ -42,13 +42,13 @@ from Gitaly.
 - **All repositories:** set `custom_hooks_dir` in the Gitaly configuration
   (Linux package: `gitaly['configuration'] = { hooks: { custom_hooks_dir: '/var/opt/gitlab/gitaly/custom_hooks' } }`),
   then install
-  `/var/opt/gitlab/gitaly/custom_hooks/pre-receive.d/pathos-pre-receive` and
-  `pathos-gitleaks.toml` next to it, owned by the `git` user and executable.
+  `/var/opt/gitlab/gitaly/custom_hooks/pre-receive.d/governedcode-pre-receive` and
+  `governedcode-gitleaks.toml` next to it, owned by the `git` user and executable.
 - **One repository:** upload a tarball containing `custom_hooks/pre-receive`
   with `gitaly hooks set` (GitLab 15.11 and later), as described in the
   GitLab documentation.
 
-GitLab shows the hook's messages to the pusher (`remote: PATHOS: …`).
+GitLab shows the hook's messages to the pusher (`remote: Governed Code: …`).
 
 ## Gitea and Forgejo
 
@@ -64,13 +64,13 @@ GitLab shows the hook's messages to the pusher (`remote: PATHOS: …`).
 
 Bitbucket Server does not run hook scripts natively. Use an add-on that runs
 external pre-receive scripts (for example *External Hooks*), and point it at
-`pathos-pre-receive`; check the add-on's licence and support status yourself.
-PATHOS neither ships nor requires such an add-on. Without one, rely on the
-client-side hook and PATHOS scans.
+`governedcode-pre-receive`; check the add-on's licence and support status yourself.
+Governed Code neither ships nor requires such an add-on. Without one, rely on the
+client-side hook and Governed Code scans.
 
 ## GitHub and GitLab.com
 
 Hosted services do not run custom pre-receive hooks. Use the client-side
 hook (`../pre-commit/`) and enable **secret push protection** on the
-repository in PATHOS: it scans the commits of every push received through
+repository in Governed Code: it scans the commits of every push received through
 the webhook and alerts (it cannot block a push that already happened).

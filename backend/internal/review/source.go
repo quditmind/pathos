@@ -14,12 +14,12 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"pathos/internal/ai"
-	"pathos/internal/authz"
-	"pathos/internal/platform/httpx"
-	"pathos/internal/repos"
-	"pathos/internal/scanners"
-	"pathos/internal/scm"
+	"governedcode/internal/ai"
+	"governedcode/internal/authz"
+	"governedcode/internal/platform/httpx"
+	"governedcode/internal/repos"
+	"governedcode/internal/scanners"
+	"governedcode/internal/scm"
 )
 
 // SourceView is a file at an exact commit or snapshot.

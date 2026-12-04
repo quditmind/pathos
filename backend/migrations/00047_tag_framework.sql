@@ -1,5 +1,5 @@
 -- +goose Up
--- PATHOS 3.0 M3: tag framework (docs/user-guide/tags.md,
+-- Governed Code 3.0 M3: tag framework (docs/user-guide/tags.md,
 -- docs/api-reference/applications.md "Tag framework").
 --
 -- * tag_categories.color: the category colour (tags keep their own).
@@ -13,7 +13,7 @@
 --   (technology labels) or repository path patterns.
 -- * tag_assignment_history: who changed which tags of which asset, when,
 --   with the old and new tags of the category.
--- Additive only; tenant policies via pathos_apply_app_grants().
+-- Additive only; tenant policies via governedcode_apply_app_grants().
 
 ALTER TABLE tag_categories
     ADD COLUMN color                 text NOT NULL DEFAULT '' CHECK (color = '' OR color ~ '^#[0-9a-f]{6}$'),
@@ -77,7 +77,7 @@ CREATE TABLE tag_assignment_history (
 CREATE INDEX tag_assignment_history_target_idx ON tag_assignment_history (organization_id, target_type, target_id, created_at DESC);
 CREATE INDEX tag_assignment_history_org_idx ON tag_assignment_history (organization_id, created_at DESC);
 
-SELECT pathos_apply_app_grants();
+SELECT governedcode_apply_app_grants();
 
 -- +goose Down
 DROP TABLE IF EXISTS tag_assignment_history;

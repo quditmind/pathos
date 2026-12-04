@@ -15,7 +15,7 @@ import (
 	"strings"
 	"testing"
 
-	"pathos/internal/scanners"
+	"governedcode/internal/scanners"
 )
 
 func readNative(t *testing.T, path string) scanners.NativeReport {
@@ -159,7 +159,7 @@ func TestClamAVNotConfiguredOrDown(t *testing.T) {
 		t.Error("an unconfigured clamav reports no version")
 	}
 	skipped, err := tool.Run(context.Background(), RunInput{Src: t.TempDir(), Out: filepath.Join(t.TempDir(), "x")})
-	if err != nil || !strings.Contains(skipped, "PATHOS_CLAMAV_ADDRESS") {
+	if err != nil || !strings.Contains(skipped, "GOVERNED_CODE_CLAMAV_ADDRESS") {
 		t.Errorf("skipped with a clear reason: %q %v", skipped, err)
 	}
 	ln, _ := net.Listen("tcp", "127.0.0.1:0")

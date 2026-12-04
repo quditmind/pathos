@@ -11,7 +11,7 @@ import (
 )
 
 // Generate sends one structured request to the organization's default AI
-// configuration: system rules (trusted), a task and a payload of PATHOS
+// configuration: system rules (trusted), a task and a payload of Governed Code
 // data. The payload is redacted (built-in and organization patterns) and
 // fenced as untrusted data, exactly like finding evidence. Callers must
 // validate the JSON they get back.
@@ -51,7 +51,7 @@ func (s *Service) Generate(ctx context.Context, orgID uuid.UUID, aiTask, system,
 	id := nonce()
 	user := fmt.Sprintf("Task: %s\n\n<untrusted_evidence id=%q>\n%s\n</untrusted_evidence id=%q>", task, id, data, id)
 	if s := strings.TrimSpace(cv.Instructions); s != "" {
-		system += "\n\nOrganization guidance (from PATHOS administrators, trusted):\n" + s
+		system += "\n\nOrganization guidance (from Governed Code administrators, trusted):\n" + s
 	}
 	op := map[string]string{TaskAnalyst: "analyst_answer", TaskReport: "report_narrative"}[aiTask]
 	if op == "" {

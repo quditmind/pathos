@@ -1,4 +1,4 @@
-# PATHOS CodeGraph rules: Ruby (Rails routes, Sinatra, ActiveRecord,
+# Governed Code CodeGraph rules: Ruby (Rails routes, Sinatra, ActiveRecord,
 # Redis, Sidekiq, Kafka, outbound HTTP). Graph facts, not findings (see
 # graph-go.yaml).
 rules:
@@ -6,7 +6,7 @@ rules:
     languages: [ruby]
     severity: INFO
     message: "route|$M|$PATH|$TO"
-    metadata: {pathos_graph: {kind: route, framework: rails}}
+    metadata: {governedcode_graph: {kind: route, framework: rails}}
     paths:
       include: ["*/config/routes.rb", "config/routes.rb", "*routes*.rb"]
     patterns:
@@ -20,7 +20,7 @@ rules:
     languages: [ruby]
     severity: INFO
     message: "route|$M|$PATH|"
-    metadata: {pathos_graph: {kind: route, framework: sinatra, requires_import: "sinatra"}}
+    metadata: {governedcode_graph: {kind: route, framework: sinatra, requires_import: "sinatra"}}
     patterns:
       - pattern: |
           $M "$PATH" do
@@ -31,7 +31,7 @@ rules:
     languages: [ruby]
     severity: INFO
     message: "db|$M"
-    metadata: {pathos_graph: {kind: db, technology: sql}}
+    metadata: {governedcode_graph: {kind: db, technology: sql}}
     patterns:
       - pattern: $MODEL.$M(...)
       - metavariable-regex: {metavariable: $MODEL, regex: '^[A-Z][A-Za-z0-9]*$'}
@@ -41,7 +41,7 @@ rules:
     languages: [ruby]
     severity: INFO
     message: "db|sql"
-    metadata: {pathos_graph: {kind: db, technology: sql, operation: read}}
+    metadata: {governedcode_graph: {kind: db, technology: sql, operation: read}}
     patterns:
       - pattern-either:
           - pattern: $C.execute("$SQL", ...)
@@ -52,7 +52,7 @@ rules:
     languages: [ruby]
     severity: INFO
     message: "db|sql"
-    metadata: {pathos_graph: {kind: db, technology: sql, operation: write}}
+    metadata: {governedcode_graph: {kind: db, technology: sql, operation: write}}
     patterns:
       - pattern-either:
           - pattern: $C.execute("$SQL", ...)
@@ -63,7 +63,7 @@ rules:
     languages: [ruby]
     severity: INFO
     message: "db|$M"
-    metadata: {pathos_graph: {kind: db, technology: redis, requires_import: "redis"}}
+    metadata: {governedcode_graph: {kind: db, technology: redis, requires_import: "redis"}}
     patterns:
       - pattern: $R.$M(...)
       - metavariable-regex: {metavariable: $R, regex: (?i)redis}
@@ -72,7 +72,7 @@ rules:
     languages: [ruby]
     severity: INFO
     message: "queue|$W"
-    metadata: {pathos_graph: {kind: queue_publish, technology: sidekiq}}
+    metadata: {governedcode_graph: {kind: queue_publish, technology: sidekiq}}
     pattern-either:
       - pattern: $W.perform_async(...)
       - pattern: $W.perform_in(...)
@@ -81,7 +81,7 @@ rules:
     languages: [ruby]
     severity: INFO
     message: "queue|$T"
-    metadata: {pathos_graph: {kind: queue_publish, technology: kafka, requires_import: "kafka|rdkafka|karafka"}}
+    metadata: {governedcode_graph: {kind: queue_publish, technology: kafka, requires_import: "kafka|rdkafka|karafka"}}
     pattern-either:
       - pattern: '$K.deliver_message($MSG, topic: "$T", ...)'
       - pattern: '$K.produce($MSG, topic: "$T", ...)'
@@ -90,7 +90,7 @@ rules:
     languages: [ruby]
     severity: INFO
     message: "http|$URL"
-    metadata: {pathos_graph: {kind: external_call}}
+    metadata: {governedcode_graph: {kind: external_call}}
     patterns:
       - pattern-either:
           - pattern: Net::HTTP.get(URI("$URL"), ...)

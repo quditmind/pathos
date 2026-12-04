@@ -7,7 +7,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"pathos/internal/authz"
+	"governedcode/internal/authz"
 )
 
 func TestScannerPlugins(t *testing.T) {
@@ -35,10 +35,10 @@ func TestScannerPlugins(t *testing.T) {
 		t.Error("a plugin key without its definition is not registered")
 	}
 	// The app role cannot register non-plugin keys through the function.
-	if _, err := appPool.Exec(ctx, `SELECT pathos_register_plugin_scanner('gitleaks', 'x', 'secrets', '')`); err == nil {
+	if _, err := appPool.Exec(ctx, `SELECT governedcode_register_plugin_scanner('gitleaks', 'x', 'secrets', '')`); err == nil {
 		t.Error("only plugin keys can be registered")
 	}
-	if _, err := appPool.Exec(ctx, `SELECT pathos_register_plugin_scanner('plugin-sast-x`+tag+`', 'x', 'sca', '')`); err == nil {
+	if _, err := appPool.Exec(ctx, `SELECT governedcode_register_plugin_scanner('plugin-sast-x`+tag+`', 'x', 'sca', '')`); err == nil {
 		t.Error("the category must match the key")
 	}
 

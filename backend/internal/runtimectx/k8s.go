@@ -12,7 +12,7 @@ import (
 )
 
 // The Kubernetes client is a small read-only REST client: it only issues
-// GET list requests for the resources in deploy/kubernetes/pathos-reader-clusterrole.yaml.
+// GET list requests for the resources in deploy/kubernetes/governedcode-reader-clusterrole.yaml.
 // It never reads Secrets or ConfigMaps.
 
 // KubeClient lists objects from one API server.
@@ -89,7 +89,7 @@ var ErrTruncated = errors.New("object limit reached")
 // (403/404), e.g. a token without any binding, or a RoleBinding in other
 // namespaces than the configured ones. The sync fails instead of storing
 // an empty "partial" inventory (the health check fails the same way).
-var ErrNothingReadable = errors.New("the role cannot list any of the resource kinds (403/404 on every list): bind the pathos-reader ClusterRole (deploy/kubernetes) to the service account")
+var ErrNothingReadable = errors.New("the role cannot list any of the resource kinds (403/404 on every list): bind the governedcode-reader ClusterRole (deploy/kubernetes) to the service account")
 
 // List returns the raw items of a resource (every page).
 func (c *KubeClient) List(ctx context.Context, r resource, ns string) ([]json.RawMessage, error) {
@@ -116,7 +116,7 @@ func (c *KubeClient) List(ctx context.Context, r resource, ns string) ([]json.Ra
 			return out, err
 		}
 		req.Header.Set("Accept", "application/json")
-		req.Header.Set("User-Agent", "pathos-runtime-inventory")
+		req.Header.Set("User-Agent", "governedcode-runtime-inventory")
 		if c.Token != "" {
 			req.Header.Set("Authorization", "Bearer "+c.Token)
 		}

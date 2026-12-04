@@ -10,9 +10,9 @@ import (
 
 	"github.com/google/uuid"
 
-	"pathos/internal/codegraph"
-	"pathos/internal/posture"
-	"pathos/internal/threatmodel/frameworks"
+	"governedcode/internal/codegraph"
+	"governedcode/internal/posture"
+	"governedcode/internal/threatmodel/frameworks"
 )
 
 // fixture builds small CodeGraph graphs for the rule tests (test data).

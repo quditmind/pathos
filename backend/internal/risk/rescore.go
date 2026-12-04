@@ -8,10 +8,10 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"pathos/internal/monitoring"
+	"governedcode/internal/monitoring"
 )
 
-// Feedback loop 4 (PATHOS 3.0 M9, flag continuous_monitoring): when
+// Feedback loop 4 (Governed Code 3.0 M9, flag continuous_monitoring): when
 // vulnerability intelligence changes (EPSS, CISA KEV, OSV feeds mark the
 // findings with a CVE dirty) the findings are re-scored here; a finding
 // that was scored before and is now listed in KEV, changed risk band or

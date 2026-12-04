@@ -141,7 +141,7 @@ func AssistPrompt(kind string, in AssistInput, orgInstructions string, sendCode 
 	user = fmt.Sprintf("Task: %s\n\n<untrusted_evidence id=%q>\n%s\n</untrusted_evidence id=%q>", task, id, body, id)
 	system = AssistSystemPrompt
 	if s := strings.TrimSpace(orgInstructions); s != "" {
-		system += "\n\nOrganization guidance (from PATHOS administrators, trusted):\n" + s
+		system += "\n\nOrganization guidance (from Governed Code administrators, trusted):\n" + s
 	}
 	h := sha256.New()
 	h.Write([]byte(system))

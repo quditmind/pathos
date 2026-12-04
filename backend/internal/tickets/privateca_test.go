@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	"pathos/internal/scm"
+	"governedcode/internal/scm"
 )
 
 func loopbackOnly(c *http.Client) *http.Client {
@@ -32,7 +32,7 @@ func TestTicketPrivateCA(t *testing.T) {
 	c := Conn{Kind: "jira", BaseURL: srv.URL, AuthType: "bearer", Secret: "t", Config: Config{ProjectKey: "SEC"}}
 
 	c.HTTP = loopbackOnly(connClient(false, ""))
-	if _, err := c.Check(context.Background()); err == nil || !strings.Contains(err.Error(), "PTH-CONN-1702") {
+	if _, err := c.Check(context.Background()); err == nil || !strings.Contains(err.Error(), "GC-CONN-1702") {
 		t.Fatalf("untrusted private CA: %v", err)
 	}
 	c.HTTP = loopbackOnly(connClient(false, caPEM))
@@ -44,8 +44,8 @@ func TestTicketPrivateCA(t *testing.T) {
 	}
 }
 
-// Jira and ServiceNow errors on a private CA carry PTH-CONN-1702 (ticket
-// creation used to report the generic PTH-CONN-1250).
+// Jira and ServiceNow errors on a private CA carry GC-CONN-1702 (ticket
+// creation used to report the generic GC-CONN-1250).
 func TestTicketPrivateCAErrorCode(t *testing.T) {
 	srv := httptest.NewTLSServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {}))
 	defer srv.Close()
@@ -54,7 +54,7 @@ func TestTicketPrivateCAErrorCode(t *testing.T) {
 		c.HTTP = loopbackOnly(connClient(false, ""))
 		_, err := c.Check(context.Background())
 		var hinted *scm.CAUntrustedError
-		if !errors.As(err, &hinted) || scm.TLSDiagCode(err, "PTH-CONN-1250") != scm.DiagCAUntrusted {
+		if !errors.As(err, &hinted) || scm.TLSDiagCode(err, "GC-CONN-1250") != scm.DiagCAUntrusted {
 			t.Errorf("%s: %v", kind, err)
 		}
 	}

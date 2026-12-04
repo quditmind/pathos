@@ -7,17 +7,17 @@ package runtimectx
 // by scripts/test-live-k8s.sh (make test-live-k8s), which creates a
 // throwaway kind cluster and a TLS registry with basic auth, deploys the
 // fixture workloads, writes a kubeconfig for the least-privilege
-// pathos-reader service account (deploy/kubernetes), and deletes everything
+// governedcode-reader service account (deploy/kubernetes), and deletes everything
 // afterwards.
 //
 // Environment (set by the script):
 //
-//	PATHOS_LIVE_KUBECONFIG        kubeconfig of the pathos-reader service account
-//	PATHOS_LIVE_NOPERM_KUBECONFIG kubeconfig of a service account without any role
-//	PATHOS_LIVE_REGISTRY          https://host:port of the registry
-//	PATHOS_LIVE_REGISTRY_CA       path to the registry's CA certificate (PEM)
-//	PATHOS_LIVE_REGISTRY_USER / PATHOS_LIVE_REGISTRY_PASSWORD
-//	PATHOS_LIVE_NAMESPACE         namespace of the fixture workloads
+//	GOVERNED_CODE_LIVE_KUBECONFIG        kubeconfig of the governedcode-reader service account
+//	GOVERNED_CODE_LIVE_NOPERM_KUBECONFIG kubeconfig of a service account without any role
+//	GOVERNED_CODE_LIVE_REGISTRY          https://host:port of the registry
+//	GOVERNED_CODE_LIVE_REGISTRY_CA       path to the registry's CA certificate (PEM)
+//	GOVERNED_CODE_LIVE_REGISTRY_USER / GOVERNED_CODE_LIVE_REGISTRY_PASSWORD
+//	GOVERNED_CODE_LIVE_NAMESPACE         namespace of the fixture workloads
 //
 // The HTTP clients are the production ones: Service.client applies the
 // outbound network policy (private addresses only with allow_private), and
@@ -34,7 +34,7 @@ import (
 	"testing"
 	"time"
 
-	"pathos/internal/scm"
+	"governedcode/internal/scm"
 )
 
 func liveEnv(t *testing.T, k string) string {
@@ -91,8 +91,8 @@ func findWorkload(inv Inventory, ns, kind, name string) *Workload {
 // single-item list per kind) and a full inventory with the shipped
 // least-privilege ClusterRole.
 func TestLiveClusterCheckAndInventory(t *testing.T) {
-	kc := liveKube(t, liveEnv(t, "PATHOS_LIVE_KUBECONFIG"))
-	ns := liveEnv(t, "PATHOS_LIVE_NAMESPACE")
+	kc := liveKube(t, liveEnv(t, "GOVERNED_CODE_LIVE_KUBECONFIG"))
+	ns := liveEnv(t, "GOVERNED_CODE_LIVE_NAMESPACE")
 	ctx := liveCtx(t)
 
 	// Without allow_private the API server (a private docker-network
@@ -151,7 +151,7 @@ func TestLiveClusterCheckAndInventory(t *testing.T) {
 		t.Errorf("web: want one image with the running digest, got %+v", web.Images)
 	}
 	if !slices.ContainsFunc(web.Exposure, func(x Exposure) bool { return x.Via == "nodeport" }) ||
-		!slices.ContainsFunc(web.Exposure, func(x Exposure) bool { return x.Via == "ingress" && x.Host == "live.pathos.test" }) {
+		!slices.ContainsFunc(web.Exposure, func(x Exposure) bool { return x.Via == "ingress" && x.Host == "live.governedcode.test" }) {
 		t.Errorf("web: want nodeport and ingress exposure, got %+v", web.Exposure)
 	}
 	if !slices.Contains(web.NetworkPolicies, "web-ingress") {
@@ -206,14 +206,14 @@ func deref(p *int) any {
 // list; the inventory fails with ErrNothingReadable (cluster-wide and
 // namespace-scoped) instead of storing an empty partial inventory.
 func TestLiveClusterDenied(t *testing.T) {
-	kc := liveKube(t, liveEnv(t, "PATHOS_LIVE_NOPERM_KUBECONFIG"))
+	kc := liveKube(t, liveEnv(t, "GOVERNED_CODE_LIVE_NOPERM_KUBECONFIG"))
 	ctx := liveCtx(t)
 	var ae *APIError
 	err := kc.Probe(ctx, Resources[1], "")
 	if !errors.As(err, &ae) || ae.Status != http.StatusForbidden {
 		t.Fatalf("Probe pods without a role: want 403, got %v", err)
 	}
-	for _, nss := range [][]string{nil, {liveEnv(t, "PATHOS_LIVE_NAMESPACE")}} {
+	for _, nss := range [][]string{nil, {liveEnv(t, "GOVERNED_CODE_LIVE_NAMESPACE")}} {
 		_, warnings, err := kc.Collect(ctx, nss)
 		if !errors.Is(err, ErrNothingReadable) || len(warnings) == 0 {
 			t.Errorf("Collect(%v) without a role: want ErrNothingReadable with 403 warnings, got %v (%d warnings)", nss, err, len(warnings))
@@ -223,7 +223,7 @@ func TestLiveClusterDenied(t *testing.T) {
 
 // TestLiveClusterBadToken: a wrong token is a 401 and aborts the inventory.
 func TestLiveClusterBadToken(t *testing.T) {
-	kc := liveKube(t, liveEnv(t, "PATHOS_LIVE_KUBECONFIG"))
+	kc := liveKube(t, liveEnv(t, "GOVERNED_CODE_LIVE_KUBECONFIG"))
 	kc.Token = "not-a-valid-token"
 	_, _, err := kc.Collect(liveCtx(t), nil)
 	var ae *APIError
@@ -235,7 +235,7 @@ func TestLiveClusterBadToken(t *testing.T) {
 // TestLiveClusterWrongCA: an API server certificate not signed by the
 // configured CA is refused (TLS verification is on).
 func TestLiveClusterWrongCA(t *testing.T) {
-	raw, err := os.ReadFile(liveEnv(t, "PATHOS_LIVE_KUBECONFIG"))
+	raw, err := os.ReadFile(liveEnv(t, "GOVERNED_CODE_LIVE_KUBECONFIG"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -243,7 +243,7 @@ func TestLiveClusterWrongCA(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	ca, err := os.ReadFile(liveEnv(t, "PATHOS_LIVE_REGISTRY_CA"))
+	ca, err := os.ReadFile(liveEnv(t, "GOVERNED_CODE_LIVE_REGISTRY_CA"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -261,8 +261,8 @@ func TestLiveClusterWrongCA(t *testing.T) {
 
 func liveRegistry(t *testing.T) *RegistryClient {
 	t.Helper()
-	base := liveEnv(t, "PATHOS_LIVE_REGISTRY")
-	ca, err := os.ReadFile(liveEnv(t, "PATHOS_LIVE_REGISTRY_CA"))
+	base := liveEnv(t, "GOVERNED_CODE_LIVE_REGISTRY")
+	ca, err := os.ReadFile(liveEnv(t, "GOVERNED_CODE_LIVE_REGISTRY_CA"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -276,7 +276,7 @@ func liveRegistry(t *testing.T) *RegistryClient {
 	}
 	return &RegistryClient{
 		Base: u, HTTP: (&Service{}).client(true, tlsCfg), Auth: "basic",
-		Username: liveEnv(t, "PATHOS_LIVE_REGISTRY_USER"), Secret: liveEnv(t, "PATHOS_LIVE_REGISTRY_PASSWORD"),
+		Username: liveEnv(t, "GOVERNED_CODE_LIVE_REGISTRY_USER"), Secret: liveEnv(t, "GOVERNED_CODE_LIVE_REGISTRY_PASSWORD"),
 		MinInterval: 50 * time.Millisecond, MaxTags: 10,
 	}
 }
@@ -286,7 +286,7 @@ func liveRegistry(t *testing.T) *RegistryClient {
 // the cluster against the registry digests, as the linker does.
 func TestLiveRegistryAndMatch(t *testing.T) {
 	rc := liveRegistry(t)
-	ns := liveEnv(t, "PATHOS_LIVE_NAMESPACE")
+	ns := liveEnv(t, "GOVERNED_CODE_LIVE_NAMESPACE")
 	ctx := liveCtx(t)
 	if err := rc.Ping(ctx); err != nil {
 		t.Fatalf("Ping: %v", err)
@@ -304,7 +304,7 @@ func TestLiveRegistryAndMatch(t *testing.T) {
 		t.Fatalf("Image(live/app:1): %v", err)
 	}
 	t.Logf("live/app:1 = %+v", app)
-	if app.SourceURL != "https://github.com/quditmind/pathos-live-fixture" || app.Revision != "0123456789abcdef0123456789abcdef01234567" {
+	if app.SourceURL != "https://github.com/quditmind/governedcode-live-fixture" || app.Revision != "0123456789abcdef0123456789abcdef01234567" {
 		t.Errorf("labels not read: %+v", app)
 	}
 	idx, err := rc.Image(ctx, "live/pause", "3.10")
@@ -329,13 +329,13 @@ func TestLiveRegistryAndMatch(t *testing.T) {
 	}
 
 	// Match: the digests the kubelet reports equal the registry digests.
-	kc := liveKube(t, liveEnv(t, "PATHOS_LIVE_KUBECONFIG"))
+	kc := liveKube(t, liveEnv(t, "GOVERNED_CODE_LIVE_KUBECONFIG"))
 	raw, _, err := kc.Collect(ctx, []string{ns})
 	if err != nil {
 		t.Fatal(err)
 	}
 	inv := Build(raw)
-	host := RegistryHost(os.Getenv("PATHOS_LIVE_REGISTRY"))
+	host := RegistryHost(os.Getenv("GOVERNED_CODE_LIVE_REGISTRY"))
 	check := func(name, repo string, img RegistryImage) {
 		w := findWorkload(inv, ns, "Deployment", name)
 		if w == nil || len(w.Images) == 0 {

@@ -16,15 +16,15 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"pathos/internal/auth"
-	"pathos/internal/authz"
-	"pathos/internal/intel"
-	"pathos/internal/org"
-	"pathos/internal/platform/db"
-	"pathos/internal/reach"
-	"pathos/internal/risk"
-	"pathos/internal/scanners"
-	"pathos/internal/scans"
+	"governedcode/internal/auth"
+	"governedcode/internal/authz"
+	"governedcode/internal/intel"
+	"governedcode/internal/org"
+	"governedcode/internal/platform/db"
+	"governedcode/internal/reach"
+	"governedcode/internal/risk"
+	"governedcode/internal/scanners"
+	"governedcode/internal/scans"
 )
 
 func gzipBytes(b []byte) []byte {
@@ -64,7 +64,7 @@ func TestFunctionLevelReachability(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := scanSvc.Ingest(ctx, orgID, job, scans.ResultUpload{Scanner: scanners.PathosReach, Version: "pathos-reach 1.0.0", Status: "succeeded"},
+	if _, err := scanSvc.Ingest(ctx, orgID, job, scans.ResultUpload{Scanner: scanners.GovernedCodeReach, Version: "pathos-reach 1.0.0", Status: "succeeded"},
 		gzipBytes(reachRaw)); err != nil {
 		t.Fatal(err)
 	}

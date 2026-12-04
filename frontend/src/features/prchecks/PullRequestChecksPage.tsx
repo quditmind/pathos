@@ -32,7 +32,7 @@ export interface PRCheck {
   status_error: string;
   created_at: string;
   finished_at: string | null;
-  /** Explicit choice made in the repository's settings (PATHOS 3.0 M8, decision C6). */
+  /** Explicit choice made in the repository's settings (Governed Code 3.0 M8, decision C6). */
   gate_mode?: "block" | "warn" | null;
   gate_decision_id?: string | null;
 }
@@ -41,7 +41,7 @@ export interface PRCheck {
 export interface PRSettings {
   enabled: boolean;
   gate_severity: string;
-  /** null until someone chooses: enabling PR checks requires block or warn (PTH-GATE-1106). */
+  /** null until someone chooses: enabling PR checks requires block or warn (GC-GATE-1106). */
   gate_mode?: "block" | "warn" | null;
   /** The explicit security policy generated from these settings. */
   policy_id?: string | null;
@@ -104,7 +104,7 @@ function Settings() {
       <h2 className="mb-1 text-[13px] font-semibold">Repository settings</h2>
       <p className="mb-3 text-[12px] text-muted-foreground">
         When enabled, every pull request event from the repository's webhook queues a scan of the PR head with the repository's scan profile.
-        The result is posted to the PR as the commit status <code>PATHOS / security</code>; make it a required check in branch protection to block merges.
+        The result is posted to the PR as the commit status <code>Governed Code / security</code>; make it a required check in branch protection to block merges.
         The SCM credential needs permission to write commit statuses.
       </p>
       <div className="flex flex-wrap items-end gap-3">
@@ -145,7 +145,7 @@ function Settings() {
       {repo && q.data && (
         <p id="pr-mode-help" className="mt-2 text-[12px] text-muted-foreground">
           {needsMode
-            ? "Choose Block or Warn to enable pull request checks: PATHOS never blocks a pull request without an explicit policy."
+            ? "Choose Block or Warn to enable pull request checks: Governed Code never blocks a pull request without an explicit policy."
             : mode === "block"
               ? "Saved as an explicit security policy that blocks pull requests at the threshold."
               : mode === "warn"

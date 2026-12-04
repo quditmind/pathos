@@ -44,7 +44,7 @@ describe("runtime page", () => {
     });
     renderApp(<RuntimePage />, { permissions: ["findings.read", "settings.manage"] });
     expect(await screen.findByText("No Kubernetes cluster connected")).toBeInTheDocument();
-    expect(screen.getByText(/deploy\/kubernetes\/pathos-reader-clusterrole.yaml/)).toBeInTheDocument();
+    expect(screen.getByText(/deploy\/kubernetes\/governedcode-reader-clusterrole.yaml/)).toBeInTheDocument();
     expect(screen.queryByText("Workloads", { selector: "div" })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: /Add cluster/ }));
     fireEvent.change(await screen.findByLabelText("Name"), { target: { value: "prod-eu" } });

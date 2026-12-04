@@ -19,7 +19,7 @@ import (
 	"sync"
 	"time"
 
-	"pathos/internal/scanners"
+	"governedcode/internal/scanners"
 )
 
 // Verification of a repository's declared public endpoints (opt-in, with a
@@ -153,7 +153,7 @@ func connectTunnel(ctx context.Context, d *net.Dialer, proxy *url.URL, addr stri
 	if dl, ok := ctx.Deadline(); ok {
 		_ = conn.SetDeadline(dl)
 	}
-	req := "CONNECT " + addr + " HTTP/1.1\r\nHost: " + addr + "\r\nUser-Agent: PATHOS-endpoint-verification\r\n\r\n"
+	req := "CONNECT " + addr + " HTTP/1.1\r\nHost: " + addr + "\r\nUser-Agent: GovernedCode-endpoint-verification\r\n\r\n"
 	if _, err := io.WriteString(conn, req); err != nil {
 		_ = conn.Close()
 		return nil, err
@@ -539,7 +539,7 @@ func (c *endpointChecker) get(ctx context.Context, cl *http.Client, u string) (*
 	if err != nil {
 		return nil, err
 	}
-	req.Header.Set("User-Agent", "PATHOS-endpoint-verification")
+	req.Header.Set("User-Agent", "GovernedCode-endpoint-verification")
 	resp, err := cl.Do(req)
 	if err != nil {
 		return nil, err
@@ -719,7 +719,7 @@ func (t endpointsTool) Version(context.Context) (string, error) {
 	if v == "" {
 		v = "dev"
 	}
-	return "pathos " + v, nil
+	return "governedcode " + v, nil
 }
 
 func (t endpointsTool) Run(ctx context.Context, in RunInput) (string, error) {
@@ -727,7 +727,7 @@ func (t endpointsTool) Run(ctx context.Context, in RunInput) (string, error) {
 		return "only runs for declared public endpoints", nil
 	}
 	if t.cfg.Offline {
-		return "endpoint verification is disabled in offline mode (PATHOS_OFFLINE=true)", nil
+		return "endpoint verification is disabled in offline mode (GOVERNED_CODE_OFFLINE=true)", nil
 	}
 	return "", verifyEndpoints(ctx, defaultChecker(in.Target.RateLimit), in.Target.Endpoints, in.Out)
 }

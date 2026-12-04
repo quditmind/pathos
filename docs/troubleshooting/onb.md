@@ -4,41 +4,41 @@ section: troubleshooting
 order: 105
 version: "1.0"
 updated: 2026-11-20
-summary: Repository import jobs, source uploads and asset registration (18 codes, PTH-ONB-*)
+summary: Repository import jobs, source uploads and asset registration (18 codes, GC-ONB-*)
 ---
 
 # Troubleshooting: Onboarding and imports
 
-Quditmind PATHOS · status: Production-ready
+Quditmind Governed Code · status: Production-ready
 
-> Generated from the PATHOS error catalogue (`backend/internal/platform/diag`) by `make docs-errors`. Do not edit by hand; change the catalogue and regenerate.
+> Generated from the Governed Code error catalogue (`backend/internal/platform/diag`) by `make docs-errors`. Do not edit by hand; change the catalogue and regenerate.
 
 Repository import jobs, source uploads and asset registration.
 
 | Code | Title | Severity |
 |---|---|---|
-| [PTH-ONB-1001](#PTH-ONB-1001) | Uploaded archive rejected | error |
-| [PTH-ONB-1002](#PTH-ONB-1002) | Repository not found for import | warning |
-| [PTH-ONB-1003](#PTH-ONB-1003) | Import not permitted | warning |
-| [PTH-ONB-1004](#PTH-ONB-1004) | Repository already registered | info |
-| [PTH-ONB-1005](#PTH-ONB-1005) | Import worker stopped during the item | warning |
-| [PTH-ONB-1006](#PTH-ONB-1006) | Mandatory tags missing | warning |
-| [PTH-ONB-1007](#PTH-ONB-1007) | Import item metadata no longer valid | warning |
-| [PTH-ONB-1008](#PTH-ONB-1008) | Repository already being onboarded | info |
-| [PTH-ONB-1009](#PTH-ONB-1009) | Mandatory application fields missing | warning |
-| [PTH-ONB-1010](#PTH-ONB-1010) | Mandatory application tags missing | warning |
-| [PTH-ONB-1011](#PTH-ONB-1011) | Application name already exists | info |
-| [PTH-ONB-1012](#PTH-ONB-1012) | Repository belongs to another application | info |
-| [PTH-ONB-1101](#PTH-ONB-1101) | Repository URL not accepted for anonymous import | warning |
-| [PTH-ONB-1102](#PTH-ONB-1102) | Repository is not public | warning |
-| [PTH-ONB-1103](#PTH-ONB-1103) | Provider rate limit for anonymous requests reached | warning |
-| [PTH-ONB-1104](#PTH-ONB-1104) | Provider not reachable for anonymous import | error |
-| [PTH-ONB-1105](#PTH-ONB-1105) | Repository already imported anonymously | info |
-| [PTH-ONB-1106](#PTH-ONB-1106) | Repository host address not allowed | warning |
+| [GC-ONB-1001](#GC-ONB-1001) | Uploaded archive rejected | error |
+| [GC-ONB-1002](#GC-ONB-1002) | Repository not found for import | warning |
+| [GC-ONB-1003](#GC-ONB-1003) | Import not permitted | warning |
+| [GC-ONB-1004](#GC-ONB-1004) | Repository already registered | info |
+| [GC-ONB-1005](#GC-ONB-1005) | Import worker stopped during the item | warning |
+| [GC-ONB-1006](#GC-ONB-1006) | Mandatory tags missing | warning |
+| [GC-ONB-1007](#GC-ONB-1007) | Import item metadata no longer valid | warning |
+| [GC-ONB-1008](#GC-ONB-1008) | Repository already being onboarded | info |
+| [GC-ONB-1009](#GC-ONB-1009) | Mandatory application fields missing | warning |
+| [GC-ONB-1010](#GC-ONB-1010) | Mandatory application tags missing | warning |
+| [GC-ONB-1011](#GC-ONB-1011) | Application name already exists | info |
+| [GC-ONB-1012](#GC-ONB-1012) | Repository belongs to another application | info |
+| [GC-ONB-1101](#GC-ONB-1101) | Repository URL not accepted for anonymous import | warning |
+| [GC-ONB-1102](#GC-ONB-1102) | Repository is not public | warning |
+| [GC-ONB-1103](#GC-ONB-1103) | Provider rate limit for anonymous requests reached | warning |
+| [GC-ONB-1104](#GC-ONB-1104) | Provider not reachable for anonymous import | error |
+| [GC-ONB-1105](#GC-ONB-1105) | Repository already imported anonymously | info |
+| [GC-ONB-1106](#GC-ONB-1106) | Repository host address not allowed | warning |
 
-<a id="PTH-ONB-1001"></a>
+<a id="GC-ONB-1001"></a>
 
-## PTH-ONB-1001: Uploaded archive rejected
+## GC-ONB-1001: Uploaded archive rejected
 
 | | |
 |---|---|
@@ -51,7 +51,7 @@ Repository import jobs, source uploads and asset registration.
 
 **What it means.** The source archive failed safety checks (path traversal, links, size or file count limits) during import.
 
-**Confirmed cause.** The archive contains entries PATHOS refuses (see the item's message). Confirmed automatically when this code is raised.
+**Confirmed cause.** The archive contains entries Governed Code refuses (see the item's message). Confirmed automatically when this code is raised.
 
 **Probable causes**
 
@@ -71,9 +71,9 @@ Repository import jobs, source uploads and asset registration.
 1. The new item completes.
 
 
-<a id="PTH-ONB-1002"></a>
+<a id="GC-ONB-1002"></a>
 
-## PTH-ONB-1002: Repository not found for import
+## GC-ONB-1002: Repository not found for import
 
 | | |
 |---|---|
@@ -104,9 +104,9 @@ Repository import jobs, source uploads and asset registration.
 1. The new import item completes.
 
 
-<a id="PTH-ONB-1003"></a>
+<a id="GC-ONB-1003"></a>
 
-## PTH-ONB-1003: Import not permitted
+## GC-ONB-1003: Import not permitted
 
 | | |
 |---|---|
@@ -137,9 +137,9 @@ Repository import jobs, source uploads and asset registration.
 1. Retry the item; it completes.
 
 
-<a id="PTH-ONB-1004"></a>
+<a id="GC-ONB-1004"></a>
 
-## PTH-ONB-1004: Repository already registered
+## GC-ONB-1004: Repository already registered
 
 | | |
 |---|---|
@@ -171,9 +171,9 @@ Repository import jobs, source uploads and asset registration.
 1. The item completes or is skipped as intended.
 
 
-<a id="PTH-ONB-1005"></a>
+<a id="GC-ONB-1005"></a>
 
-## PTH-ONB-1005: Import worker stopped during the item
+## GC-ONB-1005: Import worker stopped during the item
 
 | | |
 |---|---|
@@ -205,9 +205,9 @@ Repository import jobs, source uploads and asset registration.
 1. The retried item completes.
 
 
-<a id="PTH-ONB-1006"></a>
+<a id="GC-ONB-1006"></a>
 
-## PTH-ONB-1006: Mandatory tags missing
+## GC-ONB-1006: Mandatory tags missing
 
 | | |
 |---|---|
@@ -237,9 +237,9 @@ Repository import jobs, source uploads and asset registration.
 1. Save again; the asset is registered.
 
 
-<a id="PTH-ONB-1007"></a>
+<a id="GC-ONB-1007"></a>
 
-## PTH-ONB-1007: Import item metadata no longer valid
+## GC-ONB-1007: Import item metadata no longer valid
 
 | | |
 |---|---|
@@ -270,9 +270,9 @@ Repository import jobs, source uploads and asset registration.
 1. The item completes.
 
 
-<a id="PTH-ONB-1008"></a>
+<a id="GC-ONB-1008"></a>
 
-## PTH-ONB-1008: Repository already being onboarded
+## GC-ONB-1008: Repository already being onboarded
 
 | | |
 |---|---|
@@ -304,9 +304,9 @@ Repository import jobs, source uploads and asset registration.
 1. The repository appears once, in the Repositories tab of its application.
 
 
-<a id="PTH-ONB-1009"></a>
+<a id="GC-ONB-1009"></a>
 
-## PTH-ONB-1009: Mandatory application fields missing
+## GC-ONB-1009: Mandatory application fields missing
 
 | | |
 |---|---|
@@ -337,9 +337,9 @@ Repository import jobs, source uploads and asset registration.
 1. The application shows as Registered in the inventory.
 
 
-<a id="PTH-ONB-1010"></a>
+<a id="GC-ONB-1010"></a>
 
-## PTH-ONB-1010: Mandatory application tags missing
+## GC-ONB-1010: Mandatory application tags missing
 
 | | |
 |---|---|
@@ -369,9 +369,9 @@ Repository import jobs, source uploads and asset registration.
 1. Save to inventory succeeds.
 
 
-<a id="PTH-ONB-1011"></a>
+<a id="GC-ONB-1011"></a>
 
-## PTH-ONB-1011: Application name already exists
+## GC-ONB-1011: Application name already exists
 
 | | |
 |---|---|
@@ -402,9 +402,9 @@ Repository import jobs, source uploads and asset registration.
 1. Registration succeeds and the application appears once in the inventory.
 
 
-<a id="PTH-ONB-1012"></a>
+<a id="GC-ONB-1012"></a>
 
-## PTH-ONB-1012: Repository belongs to another application
+## GC-ONB-1012: Repository belongs to another application
 
 | | |
 |---|---|
@@ -415,7 +415,7 @@ Repository import jobs, source uploads and asset registration.
 | Short codes | `repository_in_other_application` |
 | Raised in | internal/inventory/onboarding.go (completeOnboarding) |
 
-**What it means.** Save to inventory found repositories of the onboarding that already belong to another application. PATHOS never moves a repository between applications silently: each one must be listed explicitly as moved or kept.
+**What it means.** Save to inventory found repositories of the onboarding that already belong to another application. Governed Code never moves a repository between applications silently: each one must be listed explicitly as moved or kept.
 
 **Confirmed cause.** A repository being onboarded is linked to another application (listed in the message and in error.details.conflicts). Confirmed automatically when this code is raised.
 
@@ -436,9 +436,9 @@ Repository import jobs, source uploads and asset registration.
 1. Save to inventory succeeds; moved repositories appear in the audit log as repository.application_move.
 
 
-<a id="PTH-ONB-1101"></a>
+<a id="GC-ONB-1101"></a>
 
-## PTH-ONB-1101: Repository URL not accepted for anonymous import
+## GC-ONB-1101: Repository URL not accepted for anonymous import
 
 | | |
 |---|---|
@@ -470,9 +470,9 @@ Repository import jobs, source uploads and asset registration.
 1. The import is accepted and the repository is listed with the anonymous badge.
 
 
-<a id="PTH-ONB-1102"></a>
+<a id="GC-ONB-1102"></a>
 
-## PTH-ONB-1102: Repository is not public
+## GC-ONB-1102: Repository is not public
 
 | | |
 |---|---|
@@ -505,9 +505,9 @@ Repository import jobs, source uploads and asset registration.
 1. Sync of the repository succeeds, or the import through the SCM connection completes.
 
 
-<a id="PTH-ONB-1103"></a>
+<a id="GC-ONB-1103"></a>
 
-## PTH-ONB-1103: Provider rate limit for anonymous requests reached
+## GC-ONB-1103: Provider rate limit for anonymous requests reached
 
 | | |
 |---|---|
@@ -538,9 +538,9 @@ Repository import jobs, source uploads and asset registration.
 1. The import or sync succeeds after the wait.
 
 
-<a id="PTH-ONB-1104"></a>
+<a id="GC-ONB-1104"></a>
 
-## PTH-ONB-1104: Provider not reachable for anonymous import
+## GC-ONB-1104: Provider not reachable for anonymous import
 
 | | |
 |---|---|
@@ -574,9 +574,9 @@ Repository import jobs, source uploads and asset registration.
 1. The import succeeds.
 
 
-<a id="PTH-ONB-1105"></a>
+<a id="GC-ONB-1105"></a>
 
-## PTH-ONB-1105: Repository already imported anonymously
+## GC-ONB-1105: Repository already imported anonymously
 
 | | |
 |---|---|
@@ -607,9 +607,9 @@ Repository import jobs, source uploads and asset registration.
 1. The repository list shows one anonymous repository for the URL.
 
 
-<a id="PTH-ONB-1106"></a>
+<a id="GC-ONB-1106"></a>
 
-## PTH-ONB-1106: Repository host address not allowed
+## GC-ONB-1106: Repository host address not allowed
 
 | | |
 |---|---|
@@ -633,7 +633,7 @@ Repository import jobs, source uploads and asset registration.
 **How to fix**
 
 1. Import repositories of internal git servers through an SCM connection (Generic Git) with "Allow private network".
-2. An administrator can allow private networks for SCM requests installation-wide (PATHOS_SCM_ALLOW_PRIVATE_NETWORKS=true); loopback and link-local addresses stay blocked.
+2. An administrator can allow private networks for SCM requests installation-wide (GOVERNED_CODE_SCM_ALLOW_PRIVATE_NETWORKS=true); loopback and link-local addresses stay blocked.
 
 **Verify**
 

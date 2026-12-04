@@ -14,14 +14,14 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"pathos/internal/aifix"
-	"pathos/internal/audit"
-	"pathos/internal/authz"
-	"pathos/internal/platform/db"
-	"pathos/internal/platform/httpx"
-	"pathos/internal/platform/logging"
-	"pathos/internal/scans"
-	"pathos/internal/scm"
+	"governedcode/internal/aifix"
+	"governedcode/internal/audit"
+	"governedcode/internal/authz"
+	"governedcode/internal/platform/db"
+	"governedcode/internal/platform/httpx"
+	"governedcode/internal/platform/logging"
+	"governedcode/internal/scans"
+	"governedcode/internal/scm"
 )
 
 // Fix verification. "Verify fix" queues a targeted rescan: a worker that
@@ -29,7 +29,7 @@ import (
 // findings were last reported (before) and at the head of the scan branch
 // (after), runs each scanner on the affected files only — the
 // verified-AI-fix machinery (internal/aifix, worker scanFiles) — and
-// reports the results in those files. PATHOS decides:
+// reports the results in those files. Governed Code decides:
 //
 //   - fixed: every finding was reproduced before and is gone after, and no
 //     new result appeared in the affected files → the item closes;
@@ -280,7 +280,7 @@ func (s *Service) plan(ctx context.Context, orgID uuid.UUID, it Item, scanJobID 
 			}
 			t.ScannerKey = scans.VerifyScanner(f.keys)
 			if t.ScannerKey == "" {
-				return pl, ErrNotVerifiable("finding " + t.FindingID.String() + " comes only from an imported report, which PATHOS cannot re-run")
+				return pl, ErrNotVerifiable("finding " + t.FindingID.String() + " comes only from an imported report, which Governed Code cannot re-run")
 			}
 			if pl.beforeJob == nil {
 				pl.beforeJob, pl.beforeCommit = f.job, f.commit
@@ -817,7 +817,7 @@ func (s *Service) result(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if res.Status == "failed" {
-		s.Log.Warn("fix verification failed", "verification_id", id, "worker", wk.Name, "error_code", "PTH-REM-1105")
+		s.Log.Warn("fix verification failed", "verification_id", id, "worker", wk.Name, "error_code", "GC-REM-1105")
 	} else {
 		s.Log.Info("fix verification result", "verification_id", id, "worker", wk.Name)
 	}
@@ -870,7 +870,7 @@ func (s *Service) QueueMergedFixPRs(ctx context.Context) (int, error) {
 			pr := x.pr
 			_, err = s.Queue(ctx, tx, x.org, it, nil, "fix_pr_merged", &pr, nil, "")
 			var he *httpx.Error
-			if errors.As(err, &he) && he.DiagCode() == "PTH-REM-1102" {
+			if errors.As(err, &he) && he.DiagCode() == "GC-REM-1102" {
 				// Record why the merged fix could not be verified.
 				vid := uuid.Must(uuid.NewV7())
 				if _, err := tx.Exec(ctx, `INSERT INTO remediation_verifications (id, organization_id, item_id, repository_id, trigger, status,
@@ -884,7 +884,7 @@ func (s *Service) QueueMergedFixPRs(ctx context.Context) (int, error) {
 		})
 		if err != nil {
 			if s.Log != nil {
-				s.Log.Warn("fix verification after merge not queued", "item_id", x.item, "fix_pr_id", x.pr, "err", err, "error_code", "PTH-REM-1105")
+				s.Log.Warn("fix verification after merge not queued", "item_id", x.item, "fix_pr_id", x.pr, "err", err, "error_code", "GC-REM-1105")
 			}
 			continue
 		}

@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 import { test, expect } from "./fixtures";
 
-// PATHOS 3.0 M3: onboarding flow, application profile hub, application
+// Governed Code 3.0 M3: onboarding flow, application profile hub, application
 // classification, tag framework and lifecycle overview. The flags are
 // switched on for the test and restored afterwards. Duplicate prevention
 // under concurrency is covered by the Go integration tests (it needs SCM
@@ -33,10 +33,10 @@ test("M3 pages are off until their flags are on", async ({ page }) => {
   await expect(page.getByText("The lifecycle overview is not enabled")).toBeVisible();
   const nav = page.getByRole("navigation", { name: "Main" });
   await expect(nav.getByText("Lifecycle overview").locator("xpath=ancestor::*[@aria-disabled='true'][1]")).toHaveAttribute("title", /Lifecycle overview: not enabled/);
-  // The API answers PTH-PLAT-1007 (404) while the flag is off.
+  // The API answers GC-PLAT-1007 (404) while the flag is off.
   const r = await api(page, "GET", "/api/v1/onboarding");
   expect(r.status).toBe(404);
-  expect(r.json.error.error_code).toBe("PTH-PLAT-1007");
+  expect(r.json.error.error_code).toBe("GC-PLAT-1007");
 });
 
 test("profile, classification, tags and lifecycle with the flags on", async ({ page }) => {

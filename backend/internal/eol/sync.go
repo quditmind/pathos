@@ -14,8 +14,8 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"pathos/internal/platform/db"
-	"pathos/internal/scanners"
+	"governedcode/internal/platform/db"
+	"governedcode/internal/scanners"
 )
 
 // Match is the end-of-life status of one component, runtime or image.

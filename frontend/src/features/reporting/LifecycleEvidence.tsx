@@ -3,7 +3,7 @@ import { EvidenceBadge } from "@/features/monitoring/shared";
 import { redactToolNames } from "@/lib/checkKinds";
 
 /**
- * One lifecycle evidence section (PATHOS 3.0 M9): the compliance report's
+ * One lifecycle evidence section (Governed Code 3.0 M9): the compliance report's
  * `lifecycle_evidence` and the technical AI report's `facts.lifecycle`.
  */
 export interface LifecycleSection {
@@ -70,7 +70,7 @@ export function LifecycleEvidence({ sections, headingLevel = 3 }: { sections: Li
     <section aria-label="Lifecycle evidence" className="space-y-2">
       <H className="text-[13px] font-semibold">Lifecycle evidence</H>
       <p className="text-[12px] text-muted-foreground">
-        Evidence from the rest of the lifecycle — CodeGraph, threat models, remediation and security gates — computed by PATHOS from its own records.
+        Evidence from the rest of the lifecycle — CodeGraph, threat models, remediation and security gates — computed by Governed Code from its own records.
       </p>
       <div className="grid gap-2 sm:grid-cols-2">
         {sections.map((s) => (

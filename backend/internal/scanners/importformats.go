@@ -15,7 +15,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"pathos/internal/platform/logging"
+	"governedcode/internal/platform/logging"
 )
 
 // Native import formats: reports of third-party tools in their own JSON,
@@ -62,7 +62,7 @@ type importRecord struct {
 	SnippetKey string
 	// Raw is the tool's own record, kept as the finding's original output.
 	Raw json.RawMessage
-	// LegacyPath is the file PATHOS 2.0 located the finding in, when it is
+	// LegacyPath is the file Governed Code 2.0 located the finding in, when it is
 	// located elsewhere now (per-lockfile and per-module runs of the
 	// worker-sca tools): the legacy fingerprint uses it, so stored
 	// findings are re-keyed rather than replaced.
@@ -94,7 +94,7 @@ func registerImportFormat(f ImportFormat) {
 func init() {
 	registerImportFormat(ImportFormat{ID: "sarif", Label: "SARIF 2.1", Media: "sarif", Order: 1})
 	registerImportFormat(ImportFormat{ID: "grype", Label: "Grype JSON", Category: "sca", Media: "json", Order: 2})
-	registerImportFormat(ImportFormat{ID: "pathos", Label: "PATHOS findings JSON", Media: "json", Order: 3})
+	registerImportFormat(ImportFormat{ID: "pathos", Label: "Governed Code findings JSON", Media: "json", Order: 3})
 	registerImportFormat(ImportFormat{ID: "snyk-code", Label: "Snyk Code (SARIF)", Category: "sast", Media: "sarif", Parser: "sarif", Order: 40})
 }
 
@@ -194,7 +194,7 @@ func ImportContentType(format string) string {
 			ct = "text/plain"
 		}
 	}
-	return mime.FormatMediaType(ct, map[string]string{"pathos-format": format})
+	return mime.FormatMediaType(ct, map[string]string{"governedcode-format": format})
 }
 
 // FormatFromContentType returns the import format recorded in a stored
@@ -204,7 +204,7 @@ func FormatFromContentType(ct string) string {
 	if err != nil {
 		return ""
 	}
-	return params["pathos-format"]
+	return params["governedcode-format"]
 }
 
 // --- detection ---------------------------------------------------------------
@@ -349,12 +349,12 @@ func newImportProbe(raw []byte) *importProbe {
 	return p
 }
 
-// isPathosFindings reports whether a {"findings": ...} document is PATHOS
+// isGovernedCodeFindings reports whether a {"findings": ...} document is Governed Code
 // findings JSON rather than a tool's report with a "findings" array
-// (Amazon Inspector, Dalfox, ...): PATHOS JSON has no top-level keys but
+// (Amazon Inspector, Dalfox, ...): Governed Code JSON has no top-level keys but
 // tool and findings, and its findings only the GenericFinding fields (it
 // is decoded with unknown fields rejected, so nothing valid is lost).
-func isPathosFindings(p *importProbe) bool {
+func isGovernedCodeFindings(p *importProbe) bool {
 	for k := range p.keys {
 		if k != "tool" && k != "findings" {
 			return false
@@ -395,11 +395,11 @@ func importFormat(raw []byte) string {
 			return sarifFormatOf(p)
 		case p.has("matches") && !isXeol(p):
 			return "grype"
-		// PATHOS findings JSON has no fields but tool and findings, and its
+		// Governed Code findings JSON has no fields but tool and findings, and its
 		// findings only GenericFinding fields (Kingfisher, Sobelow, poutine,
 		// Dependency-Track, Amazon Inspector and Dalfox reports also have
 		// "findings").
-		case p.has("findings") && isPathosFindings(p):
+		case p.has("findings") && isGovernedCodeFindings(p):
 			return "pathos"
 		}
 	}
@@ -441,33 +441,33 @@ func ParseImport(key, format string, raw []byte) ([]Finding, error) {
 	return keyRecords(key, recs), err
 }
 
-// pathosEnvelope is how the worker-sca wrapper stores the reports of a
+// governedCodeEnvelope is how the worker-sca wrapper stores the reports of a
 // tool it ran once per lockfile or requirements file: each report with
 // the file it audited (repository-relative). Findings of a report are
 // located in that file.
-type pathosEnvelope struct {
+type governedCodeEnvelope struct {
 	Reports []struct {
 		File       string          `json:"file"`
 		Report     json.RawMessage `json:"report"`
 		ReportText *string         `json:"report_text"`
-	} `json:"pathos_reports"`
+	} `json:"governedcode_reports"`
 }
 
-var envelopePrefix = regexp.MustCompile(`^\s*\{\s*"pathos_reports"\s*:`)
+var envelopePrefix = regexp.MustCompile(`^\s*\{\s*"governedcode_reports"\s*:`)
 
 // envelopeOf returns the envelope when raw is one.
-func envelopeOf(raw []byte) (*pathosEnvelope, error) {
+func envelopeOf(raw []byte) (*governedCodeEnvelope, error) {
 	if !envelopePrefix.Match(bytes.TrimPrefix(raw, utf8BOM)) {
 		return nil, nil
 	}
-	var e pathosEnvelope
+	var e governedCodeEnvelope
 	if err := json.Unmarshal(bytes.TrimPrefix(raw, utf8BOM), &e); err != nil {
-		return nil, fmt.Errorf("PATHOS report envelope: %w", err)
+		return nil, fmt.Errorf("Governed Code report envelope: %w", err)
 	}
 	return &e, nil
 }
 
-func (e *pathosEnvelope) report(i int) []byte {
+func (e *governedCodeEnvelope) report(i int) []byte {
 	if r := e.Reports[i]; r.ReportText != nil {
 		return []byte(*r.ReportText)
 	}
@@ -504,7 +504,7 @@ func parseRecords(format string, raw []byte) ([]importRecord, error) {
 	f, ok := importFormats[parserOf(format)]
 	if !ok || f.parse == nil {
 		if format == "" {
-			return nil, errors.New("unrecognised report: name its format (see the supported formats) or use SARIF 2.1 or PATHOS findings JSON")
+			return nil, errors.New("unrecognised report: name its format (see the supported formats) or use SARIF 2.1 or Governed Code findings JSON")
 		}
 		return nil, fmt.Errorf("unknown import format %q", format)
 	}
@@ -614,7 +614,7 @@ func LocateArtifact(key, contentType string, raw []byte, fingerprint string) (*L
 
 // --- helpers for parsers -------------------------------------------------------
 
-// normSeverity maps the severity vocabularies of common tools to PATHOS
+// normSeverity maps the severity vocabularies of common tools to Governed Code
 // severities ("" when unknown).
 func normSeverity(s string) string {
 	switch strings.ToLower(strings.TrimSpace(s)) {

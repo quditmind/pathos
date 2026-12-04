@@ -112,7 +112,7 @@ func (c *RegistryClient) do(ctx context.Context, method, path, accept, scope str
 		if err != nil {
 			return nil, err
 		}
-		req.Header.Set("User-Agent", "pathos-registry-inventory")
+		req.Header.Set("User-Agent", "governedcode-registry-inventory")
 		if accept != "" {
 			req.Header.Set("Accept", accept)
 		}
@@ -178,7 +178,7 @@ func (c *RegistryClient) fetchToken(ctx context.Context, challenge, scope string
 	if err != nil {
 		return err
 	}
-	req.Header.Set("User-Agent", "pathos-registry-inventory")
+	req.Header.Set("User-Agent", "governedcode-registry-inventory")
 	if c.Auth == "basic" {
 		req.SetBasicAuth(c.Username, c.Secret)
 	}

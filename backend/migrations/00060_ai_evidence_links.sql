@@ -1,5 +1,5 @@
 -- +goose Up
--- PATHOS 3.0 M7: link the stored AI results to their evidence records
+-- Governed Code 3.0 M7: link the stored AI results to their evidence records
 -- (nullable; rows from before M7 have none) and bind the threat model's
 -- reserved AI path (00052: method 'ai' / evidence_type 'ai_inferred'
 -- require ai_evidence_id) to the records table.
@@ -27,7 +27,7 @@ ALTER TABLE threat_events DROP CONSTRAINT IF EXISTS threat_events_action_check;
 ALTER TABLE threat_events ADD CONSTRAINT threat_events_action_check CHECK (action IN ('created', 'regenerated', 'severity_changed',
     'status_changed', 'mitigation_changed', 'linked', 'unlinked', 'mapping_added', 'mapping_removed', 'edited', 'copied', 'ai_accepted'));
 
-SELECT pathos_apply_app_grants();
+SELECT governedcode_apply_app_grants();
 
 -- +goose Down
 DELETE FROM threat_events WHERE action = 'ai_accepted';

@@ -5,21 +5,21 @@ group: remediate
 order: 20
 version: "1.1"
 updated: 2026-11-19
-summary: Keep secrets out of Git with a pre-commit hook, a server-side pre-receive hook and PATHOS push-event scanning that alerts on secrets in pushed commits.
+summary: Keep secrets out of Git with a pre-commit hook, a server-side pre-receive hook and Governed Code push-event scanning that alerts on secrets in pushed commits.
 ---
 # Secret push protection
 
 A credential committed to Git stays in the history, in every clone and often
-in CI logs. PATHOS offers three layers that work together; use as many as
+in CI logs. Governed Code offers three layers that work together; use as many as
 your platform allows.
 
 | Layer | Where it runs | Blocks the push? | Platforms |
 |---|---|---|---|
 | Pre-commit hook | Developer machine | Blocks the commit (can be bypassed with `--no-verify`) | Any |
 | Pre-receive hook | Your Git server | Yes | Self-hosted GitLab, Gitea / Forgejo, Bitbucket Server / Data Center (with a hook add-on) |
-| Push-event scanning | PATHOS | No, it alerts within seconds | GitHub, GitHub Enterprise Server, GitLab (cloud and self-managed) |
+| Push-event scanning | Governed Code | No, it alerts within seconds | GitHub, GitHub Enterprise Server, GitLab (cloud and self-managed) |
 
-Scheduled and on-demand PATHOS scans (Gitleaks, optionally over the full
+Scheduled and on-demand Governed Code scans (Gitleaks, optionally over the full
 history) remain the safety net for everything else.
 
 All three use the same idea: only what a change **adds** is checked, and
@@ -28,29 +28,29 @@ file, the line and the commit.
 
 ## Pre-commit hook (developer machines)
 
-The `integrations/pre-commit/` directory of the PATHOS source contains:
+The `integrations/pre-commit/` directory of the Governed Code source contains:
 
-- `pathos-gitleaks.toml`: the PATHOS baseline Gitleaks configuration (all
+- `governedcode-gitleaks.toml`: the Governed Code baseline Gitleaks configuration (all
   default Gitleaks rules, plus allowlists for lockfiles, vendored and
   generated files and published documentation placeholders). Copy it to the
   root of each repository as `.gitleaks.toml`.
 - A `.pre-commit-config.yaml` example for the [pre-commit](https://pre-commit.com)
-  framework, using Gitleaks v8.30.1 (the version PATHOS scans with), and
-  hook definitions (`pathos-gitleaks`, `pathos-gitleaks-docker`) for an
+  framework, using Gitleaks v8.30.1 (the version Governed Code scans with), and
+  hook definitions (`governedcode-gitleaks`, `governedcode-gitleaks-docker`) for an
   internal hook repository.
 - `hooks/pre-commit`: a plain Git hook for teams without the framework.
 
 Quick start with the framework:
 
 ```sh
-cp integrations/pre-commit/pathos-gitleaks.toml  my-repo/.gitleaks.toml
+cp integrations/pre-commit/governedcode-gitleaks.toml  my-repo/.gitleaks.toml
 cp integrations/pre-commit/pre-commit-config.example.yaml my-repo/.pre-commit-config.yaml
 cd my-repo && pre-commit install
 ```
 
 Or the plain hook: `cp integrations/pre-commit/hooks/pre-commit my-repo/.git/hooks/ && chmod +x my-repo/.git/hooks/pre-commit`.
-It needs `gitleaks` on `PATH` or Docker (`PATHOS_GITLEAKS_DOCKER=1`), and
-fails closed when neither is available unless `PATHOS_GITLEAKS_OPTIONAL=1`.
+It needs `gitleaks` on `PATH` or Docker (`GOVERNED_CODE_GITLEAKS_DOCKER=1`), and
+fails closed when neither is available unless `GOVERNED_CODE_GITLEAKS_OPTIONAL=1`.
 
 When a commit is blocked: unstage the file, move the value to a secret
 store or environment variable, and **rotate the credential** if it was ever
@@ -58,17 +58,17 @@ real. False positives get the narrowest possible entry in `.gitleaks.toml`
 or a `gitleaks:allow` comment. `git commit --no-verify` skips the hook;
 your policy may forbid it, and the server-side layers still apply.
 
-These hooks do not need PATHOS or any network access.
+These hooks do not need Governed Code or any network access.
 
 ## Pre-receive hook (self-hosted Git servers)
 
-`integrations/pre-receive/pathos-pre-receive` rejects pushes whose new
+`integrations/pre-receive/governedcode-pre-receive` rejects pushes whose new
 commits add secrets. It scans only commits that are new to the repository,
 ignores deletions, resolves annotated tags, and is bounded by a time limit
-(`PATHOS_PRERECEIVE_TIMEOUT`, default 60 s) and a commit limit
-(`PATHOS_PRERECEIVE_MAX_COMMITS`, default 2000). A push that could not be
+(`GOVERNED_CODE_PRERECEIVE_TIMEOUT`, default 60 s) and a commit limit
+(`GOVERNED_CODE_PRERECEIVE_MAX_COMMITS`, default 2000). A push that could not be
 checked is accepted with a warning, or rejected with
-`PATHOS_PRERECEIVE_STRICT=1`.
+`GOVERNED_CODE_PRERECEIVE_STRICT=1`.
 
 Installation, step by step for GitLab server hooks, Gitea / Forgejo and
 Bitbucket Server, is in `integrations/pre-receive/README.md`. Gitleaks
@@ -76,10 +76,10 @@ v8.30.1 must be installed on the Git server (or every Gitaly node).
 GitHub.com and GitLab.com do not run custom pre-receive hooks; use
 push-event scanning there.
 
-## Push-event scanning in PATHOS
+## Push-event scanning in Governed Code
 
 For repositories imported from GitHub, GitHub Enterprise Server or GitLab,
-PATHOS can check every push it receives through the repository's webhook.
+Governed Code can check every push it receives through the repository's webhook.
 
 1. Make sure the repository's SCM connection has a webhook (see
    [Provider integrations](provider-integrations.md)); push events must be
@@ -89,7 +89,7 @@ PATHOS can check every push it receives through the repository's webhook.
    This needs `repos.manage` on the repository.
 
 From then on, each verified push event queues a push scan. Within seconds
-the PATHOS jobs service reads the commits of the push through the provider
+the Governed Code jobs service reads the commits of the push through the provider
 API (no clone; repository code is never executed), checks the lines they
 add against high-confidence patterns (cloud keys, GitHub / GitLab / Slack /
 Stripe / npm / PyPI tokens, Google API keys, Azure storage keys, private

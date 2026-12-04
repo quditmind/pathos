@@ -14,12 +14,12 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"pathos/internal/audit"
-	"pathos/internal/authz"
-	"pathos/internal/platform/db"
-	"pathos/internal/platform/httpx"
-	"pathos/internal/platform/objstore"
-	"pathos/internal/scanners"
+	"governedcode/internal/audit"
+	"governedcode/internal/authz"
+	"governedcode/internal/platform/db"
+	"governedcode/internal/platform/httpx"
+	"governedcode/internal/platform/objstore"
+	"governedcode/internal/scanners"
 )
 
 // Reasons recorded on automatically created reviews.
@@ -331,7 +331,7 @@ func containsUUID(list []uuid.UUID, u uuid.UUID) bool {
 	return false
 }
 
-// assignTx sets the reviewer of v (actor nil = PATHOS).
+// assignTx sets the reviewer of v (actor nil = Governed Code).
 func assignTx(ctx context.Context, tx pgx.Tx, v rec, actor *uuid.UUID, reviewer uuid.UUID, due *time.Time, note string, notify bool) error {
 	status := v.Status
 	if status == StatusPending || status == StatusReopened && v.ReviewerID == nil {

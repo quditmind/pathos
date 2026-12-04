@@ -82,7 +82,7 @@ function WebhookDialog({ open, onClose, hook, onCreated }: { open: boolean; onCl
       onOpenChange={(o) => !o && onClose()}
       size="lg"
       title={hook ? `Edit ${hook.name}` : "New webhook"}
-      description="PATHOS POSTs the chosen notification events to this URL. Only https URLs; internal addresses need the explicit option below."
+      description="Governed Code POSTs the chosen notification events to this URL. Only https URLs; internal addresses need the explicit option below."
       footer={
         <>
           <Button variant="secondary" onClick={onClose}>Cancel</Button>
@@ -104,7 +104,7 @@ function WebhookDialog({ open, onClose, hook, onCreated }: { open: boolean; onCl
         <div>
           <Label htmlFor="wh-url" hint={hook ? `(leave empty to keep the current URL on ${hook.host})` : "(stored encrypted; Slack and Teams URLs are secrets)"}>URL</Label>
           <Input id="wh-url" type="url" className="font-mono text-[12px]" value={url} onChange={(e) => setUrl(e.target.value)}
-            placeholder={format === "slack" ? "https://hooks.slack.com/services/…" : format === "teams" ? "https://…webhook.office.com/… or a Workflows URL" : "https://siem.example.com/pathos"} />
+            placeholder={format === "slack" ? "https://hooks.slack.com/services/…" : format === "teams" ? "https://…webhook.office.com/… or a Workflows URL" : "https://siem.example.com/governedcode"} />
         </div>
         <fieldset>
           <legend className="mb-1 text-[12px] font-medium">Events</legend>
@@ -200,7 +200,7 @@ export function WebhooksTab() {
       </div>
       {(test.error ?? toggle.error ?? remove.error) && <div className="mb-2"><Alert>{(test.error ?? toggle.error ?? remove.error)!.message}</Alert></div>}
       {list.isError ? <ErrorPanel error={list.error} /> : list.isPending ? <Skeleton className="h-20" /> : !list.data.length ? (
-        <EmptyState icon={<Webhook />} title="No webhooks">Nothing is sent outside PATHOS until you add one.</EmptyState>
+        <EmptyState icon={<Webhook />} title="No webhooks">Nothing is sent outside Governed Code until you add one.</EmptyState>
       ) : (
         <Table>
           <thead><tr><Th>Webhook</Th><Th>Events</Th><Th>Last delivery</Th><Th className="text-right">Manage</Th></tr></thead>
@@ -237,7 +237,7 @@ export function WebhooksTab() {
             <div className="flex gap-2"><Input readOnly value={secret} className="font-mono text-[12px]" onFocus={(e) => e.target.select()} />
               <Button variant="secondary" size="icon" aria-label="Copy secret" onClick={() => void navigator.clipboard?.writeText(secret)}><Copy /></Button></div>
             <p className="text-[12px] text-muted-foreground">
-              Verify each request: <code>X-PATHOS-Signature</code> is <code>sha256=</code> + hex HMAC-SHA256 of <code>{"<X-PATHOS-Timestamp>.<body>"}</code> with this secret.
+              Verify each request: <code>X-GovernedCode-Signature</code> is <code>sha256=</code> + hex HMAC-SHA256 of <code>{"<X-GovernedCode-Timestamp>.<body>"}</code> with this secret.
               Reject old timestamps to stop replays.
             </p>
           </div>

@@ -20,17 +20,17 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"pathos/internal/audit"
-	"pathos/internal/authz"
-	"pathos/internal/org"
-	"pathos/internal/platform/db"
-	"pathos/internal/platform/httpx"
-	"pathos/internal/reach"
-	"pathos/internal/scanners"
-	"pathos/internal/vuln"
+	"governedcode/internal/audit"
+	"governedcode/internal/authz"
+	"governedcode/internal/org"
+	"governedcode/internal/platform/db"
+	"governedcode/internal/platform/httpx"
+	"governedcode/internal/reach"
+	"governedcode/internal/scanners"
+	"governedcode/internal/vuln"
 )
 
-// Imports bring results and SBOMs from tools PATHOS does not run into the
+// Imports bring results and SBOMs from tools Governed Code does not run into the
 // same pipeline as scans: an import is a scan execution (trigger "import")
 // whose results are normalised, de-duplicated, risk-scored and reviewable
 // like any other (docs/api-reference/imports.md#importing-results).
@@ -281,7 +281,7 @@ func (s *Service) importResults(w http.ResponseWriter, r *http.Request) {
 		fail(safeErr(err))
 		return
 	}
-	if _, err := s.DB.Exec(ctx, `SELECT pathos_register_import_tool($1, $2, $3)`, key, truncate(tool, 100)+" (imported)", category); err != nil {
+	if _, err := s.DB.Exec(ctx, `SELECT governedcode_register_import_tool($1, $2, $3)`, key, truncate(tool, 100)+" (imported)", category); err != nil {
 		s.fail(w, r, err)
 		return
 	}

@@ -51,14 +51,14 @@ func TestREVMOutcome(t *testing.T) {
 		res  UntrustedResult
 		code string
 	}{
-		{UntrustedResult{ExitCode: revmExitKVM, Log: []byte("PTH-REA-1013: /dev/kvm: no such file\n")}, "PTH-REA-1013"},
-		{UntrustedResult{ExitCode: revmExitKVM}, "PTH-REA-1013"},
-		{UntrustedResult{ExitCode: revmExitImage, Log: []byte("checksum differs")}, "PTH-REA-1014"},
-		{UntrustedResult{ExitCode: revmExitVM}, "PTH-REA-1015"},
-		{UntrustedResult{ExitCode: 1}, "PTH-REA-1015"},
-		{UntrustedResult{ExitCode: -1, Signal: "killed"}, "PTH-REA-1015"},
-		{UntrustedResult{TimedOut: true}, "PTH-REA-1004"},
-		{UntrustedResult{ExitCode: 0}, "PTH-REA-1015"},
+		{UntrustedResult{ExitCode: revmExitKVM, Log: []byte("GC-REA-1013: /dev/kvm: no such file\n")}, "GC-REA-1013"},
+		{UntrustedResult{ExitCode: revmExitKVM}, "GC-REA-1013"},
+		{UntrustedResult{ExitCode: revmExitImage, Log: []byte("checksum differs")}, "GC-REA-1014"},
+		{UntrustedResult{ExitCode: revmExitVM}, "GC-REA-1015"},
+		{UntrustedResult{ExitCode: 1}, "GC-REA-1015"},
+		{UntrustedResult{ExitCode: -1, Signal: "killed"}, "GC-REA-1015"},
+		{UntrustedResult{TimedOut: true}, "GC-REA-1004"},
+		{UntrustedResult{ExitCode: 0}, "GC-REA-1015"},
 	}
 	for _, c := range cases {
 		err := revmOutcome(c.res, time.Minute)

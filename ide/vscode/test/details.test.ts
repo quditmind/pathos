@@ -37,7 +37,7 @@ describe("safeHttpUrl", () => {
   it("allows only http(s)", () => {
     expect(safeHttpUrl("https://p.example.com/findings?status=all&finding=1")).toBe("https://p.example.com/findings?status=all&finding=1");
     expect(safeHttpUrl("javascript:alert(1)")).toBeNull();
-    expect(safeHttpUrl("command:pathos.refresh")).toBeNull();
+    expect(safeHttpUrl("command:governedcode.refresh")).toBeNull();
     expect(safeHttpUrl("not a url")).toBeNull();
   });
 });
@@ -59,7 +59,7 @@ describe("buildDetailsHtml", () => {
     expect(html).not.toMatch(/<link|<iframe|src="http/);
   });
 
-  it("shows the main fields and the PATHOS link", () => {
+  it("shows the main fields and the Governed Code link", () => {
     expect(html).toContain("77 / 100");
     expect(html).toContain('href="https://p.example.com/findings?status=all&amp;finding=f1"');
     expect(html).toContain("Remediation");

@@ -99,7 +99,7 @@ func TestTargetsOf(t *testing.T) {
 }
 
 // TestImportFormatCategories checks the default category of the import
-// formats of the PATHOS 2.0 categories, the natural category of their
+// formats of the Governed Code 2.0 categories, the natural category of their
 // findings (import category "other") and the formats of each scan type.
 func TestImportFormatCategories(t *testing.T) {
 	defaults := map[string]string{

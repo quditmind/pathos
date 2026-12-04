@@ -286,7 +286,7 @@ export function RepositoriesPage() {
     <>
       <PageHeader
         title="Repositories"
-        description="Source code repositories under PATHOS management."
+        description="Source code repositories under Governed Code management."
         actions={
           <>
             <Button variant="ghost" asChild>
@@ -425,7 +425,7 @@ export function RepositoriesPage() {
           <Card>
             <DataTable
               tableId="repositories-v3"
-              exportName="pathos-repositories"
+              exportName="governedcode-repositories"
               columns={columns}
               rows={rows}
               rowKey={(r) => r.id}

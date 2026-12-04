@@ -7,7 +7,7 @@ import "./index.css";
 
 // Apply the saved theme before first paint to avoid a flash.
 try {
-  const t = localStorage.getItem("pathos-theme");
+  const t = localStorage.getItem("governedcode-theme");
   const dark = t ? t === "dark" : window.matchMedia("(prefers-color-scheme: dark)").matches;
   document.documentElement.classList.toggle("dark", dark);
 } catch {

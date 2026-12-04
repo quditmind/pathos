@@ -14,14 +14,14 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"pathos/internal/audit"
-	"pathos/internal/authz"
-	"pathos/internal/org"
-	"pathos/internal/platform/db"
-	"pathos/internal/platform/httpx"
-	"pathos/internal/platform/logging"
-	"pathos/internal/scm"
-	"pathos/internal/secrets"
+	"governedcode/internal/audit"
+	"governedcode/internal/authz"
+	"governedcode/internal/org"
+	"governedcode/internal/platform/db"
+	"governedcode/internal/platform/httpx"
+	"governedcode/internal/platform/logging"
+	"governedcode/internal/scm"
+	"governedcode/internal/secrets"
 )
 
 // Service serves the ticketing API.
@@ -382,7 +382,7 @@ func (s *Service) conn(ctx context.Context, q db.Querier, orgID, id uuid.UUID) (
 }
 
 // CheckConnection runs the connection's read-only check (the Test button:
-// who PATHOS acts as, and the configured project or table) for the
+// who Governed Code acts as, and the configured project or table) for the
 // Connectors health check. It returns the identity.
 func (s *Service) CheckConnection(ctx context.Context, orgID, id uuid.UUID) (string, error) {
 	c, _, _, err := s.conn(ctx, s.DB, orgID, id)
@@ -521,7 +521,7 @@ func (s *Service) issueFor(ctx context.Context, findingID uuid.UUID) (Issue, err
 		fmt.Fprintf(&b, "CWE: %s\n", strings.Join(cwe, ", "))
 	}
 	if risk != nil {
-		fmt.Fprintf(&b, "PATHOS contextual risk: %d/100\n", *risk)
+		fmt.Fprintf(&b, "Governed Code contextual risk: %d/100\n", *risk)
 	}
 	if d := strings.TrimSpace(desc); d != "" {
 		if len(d) > 4000 {
@@ -530,13 +530,13 @@ func (s *Service) issueFor(ctx context.Context, findingID uuid.UUID) (Issue, err
 		b.WriteString("\n" + d + "\n")
 	}
 	if s.PublicURL != "" {
-		fmt.Fprintf(&b, "\nPATHOS: %s/findings?finding=%s\n", strings.TrimRight(s.PublicURL, "/"), findingID)
+		fmt.Fprintf(&b, "\nGoverned Code: %s/findings?finding=%s\n", strings.TrimRight(s.PublicURL, "/"), findingID)
 	}
 	label := severity
 	if label != "" {
 		label = strings.ToUpper(label[:1]) + label[1:]
 	}
-	summary := fmt.Sprintf("[PATHOS] %s: %s", label, title)
+	summary := fmt.Sprintf("[Governed Code] %s: %s", label, title)
 	if len(summary) > 250 {
 		summary = summary[:250]
 	}
@@ -583,7 +583,7 @@ func (s *Service) createTicket(w http.ResponseWriter, r *http.Request) {
 	}
 	t, err := c.Create(ctx, is)
 	if err != nil {
-		code := scm.TLSDiagCode(err, "PTH-CONN-1250")
+		code := scm.TLSDiagCode(err, "GC-CONN-1250")
 		s.Log.Warn("ticket not created", "connection_id", req.ConnectionID, "err", err, "request_id", httpx.RequestID(r), "error_code", code)
 		s.fail(w, r, httpx.E(http.StatusBadGateway, "ticket_failed", "could not create the ticket: "+logging.RedactString(err.Error())).WithDiag(code))
 		return

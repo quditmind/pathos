@@ -13,7 +13,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"pathos/internal/scm"
+	"governedcode/internal/scm"
 )
 
 // Health checks for the Connectors hub. They run in the jobs service only
@@ -25,7 +25,7 @@ type ClusterHealth struct {
 	ServerVersion string
 	Readable      []string // resource kinds the role can list
 	Denied        []string // kinds answered 403/404 (partial inventory)
-	LongLived     bool     // a token credential (no expiry PATHOS can see)
+	LongLived     bool     // a token credential (no expiry Governed Code can see)
 }
 
 // Version reads GET /version (gitVersion).
@@ -54,7 +54,7 @@ func (c *KubeClient) get(ctx context.Context, path string, out any) error {
 		return err
 	}
 	req.Header.Set("Accept", "application/json")
-	req.Header.Set("User-Agent", "pathos-runtime-inventory")
+	req.Header.Set("User-Agent", "governedcode-runtime-inventory")
 	if c.Token != "" {
 		req.Header.Set("Authorization", "Bearer "+c.Token)
 	}

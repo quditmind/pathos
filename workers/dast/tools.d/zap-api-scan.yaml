@@ -11,7 +11,7 @@ license_spdx: Apache-2.0
 homepage: https://www.zaproxy.org
 family: dast
 targets: [api]
-command: /opt/pathos/dast/bin/dast-run
+command: /opt/governedcode/dast/bin/dast-run
 version_args: ["zap-api-scan", "--version"]
 args: ["zap-api-scan", "{target_url}", "{output}", "{tmp}", "{openapi}"]
 ok_exit_codes: [0]

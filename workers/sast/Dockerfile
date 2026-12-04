@@ -1,19 +1,19 @@
 # syntax=docker/dockerfile:1
-# PATHOS worker-sast: the core worker image plus the SAST family tools.
+# Governed Code worker-sast: the core worker image plus the SAST family tools.
 # SAST: Bandit, njsscan, gosec, Flawfinder, cppcheck, PHPStan, Psalm (taint
 # analysis), Ruff (S rules), ESLint with eslint-plugin-security, Semgrep CE
-# (PATHOS rules only) and Bearer. Secrets: TruffleHog, detect-secrets,
+# (Governed Code rules only) and Bearer. Secrets: TruffleHog, detect-secrets,
 # Kingfisher and Talisman. Code-quality security: ShellCheck, Pylint and
 # golangci-lint. The tools are defined only by manifests
-# (workers/sast/tools.d, installed read-only at /opt/pathos/tools.d).
+# (workers/sast/tools.d, installed read-only at /opt/governedcode/tools.d).
 # Build context: repository root.
 #
 # A scan job runs on a single worker, and every repository scan includes
 # the core tools (Gitleaks is mandatory), so a family image extends the
 # core image instead of replacing it: a family worker can run every job
 # the core worker runs, plus the jobs that use its family's tools.
-# CORE_IMAGE is the worker-core image of the same PATHOS version (CI and
-# docker compose pass it); its agent stage builds the pathos-worker binary.
+# CORE_IMAGE is the worker-core image of the same Governed Code version (CI and
+# docker compose pass it); its agent stage builds the governedcode-worker binary.
 #
 # Every download is pinned: Python packages by version and SHA-256
 # (pip --require-hashes), npm packages by package-lock.json integrity
@@ -23,7 +23,7 @@
 # golangci-lint type-check Go code with the Go toolchain but run no
 # build, test or generate step.
 
-ARG CORE_IMAGE=pathos-worker-core:dev
+ARG CORE_IMAGE=governedcode-worker-core:dev
 
 # Python tools in their own virtual environment (CPython 3.13, the
 # interpreter of the core image): Bandit, njsscan, Flawfinder, Ruff,
@@ -31,12 +31,12 @@ ARG CORE_IMAGE=pathos-worker-core:dev
 FROM python:3.13-slim-trixie@sha256:e48f59cdba69a3cbd9ed2cf0f348d90d45a8d350d98134cf1070bc106ee9ed90 AS python-tools
 COPY workers/sast/requirements.txt /tmp/requirements.txt
 RUN --mount=type=cache,target=/root/.cache/pip set -eux; \
-    python -m venv /opt/pathos/sast; \
-    /opt/pathos/sast/bin/pip install --no-compile --require-hashes --no-deps -r /tmp/requirements.txt; \
-    for t in bandit njsscan flawfinder ruff detect-secrets pylint semgrep; do /opt/pathos/sast/bin/$t --version; done; \
+    python -m venv /opt/governedcode/sast; \
+    /opt/governedcode/sast/bin/pip install --no-compile --require-hashes --no-deps -r /tmp/requirements.txt; \
+    for t in bandit njsscan flawfinder ruff detect-secrets pylint semgrep; do /opt/governedcode/sast/bin/$t --version; done; \
     # pip is only needed to build the image.
-    /opt/pathos/sast/bin/python -m pip uninstall -y pip; \
-    find /opt/pathos/sast -name '__pycache__' -prune -exec rm -rf {} +
+    /opt/governedcode/sast/bin/python -m pip uninstall -y pip; \
+    find /opt/governedcode/sast -name '__pycache__' -prune -exec rm -rf {} +
 
 # Go tools, built from source with the current toolchain (the upstream
 # binaries are built with older Go releases). gosec, golangci-lint and
@@ -118,9 +118,9 @@ RUN set -eux; \
     echo "${CPPCHECK_SHA}  cppcheck.tgz" | sha256sum -c -; \
     mkdir /src; tar -xzf cppcheck.tgz -C /src --strip-components=1; \
     cmake -S /src -B /build -DCMAKE_BUILD_TYPE=Release -DUSE_MATCHCOMPILER=ON -DHAVE_RULES=OFF -DBUILD_GUI=OFF -DBUILD_TESTS=OFF \
-      -DCMAKE_INSTALL_PREFIX=/opt/pathos/sast/cppcheck -DFILESDIR=/opt/pathos/sast/cppcheck/share; \
+      -DCMAKE_INSTALL_PREFIX=/opt/governedcode/sast/cppcheck -DFILESDIR=/opt/governedcode/sast/cppcheck/share; \
     cmake --build /build -j"$(nproc)"; cmake --install /build --strip; \
-    /opt/pathos/sast/cppcheck/bin/cppcheck --version | grep -q "Cppcheck ${CPPCHECK}"
+    /opt/governedcode/sast/cppcheck/bin/cppcheck --version | grep -q "Cppcheck ${CPPCHECK}"
 
 # Downloaded release files: ShellCheck, Kingfisher, PHPStan, Psalm and
 # Node.js (for ESLint).
@@ -151,9 +151,9 @@ RUN set -eux; \
 # from package-lock.json (npm ci checks every package's integrity hash;
 # install scripts are not run).
 FROM downloads AS eslint
-COPY workers/sast/eslint/package.json workers/sast/eslint/package-lock.json /opt/pathos/sast/eslint/
+COPY workers/sast/eslint/package.json workers/sast/eslint/package-lock.json /opt/governedcode/sast/eslint/
 RUN --mount=type=cache,target=/root/.npm set -eux; \
-    cd /opt/pathos/sast/eslint; \
+    cd /opt/governedcode/sast/eslint; \
     PATH="/out/node/bin:$PATH" npm ci --ignore-scripts --no-audit --no-fund --omit=dev; \
     /out/node/bin/node node_modules/eslint/bin/eslint.js --version
 
@@ -162,36 +162,36 @@ USER root
 # PHP CLI for PHPStan and Psalm (Debian packages, verified by apt).
 RUN apt-get update && apt-get install -y --no-install-recommends php8.4-cli php8.4-xml php8.4-mbstring \
     && rm -rf /var/lib/apt/lists/*
-COPY --from=python-tools /opt/pathos/sast/ /opt/pathos/sast/
-COPY --from=downloads /out/bin/ /opt/pathos/sast/bin/
+COPY --from=python-tools /opt/governedcode/sast/ /opt/governedcode/sast/
+COPY --from=downloads /out/bin/ /opt/governedcode/sast/bin/
 # Only the node binary of the Node.js distribution (npm is not needed).
-COPY --from=downloads /out/node/bin/node /opt/pathos/sast/node/bin/node
-COPY --from=downloads /out/node/LICENSE /opt/pathos/sast/node/LICENSE
-COPY --from=eslint /opt/pathos/sast/eslint/ /opt/pathos/sast/eslint/
-COPY --from=gotools /out/gosec /out/golangci-lint /out/trufflehog /out/talisman /opt/pathos/sast/bin/
-COPY --from=gotools /out/go/ /opt/pathos/sast/go/
-COPY --from=bearer /out/bearer /opt/pathos/sast/bin/bearer
-COPY --from=bearer /out/bearer-rules/ /opt/pathos/sast/bearer-rules/
-COPY --from=cppcheck /opt/pathos/sast/cppcheck/ /opt/pathos/sast/cppcheck/
-COPY --chmod=0755 workers/sast/bin/ /opt/pathos/sast/bin/
-COPY workers/sast/eslint/eslint.config.mjs /opt/pathos/sast/eslint/eslint.config.mjs
-COPY workers/sast/config/ /opt/pathos/sast/config/
-COPY workers/sast/tools.d/ /opt/pathos/tools.d/
+COPY --from=downloads /out/node/bin/node /opt/governedcode/sast/node/bin/node
+COPY --from=downloads /out/node/LICENSE /opt/governedcode/sast/node/LICENSE
+COPY --from=eslint /opt/governedcode/sast/eslint/ /opt/governedcode/sast/eslint/
+COPY --from=gotools /out/gosec /out/golangci-lint /out/trufflehog /out/talisman /opt/governedcode/sast/bin/
+COPY --from=gotools /out/go/ /opt/governedcode/sast/go/
+COPY --from=bearer /out/bearer /opt/governedcode/sast/bin/bearer
+COPY --from=bearer /out/bearer-rules/ /opt/governedcode/sast/bearer-rules/
+COPY --from=cppcheck /opt/governedcode/sast/cppcheck/ /opt/governedcode/sast/cppcheck/
+COPY --chmod=0755 workers/sast/bin/ /opt/governedcode/sast/bin/
+COPY workers/sast/eslint/eslint.config.mjs /opt/governedcode/sast/eslint/eslint.config.mjs
+COPY workers/sast/config/ /opt/governedcode/sast/config/
+COPY workers/sast/tools.d/ /opt/governedcode/tools.d/
 RUN set -eux; \
-    ln -s /opt/pathos/sast/bin/shellcheck /usr/local/bin/shellcheck; \
-    ln -s /opt/pathos/sast/cppcheck/bin/cppcheck /opt/pathos/sast/bin/cppcheck; \
-    chmod -R go-w /opt/pathos/sast /opt/pathos/tools.d; \
+    ln -s /opt/governedcode/sast/bin/shellcheck /usr/local/bin/shellcheck; \
+    ln -s /opt/governedcode/sast/cppcheck/bin/cppcheck /opt/governedcode/sast/bin/cppcheck; \
+    chmod -R go-w /opt/governedcode/sast /opt/governedcode/tools.d; \
     for t in bandit njsscan flawfinder ruff detect-secrets pylint semgrep shellcheck-tree gosec gosec-tree golangci-lint golangci-lint-tree \
-      trufflehog talisman talisman-tree kingfisher bearer phpstan psalm psalm-taint eslint-tree cppcheck; do test -x "/opt/pathos/sast/bin/$t"; done; \
-    /opt/pathos/sast/bin/shellcheck-tree --version | grep -q "version: 0.11.0"; \
-    /opt/pathos/sast/bin/phpstan --version | grep -q "2.3.6"; \
-    /opt/pathos/sast/bin/psalm --version | grep -q "7.11.0"; \
-    /opt/pathos/sast/bin/eslint-tree --version | grep -q "10.15.0"; \
-    /opt/pathos/sast/bin/bearer version 2>&1 | grep -q "2.1.3"; \
-    /opt/pathos/sast/bin/cppcheck --version | grep -q "2.19.0"
+      trufflehog talisman talisman-tree kingfisher bearer phpstan psalm psalm-taint eslint-tree cppcheck; do test -x "/opt/governedcode/sast/bin/$t"; done; \
+    /opt/governedcode/sast/bin/shellcheck-tree --version | grep -q "version: 0.11.0"; \
+    /opt/governedcode/sast/bin/phpstan --version | grep -q "2.3.6"; \
+    /opt/governedcode/sast/bin/psalm --version | grep -q "7.11.0"; \
+    /opt/governedcode/sast/bin/eslint-tree --version | grep -q "10.15.0"; \
+    /opt/governedcode/sast/bin/bearer version 2>&1 | grep -q "2.1.3"; \
+    /opt/governedcode/sast/bin/cppcheck --version | grep -q "2.19.0"
 USER 10001:10001
 # libsast (njsscan) runs "semgrep" from PATH; the virtual environment comes
 # last, so it never shadows the core image's commands.
-ENV PATHOS_WORKER_FAMILY=sast PATHOS_TOOLS_DIR=/opt/pathos/tools.d \
-    PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/opt/pathos/sast/bin
-ENTRYPOINT ["/usr/local/bin/pathos-worker"]
+ENV GOVERNED_CODE_WORKER_FAMILY=sast GOVERNED_CODE_TOOLS_DIR=/opt/governedcode/tools.d \
+    PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/opt/governedcode/sast/bin
+ENTRYPOINT ["/usr/local/bin/governedcode-worker"]

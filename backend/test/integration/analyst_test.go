@@ -14,14 +14,14 @@ import (
 
 	"github.com/google/uuid"
 
-	"pathos/internal/ai"
-	"pathos/internal/analyst"
-	"pathos/internal/auth"
-	"pathos/internal/authz"
-	"pathos/internal/org"
-	"pathos/internal/platform/crypto"
-	"pathos/internal/posture"
-	"pathos/internal/secrets"
+	"governedcode/internal/ai"
+	"governedcode/internal/analyst"
+	"governedcode/internal/auth"
+	"governedcode/internal/authz"
+	"governedcode/internal/org"
+	"governedcode/internal/platform/crypto"
+	"governedcode/internal/posture"
+	"governedcode/internal/secrets"
 )
 
 func TestAISecurityAnalyst(t *testing.T) {
@@ -124,7 +124,7 @@ func TestAISecurityAnalyst(t *testing.T) {
 	}
 	facts := rep["facts"].(map[string]any)
 	if facts["open_actively_exploited"].(float64) != 1 || len(facts["riskiest_findings"].([]any)) != 2 {
-		t.Errorf("figures computed by PATHOS: %v", facts)
+		t.Errorf("figures computed by Governed Code: %v", facts)
 	}
 	_, _, md := call(analystUser, "GET", "/api/v1/ai/reports/"+rep["id"].(string)+"/markdown", nil)
 	if !strings.Contains(string(md), "## Figures") || !strings.Contains(string(md), "Fix it this week.") {

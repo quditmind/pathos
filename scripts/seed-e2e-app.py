@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Seed a running PATHOS stack with an application whose repository is the
-PATHOS source itself, for the CodeGraph browser test
+"""Seed a running Governed Code stack with an application whose repository is the
+Governed Code source itself, for the CodeGraph browser test
 (e2e/tests/codegraph.spec.ts builds the graph through the real worker-graph).
 
-Creates the application (default name "PATHOS") unless it exists, uploads a
+Creates the application (default name "Governed Code") unless it exists, uploads a
 zip of the repository as a Local PC source (`git archive HEAD`, or the zip
 given with --zip) and imports it without starting a scan. Idempotent: an
 application that already has a repository is left as it is.
@@ -15,7 +15,7 @@ Usage:
   E2E_CODEGRAPH_APP=$(scripts/seed-e2e-app.py | tail -1) scripts/e2e.sh -g CodeGraph
 
 Signs in like scripts/smoke-test.py (URL and administrator from .env or
-PATHOS_* variables; the forced first-login password change is handled).
+GOVERNED_CODE_* variables; the forced first-login password change is handled).
 Prints the application id on the last line. Standard library only.
 """
 import argparse
@@ -62,7 +62,7 @@ class Seeder:
     def login(self):
         s = self.smoke
         if not s.TEMP_PW:
-            fail("no administrator password: set PATHOS_BOOTSTRAP_ADMIN_PASSWORD (.env)")
+            fail("no administrator password: set GOVERNED_CODE_BOOTSTRAP_ADMIN_PASSWORD (.env)")
         # The bootstrap password first, then the one smoke-test/e2e set.
         ok, why = s.login(self.c, s.ADMIN, [s.TEMP_PW, s.NEW_PW])
         if not ok:
@@ -138,9 +138,9 @@ class Seeder:
 
 def main():
     ap = argparse.ArgumentParser(
-        description="Seed a running PATHOS stack with an application holding the PATHOS repository "
+        description="Seed a running Governed Code stack with an application holding the Governed Code repository "
                     "(for e2e/tests/codegraph.spec.ts). Prints the application id on the last line.")
-    ap.add_argument("--name", default="PATHOS", help="application name (default: %(default)s)")
+    ap.add_argument("--name", default="Governed Code", help="application name (default: %(default)s)")
     ap.add_argument("--zip", metavar="PATH", help="source zip to upload (default: git archive HEAD of --repo)")
     ap.add_argument("--repo", default=ROOT, help="repository to archive (default: this checkout)")
     ap.add_argument("--import-timeout", type=int, default=600, metavar="S", help="seconds to wait for the import (default: %(default)s)")
@@ -165,7 +165,7 @@ def main():
     else:
         app = s.api("POST", "/api/v1/applications", {
             "name": args.name, "criticality": "high",
-            "description": "e2e CodeGraph fixture: the PATHOS repository's own source"})
+            "description": "e2e CodeGraph fixture: the Governed Code repository's own source"})
         print(f"application {app['id']} created", flush=True)
 
     repos = s.api("GET", f"/api/v1/repositories?application_id={app['id']}").get("items") or []

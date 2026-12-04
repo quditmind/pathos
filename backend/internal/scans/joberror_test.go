@@ -10,11 +10,11 @@ import (
 func TestJobErrorCode(t *testing.T) {
 	cases := map[string]string{
 		"":                                     "",
-		"could not obtain clone credential: x": "PTH-SCAN-1001",
-		"worker lease expired twice":           "PTH-SCAN-1002",
-		MissingToolsMessage([]string{"gosec", "psalm"}):                                     "PTH-SCAN-1101",
-		"scanners failed: semgrep; " + MissingToolsMessage([]string{"gosec"}):               "PTH-SCAN-1101",
-		"clone failed: PTH-ONB-1102: the server refused an anonymous clone; the repository": "PTH-ONB-1102",
+		"could not obtain clone credential: x": "GC-SCAN-1001",
+		"worker lease expired twice":           "GC-SCAN-1002",
+		MissingToolsMessage([]string{"gosec", "psalm"}):                                    "GC-SCAN-1101",
+		"scanners failed: semgrep; " + MissingToolsMessage([]string{"gosec"}):              "GC-SCAN-1101",
+		"clone failed: GC-ONB-1102: the server refused an anonymous clone; the repository": "GC-ONB-1102",
 		"something else": "",
 	}
 	for msg, want := range cases {
@@ -31,7 +31,7 @@ func TestMissingToolsMessageNamesKinds(t *testing.T) {
 			t.Errorf("message names the tool %s: %s", tool, msg)
 		}
 	}
-	if !strings.HasPrefix(msg, "PTH-SCAN-1101: 2 check(s)") {
+	if !strings.HasPrefix(msg, "GC-SCAN-1101: 2 check(s)") {
 		t.Errorf("unexpected message: %s", msg)
 	}
 }

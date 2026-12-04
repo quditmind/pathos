@@ -1,4 +1,4 @@
-# golangci-lint configuration of the PATHOS worker-sast image: linters
+# golangci-lint configuration of the Governed Code worker-sast image: linters
 # that find defects with a security impact (code-quality security), not
 # style. Test files are not analysed.
 version: "2"

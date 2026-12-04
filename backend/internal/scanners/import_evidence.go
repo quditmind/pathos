@@ -10,7 +10,7 @@ import (
 	"strconv"
 	"strings"
 
-	"pathos/internal/platform/logging"
+	"governedcode/internal/platform/logging"
 )
 
 // Helpers shared by the DAST, API, infrastructure, cloud, runtime and

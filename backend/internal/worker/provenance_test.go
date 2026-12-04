@@ -11,7 +11,7 @@ import (
 	"strings"
 	"testing"
 
-	"pathos/internal/scanners"
+	"governedcode/internal/scanners"
 )
 
 func write(t *testing.T, dir, rel, content string) {

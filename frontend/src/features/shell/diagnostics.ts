@@ -10,7 +10,7 @@ import { bundleVersion, type Meta } from "./meta";
  * defence.
  */
 export interface DiagnosticBundle {
-  kind: "pathos-diagnostic-bundle";
+  kind: "governedcode-diagnostic-bundle";
   format: 1;
   generated_at: string;
   product: { name: string; vendor: string };
@@ -79,10 +79,10 @@ export function buildDiagnosticBundle(opts: { meta?: Meta; pathname: string; now
     /* unavailable */
   }
   const bundle: DiagnosticBundle = {
-    kind: "pathos-diagnostic-bundle",
+    kind: "governedcode-diagnostic-bundle",
     format: 1,
     generated_at: (opts.now ?? new Date()).toISOString(),
-    product: { name: m?.product ?? "PATHOS", vendor: m?.vendor ?? "Quditmind" },
+    product: { name: m?.product ?? "Governed Code", vendor: m?.vendor ?? "Quditmind" },
     frontend: { version: bundleVersion },
     backend: { version: m?.version ?? "", commit: m?.commit ?? "", build_date: m?.build_date ?? "", api_version: m?.api_version ?? "" },
     browser: {
@@ -106,7 +106,7 @@ export function downloadDiagnosticBundle(bundle: DiagnosticBundle) {
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
-  a.download = `pathos-diagnostics-${bundle.generated_at.replace(/[:.]/g, "-")}.json`;
+  a.download = `governedcode-diagnostics-${bundle.generated_at.replace(/[:.]/g, "-")}.json`;
   document.body.appendChild(a);
   a.click();
   a.remove();

@@ -103,7 +103,7 @@ export function codesFromDocs(docs: HelpDoc[] = troubleshootingDocs): DiagCode[]
   const out: DiagCode[] = [];
   for (const d of docs) {
     for (const h of d.headings) {
-      const m = /^(PTH-[A-Z]+-\d{4})\b[\s:—–-]*(.*)$/.exec(h.text);
+      const m = /^(GC-[A-Z]+-\d{4})\b[\s:—–-]*(.*)$/.exec(h.text);
       if (!m) continue;
       out.push({
         code: m[1]!,

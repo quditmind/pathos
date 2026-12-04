@@ -13,12 +13,12 @@ import (
 
 	"github.com/google/uuid"
 
-	"pathos/internal/platform/logging"
+	"governedcode/internal/platform/logging"
 )
 
 // AI-proposed code fixes. The provider receives the finding and the region
 // of its file around it (redacted), and returns a unified diff. The diff is
-// only a proposal: PATHOS verifies it in a worker (internal/aifix) before
+// only a proposal: Governed Code verifies it in a worker (internal/aifix) before
 // anyone can open a pull request from it.
 
 // ErrCodeNotAllowed means the default AI configuration does not allow
@@ -207,7 +207,7 @@ func FixPrompt(in FixInput, orgInstructions string, extra []*regexp.Regexp) (sys
 		in.File.Path, id, body, id)
 	system = FixSystemPrompt
 	if s := strings.TrimSpace(orgInstructions); s != "" {
-		system += "\n\nOrganization guidance (from PATHOS administrators, trusted):\n" + s
+		system += "\n\nOrganization guidance (from Governed Code administrators, trusted):\n" + s
 	}
 	h := sha256.New()
 	h.Write([]byte(system))

@@ -9,9 +9,9 @@ summary: The continuous monitoring feed of the lifecycle feedback loops, archite
 
 # Continuous monitoring and architecture drift
 
-Quditmind PATHOS · applies to v3.0 (unreleased) · status: Prototype (feature flag `continuous_monitoring`, off by default)
+Quditmind Governed Code · applies to v3.0 (unreleased) · status: Prototype (feature flag `continuous_monitoring`, off by default)
 
-Every endpoint on this page answers `404 feature_disabled` (`PTH-PLAT-1007`) while the flag is off for the organization. Errors use the [standard envelope](index.md#errors) with the catalogue code in `error.error_code` ([troubleshooting: MON](../troubleshooting/mon.md)). Rows are limited to the caller's scope: an event or drift of a repository is visible with `findings.read` on that repository; an application-level event only when every active repository of the application is in scope.
+Every endpoint on this page answers `404 feature_disabled` (`GC-PLAT-1007`) while the flag is off for the organization. Errors use the [standard envelope](index.md#errors) with the catalogue code in `error.error_code` ([troubleshooting: MON](../troubleshooting/mon.md)). Rows are limited to the caller's scope: an event or drift of a repository is visible with `findings.read` on that repository; an application-level event only when every active repository of the application is in scope.
 
 ## Feed
 
@@ -38,7 +38,7 @@ Every endpoint on this page answers `404 feature_disabled` (`PTH-PLAT-1007`) whi
 | `ai.triage_queued` | 7 | New findings were queued for AI review (AI configured with automatic review) |
 | `ai.triage_concluded` | 7 | The AI reviewed a new finding; `evidence.evidence_record_id` is its AI evidence record ([AI evidence](ai-evidence.md)). Labelled `ai_inferred`; the review waits for a person (`details.review_status` `pending_approval`) |
 
-Errors: `400 invalid_filter` (`PTH-MON-1101`) for an unknown type or severity, a loop outside 1–7, a time that is not RFC 3339, `until` before `since`, a bad limit or cursor.
+Errors: `400 invalid_filter` (`GC-MON-1101`) for an unknown type or severity, a loop outside 1–7, a time that is not RFC 3339, `until` before `since`, a bad limit or cursor.
 
 ## Architecture drift
 
@@ -58,7 +58,7 @@ Each new CodeGraph snapshot is compared with the previous ready snapshot of the 
 | Method | Path | Permission | Description |
 |---|---|---|---|
 | `GET` | `/api/v1/monitoring/settings` | `findings.read` | `{ drift_alerts, drift_alert_min_severity, updated_at, updated_by }` |
-| `PUT` | `/api/v1/monitoring/settings` | `settings.manage` (organization) | `{ drift_alerts?, drift_alert_min_severity? (critical|high|medium|low) }`. Audited `monitoring.settings_update`. `422` `PTH-MON-1102` for another severity |
+| `PUT` | `/api/v1/monitoring/settings` | `settings.manage` (organization) | `{ drift_alerts?, drift_alert_min_severity? (critical|high|medium|low) }`. Audited `monitoring.settings_update`. `422` `GC-MON-1102` for another severity |
 
 Drift alerts are **off by default**. When on, a drift at or above the minimum severity raises the notification event `architecture.drift` (in-app and e-mail rules — the seeded rule "Architecture drift alerts" sends to security managers and the application owners — and outbound webhooks subscribed to it).
 
@@ -72,4 +72,4 @@ With the flag on, automated AI reviews of new findings never apply a decision on
 
 ## Version stamps of exports
 
-Every server download sets `X-PATHOS-Generated-By` (`Quditmind PATHOS v{version} · build {commit} · generated {UTC time}`), `X-PATHOS-Version` and `X-PATHOS-Build`, from the same build metadata as `GET /api/v1/meta`. JSON, generated SBOM, VEX and Markdown documents also carry the stamp (a scanner's own SBOM file is served unchanged, stamped in the headers) in the document (`generated_by`, tool metadata or footer); CSV files keep their header row first, so their stamp is in the headers. Exports: findings reports CSV, monitoring CSV, compliance JSON/CSV, Human Eye CSV, CodeGraph JSON, threat model exports, SBOM (CycloneDX, SPDX), VEX, AI report Markdown, scanner artifacts, AI fix reports, review patches and evidence. Browser exports (table CSV, graph JSON) carry the version and build in the file name; graph JSON also in `generated_by`; printed pages show the stamp in a print-only footer.
+Every server download sets `X-GovernedCode-Generated-By` (`Quditmind Governed Code v{version} · build {commit} · generated {UTC time}`), `X-GovernedCode-Version` and `X-GovernedCode-Build`, from the same build metadata as `GET /api/v1/meta`. JSON, generated SBOM, VEX and Markdown documents also carry the stamp (a scanner's own SBOM file is served unchanged, stamped in the headers) in the document (`generated_by`, tool metadata or footer); CSV files keep their header row first, so their stamp is in the headers. Exports: findings reports CSV, monitoring CSV, compliance JSON/CSV, Human Eye CSV, CodeGraph JSON, threat model exports, SBOM (CycloneDX, SPDX), VEX, AI report Markdown, scanner artifacts, AI fix reports, review patches and evidence. Browser exports (table CSV, graph JSON) carry the version and build in the file name; graph JSON also in `generated_by`; printed pages show the stamp in a print-only footer.

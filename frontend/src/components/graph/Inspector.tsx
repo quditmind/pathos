@@ -16,7 +16,7 @@ import { severities } from "./types";
 /** Attribute keys whose values are never shown (secrets are referenced, never displayed). */
 const hiddenAttr = /(^value$|secret|password|passwd|token|credential|private[_-]?key)/i;
 
-/** Where an evidence reference links to inside PATHOS, if anywhere. */
+/** Where an evidence reference links to inside Governed Code, if anywhere. */
 export function defaultRefHref(r: EvidenceRef): string | undefined {
   const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
   if (r.kind === "scan" && uuid.test(r.ref)) return `/scans/${r.ref}`;

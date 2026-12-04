@@ -1,4 +1,4 @@
-// PATHOS REST API client. Pure: no VS Code dependency; the fetch function is
+// Governed Code REST API client. Pure: no VS Code dependency; the fetch function is
 // injected so it can be unit-tested. The token is only ever placed in the
 // Authorization header and never included in errors or logs.
 
@@ -21,7 +21,7 @@ export type ApiErrorKind =
   | "bad_response"
   | "other";
 
-export class PathosApiError extends Error {
+export class GovernedCodeApiError extends Error {
   constructor(
     readonly kind: ApiErrorKind,
     message: string,
@@ -30,43 +30,43 @@ export class PathosApiError extends Error {
     readonly requestId?: string,
   ) {
     super(message);
-    this.name = "PathosApiError";
+    this.name = "GovernedCodeApiError";
   }
 }
 
-export class PathosConfigError extends Error {
+export class GovernedCodeConfigError extends Error {
   constructor(message: string) {
     super(message);
-    this.name = "PathosConfigError";
+    this.name = "GovernedCodeConfigError";
   }
 }
 
 const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"]);
 
 /**
- * Validates the configured PATHOS base URL and returns it without trailing
+ * Validates the configured Governed Code base URL and returns it without trailing
  * slash. https is required; plain http only for localhost/127.0.0.1/[::1].
  * Credentials, query and fragment are refused.
  */
 export function validateBaseUrl(raw: string | null | undefined): string {
   const s = String(raw ?? "").trim();
-  if (!s) throw new PathosConfigError("The PATHOS URL is not set (setting pathos.url).");
+  if (!s) throw new GovernedCodeConfigError("The Governed Code URL is not set (setting governedcode.url).");
   let u: URL;
   try {
     u = new URL(s);
   } catch {
-    throw new PathosConfigError(`The PATHOS URL "${s}" is not a valid URL.`);
+    throw new GovernedCodeConfigError(`The Governed Code URL "${s}" is not a valid URL.`);
   }
   if (u.protocol !== "https:" && u.protocol !== "http:") {
-    throw new PathosConfigError("The PATHOS URL must start with https://.");
+    throw new GovernedCodeConfigError("The Governed Code URL must start with https://.");
   }
   if (u.protocol === "http:" && !LOCAL_HOSTS.has(u.hostname.toLowerCase())) {
-    throw new PathosConfigError(
-      "Refusing plain http:// for a remote PATHOS server: the API token would be sent unencrypted. Use https:// (http is only allowed for localhost).",
+    throw new GovernedCodeConfigError(
+      "Refusing plain http:// for a remote Governed Code server: the API token would be sent unencrypted. Use https:// (http is only allowed for localhost).",
     );
   }
-  if (u.username || u.password) throw new PathosConfigError("The PATHOS URL must not contain credentials.");
-  if (u.search || u.hash) throw new PathosConfigError("The PATHOS URL must not contain a query or fragment.");
+  if (u.username || u.password) throw new GovernedCodeConfigError("The Governed Code URL must not contain credentials.");
+  if (u.search || u.hash) throw new GovernedCodeConfigError("The Governed Code URL must not contain a query or fragment.");
   return (u.origin + u.pathname).replace(/\/+$/, "");
 }
 
@@ -77,29 +77,29 @@ export function findingWebUrl(baseUrl: string, findingId: string): string {
 
 /** User-facing explanation of an error, with guidance for auth problems. */
 export function describeError(err: unknown, action = "The request"): string {
-  if (err instanceof PathosConfigError) return err.message;
-  if (err instanceof PathosApiError) {
+  if (err instanceof GovernedCodeConfigError) return err.message;
+  if (err instanceof GovernedCodeApiError) {
     switch (err.kind) {
       case "unauthorized":
-        return "PATHOS rejected the API token (missing, invalid, expired or revoked). Set a new token with \"PATHOS: Set API token\".";
+        return "Governed Code rejected the API token (missing, invalid, expired or revoked). Set a new token with \"Governed Code: Set API token\".";
       case "read_only":
-        return `${action} needs an API token with the api:write scope; this token only has api:read. Create a token with api:write in PATHOS (user menu → API tokens (MCP), "REST API: read and write") and set it again.`;
+        return `${action} needs an API token with the api:write scope; this token only has api:read. Create a token with api:write in Governed Code (user menu → API tokens (MCP), "REST API: read and write") and set it again.`;
       case "token_not_allowed":
-        return `${action} cannot be done with an API token; use the PATHOS web UI.`;
+        return `${action} cannot be done with an API token; use the Governed Code web UI.`;
       case "forbidden":
-        return `${action} was refused: your PATHOS role does not permit this.`;
+        return `${action} was refused: your Governed Code role does not permit this.`;
       case "not_found":
-        return `${action} failed: not found in PATHOS, or outside your access scope.`;
+        return `${action} failed: not found in Governed Code, or outside your access scope.`;
       case "conflict":
         return `${action} is not possible in the current state: ${err.message}`;
       case "invalid":
         return `${action} was rejected: ${err.message}`;
       case "rate_limited":
-        return "PATHOS rate limit reached; try again in a moment.";
+        return "Governed Code rate limit reached; try again in a moment.";
       case "timeout":
-        return "PATHOS did not answer in time.";
+        return "Governed Code did not answer in time.";
       case "network":
-        return `Cannot reach PATHOS: ${err.message}`;
+        return `Cannot reach Governed Code: ${err.message}`;
       default:
         return `${action} failed: ${err.message}`;
     }
@@ -127,7 +127,7 @@ export interface ReviewRequestResult {
 
 const MAX_PAGES = 1000;
 
-export class PathosClient {
+export class GovernedCodeClient {
   readonly baseUrl: string;
   private readonly token: string;
   private readonly fetchFn: FetchFn;
@@ -135,7 +135,7 @@ export class PathosClient {
 
   constructor(opts: ClientOptions) {
     this.baseUrl = validateBaseUrl(opts.baseUrl);
-    if (!opts.token || /\s/.test(opts.token)) throw new PathosConfigError("The PATHOS API token is not set.");
+    if (!opts.token || /\s/.test(opts.token)) throw new GovernedCodeConfigError("The Governed Code API token is not set.");
     this.token = opts.token;
     this.fetchFn = opts.fetch;
     this.timeoutMs = opts.timeoutMs ?? 30_000;
@@ -188,7 +188,7 @@ export class PathosClient {
       const q = new URLSearchParams(params);
       if (cursor) q.set("cursor", cursor);
       const res = await this.request<{ items?: T[]; next_cursor?: string | null }>("GET", `${path}?${q.toString()}`);
-      if (!res || !Array.isArray(res.items)) throw new PathosApiError("bad_response", "unexpected response from PATHOS (no items)");
+      if (!res || !Array.isArray(res.items)) throw new GovernedCodeApiError("bad_response", "unexpected response from Governed Code (no items)");
       for (const item of res.items) {
         if (out.length >= max) return true;
         out.push(item);
@@ -196,7 +196,7 @@ export class PathosClient {
       cursor = res.next_cursor ?? null;
       if (!cursor) return false;
       if (out.length >= max) return true;
-      if (seen.has(cursor)) throw new PathosApiError("bad_response", "PATHOS returned the same page cursor twice");
+      if (seen.has(cursor)) throw new GovernedCodeApiError("bad_response", "Governed Code returned the same page cursor twice");
       seen.add(cursor);
     }
     return true;
@@ -223,8 +223,8 @@ export class PathosClient {
       });
     } catch (e) {
       clearTimeout(timer);
-      if (controller.signal.aborted) throw new PathosApiError("timeout", `no answer within ${Math.round(this.timeoutMs / 1000)} s`);
-      throw new PathosApiError("network", errorText(e));
+      if (controller.signal.aborted) throw new GovernedCodeApiError("timeout", `no answer within ${Math.round(this.timeoutMs / 1000)} s`);
+      throw new GovernedCodeApiError("network", errorText(e));
     }
     try {
       if (!res.ok) throw await toApiError(res);
@@ -234,12 +234,12 @@ export class PathosClient {
       try {
         return JSON.parse(text) as T;
       } catch {
-        throw new PathosApiError("bad_response", "PATHOS returned invalid JSON (is pathos.url the PATHOS address?)", res.status);
+        throw new GovernedCodeApiError("bad_response", "Governed Code returned invalid JSON (is governedcode.url the Governed Code address?)", res.status);
       }
     } catch (e) {
-      if (e instanceof PathosApiError) throw e;
-      if (controller.signal.aborted) throw new PathosApiError("timeout", `no answer within ${Math.round(this.timeoutMs / 1000)} s`);
-      throw new PathosApiError("network", errorText(e));
+      if (e instanceof GovernedCodeApiError) throw e;
+      if (controller.signal.aborted) throw new GovernedCodeApiError("timeout", `no answer within ${Math.round(this.timeoutMs / 1000)} s`);
+      throw new GovernedCodeApiError("network", errorText(e));
     } finally {
       clearTimeout(timer);
     }
@@ -254,7 +254,7 @@ function errorText(e: unknown): string {
   return String(e);
 }
 
-async function toApiError(res: Response): Promise<PathosApiError> {
+async function toApiError(res: Response): Promise<GovernedCodeApiError> {
   let code: string | undefined;
   let message: string | undefined;
   let requestId = res.headers.get("x-request-id") ?? undefined;
@@ -291,5 +291,5 @@ async function toApiError(res: Response): Promise<PathosApiError> {
     default:
       kind = res.status >= 500 ? "server" : "other";
   }
-  return new PathosApiError(kind, msg, res.status, code, requestId);
+  return new GovernedCodeApiError(kind, msg, res.status, code, requestId);
 }

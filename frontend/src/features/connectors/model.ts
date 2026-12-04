@@ -96,7 +96,7 @@ const rules: [RegExp, ManageLink | ((connect: boolean) => ManageLink)][] = [
   [/^(secret_validation|secret_validator|secret_provider)s?$/, { to: "/admin/secret-validation", label: "Secret validation" }],
   [/^(feed|feeds|vulnerability_feeds|osv|epss|kev|cisa_kev|deps_dev|depsdev|endoflife|eol)$/, { to: "/admin/risk-intelligence", label: "Risk & intelligence" }],
   [/^(mcp|mcp_registry|mcp_server)$/, { to: "/admin/mcp", label: "MCP registry" }],
-  [/^(pathos_cli|cli|vscode|jetbrains|pathos_api|pathos_mcp|api_token|github_actions|gitlab_ci|azure_pipelines|jenkins|pre_commit|pre_receive)$/, { to: "/settings/tokens", label: "API tokens" }],
+  [/^(governedcode_cli|cli|vscode|jetbrains|governedcode_api|governedcode_mcp|api_token|github_actions|gitlab_ci|azure_pipelines|jenkins|pre_commit|pre_receive)$/, { to: "/settings/tokens", label: "API tokens" }],
 ];
 
 /**

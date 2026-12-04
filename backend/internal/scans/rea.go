@@ -12,11 +12,11 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"pathos/internal/platform/db"
-	"pathos/internal/scanners"
+	"governedcode/internal/platform/db"
+	"governedcode/internal/scanners"
 )
 
-// Reverse-engineering executions (PATHOS 3.0 M10, package rea): a scan
+// Reverse-engineering executions (Governed Code 3.0 M10, package rea): a scan
 // execution with trigger "rea" of an artifact target, using the
 // organization's reverse-engineering system profile, whose only scanner is
 // pathos-rea with the analysis configuration recorded in the execution's
@@ -34,7 +34,7 @@ type REAEnqueue struct {
 	TimeoutSeconds int
 	RequestedBy    *uuid.UUID
 	// Dynamic queues a dynamic analysis (trigger rea_dynamic, pathos-revm
-	// in the worker-rea-vm lane, PATHOS 3.1 M11) instead of a static one.
+	// in the worker-rea-vm lane, Governed Code 3.1 M11) instead of a static one.
 	Dynamic bool
 }
 
@@ -69,9 +69,9 @@ func EnqueueREA(ctx context.Context, q db.Querier, orgID uuid.UUID, in REAEnqueu
 	if archived != nil || !enabled {
 		return res, fmt.Errorf("%w: the target is disabled or its repository is archived", ErrNotScannable)
 	}
-	trigger, tool := REATrigger, scanners.PathosREA
+	trigger, tool := REATrigger, scanners.GovernedCodeREA
 	if in.Dynamic {
-		trigger, tool = READynamicTrigger, scanners.PathosREVM
+		trigger, tool = READynamicTrigger, scanners.GovernedCodeREVM
 	}
 	err = q.QueryRow(ctx, `SELECT id FROM scan_jobs WHERE organization_id = $1 AND target_id = $2 AND trigger = $3 AND status = 'queued'`,
 		orgID, in.TargetID, trigger).Scan(&res.JobID)
@@ -123,9 +123,9 @@ func EnqueueREA(ctx context.Context, q db.Querier, orgID uuid.UUID, in REAEnqueu
 // (downloaded and verified by SHA-256 by the worker; no signature material
 // or credentials) and pathos-rea with the recorded configuration.
 func (s *Service) leaseREA(ctx context.Context, tx pgx.Tx, orgID, targetID uuid.UUID, job *LeasedJob) error {
-	tool := scanners.PathosREA
+	tool := scanners.GovernedCodeREA
 	if job.Kind == READynamicTrigger {
-		tool = scanners.PathosREVM
+		tool = scanners.GovernedCodeREVM
 	}
 	var t LeasedTarget
 	var snap []byte

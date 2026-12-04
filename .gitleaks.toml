@@ -1,4 +1,4 @@
-# Gitleaks configuration for scanning the PATHOS repository itself.
+# Gitleaks configuration for scanning the Governed Code repository itself.
 # The default rules apply; only files that hold deliberately fake
 # credentials as test fixtures are allowlisted (import-parser fixtures and
 # redaction/notification tests). Commit-specific exceptions stay in

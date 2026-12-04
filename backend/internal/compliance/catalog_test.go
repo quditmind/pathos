@@ -5,7 +5,7 @@ import (
 	"slices"
 	"testing"
 
-	"pathos/internal/scanners"
+	"governedcode/internal/scanners"
 )
 
 func TestCatalog(t *testing.T) {

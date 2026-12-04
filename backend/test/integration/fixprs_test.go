@@ -12,8 +12,8 @@ import (
 
 	"github.com/google/uuid"
 
-	"pathos/internal/authz"
-	"pathos/internal/scm"
+	"governedcode/internal/authz"
+	"governedcode/internal/scm"
 )
 
 // fakePRWriter records fix pull request calls.
@@ -146,7 +146,7 @@ func TestFixPullRequests(t *testing.T) {
 	}
 
 	// A dependency fix may change only manifests and lockfiles: a worker
-	// cannot slip a CI workflow into the branch PATHOS pushes.
+	// cannot slip a CI workflow into the branch Governed Code pushes.
 	code, fix = h.user(admin, "POST", fp, map[string]any{})
 	if code != 202 {
 		t.Fatalf("workflow request: %d %v", code, fix)

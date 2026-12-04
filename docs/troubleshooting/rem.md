@@ -4,35 +4,35 @@ section: troubleshooting
 order: 114
 version: "1.0"
 updated: 2026-11-20
-summary: Fix pull requests and verified AI fixes (12 codes, PTH-REM-*)
+summary: Fix pull requests and verified AI fixes (12 codes, GC-REM-*)
 ---
 
 # Troubleshooting: Remediation
 
-Quditmind PATHOS · status: Production-ready
+Quditmind Governed Code · status: Production-ready
 
-> Generated from the PATHOS error catalogue (`backend/internal/platform/diag`) by `make docs-errors`. Do not edit by hand; change the catalogue and regenerate.
+> Generated from the Governed Code error catalogue (`backend/internal/platform/diag`) by `make docs-errors`. Do not edit by hand; change the catalogue and regenerate.
 
 Fix pull requests and verified AI fixes.
 
 | Code | Title | Severity |
 |---|---|---|
-| [PTH-REM-1001](#PTH-REM-1001) | Fix pull request not available | info |
-| [PTH-REM-1002](#PTH-REM-1002) | Verified AI fix not available | info |
-| [PTH-REM-1003](#PTH-REM-1003) | AI fix not verified | warning |
-| [PTH-REM-1004](#PTH-REM-1004) | Fix pull request could not be created | error |
-| [PTH-REM-1005](#PTH-REM-1005) | Source not available for the fix | warning |
-| [PTH-REM-1101](#PTH-REM-1101) | Remediation status change not allowed | info |
-| [PTH-REM-1102](#PTH-REM-1102) | Fix cannot be verified | info |
-| [PTH-REM-1103](#PTH-REM-1103) | Finding already in an open remediation item | info |
-| [PTH-REM-1104](#PTH-REM-1104) | Verification already running | info |
-| [PTH-REM-1105](#PTH-REM-1105) | Fix verification failed in the worker | warning |
-| [PTH-REM-1106](#PTH-REM-1106) | Rescan inconclusive | info |
-| [PTH-REM-1107](#PTH-REM-1107) | Threat cannot be linked | info |
+| [GC-REM-1001](#GC-REM-1001) | Fix pull request not available | info |
+| [GC-REM-1002](#GC-REM-1002) | Verified AI fix not available | info |
+| [GC-REM-1003](#GC-REM-1003) | AI fix not verified | warning |
+| [GC-REM-1004](#GC-REM-1004) | Fix pull request could not be created | error |
+| [GC-REM-1005](#GC-REM-1005) | Source not available for the fix | warning |
+| [GC-REM-1101](#GC-REM-1101) | Remediation status change not allowed | info |
+| [GC-REM-1102](#GC-REM-1102) | Fix cannot be verified | info |
+| [GC-REM-1103](#GC-REM-1103) | Finding already in an open remediation item | info |
+| [GC-REM-1104](#GC-REM-1104) | Verification already running | info |
+| [GC-REM-1105](#GC-REM-1105) | Fix verification failed in the worker | warning |
+| [GC-REM-1106](#GC-REM-1106) | Rescan inconclusive | info |
+| [GC-REM-1107](#GC-REM-1107) | Threat cannot be linked | info |
 
-<a id="PTH-REM-1001"></a>
+<a id="GC-REM-1001"></a>
 
-## PTH-REM-1001: Fix pull request not available
+## GC-REM-1001: Fix pull request not available
 
 | | |
 |---|---|
@@ -65,9 +65,9 @@ Fix pull requests and verified AI fixes.
 1. The "Open fix PR" action becomes available.
 
 
-<a id="PTH-REM-1002"></a>
+<a id="GC-REM-1002"></a>
 
-## PTH-REM-1002: Verified AI fix not available
+## GC-REM-1002: Verified AI fix not available
 
 | | |
 |---|---|
@@ -98,9 +98,9 @@ Fix pull requests and verified AI fixes.
 1. The request is accepted.
 
 
-<a id="PTH-REM-1003"></a>
+<a id="GC-REM-1003"></a>
 
-## PTH-REM-1003: AI fix not verified
+## GC-REM-1003: AI fix not verified
 
 | | |
 |---|---|
@@ -131,9 +131,9 @@ Fix pull requests and verified AI fixes.
 1. A new fix shows status verified.
 
 
-<a id="PTH-REM-1004"></a>
+<a id="GC-REM-1004"></a>
 
-## PTH-REM-1004: Fix pull request could not be created
+## GC-REM-1004: Fix pull request could not be created
 
 | | |
 |---|---|
@@ -165,9 +165,9 @@ Fix pull requests and verified AI fixes.
 1. The fix PR link appears on the finding.
 
 
-<a id="PTH-REM-1005"></a>
+<a id="GC-REM-1005"></a>
 
-## PTH-REM-1005: Source not available for the fix
+## GC-REM-1005: Source not available for the fix
 
 | | |
 |---|---|
@@ -198,9 +198,9 @@ Fix pull requests and verified AI fixes.
 1. The fix request is accepted.
 
 
-<a id="PTH-REM-1101"></a>
+<a id="GC-REM-1101"></a>
 
-## PTH-REM-1101: Remediation status change not allowed
+## GC-REM-1101: Remediation status change not allowed
 
 | | |
 |---|---|
@@ -233,9 +233,9 @@ Fix pull requests and verified AI fixes.
 1. The item shows the new status, or Closed after a successful verification.
 
 
-<a id="PTH-REM-1102"></a>
+<a id="GC-REM-1102"></a>
 
-## PTH-REM-1102: Fix cannot be verified
+## GC-REM-1102: Fix cannot be verified
 
 | | |
 |---|---|
@@ -246,7 +246,7 @@ Fix pull requests and verified AI fixes.
 | Short codes | `fix_not_verifiable` |
 | Raised in | internal/remediation/verify.go |
 
-**What it means.** PATHOS cannot verify this item's fix: a targeted rescan needs a finding with a file, a scanner a worker can re-run, a recorded commit and an SCM connection; a verification with an existing scan needs a succeeded scan of the scan branch.
+**What it means.** Governed Code cannot verify this item's fix: a targeted rescan needs a finding with a file, a scanner a worker can re-run, a recorded commit and an SCM connection; a verification with an existing scan needs a succeeded scan of the scan branch.
 
 **Confirmed cause.** A precondition of the verification is missing (named in the message). Confirmed automatically when this code is raised.
 
@@ -270,9 +270,9 @@ Fix pull requests and verified AI fixes.
 1. Verify fix is enabled on the item page.
 
 
-<a id="PTH-REM-1103"></a>
+<a id="GC-REM-1103"></a>
 
-## PTH-REM-1103: Finding already in an open remediation item
+## GC-REM-1103: Finding already in an open remediation item
 
 | | |
 |---|---|
@@ -303,9 +303,9 @@ Fix pull requests and verified AI fixes.
 1. The finding appears in exactly one active item.
 
 
-<a id="PTH-REM-1104"></a>
+<a id="GC-REM-1104"></a>
 
-## PTH-REM-1104: Verification already running
+## GC-REM-1104: Verification already running
 
 | | |
 |---|---|
@@ -336,9 +336,9 @@ Fix pull requests and verified AI fixes.
 1. The verification shows completed or failed.
 
 
-<a id="PTH-REM-1105"></a>
+<a id="GC-REM-1105"></a>
 
-## PTH-REM-1105: Fix verification failed in the worker
+## GC-REM-1105: Fix verification failed in the worker
 
 | | |
 |---|---|
@@ -373,9 +373,9 @@ Fix pull requests and verified AI fixes.
 1. A new verification completes.
 
 
-<a id="PTH-REM-1106"></a>
+<a id="GC-REM-1106"></a>
 
-## PTH-REM-1106: Rescan inconclusive
+## GC-REM-1106: Rescan inconclusive
 
 | | |
 |---|---|
@@ -406,9 +406,9 @@ Fix pull requests and verified AI fixes.
 1. A verification with result fixed closes the item.
 
 
-<a id="PTH-REM-1107"></a>
+<a id="GC-REM-1107"></a>
 
-## PTH-REM-1107: Threat cannot be linked
+## GC-REM-1107: Threat cannot be linked
 
 | | |
 |---|---|

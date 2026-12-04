@@ -10,7 +10,7 @@ import { driftCategories, isFeatureDisabled, shortSha, useDrifts, useEvents } fr
 import { EventCard } from "./shared";
 
 /**
- * The application profile's Monitoring card (Overview tab, PATHOS 3.0 M9):
+ * The application profile's Monitoring card (Overview tab, Governed Code 3.0 M9):
  * the application's latest five feed events and latest architecture drift,
  * with a link to Continuous monitoring filtered to the application. Hidden
  * while the `continuous_monitoring` flag is off.

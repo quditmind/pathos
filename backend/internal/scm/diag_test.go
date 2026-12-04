@@ -7,23 +7,23 @@ import (
 	"fmt"
 	"testing"
 
-	"pathos/internal/platform/diag"
+	"governedcode/internal/platform/diag"
 )
 
 func TestDiagCode(t *testing.T) {
 	cases := map[string]error{
-		"PTH-CONN-1003": fmt.Errorf("dial: %w", ErrBlockedAddress),
-		"PTH-CONN-1008": ErrTokenExpired,
-		"PTH-CONN-1007": &StatusError{Code: 401, Host: "h", kind: ErrAuth},
-		"PTH-CONN-1010": &StatusError{Code: 429, Host: "h", kind: ErrRateLimited},
-		"PTH-CONN-1009": &StatusError{Code: 403, Host: "h", kind: ErrForbidden},
-		"PTH-CONN-1011": &StatusError{Code: 404, Host: "h", kind: ErrNotFound},
-		"PTH-CONN-1012": &StatusError{Code: 503, Host: "h"},
-		"PTH-CONN-1020": ErrNotSupported,
-		"PTH-SYNC-1003": ErrInvalidPageToken,
-		"PTH-CONN-1004": newTransportError("h", x509.UnknownAuthorityError{}),
-		"PTH-CONN-1002": newTransportError("h", context.DeadlineExceeded),
-		"PTH-CONN-1001": newTransportError("h", errors.New("connection refused")),
+		"GC-CONN-1003": fmt.Errorf("dial: %w", ErrBlockedAddress),
+		"GC-CONN-1008": ErrTokenExpired,
+		"GC-CONN-1007": &StatusError{Code: 401, Host: "h", kind: ErrAuth},
+		"GC-CONN-1010": &StatusError{Code: 429, Host: "h", kind: ErrRateLimited},
+		"GC-CONN-1009": &StatusError{Code: 403, Host: "h", kind: ErrForbidden},
+		"GC-CONN-1011": &StatusError{Code: 404, Host: "h", kind: ErrNotFound},
+		"GC-CONN-1012": &StatusError{Code: 503, Host: "h"},
+		"GC-CONN-1020": ErrNotSupported,
+		"GC-SYNC-1003": ErrInvalidPageToken,
+		"GC-CONN-1004": newTransportError("h", x509.UnknownAuthorityError{}),
+		"GC-CONN-1002": newTransportError("h", context.DeadlineExceeded),
+		"GC-CONN-1001": newTransportError("h", errors.New("connection refused")),
 	}
 	for want, err := range cases {
 		got := DiagCode(err)

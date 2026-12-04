@@ -2,7 +2,7 @@
 
 package integration
 
-// PATHOS 3.0 M8: security gates at every stage, rule 7 ("no gate blocks
+// Governed Code 3.0 M8: security gates at every stage, rule 7 ("no gate blocks
 // without a policy"), exceptions and approvals, and decision C6 (pull
 // request checks need an explicit block or warn; existing repositories
 // migrated to an explicit policy with their behaviour).
@@ -25,14 +25,14 @@ import (
 	"github.com/jackc/pgx/v5/stdlib"
 	"github.com/pressly/goose/v3"
 
-	"pathos/internal/authz"
-	"pathos/internal/gates"
-	"pathos/internal/identity"
-	"pathos/internal/platform/db"
-	"pathos/internal/policy"
-	"pathos/internal/remediation"
-	"pathos/internal/scans"
-	"pathos/migrations"
+	"governedcode/internal/authz"
+	"governedcode/internal/gates"
+	"governedcode/internal/identity"
+	"governedcode/internal/platform/db"
+	"governedcode/internal/policy"
+	"governedcode/internal/remediation"
+	"governedcode/internal/scans"
+	"governedcode/migrations"
 )
 
 // m8Harness is the scan harness with the gates, policies and remediation
@@ -116,7 +116,7 @@ func TestM8GatesEveryStage(t *testing.T) {
 
 	// Behind the flag: absent while off.
 	setFlag(t, "remediation_workspace", false)
-	if code, out := h.user(admin, "POST", "/api/v1/gates/evaluate", map[string]any{"stage": "deploy", "repository_id": repo}); code != 404 || errCode(out) != "PTH-PLAT-1007" {
+	if code, out := h.user(admin, "POST", "/api/v1/gates/evaluate", map[string]any{"stage": "deploy", "repository_id": repo}); code != 404 || errCode(out) != "GC-PLAT-1007" {
 		t.Fatalf("flag off: %d %v", code, out)
 	}
 	setFlag(t, "remediation_workspace", true)
@@ -155,7 +155,7 @@ func TestM8GatesEveryStage(t *testing.T) {
 		return g["id"].(string)
 	}
 	// Rule 7 at the API: a gate needs an existing policy.
-	if code, out := h.user(admin, "POST", "/api/v1/gates", map[string]any{"name": "no policy", "stage": "ci", "mode": "block"}); code != 422 || errCode(out) != "PTH-GATE-1101" {
+	if code, out := h.user(admin, "POST", "/api/v1/gates", map[string]any{"name": "no policy", "stage": "ci", "mode": "block"}); code != 422 || errCode(out) != "GC-GATE-1101" {
 		t.Errorf("gate without policy: %d %v", code, out)
 	}
 	if code, _ := h.user(viewer, "POST", "/api/v1/gates", map[string]any{"name": "x", "stage": "ci", "mode": "block", "policy_id": pol}); code != 403 {
@@ -214,7 +214,7 @@ func TestM8GatesEveryStage(t *testing.T) {
 	if d["outcome"] != "block" || d["scan_job_id"] != res.JobID.String() {
 		t.Errorf("pull request gate: %v", d)
 	}
-	if code, out := h.user(dev, "POST", "/api/v1/gates/evaluate", map[string]any{"stage": "pull_request", "repository_id": repo, "pull_request": 999}); code != 409 || errCode(out) != "PTH-GATE-1107" {
+	if code, out := h.user(dev, "POST", "/api/v1/gates/evaluate", map[string]any{"stage": "pull_request", "repository_id": repo, "pull_request": 999}); code != 409 || errCode(out) != "GC-GATE-1107" {
 		t.Errorf("no finished check: %d %v", code, out)
 	}
 	// CI with a scan: findings first reported by it.
@@ -235,7 +235,7 @@ func TestM8GatesEveryStage(t *testing.T) {
 		t.Fatal(err)
 	}
 	// A policy used by a gate cannot be deleted.
-	if code, out := h.user(admin, "DELETE", "/api/v1/security-policies/"+pol.String(), nil); code != 409 || errCode(out) != "PTH-GATE-1108" {
+	if code, out := h.user(admin, "DELETE", "/api/v1/security-policies/"+pol.String(), nil); code != 409 || errCode(out) != "GC-GATE-1108" {
 		t.Errorf("delete policy in use: %d %v", code, out)
 	}
 
@@ -265,7 +265,7 @@ func TestM8GatesEveryStage(t *testing.T) {
 	if code != 201 {
 		t.Fatalf("second request: %d %v", code, ex2)
 	}
-	if code, out := h.user(devApprover, "POST", "/api/v1/gate-exceptions/"+ex2["id"].(string)+"/approve", map[string]any{"note": "self"}); code != 409 || errCode(out) != "PTH-GATE-1103" {
+	if code, out := h.user(devApprover, "POST", "/api/v1/gate-exceptions/"+ex2["id"].(string)+"/approve", map[string]any{"note": "self"}); code != 409 || errCode(out) != "GC-GATE-1103" {
 		t.Errorf("self approval: %d %v", code, out)
 	}
 	if _, err := appPool.Exec(ctx, `UPDATE gate_exceptions SET status = 'approved', decided_by = requested_by, decided_at = now() WHERE id = $1`, ex2["id"]); err == nil || !db.IsCheckViolation(err) {
@@ -282,7 +282,7 @@ func TestM8GatesEveryStage(t *testing.T) {
 	if code != 200 || ex["status"] != "approved" || ex["decided_by_email"] != approver.Email {
 		t.Fatalf("approve: %d %v", code, ex)
 	}
-	if code, out := h.user(approver, "POST", "/api/v1/gate-exceptions/"+exID+"/approve", map[string]any{"note": "again"}); code != 409 || errCode(out) != "PTH-GATE-1104" {
+	if code, out := h.user(approver, "POST", "/api/v1/gate-exceptions/"+exID+"/approve", map[string]any{"note": "again"}); code != 409 || errCode(out) != "GC-GATE-1104" {
 		t.Errorf("approve twice: %d %v", code, out)
 	}
 	d = evaluate(dev, "deploy", nil)
@@ -328,7 +328,7 @@ func TestM8GatesEveryStage(t *testing.T) {
 	if _, err := appPool.Exec(ctx, `UPDATE security_gates SET allow_exceptions = false WHERE id = $1`, deployGate); err != nil {
 		t.Fatal(err)
 	}
-	if code, out := h.user(dev, "POST", "/api/v1/gates/decisions/"+blocked["id"].(string)+"/exceptions", map[string]any{"reason": "please let me deploy", "expires_at": exp}); code != 409 || errCode(out) != "PTH-GATE-1102" {
+	if code, out := h.user(dev, "POST", "/api/v1/gates/decisions/"+blocked["id"].(string)+"/exceptions", map[string]any{"reason": "please let me deploy", "expires_at": exp}); code != 409 || errCode(out) != "GC-GATE-1102" {
 		t.Errorf("exceptions not allowed: %d %v", code, out)
 	}
 	for _, c := range []struct {
@@ -422,18 +422,18 @@ func TestM8NoGateBlocksWithoutPolicy(t *testing.T) {
 // migrated to the version before M8's C6 migration, with legacy rows.
 func TestM8C6MigrationKeepsBehaviour(t *testing.T) {
 	ctx := t.Context()
-	base := os.Getenv("PATHOS_TEST_DATABASE_URL")
+	base := os.Getenv("GOVERNED_CODE_TEST_DATABASE_URL")
 	admin, err := pgx.Connect(ctx, base)
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer admin.Close(context.Background())
-	name := "pathos_c6_" + strings.ReplaceAll(uuid.NewString()[:8], "-", "")
-	if _, err := admin.Exec(ctx, `CREATE DATABASE `+name+` OWNER pathos_owner`); err != nil {
+	name := "governedcode_c6_" + strings.ReplaceAll(uuid.NewString()[:8], "-", "")
+	if _, err := admin.Exec(ctx, `CREATE DATABASE `+name+` OWNER governedcode_owner`); err != nil {
 		t.Fatal(err)
 	}
 	defer func() { _, _ = admin.Exec(context.Background(), `DROP DATABASE `+name+` WITH (FORCE)`) }()
-	pool, err := pgxpool.New(ctx, withDB(base, name, "pathos_owner", "owner"))
+	pool, err := pgxpool.New(ctx, withDB(base, name, "governedcode_owner", "owner"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -593,7 +593,7 @@ func TestM8C6PullRequestParity(t *testing.T) {
 	// New repositories: enabling needs block or warn (no default).
 	repo := createRepo(t, "c6-new-"+uuid.NewString()[:6])
 	code, out := h.user(admin, "PUT", "/api/v1/repositories/"+repo.String()+"/pr-settings", map[string]any{"enabled": true, "gate_severity": "high"})
-	if code != 422 || errCode(out) != "PTH-GATE-1106" {
+	if code != 422 || errCode(out) != "GC-GATE-1106" {
 		t.Fatalf("enable without a choice: %d %v", code, out)
 	}
 	var enabled bool
@@ -616,13 +616,13 @@ func TestM8C6PullRequestParity(t *testing.T) {
 	}
 	// The generated policy and gate are managed in the settings only.
 	if code, out := h.user(admin, "PUT", "/api/v1/security-policies/"+st["policy_id"].(string), map[string]any{"name": "x", "conditions": map[string]any{"min_severity": "low"},
-		"actions": map[string]any{"block": true}}); code != 409 || errCode(out) != "PTH-GATE-1105" {
+		"actions": map[string]any{"block": true}}); code != 409 || errCode(out) != "GC-GATE-1105" {
 		t.Errorf("edit managed policy: %d %v", code, out)
 	}
-	if code, out := h.user(admin, "DELETE", "/api/v1/security-policies/"+st["policy_id"].(string), nil); code != 409 || errCode(out) != "PTH-GATE-1105" {
+	if code, out := h.user(admin, "DELETE", "/api/v1/security-policies/"+st["policy_id"].(string), nil); code != 409 || errCode(out) != "GC-GATE-1105" {
 		t.Errorf("delete managed policy: %d %v", code, out)
 	}
-	if code, out := h.user(admin, "DELETE", "/api/v1/gates/"+st["gate_id"].(string), nil); code != 409 || errCode(out) != "PTH-GATE-1105" {
+	if code, out := h.user(admin, "DELETE", "/api/v1/gates/"+st["gate_id"].(string), nil); code != 409 || errCode(out) != "GC-GATE-1105" {
 		t.Errorf("delete managed gate: %d %v", code, out)
 	}
 	// Managed policies never act on branch findings by themselves.

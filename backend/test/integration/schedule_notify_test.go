@@ -19,15 +19,15 @@ import (
 
 	"github.com/google/uuid"
 
-	"pathos/internal/auth"
-	"pathos/internal/authz"
-	"pathos/internal/identity"
-	"pathos/internal/notify"
-	"pathos/internal/org"
-	"pathos/internal/platform/crypto"
-	"pathos/internal/schedule"
-	"pathos/internal/secrets"
-	"pathos/internal/vuln"
+	"governedcode/internal/auth"
+	"governedcode/internal/authz"
+	"governedcode/internal/identity"
+	"governedcode/internal/notify"
+	"governedcode/internal/org"
+	"governedcode/internal/platform/crypto"
+	"governedcode/internal/schedule"
+	"governedcode/internal/secrets"
+	"governedcode/internal/vuln"
 )
 
 // fakeSMTP is a minimal SMTP server that records messages. It does not offer
@@ -358,7 +358,7 @@ func TestNotifications(t *testing.T) {
 	az := &authz.Authorizer{H: &org.Hierarchy{DB: appPool, OrgID: orgID}}
 	kr, _ := crypto.NewKeyring(map[int][]byte{1: testKey})
 	store := &secrets.Store{Keys: kr}
-	mux := newMux((&notify.Service{DB: appPool, Authz: az, Secrets: store, Log: log, Principal: auth.PrincipalFrom, BaseURL: "https://pathos.test"}).Register)
+	mux := newMux((&notify.Service{DB: appPool, Authz: az, Secrets: store, Log: log, Principal: auth.PrincipalFrom, BaseURL: "https://governedcode.test"}).Register)
 	call := func(p *authz.Principal, method, path string, body any) (int, map[string]any) {
 		t.Helper()
 		var rd *bytes.Reader
@@ -382,7 +382,7 @@ func TestNotifications(t *testing.T) {
 		t.Fatal(err)
 	}
 	smtpSrv := startFakeSMTP(t)
-	disp := &notify.Dispatcher{Pool: appPool, Secrets: store, Sender: notify.SMTPSender{Dial: smtpSrv.dial}, BaseURL: "https://pathos.test", Log: log}
+	disp := &notify.Dispatcher{Pool: appPool, Secrets: store, Sender: notify.SMTPSender{Dial: smtpSrv.dial}, BaseURL: "https://governedcode.test", Log: log}
 	pump := func() {
 		t.Helper()
 		if _, err := disp.DispatchEvents(ctx); err != nil {
@@ -442,7 +442,7 @@ func TestNotifications(t *testing.T) {
 	}
 	code, cfg := call(admin, "PUT", "/api/v1/notifications/smtp", map[string]any{
 		"enabled": true, "host": "mail.test", "port": 587, "tls_mode": "starttls", "username": "relay", "password": "s3cret-relay-pw",
-		"from_address": "pathos@acme.test", "from_name": "PATHOS"})
+		"from_address": "governedcode@acme.test", "from_name": "Governed Code"})
 	if code != 200 || cfg["has_password"] != true || strings.Contains(mustJSON(cfg), "s3cret") {
 		t.Fatalf("smtp put: %d %v", code, cfg)
 	}
@@ -472,10 +472,10 @@ func TestNotifications(t *testing.T) {
 
 	// Plain relay (development): delivered.
 	call(admin, "PUT", "/api/v1/notifications/smtp", map[string]any{
-		"enabled": true, "host": "mail.test", "port": 25, "tls_mode": "none", "username": "", "password": "", "from_address": "pathos@acme.test"})
+		"enabled": true, "host": "mail.test", "port": 25, "tls_mode": "none", "username": "", "password": "", "from_address": "governedcode@acme.test"})
 	_, _ = appPool.Exec(ctx, `UPDATE notifications SET next_attempt_at = now() WHERE id = $1`, tst["id"])
 	pump()
-	if msgs := smtpSrv.to(admin.Email); len(msgs) != 1 || !strings.Contains(msgs[0], "Subject: [PATHOS] Test email") || !strings.Contains(msgs[0], "Auto-Submitted: auto-generated") {
+	if msgs := smtpSrv.to(admin.Email); len(msgs) != 1 || !strings.Contains(msgs[0], "Subject: [Governed Code] Test email") || !strings.Contains(msgs[0], "Auto-Submitted: auto-generated") {
 		t.Fatalf("test email not delivered: %v", msgs)
 	}
 
@@ -492,7 +492,7 @@ func TestNotifications(t *testing.T) {
 	_, _ = appPool.Exec(ctx, `UPDATE scan_jobs SET status = 'failed', error = 'clone failed: repository not found' WHERE id = $1`, job)
 	pump()
 	msgs := smtpSrv.to(admin.Email)
-	if len(msgs) != 2 || !strings.Contains(msgs[1], "Scan failed") || !strings.Contains(msgs[1], "https://pathos.test/scans?job="+job.String()) {
+	if len(msgs) != 2 || !strings.Contains(msgs[1], "Scan failed") || !strings.Contains(msgs[1], "https://governedcode.test/scans?job="+job.String()) {
 		t.Fatalf("scan failure email: %d %v", len(msgs), msgs)
 	}
 	var inApp int
@@ -625,7 +625,7 @@ func TestNotifications(t *testing.T) {
 	}
 
 	// Disabled email: pending messages are suppressed, not lost silently.
-	call(admin, "PUT", "/api/v1/notifications/smtp", map[string]any{"enabled": false, "host": "mail.test", "port": 25, "tls_mode": "none", "from_address": "pathos@acme.test"})
+	call(admin, "PUT", "/api/v1/notifications/smtp", map[string]any{"enabled": false, "host": "mail.test", "port": 25, "tls_mode": "none", "from_address": "governedcode@acme.test"})
 	pump()
 	_ = appPool.QueryRow(ctx, `SELECT status FROM notifications WHERE id = $1`, tst["id"]).Scan(&st)
 	if st != "suppressed" {

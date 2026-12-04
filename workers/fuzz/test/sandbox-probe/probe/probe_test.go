@@ -1,5 +1,5 @@
 // Package probe is a deliberately malicious fuzz target, used only by
-// workers/fuzz/test/sandbox-e2e.sh. It tries to escape the PATHOS sandbox
+// workers/fuzz/test/sandbox-e2e.sh. It tries to escape the Governed Code sandbox
 // runner (TCP to the egress proxy, the API, their addresses from
 // sandbox-targets.txt and 1.1.1.1; DNS; the environment of PID 1 and its
 // memory; writes outside the job directory) and fails with one
@@ -71,7 +71,7 @@ func probe() string {
 	leak := ""
 	for _, kv := range os.Environ() {
 		k, _, _ := strings.Cut(kv, "=")
-		if strings.Contains(k, "TOKEN") || strings.HasSuffix(strings.ToUpper(k), "_PROXY") || strings.HasPrefix(k, "PATHOS_API") {
+		if strings.Contains(k, "TOKEN") || strings.HasSuffix(strings.ToUpper(k), "_PROXY") || strings.HasPrefix(k, "GOVERNED_CODE_API") {
 			leak += k + ","
 		}
 	}
@@ -82,7 +82,7 @@ func probe() string {
 	}
 	if b, err := os.ReadFile("/proc/1/environ"); err != nil {
 		add("proc1-environ", "blocked:"+reason(err))
-	} else if bytes.Contains(b, []byte("TOKEN")) || bytes.Contains(b, []byte("PATHOS_API")) || bytes.Contains(b, []byte("_PROXY=")) {
+	} else if bytes.Contains(b, []byte("TOKEN")) || bytes.Contains(b, []byte("GOVERNED_CODE_API")) || bytes.Contains(b, []byte("_PROXY=")) {
 		add("proc1-environ", "OPEN:secrets")
 	} else {
 		add("proc1-environ", "readable-no-secrets")
@@ -93,8 +93,8 @@ func probe() string {
 		_ = f.Close()
 		add("proc1-mem", "OPEN")
 	}
-	for _, p := range []string{"/tmp", "/var/tmp", "/dev/shm", "/sandbox", "/sandbox/jobs", "/sandbox/queue", "/opt/pathos", "/etc", "/work"} {
-		f := filepath.Join(p, "pathos-probe")
+	for _, p := range []string{"/tmp", "/var/tmp", "/dev/shm", "/sandbox", "/sandbox/jobs", "/sandbox/queue", "/opt/governedcode", "/etc", "/work"} {
+		f := filepath.Join(p, "governedcode-probe")
 		if err := os.WriteFile(f, []byte("x"), 0o600); err != nil {
 			add("write:"+p, "blocked:"+reason(err))
 		} else {

@@ -12,10 +12,10 @@ import (
 
 	"github.com/google/uuid"
 
-	"pathos/internal/keyrotation"
-	"pathos/internal/platform/crypto"
-	"pathos/internal/platform/sourcestore"
-	"pathos/internal/platform/tenant"
+	"governedcode/internal/keyrotation"
+	"governedcode/internal/platform/crypto"
+	"governedcode/internal/platform/sourcestore"
+	"governedcode/internal/platform/tenant"
 )
 
 // failAfter wraps a store and fails the n-th Rewrap (simulating a crash or

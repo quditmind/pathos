@@ -1,13 +1,13 @@
 package diag
 
-// Threat modelling (PATHOS 3.0 M5): threat models, generation, review and
+// Threat modelling (Governed Code 3.0 M5): threat models, generation, review and
 // import (TM).
 
 const tmSource = "internal/threatmodel/service.go"
 
 var tmEntries = []Entry{
 	{
-		Code: "PTH-TM-1001", Area: "TM", Category: "conflict", Severity: SevWarning, HTTPStatus: 409,
+		Code: "GC-TM-1001", Area: "TM", Category: "conflict", Severity: SevWarning, HTTPStatus: 409,
 		Title:          "The threat model's status does not allow this action",
 		Description:    "Only a draft version can be edited or generated in place; only a version in review can be approved or rejected; a new version cannot be started while a draft or in-review version exists.",
 		ConfirmedCause: "The version's status is not the one the action needs (the message names it).",
@@ -20,7 +20,7 @@ var tmEntries = []Entry{
 		Source:         tmSource,
 	},
 	{
-		Code: "PTH-TM-1002", Area: "TM", Category: "dependency", Severity: SevWarning, HTTPStatus: 409,
+		Code: "GC-TM-1002", Area: "TM", Category: "dependency", Severity: SevWarning, HTTPStatus: 409,
 		Title:          "No ready CodeGraph snapshot for the application",
 		Description:    "Threats are generated from the application's CodeGraph snapshots, and none of its repositories (in the caller's scope) has a ready or partial snapshot.",
 		ConfirmedCause: "No snapshot with status ready or partial exists for the application's repositories.",
@@ -33,7 +33,7 @@ var tmEntries = []Entry{
 		Source:         tmSource,
 	},
 	{
-		Code: "PTH-TM-1003", Area: "TM", Category: "validation", Severity: SevWarning, HTTPStatus: 422,
+		Code: "GC-TM-1003", Area: "TM", Category: "validation", Severity: SevWarning, HTTPStatus: 422,
 		Title:          "Evidence reference not found",
 		Description:    "A manual threat or an evidence link names a CodeGraph element or a finding that does not exist in the application's latest snapshot or in the caller's findings.",
 		ConfirmedCause: "The named CodeGraph key or finding id was not found (the message names it).",
@@ -46,7 +46,7 @@ var tmEntries = []Entry{
 		Source:         tmSource,
 	},
 	{
-		Code: "PTH-TM-1004", Area: "TM", Category: "validation", Severity: SevWarning, HTTPStatus: 422,
+		Code: "GC-TM-1004", Area: "TM", Category: "validation", Severity: SevWarning, HTTPStatus: 422,
 		Title:          "Threats without a mitigation",
 		Description:    "A threat model can be submitted for review only when every open or accepted threat has a mitigation.",
 		ConfirmedCause: "At least one open or accepted threat has an empty mitigation (the message gives the count).",
@@ -59,7 +59,7 @@ var tmEntries = []Entry{
 		Source:         tmSource,
 	},
 	{
-		Code: "PTH-TM-1005", Area: "TM", Category: "permission", Severity: SevWarning, HTTPStatus: 409,
+		Code: "GC-TM-1005", Area: "TM", Category: "permission", Severity: SevWarning, HTTPStatus: 409,
 		Title:          "The approver is the author",
 		Description:    "A threat model version must be approved or rejected by someone other than the person who created or submitted it (separation of duties).",
 		ConfirmedCause: "The caller created or submitted this version.",
@@ -72,7 +72,7 @@ var tmEntries = []Entry{
 		Source:         tmSource,
 	},
 	{
-		Code: "PTH-TM-1006", Area: "TM", Category: "validation", Severity: SevWarning, HTTPStatus: 422,
+		Code: "GC-TM-1006", Area: "TM", Category: "validation", Severity: SevWarning, HTTPStatus: 422,
 		Title:          "Threats not linked to evidence",
 		Description:    "Manual and imported threats are \"unverified\" until they are linked to CodeGraph elements or findings. A model can be submitted only when each of them is linked or set to not applicable.",
 		ConfirmedCause: "At least one manual or imported threat is unverified and not marked not applicable (the message gives the count).",
@@ -85,7 +85,7 @@ var tmEntries = []Entry{
 		Source:         tmSource,
 	},
 	{
-		Code: "PTH-TM-1007", Area: "TM", Category: "validation", Severity: SevInfo, HTTPStatus: 422,
+		Code: "GC-TM-1007", Area: "TM", Category: "validation", Severity: SevInfo, HTTPStatus: 422,
 		Title:          "A reason is required",
 		Description:    "Changing a threat's severity or status is recorded with the reason the person gives; a change without a reason is refused.",
 		ConfirmedCause: "The request changes severity or status and its reason is empty.",
@@ -98,7 +98,7 @@ var tmEntries = []Entry{
 		Source:         tmSource,
 	},
 	{
-		Code: "PTH-TM-1008", Area: "TM", Category: "conflict", Severity: SevInfo, HTTPStatus: 409,
+		Code: "GC-TM-1008", Area: "TM", Category: "conflict", Severity: SevInfo, HTTPStatus: 409,
 		Title:          "A threat model already exists",
 		Description:    "An application has one threat model per scope (the whole application, or one repository). New threats go into a new version of the existing model.",
 		ConfirmedCause: "A model with the same application and repository scope exists.",
@@ -111,7 +111,7 @@ var tmEntries = []Entry{
 		Source:         tmSource,
 	},
 	{
-		Code: "PTH-TM-1009", Area: "TM", Category: "conflict", Severity: SevInfo, HTTPStatus: 409,
+		Code: "GC-TM-1009", Area: "TM", Category: "conflict", Severity: SevInfo, HTTPStatus: 409,
 		Title:          "Generated threats cannot be deleted",
 		Description:    "A threat generated by a rule or an attack path would come back at the next generation, so it is never deleted: it is set to not applicable with a reason, which regeneration keeps.",
 		ConfirmedCause: "The threat's method is rule or attack_path.",
@@ -124,11 +124,11 @@ var tmEntries = []Entry{
 		Source:         tmSource,
 	},
 	{
-		Code: "PTH-TM-1010", Area: "TM", Category: "internal", Severity: SevError, HTTPStatus: 500,
+		Code: "GC-TM-1010", Area: "TM", Category: "internal", Severity: SevError, HTTPStatus: 500,
 		Title:          "Threat generation could not be stored",
 		Description:    "The STRIDE engine or the attack-path query ran, but writing the result failed (database error or a constraint refused a threat).",
 		ConfirmedCause: "The database refused the generation transaction (the API log has the request id and the error).",
-		ProbableCauses: []string{"The database is unavailable or out of space", "A very large graph exceeded a size limit", "A PATHOS bug (a threat without its rule or evidence)"},
+		ProbableCauses: []string{"The database is unavailable or out of space", "A very large graph exceeded a size limit", "A Governed Code bug (a threat without its rule or evidence)"},
 		Impact:         "The model is unchanged (the transaction was rolled back).",
 		Actions:        []string{"Retry the generation.", "Check the API log for the request id and the database error.", "If it repeats, report it with the request id."},
 		Verify:         []string{"Generate answers 200."},
@@ -137,7 +137,7 @@ var tmEntries = []Entry{
 		Source:         "internal/threatmodel/generate.go",
 	},
 	{
-		Code: "PTH-TM-1011", Area: "TM", Category: "validation", Severity: SevInfo, HTTPStatus: 422,
+		Code: "GC-TM-1011", Area: "TM", Category: "validation", Severity: SevInfo, HTTPStatus: 422,
 		Title:          "The threat-model request is invalid",
 		Description:    "A field of the request is missing, too long or not one of its allowed values (title, summary, category, severity, status, confidence, owner, repository, framework entry, review note), or a generated threat's rule text was edited.",
 		ConfirmedCause: "Validation of the request failed (the message names the field).",
@@ -150,23 +150,23 @@ var tmEntries = []Entry{
 		Source:         tmSource,
 	},
 	{
-		Code: "PTH-TM-1101", Area: "TM", Category: "validation", Severity: SevWarning, HTTPStatus: 422,
+		Code: "GC-TM-1101", Area: "TM", Category: "validation", Severity: SevWarning, HTTPStatus: 422,
 		Title:          "The import file could not be parsed",
-		Description:    "The uploaded document is not valid JSON of the chosen format (OWASP Threat Dragon v2 or a PATHOS export), or a required field is missing.",
+		Description:    "The uploaded document is not valid JSON of the chosen format (OWASP Threat Dragon v2 or a Governed Code export), or a required field is missing.",
 		ConfirmedCause: "Parsing failed at the position or field the message names.",
 		Proven:         true,
 		ProbableCauses: []string{"A Threat Dragon v1 model (convert it to v2 in Threat Dragon first)", "The wrong format was chosen", "The file was truncated"},
 		Impact:         "Nothing was imported.",
-		Actions:        []string{"Open the file in Threat Dragon 2 and save it again, or export it again from PATHOS.", "Choose the format that matches the file."},
+		Actions:        []string{"Open the file in Threat Dragon 2 and save it again, or export it again from Governed Code.", "Choose the format that matches the file."},
 		Verify:         []string{"The import creates a draft model."},
 		Legacy:         []string{"threat_import_parse"},
 		Source:         "internal/threatmodel/importexport.go",
 	},
 	{
-		Code: "PTH-TM-1102", Area: "TM", Category: "validation", Severity: SevInfo, HTTPStatus: 415,
+		Code: "GC-TM-1102", Area: "TM", Category: "validation", Severity: SevInfo, HTTPStatus: 415,
 		Title:          "The import format is not supported",
-		Description:    "PATHOS imports OWASP Threat Dragon v2 JSON and PATHOS threat-model exports. pytm models are Python programs, which PATHOS never runs, so they can be exported but not imported.",
-		ConfirmedCause: "The format is not threat_dragon or pathos.",
+		Description:    "Governed Code imports OWASP Threat Dragon v2 JSON and Governed Code threat-model exports. pytm models are Python programs, which Governed Code never runs, so they can be exported but not imported.",
+		ConfirmedCause: "The format is not threat_dragon or governedcode.",
 		Proven:         true,
 		ProbableCauses: []string{"A pytm or Threagile model was uploaded"},
 		Impact:         "Nothing was imported.",
@@ -176,7 +176,7 @@ var tmEntries = []Entry{
 		Source:         "internal/threatmodel/importexport.go",
 	},
 	{
-		Code: "PTH-TM-1103", Area: "TM", Category: "validation", Severity: SevWarning, HTTPStatus: 422,
+		Code: "GC-TM-1103", Area: "TM", Category: "validation", Severity: SevWarning, HTTPStatus: 422,
 		Title:          "The import file is too large",
 		Description:    "An import may hold at most 2,000 diagram elements and 5,000 threats (and 10 MB).",
 		ConfirmedCause: "The document exceeds a limit (the message names it).",

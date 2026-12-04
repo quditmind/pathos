@@ -24,9 +24,9 @@ import (
 // imported or required low confidence. The Go vulnerability database has
 // no severity: findings are medium and the description says so.
 //
-// The PATHOS worker runs govulncheck once per Go module and adds the
+// The Governed Code worker runs govulncheck once per Go module and adds the
 // module's directory, relative to the repository, to each run's config
-// message ("pathos_module_dir"); findings are then located in that
+// message ("governedcode_module_dir"); findings are then located in that
 // module's go.mod (for example services/api/go.mod) and the same
 // vulnerability in two modules is two findings. Without it (a report
 // imported from elsewhere), the file is go.mod.
@@ -125,7 +125,7 @@ func parseGovulncheck(raw []byte) ([]importRecord, error) {
 	for n := 1; ; n++ {
 		var msg struct {
 			Config *struct {
-				ModuleDir string `json:"pathos_module_dir"`
+				ModuleDir string `json:"governedcode_module_dir"`
 			} `json:"config"`
 			OSV     json.RawMessage `json:"osv"`
 			Finding json.RawMessage `json:"finding"`
@@ -214,7 +214,7 @@ func parseGovulncheck(raw []byte) ([]importRecord, error) {
 			"The Go vulnerability database has no severity; imported as medium.")
 		rec := importRecord{F: f, Raw: rawJSON(map[string]any{"osv": b.OSV, "findings": g.raws})}
 		if g.dir != "" && f.FilePath != "" {
-			legacy := "go.mod" // PATHOS 2.0 located every module's findings there
+			legacy := "go.mod" // Governed Code 2.0 located every module's findings there
 			rec.LegacyPath = &legacy
 		}
 		out = append(out, rec)
