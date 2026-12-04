@@ -356,11 +356,11 @@ func loopbackUp() error {
 	defer syscall.Close(fd)
 	var req ifreqFlags
 	copy(req.name[:], "lo")
-	if _, _, e := syscall.Syscall(syscall.SYS_IOCTL, uintptr(fd), siocgifflags, uintptr(unsafe.Pointer(&req))); e != 0 {
+	if _, _, e := syscall.Syscall(syscall.SYS_IOCTL, uintptr(fd), siocgifflags, uintptr(unsafe.Pointer(&req))); e != 0 { // #nosec G103 -- ioctl(SIOCGIFFLAGS/SIOCSIFFLAGS) needs a pointer to the ifreq struct
 		return e
 	}
 	req.flags |= syscall.IFF_UP
-	if _, _, e := syscall.Syscall(syscall.SYS_IOCTL, uintptr(fd), siocsifflags, uintptr(unsafe.Pointer(&req))); e != 0 {
+	if _, _, e := syscall.Syscall(syscall.SYS_IOCTL, uintptr(fd), siocsifflags, uintptr(unsafe.Pointer(&req))); e != 0 { // #nosec G103 -- ioctl(SIOCGIFFLAGS/SIOCSIFFLAGS) needs a pointer to the ifreq struct
 		return e
 	}
 	return nil
