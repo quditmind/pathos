@@ -12,7 +12,7 @@ pipeline {
   environment {
     GOVERNED_CODE_URL         = 'https://governedcode.example.com'
     GOVERNED_CODE_REPOSITORY  = 'acme/payments-api'
-    GOVERNED_CODE_CLI_VERSION = '3.1.0'
+    GOVERNED_CODE_CLI_VERSION = '4.0.0'
     GOVERNED_CODE_CLI_REPO    = 'quditmind/pathos'
   }
 

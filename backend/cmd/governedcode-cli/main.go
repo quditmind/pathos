@@ -21,7 +21,7 @@ import (
 
 // The version, commit and build date are set at build time in
 // governedcode/internal/platform/buildinfo (-ldflags "-X
-// governedcode/internal/platform/buildinfo.Version=3.1.0 ...").
+// governedcode/internal/platform/buildinfo.Version=4.0.0 ...").
 
 // Exit codes.
 const (

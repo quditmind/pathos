@@ -11,7 +11,7 @@
 # (https://support.atlassian.com/bitbucket-cloud/docs/variables-and-secrets/):
 #   GOVERNED_CODE_URL          https://governedcode.example.com
 #   GOVERNED_CODE_REPOSITORY   acme/payments-api (name, Repository ID or UUID in Governed Code)
-#   GOVERNED_CODE_CLI_VERSION  3.1.0             (pin the CLI release)
+#   GOVERNED_CODE_CLI_VERSION  4.0.0             (pin the CLI release)
 #   GOVERNED_CODE_TOKEN        SECURED variable: a Governed Code REST API token
 #                       (read and write for import/scan, read for the gate)
 # Optional: GOVERNED_CODE_FAIL_ON (none|low|medium|high|critical, default none),
