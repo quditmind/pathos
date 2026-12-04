@@ -81,7 +81,7 @@ d. **The one-shot `migrate` service runs the database step**, before `api`,
 
    Renaming keeps every object's identity, so grants, ownership, default
    privileges and the row-level-security policies stay as they were. The
-   passwords stay the same. Then the 4.0 migrations are applied (`00068` adds
+   passwords stay the same. Then the 4.0 migrations are applied (`00076` adds
    the re-encryption bookkeeping).
 
    The step is idempotent and resumable. Each action is its own transaction,
