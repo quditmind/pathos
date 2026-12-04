@@ -13,6 +13,7 @@ import (
 
 	"pathos/internal/authz"
 	"pathos/internal/featureflags"
+	"pathos/internal/org"
 	"pathos/internal/platform/db"
 )
 
@@ -39,15 +40,26 @@ type Scope struct {
 
 func (sc Scope) args() []any { return append([]any{sc.OrgID}, sc.Args...) }
 
+// narrow restricts the scope to repositories where p holds perm: a
+// section's figures cover only repositories the caller may see in that
+// module, not every repository of the report.
+func (sc Scope) narrow(p *authz.Principal, perm authz.Permission) Scope {
+	cond, args := org.ScopeSQL(authz.FilterFor(p, perm), "r.id", "r.business_unit_id", "r.country_id", len(sc.Args)+2)
+	return Scope{OrgID: sc.OrgID, RepoCond: "(" + sc.RepoCond + ") AND " + cond, Args: append(append([]any{}, sc.Args...), args...)}
+}
+
+// fullApps: the applications whose every active repository is in the
+// scope (application-level records such as threat models, remediation
+// items and gate decisions without a repository are visible only then).
+func (sc Scope) fullApps() string {
+	return `(SELECT a.id FROM applications a WHERE a.organization_id = $1
+		AND EXISTS (SELECT 1 FROM repositories r WHERE r.application_id = a.id AND r.archived_at IS NULL)
+		AND NOT EXISTS (SELECT 1 FROM repositories r WHERE r.application_id = a.id AND r.archived_at IS NULL AND NOT (` + sc.RepoCond + `)))`
+}
+
 // inScope: the repositories of the scope.
 func (sc Scope) repos() string {
 	return `(SELECT r.id FROM repositories r WHERE r.organization_id = $1 AND r.archived_at IS NULL AND ` + sc.RepoCond + `)`
-}
-
-// apps: the applications with a repository in the scope.
-func (sc Scope) apps() string {
-	return `(SELECT DISTINCT r.application_id FROM repositories r WHERE r.organization_id = $1 AND r.archived_at IS NULL AND r.application_id IS NOT NULL AND ` +
-		sc.RepoCond + `)`
 }
 
 func scan(ctx context.Context, q db.Querier, sql string, args []any, names []string) (map[string]int, error) {
@@ -83,9 +95,10 @@ func Sections(ctx context.Context, q db.Querier, p *authz.Principal, sc Scope) (
 	switch {
 	case !flags["codegraph"]:
 		out = append(out, unavailable(cg, "CodeGraph is not enabled for this organization"))
-	case !p.HasAnywhere(authz.PermFindingsRead):
+	case authz.FilterFor(p, authz.PermFindingsRead).None():
 		out = append(out, unavailable(cg, "you cannot view findings and architecture"))
 	default:
+		sc := sc.narrow(p, authz.PermFindingsRead)
 		// #nosec G202 -- the scope condition is built from placeholders
 		m, err := scan(ctx, q, `WITH latest AS (
 			SELECT DISTINCT ON (s.repository_id) s.id FROM codegraph_snapshots s
@@ -117,12 +130,16 @@ func Sections(ctx context.Context, q db.Querier, p *authz.Principal, sc Scope) (
 	switch {
 	case !flags["threat_models"]:
 		out = append(out, unavailable(tm, "Threat modelling is not enabled for this organization"))
-	case !p.HasAnywhere(authz.PermThreatsRead):
+	case authz.FilterFor(p, authz.PermThreatsRead).None():
 		out = append(out, unavailable(tm, "you cannot view threat models (threats.read)"))
 	default:
+		sc := sc.narrow(p, authz.PermThreatsRead)
+		// A repository's model counts when the repository is in scope; an
+		// application's model when every repository of the application is.
 		// #nosec G202 -- the scope condition is built from placeholders
 		m, err := scan(ctx, q, `WITH latest AS (
-			SELECT m.id, m.status FROM threat_models m WHERE m.organization_id = $1 AND m.application_id IN `+sc.apps()+`
+			SELECT m.id, m.status FROM threat_models m WHERE m.organization_id = $1
+			  AND (m.repository_id IN `+sc.repos()+` OR (m.repository_id IS NULL AND m.application_id IN `+sc.fullApps()+`))
 			  AND m.status <> 'archived' AND m.version = (SELECT max(x.version) FROM threat_models x WHERE x.lineage_id = m.lineage_id))
 			SELECT (SELECT count(*) FROM latest),
 			       (SELECT count(*) FROM latest WHERE status = 'approved'),
@@ -143,7 +160,7 @@ func Sections(ctx context.Context, q db.Querier, p *authz.Principal, sc Scope) (
 		out = append(out, tm)
 	}
 
-	remOK := flags["remediation_workspace"] && p.HasAnywhere(authz.PermRemediationRead)
+	remOK := flags["remediation_workspace"] && !authz.FilterFor(p, authz.PermRemediationRead).None()
 	remReason := "the remediation workspace is not enabled for this organization"
 	if flags["remediation_workspace"] {
 		remReason = "you cannot view remediation (remediation.read)"
@@ -156,7 +173,8 @@ func Sections(ctx context.Context, q db.Querier, p *authz.Principal, sc Scope) (
 		out = append(out, unavailable(rem, remReason), unavailable(gate, remReason))
 		return out, nil
 	}
-	itemScope := `(i.repository_id IN ` + sc.repos() + ` OR (i.repository_id IS NULL AND i.application_id IN ` + sc.apps() + `))`
+	sc = sc.narrow(p, authz.PermRemediationRead)
+	itemScope := `(i.repository_id IN ` + sc.repos() + ` OR (i.repository_id IS NULL AND i.application_id IN ` + sc.fullApps() + `))`
 	// #nosec G202 -- the scope condition is built from placeholders
 	m, err := scan(ctx, q, `SELECT count(*) FILTER (WHERE i.status NOT IN ('closed', 'wont_fix')),
 		count(*) FILTER (WHERE i.status NOT IN ('closed', 'wont_fix') AND i.due_at < now()),
@@ -173,7 +191,7 @@ func Sections(ctx context.Context, q db.Querier, p *authz.Principal, sc Scope) (
 	}
 	rem.Available, rem.Metrics = true, m
 	out = append(out, rem)
-	decScope := `(d.repository_id IN ` + sc.repos() + ` OR (d.repository_id IS NULL AND d.application_id IN ` + sc.apps() + `))`
+	decScope := `(d.repository_id IN ` + sc.repos() + ` OR (d.repository_id IS NULL AND d.application_id IN ` + sc.fullApps() + `))`
 	// #nosec G202 -- the scope condition is built from placeholders
 	g, err := scan(ctx, q, `SELECT count(*), count(*) FILTER (WHERE d.outcome = 'block'), count(*) FILTER (WHERE d.outcome = 'approval_required'),
 		count(*) FILTER (WHERE d.outcome = 'warn'), count(*) FILTER (WHERE d.outcome = 'exception_applied'),

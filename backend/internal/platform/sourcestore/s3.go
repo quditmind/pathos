@@ -17,6 +17,9 @@ type blobAPI interface {
 	GetStream(ctx context.Context, key string) (io.ReadCloser, error)
 	Exists(ctx context.Context, key string) (bool, error)
 	Delete(ctx context.Context, keys []string) error
+	// List and ETag are used by Rewrap (master key rotation).
+	List(ctx context.Context, prefix, startAfter string, fn func(key string) error) error
+	ETag(ctx context.Context, key string) (string, error)
 }
 
 // S3 stores encrypted objects in an S3-compatible bucket under a prefix.

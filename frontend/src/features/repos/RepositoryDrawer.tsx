@@ -26,6 +26,7 @@ import { SecurityPanel } from "./SecurityPanel";
 import { SourcePanel } from "./SourcePanel";
 import { RepositoryMaterialChanges } from "@/features/insights/MaterialChanges";
 import { ErrorPanel } from "@/components/ui/error-panel";
+import { safeHttpUrl } from "@/lib/url";
 
 type Tab = "details" | "source" | "security" | "dependencies" | "material";
 
@@ -84,8 +85,8 @@ export function RepositoryDrawer({ id, onClose }: { id?: string; onClose: () => 
             <CriticalityBadge value={r.criticality} label={c?.label} color={c?.color} />
             <PublicExposureBadge value={r.public_exposure} />
             {r.archived_at && <span className="rounded bg-surface-muted px-1.5 py-0.5 text-[11px] text-muted-foreground">archived</span>}
-            {r.url && (
-              <a href={r.url} target="_blank" rel="noopener noreferrer" className="ml-auto inline-flex items-center gap-1 text-primary hover:underline">
+            {safeHttpUrl(r.url) && (
+              <a href={safeHttpUrl(r.url)} target="_blank" rel="noopener noreferrer" className="ml-auto inline-flex items-center gap-1 text-primary hover:underline">
                 Open in provider <ExternalLink className="size-3.5" />
               </a>
             )}

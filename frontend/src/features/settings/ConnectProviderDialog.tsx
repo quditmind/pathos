@@ -10,6 +10,7 @@ import { cn } from "@/lib/utils";
 import { AuthFields, authFieldBody, missingAuthFields } from "./AuthFields";
 import { startOAuth, useCreateConnection, useOAuthApps } from "./scmApi";
 import { ErrorPanel } from "@/components/ui/error-panel";
+import { safeHttpUrl } from "@/lib/url";
 
 type Step = "provider" | "method" | "details";
 
@@ -177,8 +178,8 @@ export function ConnectProviderDialog({
                   {m.oauth && <Badge tone="primary">browser sign-in</Badge>}
                 </span>
                 <span className="block text-[12px] text-muted-foreground">{m.description}</span>
-                {m.docs_url && (
-                  <a href={m.docs_url} target="_blank" rel="noopener noreferrer" className="mt-0.5 inline-flex items-center gap-1 text-[12px] text-primary hover:underline">
+                {safeHttpUrl(m.docs_url) && (
+                  <a href={safeHttpUrl(m.docs_url)} target="_blank" rel="noopener noreferrer" className="mt-0.5 inline-flex items-center gap-1 text-[12px] text-primary hover:underline">
                     Provider documentation <ExternalLink className="size-3" />
                   </a>
                 )}

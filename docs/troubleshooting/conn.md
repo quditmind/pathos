@@ -2119,7 +2119,7 @@ SCM providers, ticketing, e-mail, outbound webhooks and inbound webhooks: reacha
 | Category | connectivity |
 | HTTP status | none (background work and logs) |
 | AI help | not offered |
-| Raised in | internal/scm/tlsca.go (WithCAHint), internal/connectors/classify.go |
+| Raised in | internal/scm/tlsca.go (WithCAHint, TLSDiagCode), internal/connectors/classify.go, internal/connectors/existing.go (checkWebhook, checkRegistry, checkTicket), internal/notify/webhooks.go, internal/tickets/service.go, internal/runtimectx/check.go |
 
 **What it means.** A registry connection, outbound webhook (Slack, Teams, JSON) or ticket connection (Jira, ServiceNow) failed TLS verification because the server certificate is issued by a certificate authority that neither the system trust store nor the connection's CA bundle contains. Verification is never turned off.
 

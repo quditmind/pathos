@@ -187,6 +187,33 @@ One installation can host several isolated organizations ([MULTI_TENANCY.md](MUL
 
 **Performance.** With row-level security enforced, PostgreSQL cannot use an index for conditions on functions that are not leakproof (such as `lower(name)`) before the policy; lookups by name can scan the organization's rows. Not measured at production volumes; watch the slow query log after enabling it.
 
+## Keycloak
+
+Keycloak imports `deploy/keycloak/pathos-realm.json` only when the realm does not exist yet. Settings added to the realm later reach existing installations through the one-shot `keycloak-setup` service. It runs on every `docker compose up` (and `deploy/scripts/upgrade.sh`), changes only what is missing, and logs each change (`docker compose logs keycloak-setup`). To apply them without a full upgrade: `docker compose up -d keycloak-setup`.
+
+### Keycloak client scopes
+
+The `pathos-web` and `pathos-provisioner` clients have **Full scope allowed** turned off, so their tokens carry only the roles mapped to them, not every role of the user:
+
+- `pathos-web` (sign-in) gets no role mappings. PATHOS keeps roles and permissions in its own database and reads only identity claims from the ID token: `sub`, `email`, `email_verified`, `name`, `preferred_username` and, for multi-tenancy, `groups`. None of them depends on role scope.
+- `pathos-provisioner` (invitations, deactivation, MFA requirements) has the `realm-management` roles `manage-users`, `view-users` and `query-users` mapped explicitly, the same roles its service account holds.
+
+**Existing realms (upgrade from 3.0.2 or earlier):** `keycloak-setup` first adds the three scope mappings to `pathos-provisioner`, then turns off full scope on both clients. If it cannot add the mappings, it leaves full scope on for the provisioner and logs a warning, so invitations keep working. Check afterwards:
+
+```bash
+docker compose logs keycloak-setup     # "... full scope turned off" or "... full scope already off"
+```
+
+If you use other roles in your own Keycloak clients, nothing changes for them. If you added protocol mappers to `pathos-web` that put roles into its tokens, map those roles under *Clients → pathos-web → Client scopes → pathos-web-dedicated → Scope*.
+
+To check by hand in the admin console (`https://<host>/auth/admin`, realm `pathos`): *Clients → pathos-web / pathos-provisioner → Client scopes → …-dedicated → Scope*, where **Full scope allowed** is off and, for the provisioner, the three `realm-management` roles are assigned.
+
+### Keycloak cache and start-up options
+
+- **Cache.** A Compose install runs one Keycloak node with local caches (`KEYCLOAK_CACHE=local`, the default). The distributed cache (`ispn`) looks for cluster peers at every start and waits about 10 seconds before it runs alone (longer after an unclean stop, which leaves the old node in the discovery table). To run several Keycloak nodes behind a load balancer, set `KEYCLOAK_CACHE=ispn`. All nodes must share the `keycloak` database, which also serves as the discovery table (JDBC_PING), and must reach each other on ports 7800 and 57800. See the Keycloak guide *Configuring distributed caches*.
+- **Deprecated features.** `identity-brokering-api` (v1, reading stored identity provider tokens) and `twitter-broker` (v1) are disabled by default (`KEYCLOAK_FEATURES_DISABLED`). PATHOS uses neither. Brokered SSO through SAML and OpenID Connect providers is not affected. If you rely on either feature, set `KEYCLOAK_FEATURES_DISABLED` to the features you want off (it must not be empty).
+- **Session cookie route.** The deprecated `shouldAttachRoute` option of the sticky session encoder is off (`KC_SPI_STICKY_SESSION_ENCODER__INFINISPAN__SHOULD_ATTACH_ROUTE=false`). It only matters with `ispn`; Keycloak recommends leaving it off.
+
 ## Scaling
 
 | Component | How | Notes |
@@ -381,6 +408,8 @@ The Connectors page (feature flag `connectors`, [user guide](user-guide/connecto
 | `PATHOS_PUBLIC_URL`, `PATHOS_DOMAIN` | api, jobs, keycloak, proxy | `https://localhost`, `localhost` | Public address |
 | `PATHOS_HTTPS_PORT`, `PATHOS_HTTP_PORT`, `CADDY_TLS` | proxy | `443`, `80`, `internal` | Published ports, certificate (`internal` CA or an ACME e-mail) |
 | `KEYCLOAK_ADMIN_ALLOW` | proxy | `private_ranges` | Who may reach the Keycloak admin console; required in production mode |
+| `KEYCLOAK_CACHE` | keycloak | `local` | `local` for one Keycloak node; `ispn` for several nodes ([Keycloak](#keycloak-cache-and-start-up-options)) |
+| `KEYCLOAK_FEATURES_DISABLED` | keycloak | `identity-brokering-api,twitter-broker` | Keycloak features to turn off; must not be empty |
 | `PATHOS_ENV`, `PATHOS_LOG_LEVEL` | all PATHOS services | `production`, `info` | |
 | `PATHOS_ORG_NAME`, `PATHOS_ORG_SLUG` | all PATHOS services | `Default Organization`, `default` | The organization created by `migrate`; with multi-tenancy, the default organization (cannot be suspended or deleted) |
 | `PATHOS_INSTALLATION_ADMIN_EMAIL` | api | empty | Becomes an installation administrator at the first sign-in with a verified email (multi-tenancy) |

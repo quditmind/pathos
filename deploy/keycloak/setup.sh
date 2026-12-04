@@ -68,4 +68,61 @@ if [ -n "$cid" ]; then
     echo "keycloak-setup: WARNING: could not add the groups claim mapper; add it to the pathos-web client (docs/MULTI_TENANCY.md)" >&2
   fi
 fi
+# Least-privilege tokens: PATHOS's clients do not get "Full scope allowed",
+# so their tokens carry only the roles mapped to them. PATHOS authorizes with
+# its own roles (in PostgreSQL) and reads only the user's identity from the ID
+# token (sub, email, email_verified, name, preferred_username, groups), which
+# does not depend on role scope. The provisioner's service account needs its
+# realm-management roles in the access token to call the admin API, so those
+# are mapped to it explicitly before full scope is turned off.
+client_uuid() {
+  "$KCADM" get clients -r "$REALM" -q clientId="$1" --fields id --format csv --noquotes 2>/dev/null | head -n1
+}
+
+# map_client_roles CLIENT ROLE_CLIENT ROLE...: add the roles of ROLE_CLIENT to
+# CLIENT's scope mappings (only the missing ones). Returns 1 on failure.
+map_client_roles() {
+  local client="$1" role_client="$2" have role rid
+  shift 2
+  have=$("$KCADM" get "clients/$client/scope-mappings/clients/$role_client" -r "$REALM" \
+    --fields name --format csv --noquotes 2>/dev/null) || return 1
+  for role in "$@"; do
+    if grep -qx "$role" <<<"$have"; then
+      continue
+    fi
+    rid=$("$KCADM" get "clients/$role_client/roles/$role" -r "$REALM" --fields id --format csv --noquotes 2>/dev/null) || return 1
+    "$KCADM" create "clients/$client/scope-mappings/clients/$role_client" -r "$REALM" \
+      -b "[{\"id\":\"$rid\",\"name\":\"$role\"}]" >/dev/null || return 1
+    echo "keycloak-setup: scope mapping realm-management/$role added to pathos-provisioner"
+  done
+}
+
+# restrict_scope CLIENT_ID: turn off "Full scope allowed" for the client.
+restrict_scope() {
+  local id="$1" name="$2" full
+  full=$("$KCADM" get "clients/$id" -r "$REALM" --fields fullScopeAllowed --format csv --noquotes 2>/dev/null || true)
+  if [ "$full" = "false" ]; then
+    echo "keycloak-setup: $name full scope already off"
+  elif "$KCADM" update "clients/$id" -r "$REALM" -s fullScopeAllowed=false >/dev/null; then
+    echo "keycloak-setup: $name full scope turned off"
+  else
+    echo "keycloak-setup: WARNING: could not turn off 'Full scope allowed' for $name" >&2
+  fi
+}
+
+web=$(client_uuid pathos-web)
+[ -n "$web" ] && restrict_scope "$web" pathos-web
+
+prov=$(client_uuid pathos-provisioner)
+rm_client=$(client_uuid realm-management)
+if [ -n "$prov" ] && [ -n "$rm_client" ]; then
+  if map_client_roles "$prov" "$rm_client" manage-users view-users query-users; then
+    restrict_scope "$prov" pathos-provisioner
+  else
+    # Without the mappings the provisioner's token would lose its
+    # user-management roles: keep full scope rather than break invitations.
+    echo "keycloak-setup: WARNING: could not map the realm-management roles to pathos-provisioner;" \
+      "'Full scope allowed' left on (docs/OPERATIONS.md#keycloak-client-scopes)" >&2
+  fi
+fi
 echo "keycloak-setup: done"

@@ -404,6 +404,21 @@ type WebhookDelivery struct {
 	CreatedAt      time.Time  `json:"created_at"`
 	DeliveredAt    *time.Time `json:"delivered_at"`
 	NextAttemptAt  time.Time  `json:"next_attempt_at"`
+	// ErrorCode is the catalogue code of Error ("" when it succeeded).
+	ErrorCode string `json:"error_code,omitempty" db:"-"`
+}
+
+// deliveryErrorCode is the catalogue code of a failed webhook delivery:
+// PTH-CONN-1702 when the server certificate is not trusted (the endpoint
+// takes a private CA bundle), otherwise the generic delivery failure.
+func deliveryErrorCode(status int, msg string) string {
+	switch {
+	case msg == "" && status == 0:
+		return ""
+	case status == 0 && scm.UntrustedCertificateText(msg):
+		return scm.DiagCAUntrusted
+	}
+	return "PTH-SYNC-1005"
 }
 
 func (s *Service) webhookDeliveries(w http.ResponseWriter, r *http.Request) {
@@ -436,6 +451,15 @@ func (s *Service) webhookDeliveries(w http.ResponseWriter, r *http.Request) {
 	if items == nil {
 		items = []WebhookDelivery{}
 	}
+	for i := range items {
+		if items[i].Status != "succeeded" && items[i].Error != "" {
+			st := 0
+			if items[i].ResponseStatus != nil {
+				st = *items[i].ResponseStatus
+			}
+			items[i].ErrorCode = deliveryErrorCode(st, items[i].Error)
+		}
+	}
 	httpx.WriteJSON(w, http.StatusOK, map[string]any{"items": items})
 }
 
@@ -463,6 +487,9 @@ func (s *Service) testWebhook(w http.ResponseWriter, r *http.Request) {
 	out := map[string]any{"ok": sendErr == nil, "status": status}
 	if sendErr != nil {
 		out["error"] = logging.RedactString(sendErr.Error())
+		if scm.UntrustedCertificate(sendErr) {
+			out["error_code"] = scm.DiagCAUntrusted
+		}
 	}
 	httpx.WriteJSON(w, http.StatusOK, out)
 }
@@ -755,7 +782,8 @@ func (d *Dispatcher) sendOneWebhook(ctx context.Context) (done, ok bool, err err
 		}
 		if attempts > len(webhookBackoff) || (status >= 400 && status < 500 && status != 408 && status != 429) {
 			// Exhausted, or a client error retrying will not fix.
-			d.Log.Warn("outbound webhook delivery failed", "delivery_id", id, "response_status", status, "err", msg, "error_code", "PTH-SYNC-1005")
+			d.Log.Warn("outbound webhook delivery failed", "delivery_id", id, "response_status", status, "err", msg,
+				"error_code", scm.TLSDiagCode(sendErr, "PTH-SYNC-1005"))
 			_, err = tx.Exec(ctx, `UPDATE outbound_webhook_deliveries SET status = 'failed', attempts = $2, response_status = $3, error = $4 WHERE id = $1`,
 				id, attempts, st, msg)
 			return err

@@ -197,7 +197,25 @@ func repoScope(id uuid.UUID) authz.Scope { return authz.Scope{Type: authz.ScopeR
 // isWorker reports whether p takes part in reviews anywhere (beyond
 // read-only access).
 func isWorker(p *authz.Principal) bool {
-	return p.HasAnywhere(authz.PermReviewsAssess) || p.HasAnywhere(authz.PermReviewsAssign) || p.HasAnywhere(authz.PermReviewsApprove)
+	for _, perm := range workerPerms {
+		if p.HasAnywhere(perm) {
+			return true
+		}
+	}
+	return false
+}
+
+// workerPerms are the permissions of people who take part in reviews.
+var workerPerms = []authz.Permission{authz.PermReviewsAssess, authz.PermReviewsAssign, authz.PermReviewsApprove}
+
+// isWorkerOn reports whether p takes part in reviews of the repository.
+func (s *Service) isWorkerOn(ctx context.Context, p *authz.Principal, repo uuid.UUID) bool {
+	for _, perm := range workerPerms {
+		if s.can(ctx, p, perm, repo) {
+			return true
+		}
+	}
+	return false
 }
 
 // load fetches a review and checks that p may read it. Read-only users see
@@ -221,7 +239,7 @@ func (s *Service) load(ctx context.Context, q db.Querier, p *authz.Principal, id
 	if !ok {
 		return v, errNotFound
 	}
-	if !isWorker(p) && v.Status != StatusCompleted {
+	if v.Status != StatusCompleted && !s.isWorkerOn(ctx, p, v.RepoID) {
 		return v, errNotFound
 	}
 	return v, nil

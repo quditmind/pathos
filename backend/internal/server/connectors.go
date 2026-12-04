@@ -50,7 +50,7 @@ func (a notifyChecker) ProbeSMTP(ctx context.Context, orgID uuid.UUID) (connecto
 func (a notifyChecker) CheckWebhook(ctx context.Context, orgID, id uuid.UUID) (connectors.WebhookCheck, error) {
 	h, err := a.s.CheckWebhook(ctx, orgID, id)
 	return connectors.WebhookCheck{Format: h.Format, Host: h.Host, LastStatus: h.LastStatus, LastAt: h.LastAt, LastResponse: h.LastResponse,
-		Failed24h: h.Failed24h, TriggerAuth: h.TriggerAuth, TriggerAuthError: h.TriggerAuthErr}, err
+		LastError: h.LastError, Failed24h: h.Failed24h, TriggerAuth: h.TriggerAuth, TriggerAuthError: h.TriggerAuthErr}, err
 }
 
 type runtimeChecker struct{ s *runtimectx.Service }

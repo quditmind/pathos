@@ -6,6 +6,7 @@ import { SeverityBadge } from "@/components/data/Severity";
 import { Button } from "@/components/ui/button";
 import { ErrorPanel } from "@/components/ui/error-panel";
 import { Skeleton } from "@/components/ui/primitives";
+import { safeAppPath, safeHttpUrl } from "@/lib/url";
 import { splitHref } from "@/lib/utils";
 import { EvidenceChip } from "./Legend";
 import { aggregateSummary, edgeTypeLabel, isInternetExposed, layerLabel, nodeTypeLabel, safeDetail } from "./model";
@@ -34,22 +35,22 @@ const refKindLabel: Record<EvidenceRef["kind"], string> = {
 };
 
 function RefLine({ r, refHref }: { r: EvidenceRef; refHref: (r: EvidenceRef) => string | undefined }) {
-  const href = refHref(r);
+  const raw = refHref(r);
+  const appPath = safeAppPath(raw);
+  const external = appPath ? undefined : safeHttpUrl(raw);
   const detail = safeDetail(r.kind, r.detail);
   const text = <code className="break-all">{r.ref}</code>;
   return (
     <li className="text-[12px]">
       <span className="text-muted-foreground">{refKindLabel[r.kind] ?? r.kind}: </span>
-      {href ? (
-        href.startsWith("/") ? (
-          <Link {...splitHref(href)} className="text-primary underline">
-            {text}
-          </Link>
-        ) : (
-          <a href={href} className="text-primary underline" target="_blank" rel="noreferrer noopener">
-            {text}
-          </a>
-        )
+      {appPath ? (
+        <Link {...splitHref(appPath)} className="text-primary underline">
+          {text}
+        </Link>
+      ) : external ? (
+        <a href={external} className="text-primary underline" target="_blank" rel="noreferrer noopener">
+          {text}
+        </a>
       ) : (
         text
       )}
@@ -249,12 +250,12 @@ export function Inspector({ node, aggregate, edges, labelOf, loadDetail, detailK
               <li key={i} className="text-[12px]">
                 {!l.href ? (
                   <code className="break-all">{l.label}</code>
-                ) : l.href.startsWith("/") ? (
+                ) : safeAppPath(l.href) ? (
                   <Link {...splitHref(l.href)} className="text-primary underline">
                     {l.label}
                   </Link>
-                ) : /^https?:\/\//.test(l.href) ? (
-                  <a href={l.href} target="_blank" rel="noreferrer noopener" className="text-primary underline">
+                ) : safeHttpUrl(l.href) ? (
+                  <a href={safeHttpUrl(l.href)} target="_blank" rel="noreferrer noopener" className="text-primary underline">
                     {l.label}
                   </a>
                 ) : (

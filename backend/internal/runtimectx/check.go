@@ -175,11 +175,14 @@ func (s *Service) CheckRegistry(ctx context.Context, orgID, id uuid.UUID) (Regis
 			return h, err
 		}
 	}
-	rc := &RegistryClient{Base: u, HTTP: s.client(c.AllowPrivate, nil), Auth: c.Auth, Username: c.User, Secret: c.Secret}
+	rc, err := s.checkRegistryClient(c, u)
+	if err != nil {
+		return h, err
+	}
 	ctx, cancel := context.WithTimeout(ctx, 60*time.Second)
 	defer cancel()
 	if err := rc.Ping(ctx); err != nil {
-		return h, err
+		return h, scm.WithCAHint(err)
 	}
 	if len(c.Repositories) == 0 {
 		return h, nil
@@ -188,5 +191,16 @@ func (s *Service) CheckRegistry(ctx context.Context, orgID, id uuid.UUID) (Regis
 	tags, _, err := rc.Tags(ctx, h.Repository, 1)
 	h.Tags = len(tags)
 	h.RateLimitRemaining = rc.lastRateLimit
-	return h, err
+	return h, scm.WithCAHint(err)
+}
+
+// checkRegistryClient is the registry client of a check. It uses the
+// connection's private CA bundle like the sync does (without it, a registry
+// behind a private CA failed the check even with the bundle configured).
+func (s *Service) checkRegistryClient(c registryConn, u *url.URL) (*RegistryClient, error) {
+	tlsCfg, err := registryTLS(c.CABundle)
+	if err != nil {
+		return nil, fmt.Errorf("ca_bundle_pem: %w", err)
+	}
+	return &RegistryClient{Base: u, HTTP: s.client(c.AllowPrivate, tlsCfg), Auth: c.Auth, Username: c.User, Secret: c.Secret}, nil
 }

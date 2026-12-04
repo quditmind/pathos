@@ -13,6 +13,7 @@ import { cn, formatDateTime } from "@/lib/utils";
 import { slugify } from "../metadata/model";
 import { useRemoteRepoDetails, useRemoteRepositories, useScmOrganizations, useScmProjects } from "./api";
 import { ErrorPanel } from "@/components/ui/error-panel";
+import { safeHttpUrl } from "@/lib/url";
 
 export interface ScmItem {
   repo: DiscoveredRepo;
@@ -422,8 +423,8 @@ function SelectedItem({
                   ))}
                 </div>
               )}
-              {r.url && (
-                <a href={r.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-primary hover:underline">
+              {safeHttpUrl(r.url) && (
+                <a href={safeHttpUrl(r.url)} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-primary hover:underline">
                   Open in provider <ExternalLink className="size-3" />
                 </a>
               )}

@@ -255,8 +255,10 @@ type WebhookHealth struct {
 	LastStatus   string // succeeded | failed | "" (nothing delivered yet)
 	LastAt       *time.Time
 	LastResponse int
-	Failed24h    int
-	TriggerAuth  bool
+	// LastError is the recorded error of the last finished delivery.
+	LastError   string
+	Failed24h   int
+	TriggerAuth bool
 	// TriggerAuthErr is the token request's error (nil when it worked or
 	// is not configured).
 	TriggerAuthErr error
@@ -273,9 +275,11 @@ func (s *Service) CheckWebhook(ctx context.Context, orgID, id uuid.UUID) (Webhoo
 		    ORDER BY COALESCE(d.delivered_at, d.created_at) DESC LIMIT 1),
 		  (SELECT d.response_status FROM outbound_webhook_deliveries d WHERE d.endpoint_id = w.id AND d.status IN ('succeeded', 'failed')
 		    ORDER BY COALESCE(d.delivered_at, d.created_at) DESC LIMIT 1),
+		  COALESCE((SELECT d.error FROM outbound_webhook_deliveries d WHERE d.endpoint_id = w.id AND d.status IN ('succeeded', 'failed')
+		    ORDER BY COALESCE(d.delivered_at, d.created_at) DESC LIMIT 1), ''),
 		  (SELECT count(*) FROM outbound_webhook_deliveries d WHERE d.endpoint_id = w.id AND d.status = 'failed' AND d.created_at > now() - interval '24 hours')
 		FROM outbound_webhooks w WHERE w.organization_id = $1 AND w.id = $2`, orgID, id).
-		Scan(&h.Format, &h.Host, &h.Enabled, &h.LastStatus, &h.LastAt, &resp, &h.Failed24h); err != nil {
+		Scan(&h.Format, &h.Host, &h.Enabled, &h.LastStatus, &h.LastAt, &resp, &h.LastError, &h.Failed24h); err != nil {
 		return h, err
 	}
 	if resp != nil {

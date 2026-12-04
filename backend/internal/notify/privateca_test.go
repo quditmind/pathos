@@ -11,6 +11,9 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+
+	"pathos/internal/platform/logging"
+	"pathos/internal/scm"
 )
 
 // loopbackOnly lets a policy client reach an httptest server (the policy
@@ -57,5 +60,38 @@ func TestSigningWarning(t *testing.T) {
 	}
 	if w := signingWarning(webhookInput{Format: "json", Sign: true}); len(w) != 0 {
 		t.Errorf("json: %v", w)
+	}
+}
+
+// A webhook delivery that fails on a private CA is recorded and listed
+// with PTH-CONN-1702 (not the generic delivery failure).
+func TestWebhookDeliveryErrorCodePrivateCA(t *testing.T) {
+	srv := httptest.NewTLSServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {}))
+	defer srv.Close()
+	ep := endpoint{id: uuid.New(), format: "json", url: srv.URL}
+	d := &Data{BaseURL: "https://pathos.test", Event: "webhook.test"}
+	status, err := sendWebhook(context.Background(), loopbackOnly(endpointClient(ep)), ep, uuid.New(), "webhook.test", time.Now(), d)
+	if err == nil || status != 0 {
+		t.Fatalf("untrusted private CA: %d %v", status, err)
+	}
+	if got := scm.TLSDiagCode(err, "PTH-SYNC-1005"); got != "PTH-CONN-1702" {
+		t.Errorf("log code %s", got)
+	}
+	// What the dispatcher stores (redacted) maps back to 1702 when listed.
+	if got := deliveryErrorCode(status, logging.RedactString(err.Error())); got != "PTH-CONN-1702" {
+		t.Errorf("stored delivery code %s", got)
+	}
+	for _, c := range []struct {
+		status int
+		msg    string
+		want   string
+	}{
+		{500, "HTTP 500", "PTH-SYNC-1005"},
+		{0, "dial tcp: connection refused", "PTH-SYNC-1005"},
+		{0, "", ""},
+	} {
+		if got := deliveryErrorCode(c.status, c.msg); got != c.want {
+			t.Errorf("deliveryErrorCode(%d, %q) = %q, want %q", c.status, c.msg, got, c.want)
+		}
 	}
 }

@@ -1,6 +1,8 @@
 // Minimal typed API client. The session lives in an HttpOnly cookie; the
 // CSRF token comes from GET /api/v1/me and is sent on every unsafe request.
 
+import { safeAppPath } from "@/lib/url";
+
 export class ApiError extends Error {
   constructor(
     public status: number,
@@ -61,7 +63,7 @@ const steps = (v: unknown): EnvelopeStep[] =>
         if (typeof x === "string") return [x];
         if (x && typeof x === "object" && typeof (x as { text?: unknown }).text === "string") {
           const o = x as { text: string; href?: unknown };
-          return [{ text: o.text, href: typeof o.href === "string" && o.href.startsWith("/") ? o.href : undefined }];
+          return [{ text: o.text, href: typeof o.href === "string" ? safeAppPath(o.href) : undefined }];
         }
         return [];
       })

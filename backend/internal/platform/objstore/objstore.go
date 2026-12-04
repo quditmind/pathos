@@ -188,6 +188,43 @@ func (s *S3) Exists(ctx context.Context, key string) (bool, error) {
 	return false, err
 }
 
+// ETag returns the object's entity tag (ErrNotFound when it does not
+// exist).
+func (s *S3) ETag(ctx context.Context, key string) (string, error) {
+	out, err := s.c.HeadObject(ctx, &s3.HeadObjectInput{Bucket: &s.bucket, Key: &key})
+	if err != nil {
+		var nf *types.NotFound
+		var nsk *types.NoSuchKey
+		if errors.As(err, &nf) || errors.As(err, &nsk) {
+			return "", ErrNotFound
+		}
+		return "", err
+	}
+	return aws.ToString(out.ETag), nil
+}
+
+// List calls fn for every object key below prefix that sorts after
+// startAfter, in ascending (UTF-8 binary) order, one page at a time.
+func (s *S3) List(ctx context.Context, prefix, startAfter string, fn func(key string) error) error {
+	in := &s3.ListObjectsV2Input{Bucket: &s.bucket, Prefix: aws.String(prefix)}
+	if startAfter != "" {
+		in.StartAfter = aws.String(startAfter)
+	}
+	pages := s3.NewListObjectsV2Paginator(s.c, in)
+	for pages.HasMorePages() {
+		page, err := pages.NextPage(ctx)
+		if err != nil {
+			return err
+		}
+		for _, o := range page.Contents {
+			if err := fn(aws.ToString(o.Key)); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}
+
 // Delete implements Store (batches of 1000; missing keys are not errors).
 func (s *S3) Delete(ctx context.Context, keys []string) error {
 	for len(keys) > 0 {

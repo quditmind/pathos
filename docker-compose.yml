@@ -316,8 +316,9 @@ services:
       retries: 20
 
   # One-shot realm configuration not covered by the realm import (which runs
-  # only for a new realm): MFA recovery codes. Idempotent; uses the bootstrap
-  # administrator so PATHOS's service account keeps user-management rights only.
+  # only for a new realm): MFA recovery codes, the groups claim and least-
+  # privilege client scopes. Idempotent; uses the bootstrap administrator so
+  # PATHOS's service account keeps user-management rights only.
   keycloak-setup:
     image: quay.io/keycloak/keycloak:26.8.2@sha256:7e66a96e4739239070aeaf72e4c5decf0f7f682cfc725b9f7ea2b336eaba38b3
     restart: "no"
@@ -347,6 +348,15 @@ services:
       KC_PROXY_HEADERS: xforwarded
       KC_HEALTH_ENABLED: "true"
       KC_LOG_CONSOLE_OUTPUT: json
+      # Single node: local caches, no cluster discovery (a distributed cache
+      # waits for peers at every start). Several Keycloak nodes need
+      # KEYCLOAK_CACHE=ispn; see docs/OPERATIONS.md#keycloak.
+      KC_CACHE: ${KEYCLOAK_CACHE:-local}
+      # Deprecated v1 features that are on by default and unused by PATHOS
+      # (stored broker-token retrieval API, Twitter identity provider).
+      KC_FEATURES_DISABLED: ${KEYCLOAK_FEATURES_DISABLED:-identity-brokering-api,twitter-broker}
+      # Deprecated route suffix on the session cookie (only read with ispn).
+      KC_SPI_STICKY_SESSION_ENCODER__INFINISPAN__SHOULD_ATTACH_ROUTE: "false"
       KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN_USER:-kcadmin}
       KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?run deploy/scripts/install.sh}
       # Placeholders substituted into deploy/keycloak/pathos-realm.json on import.

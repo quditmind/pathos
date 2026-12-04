@@ -80,49 +80,89 @@ type lifecycleCounts struct {
 	FailedGates      int
 	MonitoringEvents int
 	DriftChanges     int
+	// What the caller may see of the application (the permission on at
+	// least one of its repositories, or organization-wide).
+	CanFindings    bool
+	CanSBOM        bool
+	CanThreats     bool
+	CanRemediation bool
 }
 
 // lifecycleQuery counts, per application, the records of each phase in the
-// repositories the caller can read (repos.read scope).
+// repositories where the caller holds that phase's permission: the
+// application must be visible (repos.read), repository counts need
+// repos.read, SBOM components sbom.read, scans scans.read, findings and
+// what derives from them findings.read, threat models threats.read and
+// remediation items and gate decisions remediation.read. A record bound to
+// the application only (no repository) counts when every active repository
+// of the application is in that scope. The Can* columns tell whether the
+// caller holds the permission on any repository of the application.
 func lifecycleQuery(p *authz.Principal, where string, args []any) (string, []any) {
-	f := authz.FilterFor(p, authz.PermReposRead)
-	scope, sargs := org.ScopeSQL(f, "r.id", "r.business_unit_id", "r.country_id", len(args)+1)
-	vis, vargs := visibleAppSQL(p, authz.PermReposRead, len(args)+len(sargs)+1)
-	repoJoin := `JOIN repositories r ON r.id = %s WHERE r.application_id = a.id AND r.archived_at IS NULL AND ` + scope
-	sub := func(sel, from, on string) string {
-		return "(SELECT " + sel + " FROM " + from + " " + fmt.Sprintf(repoJoin, on) + ")"
+	all := append([]any{}, args...)
+	scopes := map[authz.Permission]string{}
+	for _, perm := range []authz.Permission{authz.PermReposRead, authz.PermSBOMRead, authz.PermScansRead, authz.PermFindingsRead,
+		authz.PermThreatsRead, authz.PermRemediationRead} {
+		cond, sargs := org.ScopeSQL(authz.FilterFor(p, perm), "r.id", "r.business_unit_id", "r.country_id", len(all)+1)
+		scopes[perm] = cond
+		all = append(all, sargs...)
 	}
+	vis, vargs := visibleAppSQL(p, authz.PermReposRead, len(all)+1)
+	all = append(all, vargs...)
+	sub := func(perm authz.Permission, sel, from, on string) string {
+		return "(SELECT " + sel + " FROM " + from + " JOIN repositories r ON r.id = " + on +
+			" WHERE r.application_id = a.id AND r.archived_at IS NULL AND " + scopes[perm] + ")"
+	}
+	// inRepo: the row's repository is an active repository of the
+	// application in perm's scope.
+	inRepo := func(perm authz.Permission, col string) string {
+		return "EXISTS (SELECT 1 FROM repositories r WHERE r.id = " + col + " AND r.application_id = a.id AND r.archived_at IS NULL AND " + scopes[perm] + ")"
+	}
+	// wholeApp: the application has active repositories, all in perm's scope.
+	wholeApp := func(perm authz.Permission) string {
+		return "(EXISTS (SELECT 1 FROM repositories r WHERE r.application_id = a.id AND r.archived_at IS NULL)" +
+			" AND NOT EXISTS (SELECT 1 FROM repositories r WHERE r.application_id = a.id AND r.archived_at IS NULL AND NOT " + scopes[perm] + "))"
+	}
+	bound := func(perm authz.Permission, alias string) string {
+		return "(" + inRepo(perm, alias+".repository_id") + " OR (" + alias + ".repository_id IS NULL AND " + wholeApp(perm) + "))"
+	}
+	can := func(perm authz.Permission) string {
+		if authz.FilterFor(p, perm).All {
+			return "true"
+		}
+		return "EXISTS (SELECT 1 FROM repositories r WHERE r.application_id = a.id AND r.archived_at IS NULL AND " + scopes[perm] + ")"
+	}
+	latest := "tm.version = (SELECT max(x.version) FROM threat_models x WHERE x.lineage_id = tm.lineage_id)"
 	q := `SELECT a.id, a.application_key, a.name, a.onboarding_status, a.criticality,
-		(SELECT count(*) FROM repositories r WHERE r.application_id = a.id AND r.archived_at IS NULL AND ` + scope + `),
+		(SELECT count(*) FROM repositories r WHERE r.application_id = a.id AND r.archived_at IS NULL AND ` + scopes[authz.PermReposRead] + `),
 		(SELECT count(*) FROM asset_onboardings o WHERE o.application_id = a.id),
-		` + sub("count(*)", "sbom_components c", "c.repository_id") + `,
-		` + sub("count(*)", "scan_jobs j", "j.repository_id") + `,
-		` + sub("max(j.finished_at)", "scan_jobs j", "j.repository_id") + `,
-		` + sub("count(*) FILTER (WHERE f.status IN ('open', 'in_progress', 'needs_review'))", "findings f", "f.repository_id") + `,
-		` + sub("count(*)", "findings f", "f.repository_id") + `,
-		` + sub("count(*)", "ai_reviews ar JOIN findings f ON f.id = ar.finding_id", "f.repository_id") + `,
-		` + sub("count(*)", "ai_evidence_records e JOIN findings f ON f.id = e.finding_id", "f.repository_id") + `,
-		` + sub("count(*)", "human_reviews h", "h.repository_id") + `,
-		` + sub("count(*)", "fix_pull_requests x", "x.repository_id") + `,
-		` + sub("count(*)", "risk_acceptances ra JOIN findings f ON f.id = ra.finding_id", "f.repository_id") + `,
-		` + sub("count(*)", "pr_checks pc", "pc.repository_id") + `,
+		` + sub(authz.PermSBOMRead, "count(*)", "sbom_components c", "c.repository_id") + `,
+		` + sub(authz.PermScansRead, "count(*)", "scan_jobs j", "j.repository_id") + `,
+		` + sub(authz.PermScansRead, "max(j.finished_at)", "scan_jobs j", "j.repository_id") + `,
+		` + sub(authz.PermFindingsRead, "count(*) FILTER (WHERE f.status IN ('open', 'in_progress', 'needs_review'))", "findings f", "f.repository_id") + `,
+		` + sub(authz.PermFindingsRead, "count(*)", "findings f", "f.repository_id") + `,
+		` + sub(authz.PermFindingsRead, "count(*)", "ai_reviews ar JOIN findings f ON f.id = ar.finding_id", "f.repository_id") + `,
+		` + sub(authz.PermFindingsRead, "count(*)", "ai_evidence_records e JOIN findings f ON f.id = e.finding_id", "f.repository_id") + `,
+		` + sub(authz.PermFindingsRead, "count(*)", "human_reviews h", "h.repository_id") + `,
+		` + sub(authz.PermFindingsRead, "count(*)", "fix_pull_requests x", "x.repository_id") + `,
+		` + sub(authz.PermFindingsRead, "count(*)", "risk_acceptances ra JOIN findings f ON f.id = ra.finding_id", "f.repository_id") + `,
+		` + sub(authz.PermFindingsRead, "count(*)", "pr_checks pc", "pc.repository_id") + `,
 		(SELECT count(*) FROM application_versions v WHERE v.application_id = a.id),
 		(SELECT count(*) FROM runtime_app_mappings m WHERE m.application_id = a.id),
-		` + sub("count(*) FILTER (WHERE ra.status IN ('ready', 'partial'))", "rea_analyses ra", "ra.repository_id") + `,
-		` + sub("count(*)", "(SELECT repository_id FROM codegraph_snapshots WHERE kind = 'source' AND status IN ('ready', 'partial', 'archived')) cs", "cs.repository_id") + `,
-		(SELECT count(DISTINCT tm.lineage_id) FROM threat_models tm WHERE tm.application_id = a.id AND tm.status <> 'archived'),
+		` + sub(authz.PermFindingsRead, "count(*) FILTER (WHERE ra.status IN ('ready', 'partial'))", "rea_analyses ra", "ra.repository_id") + `,
+		` + sub(authz.PermFindingsRead, "count(*)", "(SELECT repository_id FROM codegraph_snapshots WHERE kind = 'source' AND status IN ('ready', 'partial', 'archived')) cs", "cs.repository_id") + `,
+		(SELECT count(DISTINCT tm.lineage_id) FROM threat_models tm WHERE tm.application_id = a.id AND tm.status <> 'archived' AND ` + bound(authz.PermThreatsRead, "tm") + `),
 		(SELECT count(*) FROM threats t JOIN threat_models tm ON tm.id = t.threat_model_id WHERE tm.application_id = a.id
-		   AND tm.version = (SELECT max(x.version) FROM threat_models x WHERE x.lineage_id = tm.lineage_id)),
+		   AND ` + latest + ` AND ` + bound(authz.PermThreatsRead, "tm") + `),
 		(SELECT count(*) FROM threats t JOIN threat_models tm ON tm.id = t.threat_model_id WHERE tm.application_id = a.id AND t.status = 'open'
-		   AND tm.version = (SELECT max(x.version) FROM threat_models x WHERE x.lineage_id = tm.lineage_id)),
-		(SELECT count(*) FROM remediation_items i WHERE i.application_id = a.id),
-		(SELECT count(*) FROM remediation_items i WHERE i.application_id = a.id AND i.status NOT IN ('closed', 'wont_fix')),
-		(SELECT count(*) FROM gate_decisions gd WHERE gd.application_id = a.id),
-		(SELECT count(*) FROM gate_decisions gd WHERE gd.application_id = a.id AND gd.outcome IN ('block', 'approval_required')),
-		(SELECT count(*) FROM monitoring_events me WHERE me.application_id = a.id AND me.created_at >= now() - interval '30 days'),
-		(SELECT count(*) FROM architecture_drifts ad WHERE ad.application_id = a.id AND ad.has_changes)
+		   AND ` + latest + ` AND ` + bound(authz.PermThreatsRead, "tm") + `),
+		(SELECT count(*) FROM remediation_items i WHERE i.application_id = a.id AND ` + bound(authz.PermRemediationRead, "i") + `),
+		(SELECT count(*) FROM remediation_items i WHERE i.application_id = a.id AND i.status NOT IN ('closed', 'wont_fix') AND ` + bound(authz.PermRemediationRead, "i") + `),
+		(SELECT count(*) FROM gate_decisions gd WHERE gd.application_id = a.id AND ` + bound(authz.PermRemediationRead, "gd") + `),
+		(SELECT count(*) FROM gate_decisions gd WHERE gd.application_id = a.id AND gd.outcome IN ('block', 'approval_required') AND ` + bound(authz.PermRemediationRead, "gd") + `),
+		(SELECT count(*) FROM monitoring_events me WHERE me.application_id = a.id AND me.created_at >= now() - interval '30 days' AND ` + bound(authz.PermFindingsRead, "me") + `),
+		(SELECT count(*) FROM architecture_drifts ad WHERE ad.application_id = a.id AND ad.has_changes AND ` + bound(authz.PermFindingsRead, "ad") + `),
+		` + can(authz.PermFindingsRead) + `, ` + can(authz.PermSBOMRead) + `, ` + can(authz.PermThreatsRead) + `, ` + can(authz.PermRemediationRead) + `
 		FROM applications a WHERE ` + where + ` AND ` + vis
-	all := append(append(append([]any{}, args...), sargs...), vargs...)
 	return q, all
 }
 
@@ -134,9 +174,8 @@ func plural(n int, one, many string) string {
 }
 
 // buildPhases turns the counts into the nine phases.
-func buildPhases(c lifecycleCounts, p *authz.Principal, flags map[string]bool) []Phase {
-	findings := p.HasAnywhere(authz.PermFindingsRead)
-	sbom := p.HasAnywhere(authz.PermSBOMRead)
+func buildPhases(c lifecycleCounts, flags map[string]bool) []Phase {
+	findings, sbom := c.CanFindings, c.CanSBOM
 	ph := func(n int, key, title string) Phase {
 		return Phase{Number: n, Key: key, Title: title, Available: true, Metrics: map[string]int{}}
 	}
@@ -186,7 +225,7 @@ func buildPhases(c lifecycleCounts, p *authz.Principal, flags map[string]bool) [
 	switch {
 	case !flags["threat_models"]:
 		tm.Summary = "Threat modelling is not enabled for this organization"
-	case !p.HasAnywhere(authz.PermThreatsRead):
+	case !c.CanThreats:
 		tm.Restricted, tm.Summary = true, "You cannot view threat models"
 	default:
 		tm.Metrics["threat_models"], tm.Metrics["threats"], tm.Metrics["open_threats"] = c.ThreatModels, c.Threats, c.OpenThreats
@@ -237,7 +276,7 @@ func buildPhases(c lifecycleCounts, p *authz.Principal, flags map[string]bool) [
 	rem := ph(8, "remediate", "Remediate & gate")
 	rem.Metrics["fix_pull_requests"], rem.Metrics["risk_acceptances"], rem.Metrics["pull_request_checks"] = c.FixPRs, c.RiskAcceptances, c.PRChecks
 	var rp []string
-	if flags["remediation_workspace"] && p.HasAnywhere(authz.PermRemediationRead) {
+	if flags["remediation_workspace"] && c.CanRemediation {
 		rem.Metrics["remediation_items"], rem.Metrics["open_remediation_items"] = c.RemediationItems, c.OpenRemediation
 		rem.Metrics["gate_decisions"], rem.Metrics["failed_gate_decisions"] = c.GateDecisions, c.FailedGates
 		if c.RemediationItems > 0 {
@@ -289,7 +328,7 @@ func buildPhases(c lifecycleCounts, p *authz.Principal, flags map[string]bool) [
 
 func toLifecycle(c lifecycleCounts, p *authz.Principal, flags map[string]bool) AppLifecycle {
 	l := AppLifecycle{ID: c.ID, Key: c.Key, Name: c.Name, OnboardingStatus: c.Status, Criticality: c.Criticality, LastScanAt: c.LastScan,
-		Phases: buildPhases(c, p, flags)}
+		Phases: buildPhases(c, flags)}
 	for _, ph := range l.Phases {
 		if ph.HasData {
 			l.PhasesWithData++

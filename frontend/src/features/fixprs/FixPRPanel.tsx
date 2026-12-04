@@ -8,6 +8,7 @@ import { Badge, Input, Select, Skeleton } from "@/components/ui/primitives";
 import { useSession } from "@/features/auth/session";
 import { formatDateTime } from "@/lib/utils";
 import { ErrorPanel } from "@/components/ui/error-panel";
+import { safeHttpUrl } from "@/lib/url";
 
 export type FixPRStatus = "queued" | "running" | "creating" | "open" | "merged" | "closed" | "failed" | "not_supported";
 
@@ -100,8 +101,8 @@ export function FindingFixPR({ findingId, category }: { findingId: string; categ
           {d.requests.map((r) => (
             <li key={r.id} className="flex flex-wrap items-center gap-1.5">
               <Badge tone={statusTone[r.status]}>{statusLabel[r.status]}</Badge>
-              {r.pr_url ? (
-                <a href={r.pr_url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-0.5 text-primary hover:underline">
+              {safeHttpUrl(r.pr_url) ? (
+                <a href={safeHttpUrl(r.pr_url)} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-0.5 text-primary hover:underline">
                   #{r.pr_number} <ExternalLink className="size-3" />
                 </a>
               ) : null}
