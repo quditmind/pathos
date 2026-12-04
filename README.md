@@ -4,6 +4,8 @@
 
 [![Latest release](https://img.shields.io/github/v/release/quditmind/pathos?label=release&color=14B8A6)](https://github.com/quditmind/pathos/releases/latest) [![CI](https://github.com/quditmind/pathos/actions/workflows/ci.yml/badge.svg)](https://github.com/quditmind/pathos/actions/workflows/ci.yml) [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE) [![Signed images: cosign](https://img.shields.io/badge/images-cosign%20signed-2b6cb0)](docs/OPERATIONS.md#installing-a-release-signed-images)
 
+> **PATHOS is now Governed Code.** Upgrading a PATHOS 3.x installation: [docs/UPGRADING-4.0.md](docs/UPGRADING-4.0.md).
+
 **Governed Code is a self-hosted, open-source ASPM platform.** It runs SAST, SCA, secret scanning, IaC, container, DAST, mobile, binary and AI/LLM security checks in isolated workers, de-duplicates the findings, scores risk with EPSS, CISA KEV and reachability, and carries every application through a nine-phase security lifecycle: inventory, discovery, threat modelling, testing, remediation and continuous monitoring. It installs with Docker Compose, works fully air-gapped, and keeps AI optional, including local models through Ollama.
 
 <p align="center">

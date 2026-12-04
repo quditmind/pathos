@@ -136,6 +136,8 @@ Sessions are not restored, so users sign in again.
 
 ## Upgrade
 
+**From PATHOS 3.x to Governed Code 4.0:** follow [UPGRADING-4.0.md](UPGRADING-4.0.md). Take a backup with 3.x first; the upgrade is in place, and the guide includes the rollback.
+
 ```bash
 git fetch && git checkout <new release tag>
 deploy/scripts/upgrade.sh            # builds images; --pull for registry images
