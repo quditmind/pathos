@@ -500,6 +500,8 @@ func workerTokens(ctx context.Context, pool *pgxpool.Pool, args []string, log *s
 		return nil
 	}
 	return errors.New(use)
+}
+
 // rollups maintains the finding rollups (migration 00072, docs/OPERATIONS.md
 // "Aggregate pages"). Runs as the schema owner, like migrate.
 func rollups(ctx context.Context, pool *pgxpool.Pool, args []string) error {
