@@ -8,6 +8,8 @@ All notable changes are listed here. Versions follow [Semantic Versioning](https
 
 Feature release: the reverse-engineering sandbox tier (M11). Untrusted build artifacts can be run in a throwaway KVM virtual machine to observe their behaviour. It is off by default (feature flag `reverse_engineering_sandbox`) and needs a host with KVM. Includes everything in 3.0.3.
 
+**Note on 3.0.3:** the `v3.0.3` tag exists, but its release build hit a CI time limit, so no 3.0.3 images or downloads were published. Upgrade to 3.1.0 to get the 3.0.3 changes; with the feature flag off (the default), 3.1.0 behaves like 3.0.3.
+
 ### Added
 - **Reverse engineering, sandbox tier (dynamic analysis, M11).** It is behind the new feature flag `reverse_engineering_sandbox`, which is off by default, and needs a host with KVM.
   - **Where artifacts run.** A build artifact now runs only inside a throwaway KVM virtual machine (QEMU microvm). The VM is started fresh for each run from a read-only, checksummed guest image and destroyed afterwards. It has no network by default, CPU, memory and time limits, and one small result disk as its only way back.
@@ -22,7 +24,7 @@ Feature release: the reverse-engineering sandbox tier (M11). Untrusted build art
   - **Docs.** Design, threat model and operator guide: `docs/aspm/PATHOS_REVERSE_ENGINEERING_SANDBOX.md` (ADR-014).
 - **Rules for running artifacts.** The input rule of the static tier applies unchanged: only artifacts from your own builds, or explicitly authorised ones, are executed. Without KVM, dynamic analyses are refused; they never run another way. Network egress for a run is possible only through the egress proxy, when an administrator allowed it, the operator configured it, and someone with `rea.authorize` gave a reason (audited).
 
-## [3.0.3] — 2026-12-04
+## [3.0.3] — 2026-12-04 (tagged, not published; shipped in 3.1.0)
 
 Security and quality release. It patches newly published vulnerabilities in four images, tightens worker isolation (per-organization worker registration tokens, separate scanner caches, enforced `network: none`, a command filter in front of clamd) and access scoping (exports, lifecycle, gates, Human Eye), fixes Keycloak client scopes, and makes aggregate pages fast at 10 million findings. Everyone running 3.0.x should upgrade. **Multi-tenant installations:** workers of organizations other than the default one need an organization worker registration token before their next restart (see docs/MULTI_TENANCY.md).
 
