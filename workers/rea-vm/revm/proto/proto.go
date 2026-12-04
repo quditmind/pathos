@@ -55,12 +55,52 @@ const (
 // Tools lists every dynamic-analysis tool, in run order.
 var Tools = []string{ToolStrace, ToolFrida, ToolQiling}
 
+// Time budget of a run. Every tool gets a startup allowance before the
+// sample's time limit (SampleSeconds) starts: Qiling imports Python
+// packages and loads the program, which is slow on a busy or nested-KVM
+// host. After a tool is killed the guest waits at most ToolTeardownSeconds
+// for it. The guest enforces each limit itself and, at the end of its
+// whole budget (GuestBudgetSeconds, counted from the guest's start), writes
+// whatever it has as a partial result, so a slow or hung tool never costs
+// the run its result.
+const (
+	GuestSetupSeconds   = 15
+	ToolTeardownSeconds = 10
+)
+
+// StartupSeconds is a tool's startup allowance.
+func StartupSeconds(tool string) int {
+	switch tool {
+	case ToolQiling:
+		return 60
+	case ToolFrida:
+		return 15
+	default:
+		return 5
+	}
+}
+
+// GuestBudgetSeconds is the guest's whole run time for the given limits:
+// setup plus, per tool, its startup allowance, the sample's time limit and
+// the teardown.
+func GuestBudgetSeconds(sampleSeconds int, tools []string) int {
+	n := GuestSetupSeconds
+	for _, t := range tools {
+		n += StartupSeconds(t) + sampleSeconds + ToolTeardownSeconds
+	}
+	return n
+}
+
 // GuestConfig is the guest's configuration (input disk).
 type GuestConfig struct {
 	// ArtifactName is a safe file name (letters, digits, . _ -).
 	ArtifactName string `json:"artifact_name"`
-	// SampleSeconds bounds each tool's run of the sample.
-	SampleSeconds int      `json:"sample_seconds"`
+	// SampleSeconds bounds each tool's run of the sample (after the tool's
+	// startup allowance).
+	SampleSeconds int `json:"sample_seconds"`
+	// BudgetSeconds is the guest's whole run time from its start; at its
+	// end the guest writes a partial result (GuestBudgetSeconds if zero).
+	BudgetSeconds int      `json:"budget_seconds,omitempty"`
 	Tools         []string `json:"tools"`
 	MaxEvents     int      `json:"max_events"`
 	// Egress: the guest has a network device whose only reachable address
@@ -238,6 +278,8 @@ type GuestDoc struct {
 	Runs         []ToolRun `json:"runs"`
 	Events       []Event   `json:"events"`
 	Truncated    bool      `json:"truncated,omitempty"`
+	// Partial: the guest's run budget ran out and it wrote what it had.
+	Partial bool `json:"partial,omitempty"`
 	// Output is the end of the sample's stdout and stderr (bounded).
 	Output string `json:"output,omitempty"`
 	Error  string `json:"error,omitempty"`

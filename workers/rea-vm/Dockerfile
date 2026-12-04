@@ -66,7 +66,7 @@ RUN --mount=type=cache,target=/cache set -eux; \
     scripts/kconfig/merge_config.sh -m .config kernel/configs/kvm_guest.config /tmp/pathos-guest.config >/dev/null; \
     make -s olddefconfig; \
     for o in MODULES 9P_FS VIRTIO_FS FUSE_FS VSOCKETS KVM; do ! grep -q "^CONFIG_${o}=y" .config; done; \
-    for o in VIRTIO_MMIO VIRTIO_BLK EXT4_FS OVERLAY_FS SERIAL_8250_CONSOLE; do grep -q "^CONFIG_${o}=y" .config; done; \
+    for o in VIRTIO_MMIO VIRTIO_BLK EXT4_FS OVERLAY_FS SERIAL_8250_CONSOLE MEMCG; do grep -q "^CONFIG_${o}=y" .config; done; \
     KBUILD_BUILD_TIMESTAMP="@${SOURCE_DATE_EPOCH}" KBUILD_BUILD_USER=pathos KBUILD_BUILD_HOST=pathos \
       make -s -j"$(nproc)" bzImage; \
     mkdir /out; cp arch/x86/boot/bzImage /out/vmlinuz; cp .config /out/kernel.config; cp COPYING /out/linux-COPYING; \

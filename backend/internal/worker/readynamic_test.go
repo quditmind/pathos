@@ -21,8 +21,13 @@ func TestREVMConfigNormalise(t *testing.T) {
 	if len(empty.Tools) != 1 || empty.Tools[0] != "strace" {
 		t.Errorf("no tools must fall back to strace: %v", empty.Tools)
 	}
-	if got := (REVMConfig{Tools: []string{"strace", "frida"}, SampleSeconds: 60}).vmTimeout(); got != 3*time.Minute+150*time.Second {
+	// 3 min (image check, boot, result, runner) + 15 s setup + per tool
+	// startup allowance, the sample's limit and 10 s teardown.
+	if got := (REVMConfig{Tools: []string{"strace", "frida"}, SampleSeconds: 60}).vmTimeout(); got != 3*time.Minute+(15+(5+60+10)+(15+60+10))*time.Second {
 		t.Errorf("vmTimeout %s", got)
+	}
+	if got := (REVMConfig{Tools: []string{"qiling"}, SampleSeconds: 20}).vmTimeout(); got != 3*time.Minute+(15+60+20+10)*time.Second {
+		t.Errorf("vmTimeout with Qiling %s", got)
 	}
 }
 

@@ -6,6 +6,9 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
+
+	"pathos-revm/proto"
 )
 
 func validConfig() RunConfig {
@@ -122,5 +125,26 @@ func TestVersionLine(t *testing.T) {
 	}
 	if !strings.HasSuffix(versionLine(t.TempDir()), "guest -") {
 		t.Fatal("missing manifest not reported")
+	}
+}
+
+// The launcher's deadline leaves the guest its whole budget (startup
+// allowances included) plus the boot margin: a slow tool is ended by the
+// guest, which still writes a result, not by the launcher.
+func TestDeadlineCoversGuestBudget(t *testing.T) {
+	c := RunConfig{SampleSeconds: 20, Tools: []string{proto.ToolStrace, proto.ToolFrida, proto.ToolQiling}}
+	if b := c.guestBudget(); b != 15+(5+20+10)+(15+20+10)+(60+20+10) {
+		t.Fatalf("guest budget %d", b)
+	}
+	if d := c.deadline(); d != bootMargin+185*time.Second {
+		t.Fatalf("deadline %s", d)
+	}
+}
+
+func TestConsoleLines(t *testing.T) {
+	in := "\x1bc\x1b[?7l\x1b[2JSeaBIOS\r\nBooting\r\n\r\npathos-guest: qiling: start\r\n"
+	got := consoleLines(in, 2)
+	if len(got) != 2 || got[0] != "Booting" || got[1] != "pathos-guest: qiling: start" {
+		t.Fatalf("%q", got)
 	}
 }

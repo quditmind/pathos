@@ -90,10 +90,30 @@ func (c *REVMConfig) normalise() {
 	}
 }
 
-// vmTimeout bounds the sandbox run: pathos-revm's own VM deadline (boot,
-// each tool's run of the sample) plus the image check and teardown.
+// revmStartupSeconds mirrors proto.StartupSeconds of pathos-revm (its own
+// Go module, workers/rea-vm/revm): each tool's startup allowance before the
+// sample's time limit starts; 10 s teardown per tool and 15 s guest setup.
+func revmStartupSeconds(tool string) int {
+	switch tool {
+	case "qiling":
+		return 60
+	case "frida":
+		return 15
+	default:
+		return 5
+	}
+}
+
+// vmTimeout bounds the sandbox run: pathos-revm's own VM deadline (60 s
+// for boot and the result plus the guest's budget: setup and, per tool,
+// startup allowance, the sample's time limit and teardown) plus the image
+// check and teardown in the runner.
 func (c REVMConfig) vmTimeout() time.Duration {
-	return 3*time.Minute + time.Duration(c.SampleSeconds*len(c.Tools))*time.Second + 15*time.Second*time.Duration(len(c.Tools))
+	n := 15
+	for _, t := range c.Tools {
+		n += revmStartupSeconds(t) + c.SampleSeconds + 10
+	}
+	return 3*time.Minute + time.Duration(n)*time.Second
 }
 
 type revmTool struct {

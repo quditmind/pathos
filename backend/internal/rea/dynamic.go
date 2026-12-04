@@ -955,7 +955,7 @@ func (s *Service) storeDynamic(ctx context.Context, orgID, id uuid.UUID, staticI
 			status = "partial"
 		}
 	}
-	if g.Truncated || g.Error != "" || d.VM.Exit != "poweroff" {
+	if g.Truncated || g.Partial || g.Error != "" || d.VM.Exit != "poweroff" {
 		status = "partial"
 	}
 	flagged := 0

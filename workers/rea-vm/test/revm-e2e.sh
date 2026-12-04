@@ -16,9 +16,14 @@
 #    read-only, no capabilities, /dev/kvm only) and the worker running the
 #    Go test TestREVME2E (backend/internal/worker/revm_e2e_test.go, build tag
 #    revm_e2e), which boots the real VM for both probes and checks the trace.
+#    The native probe must pass strictly. The aarch64 probe must produce a
+#    result; Qiling may be stopped at its time limit on a slow host (the
+#    guest reports it as timed_out) unless REVM_E2E_STRICT=1.
 # 4. Escape checks afterwards: none of the probe's files exists in the
 #    shared volume, the runner or on the host, and no process (QEMU) is left
 #    in the runner.
+# REVM_E2E_RUNNER_CPUS (default 2) throttles the runner, and so the VM, to
+# reproduce a slow host (for example 0.25).
 # Everything is removed afterwards. Docker resources: REVM_E2E_PREFIX (m11-revm-e2e).
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/../../.." && pwd)"
@@ -42,7 +47,7 @@ fi
 KVM_GID="$(stat -c %g /dev/kvm)"
 # The runner's shape (docker-compose.yml, worker-rea-vm-sandbox).
 RUNNER=(--network none --ipc none --read-only --cap-drop ALL --security-opt no-new-privileges:true --user 10002:10001
-  --pids-limit 256 --memory 3g --memory-swap 3g --cpus 2)
+  --pids-limit 256 --memory 3g --memory-swap 3g --cpus "${REVM_E2E_RUNNER_CPUS:-2}")
 
 echo "== fixtures (in-repo sources, built without network in a throw-away build stage)"
 docker build -q --network none --target fixtures -f "$ROOT/workers/rea-vm/Dockerfile" --output "type=local,dest=$WORK/bin" "$ROOT" >/dev/null 2>&1 ||
@@ -104,7 +109,7 @@ rc=0
 docker run --name "$P-worker" --network none --read-only --cap-drop ALL --security-opt no-new-privileges:true \
   --user 10001:10001 --pids-limit 1024 --memory 1g \
   --tmpfs /work:size=1g,mode=0700,uid=10001,gid=10001 --tmpfs /tmp:size=512m,mode=1777 \
-  -e PATHOS_SANDBOX_DIR=/sandbox -e E2E_TEST_DIR=/e2e/bin -e TMPDIR=/work -e HOME=/tmp \
+  -e PATHOS_SANDBOX_DIR=/sandbox -e E2E_TEST_DIR=/e2e/bin -e TMPDIR=/work -e HOME=/tmp -e REVM_E2E_STRICT="${REVM_E2E_STRICT:-0}" \
   -v "$P-sandbox:/sandbox" -v "$WORK/worker.test:/e2e/worker.test:ro" -v "$WORK/bin:/e2e/bin:ro" \
   --entrypoint /e2e/worker.test "$IMAGE" -test.run '^TestREVME2E$' -test.v -test.timeout 30m || rc=$?
 

@@ -271,7 +271,7 @@ Only tools that are enabled **and** installed on the worker run. A started run i
 
 - `queued` or `running`. `stage` then shows the execution's progress.
 - `ready`.
-- `partial`: a tool failed or timed out, or the trace was cut at 20 000 events.
+- `partial`: a tool failed or timed out, the guest's run budget ran out (the tool that was running is `timed_out`, tools not reached are `skipped`, each with a note), or the trace was cut at 20 000 events.
 - `failed`, with `error_code`: `PTH-REA-1013`, `1014`, `1015`, `1004` (timeout), or `1005` (an invalid document, or a run that did not use KVM).
 
 ### Trace timeline

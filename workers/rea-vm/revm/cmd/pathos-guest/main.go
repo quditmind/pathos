@@ -71,19 +71,25 @@ func main() {
 		logf("must run as PID 1 of the analysis VM")
 		os.Exit(2)
 	}
+	// Keep PID 1's pages in RAM: under memory pressure in the sample's
+	// tools, the supervisor and the watchdog must still run on time.
+	if err := mlockall(); err != nil {
+		logf("mlockall: %v", err)
+	}
 	doc := proto.GuestDoc{Schema: proto.SchemaGuest, ImageVersion: imageVersion(), Runs: []proto.ToolRun{}, Events: []proto.Event{}}
-	err := run(&doc)
-	if err != nil {
-		doc.Error = err.Error()
-		logf("error: %v", err)
+	state.doc = &doc
+	state.finish(run(&doc))
+}
+
+// mlockall locks PID 1's current and future pages as they are touched
+// (MCL_ONFAULT: no up-front cost for the Go runtime's reservations).
+func mlockall() error {
+	const mclCurrent, mclFuture, mclOnfault = 1, 2, 4
+	_, _, e := syscall.Syscall(syscall.SYS_MLOCKALL, mclCurrent|mclFuture|mclOnfault, 0, 0)
+	if e != 0 {
+		return e
 	}
-	if werr := writeResult(&doc); werr != nil {
-		logf("cannot write the result: %v", werr)
-	}
-	syscall.Sync()
-	// QEMU runs with -no-reboot: a restart ends the VM.
-	_ = syscall.Reboot(syscall.LINUX_REBOOT_CMD_RESTART)
-	select {}
+	return nil
 }
 
 func imageVersion() string {
@@ -136,8 +142,18 @@ func run(doc *proto.GuestDoc) error {
 		return err
 	}
 	normalise(&cfg)
+	state.mu.Lock()
+	state.tools, state.budget = cfg.Tools, cfg.BudgetSeconds
+	state.mu.Unlock()
+	deadline := guestStart.Add(time.Duration(cfg.BudgetSeconds) * time.Second)
+	state.startWatchdog(deadline)
 	if err := setupRoot(); err != nil {
 		return err
+	}
+	if err := setupCgroup(); err != nil {
+		logf("memory cgroup: %v (the tools run without a memory limit)", err)
+	} else {
+		logf("memory limit of the analysed programs: %d MB", sampleMemMB)
 	}
 	sample := filepath.Join("/work", cfg.ArtifactName)
 	h := sha256.New()
@@ -153,35 +169,47 @@ func run(doc *proto.GuestDoc) error {
 	if err := copySample(newRoot + sample); err != nil {
 		return err
 	}
-	doc.ArtifactSHA = hex.EncodeToString(want[:])
 	if err := netSetup(cfg); err != nil {
 		logf("network setup: %v", err)
 	}
-	doc.Sample = describe(pristine)
-	native := doc.Sample.Arch == nativeArch()
-	var out tail
+	smp := describe(pristine)
+	native := smp.Arch == nativeArch()
+	out := &tail{}
+	// From here on the watchdog may write the document: change it under the lock.
+	state.mu.Lock()
+	doc.ArtifactSHA = hex.EncodeToString(want[:])
+	doc.Sample = smp
+	state.out = out
+	state.mu.Unlock()
 	for _, tool := range cfg.Tools {
 		logf("%s: start", tool)
 		var tr proto.ToolRun
 		var evs []proto.Event
 		var trunc bool
-		switch tool {
-		case proto.ToolStrace:
+		// What is left of the budget, keeping a reserve to write the result.
+		tcfg := cfg
+		secs, ok := toolSeconds(tool, cfg.SampleSeconds, time.Until(deadline)-resultReserve)
+		tcfg.SampleSeconds = secs
+		state.setCurrent(tool)
+		switch {
+		case !ok:
+			tr = proto.ToolRun{Tool: tool, Status: "skipped", Note: fmt.Sprintf("not run: too little of the guest's run budget (%d s) left", cfg.BudgetSeconds)}
+		case tool == proto.ToolStrace:
 			if doc.Sample.Format == "elf" && !native {
 				tr = proto.ToolRun{Tool: tool, Status: "skipped", Note: "not a native " + nativeArch() + " binary (Qiling emulates it)"}
 				break
 			}
-			tr, evs, trunc = runStrace(cfg, sample, &out)
-		case proto.ToolFrida:
+			tr, evs, trunc = runStrace(tcfg, sample, out)
+		case tool == proto.ToolFrida:
 			switch {
 			case doc.Sample.Format != "elf" || !native:
 				tr = proto.ToolRun{Tool: tool, Status: "skipped", Note: "Frida hooks native ELF programs only"}
 			case doc.Sample.Linkage != "dynamic":
 				tr = proto.ToolRun{Tool: tool, Status: "skipped", Note: "statically linked: no library calls to hook (strace covers system calls)"}
 			default:
-				tr, evs, trunc = runHooked(cfg, tool, []string{fridaPath, "-f", sample, "-s", fridaHooks}, &out)
+				tr, evs, trunc = runHooked(tcfg, tool, []string{fridaPath, "-f", sample, "-s", fridaHooks}, out)
 			}
-		case proto.ToolQiling:
+		case tool == proto.ToolQiling:
 			switch {
 			case doc.Sample.Format != "elf":
 				tr = proto.ToolRun{Tool: tool, Status: "skipped", Note: "Qiling runs ELF programs only in this image"}
@@ -192,14 +220,16 @@ func run(doc *proto.GuestDoc) error {
 			case doc.Sample.Linkage != "static":
 				tr = proto.ToolRun{Tool: tool, Status: "skipped", Note: "dynamically linked foreign binaries need that architecture's libraries (not in the image)"}
 			default:
-				tr, evs, trunc = runHooked(cfg, tool, []string{"/usr/local/bin/python3", "-I", qilingPy, sample, filepath.Join(qilingRoot, doc.Sample.Arch),
-					strconv.Itoa(cfg.SampleSeconds)}, &out)
+				tr, evs, trunc = runHooked(tcfg, tool, []string{"/usr/local/bin/python3", "-I", qilingPy, sample, filepath.Join(qilingRoot, doc.Sample.Arch),
+					strconv.Itoa(tcfg.SampleSeconds)}, out)
 			}
 		}
 		if tr.Tool == "" {
+			state.setCurrent("")
 			continue
 		}
 		logf("%s: %s (%d events, %d ms) %s", tool, tr.Status, len(evs), tr.DurationMS, tr.Note)
+		state.mu.Lock()
 		for _, e := range evs {
 			if len(doc.Events) >= cfg.MaxEvents {
 				trunc = true
@@ -211,12 +241,16 @@ func run(doc *proto.GuestDoc) error {
 		doc.Truncated = doc.Truncated || trunc
 		tr.Events = len(evs)
 		doc.Runs = append(doc.Runs, tr)
+		state.current = ""
+		state.mu.Unlock()
 		// The next tool starts from a fresh work directory and /tmp.
 		if err := resetWork(sample); err != nil {
 			return err
 		}
 	}
+	state.mu.Lock()
 	doc.Output = out.String()
+	state.mu.Unlock()
 	return nil
 }
 
@@ -238,6 +272,11 @@ func normalise(c *proto.GuestConfig) {
 	if c.MaxEvents <= 0 || c.MaxEvents > 50000 {
 		c.MaxEvents = 20000
 	}
+	defer func() {
+		if b := proto.GuestBudgetSeconds(c.SampleSeconds, c.Tools); c.BudgetSeconds <= 0 || c.BudgetSeconds > b {
+			c.BudgetSeconds = b
+		}
+	}()
 	if !regexp.MustCompile(`^[A-Za-z0-9._-]{1,120}$`).MatchString(c.ArtifactName) || strings.HasPrefix(c.ArtifactName, ".") {
 		c.ArtifactName = "sample.bin"
 	}
@@ -482,10 +521,6 @@ func sampleEnv(cfg proto.GuestConfig) []string {
 // finished, if set, reports that the sample is done although cmd still
 // runs (a hooking tool that stays attached after its target exited); it is
 // polled and, once true twice in a row, cmd is stopped as finished.
-func supervise(cmd *exec.Cmd, seconds int, finished func() bool) (exit int, timedOut bool, err error) {
-	return superviseHook(cmd, seconds, finished, nil)
-}
-
 // runningList names the sample user's processes still alive (for the note
 // of a run that hit the time limit).
 func runningList() string {
@@ -519,66 +554,6 @@ func runningList() string {
 	return "; still running: " + strings.Join(names, ", ")
 }
 
-func superviseHook(cmd *exec.Cmd, seconds int, finished func() bool, onTimeout func()) (exit int, timedOut bool, err error) {
-	if err := cmd.Start(); err != nil {
-		return -1, false, err
-	}
-	done := make(chan error, 1)
-	go func() { done <- cmd.Wait() }()
-	timer := time.NewTimer(time.Duration(seconds) * time.Second)
-	defer timer.Stop()
-	tick := time.NewTicker(250 * time.Millisecond)
-	defer tick.Stop()
-	var werr error
-	idle := 0
-wait:
-	for {
-		select {
-		case werr = <-done:
-			break wait
-		case <-tick.C:
-			if finished == nil {
-				continue
-			}
-			if finished() {
-				idle++
-			} else {
-				idle = 0
-			}
-			if idle >= 2 {
-				killSample()
-				_ = cmd.Process.Kill()
-				<-done
-				killSample()
-				return 0, false, nil
-			}
-		case <-timer.C:
-			timedOut = true
-			if onTimeout != nil {
-				onTimeout()
-			}
-			break wait
-		}
-	}
-	if timedOut {
-		for {
-			killSample()
-			_ = cmd.Process.Kill()
-			select {
-			case werr = <-done:
-			case <-time.After(200 * time.Millisecond):
-				continue
-			}
-			break
-		}
-	}
-	killSample()
-	if cmd.ProcessState != nil {
-		return cmd.ProcessState.ExitCode(), timedOut, nil
-	}
-	return -1, timedOut, werr
-}
-
 // alive reports whether pid exists and is not a zombie.
 func alive(pid int) bool {
 	stat, err := os.ReadFile("/proc/" + strconv.Itoa(pid) + "/stat")
@@ -589,9 +564,10 @@ func alive(pid int) bool {
 	return i <= 0 || i+2 >= len(stat) || (stat[i+2] != 'Z' && stat[i+2] != 'X')
 }
 
-// killSample kills every process of the sample's UID (repeatedly, so a
-// forking sample cannot outrun it).
-func killSample() {
+// killSampleProcs kills every process of the sample's UID (repeatedly, so
+// a forking sample cannot outrun it).
+func killSampleProcs() {
+	killCgroup()
 	for round := 0; round < 50; round++ {
 		found := false
 		ents, _ := os.ReadDir("/proc")
@@ -634,19 +610,21 @@ func runStrace(cfg proto.GuestConfig, sample string, out *tail) (proto.ToolRun, 
 	cmd.Dir = "/work"
 	cmd.Env = sampleEnv(cfg)
 	cmd.Stdout, cmd.Stderr = out, out
-	cmd.SysProcAttr = &syscall.SysProcAttr{Chroot: newRoot, Setsid: true}
-	code, timedOut, err := supervise(cmd, cfg.SampleSeconds, nil)
+	cmd.SysProcAttr = inCgroup(&syscall.SysProcAttr{Chroot: newRoot, Setsid: true})
+	oom := oomKills()
+	res, err := supervise(cmd, limits{startup: proto.StartupSeconds(proto.ToolStrace), seconds: cfg.SampleSeconds}, nil, nil)
 	tr.DurationMS = time.Since(start).Milliseconds()
-	tr.ExitCode = code
+	tr.ExitCode = res.exit
 	switch {
 	case err != nil:
 		tr.Status, tr.Note = "failed", err.Error()
 		return tr, nil, false
-	case timedOut:
-		tr.Status, tr.Note = "timed_out", fmt.Sprintf("stopped after %d s (the sample's time limit)", cfg.SampleSeconds)
+	case res.timedOut:
+		tr.Status, tr.Note = "timed_out", fmt.Sprintf("stopped after %d s (the sample's time limit)%s", cfg.SampleSeconds, stuckNote(res))
 	default:
 		tr.Status = "ok"
 	}
+	tr.Note = strings.TrimPrefix(tr.Note+oomNote(oom), "; ")
 	f, err := os.Open(newRoot + logPath) // #nosec G304 -- fixed path
 	if err != nil {
 		tr.Status, tr.Note = "failed", "no trace: "+err.Error()
@@ -657,7 +635,17 @@ func runStrace(cfg proto.GuestConfig, sample string, out *tail) (proto.ToolRun, 
 	return tr, evs, trunc
 }
 
-var evtPrefix = []byte("PATHOS_EVT ")
+var (
+	evtPrefix = []byte("PATHOS_EVT ")
+	readyLine = []byte("PATHOS_READY")
+)
+
+func stuckNote(r superviseResult) string {
+	if r.stuck {
+		return fmt.Sprintf("; the tool did not exit within %d s of being killed", proto.ToolTeardownSeconds)
+	}
+	return ""
+}
 
 // runHooked runs a hook-based tool (Frida, Qiling) as the sample's user;
 // the tool prints one "PATHOS_EVT {json}" line per observed call, anything
@@ -668,11 +656,16 @@ func runHooked(cfg proto.GuestConfig, tool string, argv []string, out *tail) (pr
 	cmd := exec.Command(argv[0], argv[1:]...) // #nosec G204 -- fixed tool paths
 	cmd.Dir = "/work"
 	cmd.Env = sampleEnv(cfg)
-	cmd.SysProcAttr = &syscall.SysProcAttr{Chroot: newRoot, Setsid: true, Credential: &syscall.Credential{Uid: sampleUID, Gid: sampleGID}}
+	cmd.SysProcAttr = inCgroup(&syscall.SysProcAttr{Chroot: newRoot, Setsid: true, Credential: &syscall.Credential{Uid: sampleUID, Gid: sampleGID}})
+	oom := oomKills()
 	pr, pw := io.Pipe()
 	cmd.Stdout, cmd.Stderr = pw, out
 	var evs []proto.Event
 	trunc := false
+	// Qiling prints PATHOS_READY when the emulator is loaded and about to
+	// run the sample: its startup (Python imports) has its own allowance.
+	var ready atomic.Bool
+	var readyAt atomic.Int64 // ms after start
 	// The sample's PID as the hooks report it (Frida: Process.id).
 	var samplePID atomic.Int64
 	var wg sync.WaitGroup
@@ -683,6 +676,11 @@ func runHooked(cfg proto.GuestConfig, tool string, argv []string, out *tail) (pr
 		sc.Buffer(make([]byte, 64<<10), 1<<20)
 		for sc.Scan() {
 			line := sc.Bytes()
+			if bytes.Equal(bytes.TrimSpace(line), readyLine) {
+				readyAt.Store(time.Since(start).Milliseconds())
+				ready.Store(true)
+				continue
+			}
 			i := bytes.Index(line, evtPrefix)
 			if i < 0 {
 				_, _ = out.Write(append(line, '\n'))
@@ -719,23 +717,34 @@ func runHooked(cfg proto.GuestConfig, tool string, argv []string, out *tail) (pr
 			return pid > 0 && !alive(int(pid))
 		}
 	}
+	lim := limits{startup: proto.StartupSeconds(tool), seconds: cfg.SampleSeconds}
+	if tool == proto.ToolQiling {
+		lim.ready = ready.Load
+	}
 	var left string
 	onTimeout := func() { left = runningList() }
-	code, timedOut, err := superviseHook(cmd, cfg.SampleSeconds, finished, onTimeout)
+	res, err := supervise(cmd, lim, finished, onTimeout)
+	// Ends the reader even if a stuck process still holds the pipe.
 	_ = pw.Close()
 	wg.Wait()
 	tr.DurationMS = time.Since(start).Milliseconds()
-	tr.ExitCode = code
+	tr.ExitCode = res.exit
 	switch {
 	case err != nil:
 		tr.Status, tr.Note = "failed", err.Error()
-	case timedOut:
-		tr.Status, tr.Note = "timed_out", fmt.Sprintf("stopped after %d s (the sample's time limit)%s", cfg.SampleSeconds, left)
-	case len(evs) == 0 && code != 0:
-		tr.Status, tr.Note = "failed", fmt.Sprintf("%s exited with %d and reported no calls", tool, code)
+	case res.notStarted:
+		tr.Status, tr.Note = "timed_out", fmt.Sprintf("%s did not start the sample within its %d s startup allowance%s%s", tool, lim.startup, left, stuckNote(res))
+	case res.timedOut:
+		tr.Status, tr.Note = "timed_out", fmt.Sprintf("stopped after %d s (the sample's time limit)%s%s", cfg.SampleSeconds, left, stuckNote(res))
+	case len(evs) == 0 && res.exit != 0:
+		tr.Status, tr.Note = "failed", fmt.Sprintf("%s exited with %d and reported no calls", tool, res.exit)
 	default:
 		tr.Status = "ok"
 	}
+	if ms := readyAt.Load(); ms > 0 {
+		tr.Note += fmt.Sprintf("; the emulator started in %.1f s", float64(ms)/1000)
+	}
+	tr.Note = strings.TrimPrefix(tr.Note+oomNote(oom), "; ")
 	return tr, evs, trunc
 }
 

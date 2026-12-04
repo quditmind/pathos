@@ -76,8 +76,11 @@ type DynGuest struct {
 	Runs         []DynToolRun `json:"runs"`
 	Events       []DynEvent   `json:"events"`
 	Truncated    bool         `json:"truncated"`
-	Output       string       `json:"output"`
-	Error        string       `json:"error"`
+	// Partial: the guest's run budget ran out; the runs say which tool
+	// was cut short.
+	Partial bool   `json:"partial"`
+	Output  string `json:"output"`
+	Error   string `json:"error"`
 }
 
 // DynSample describes the executed artifact.

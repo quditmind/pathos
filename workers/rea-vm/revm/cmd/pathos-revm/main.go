@@ -57,7 +57,9 @@ const (
 	kvmPath         = "/dev/kvm"
 	selfPath        = "/opt/pathos/revm/bin/pathos-revm"
 	resultDiskSize  = 64 << 20
-	bootMargin      = 90 * time.Second
+	// bootMargin covers QEMU start, the guest kernel's boot and the
+	// result write after the guest's own budget (proto.GuestBudgetSeconds).
+	bootMargin = 60 * time.Second
 	// The egress relay's address inside the VM (QEMU user networking).
 	guestProxy = "10.0.2.100:3128"
 )
@@ -247,10 +249,16 @@ func (c *RunConfig) normalise() error {
 	return nil
 }
 
-// deadline is the VM's whole wall time: boot, each tool's run of the
-// sample, writing the result.
+// guestBudget is the guest's own run time (it writes a partial result at
+// its end); deadline the VM's whole wall time: boot, the guest's budget,
+// writing the result. The guest enforces its budget itself, so the
+// launcher's deadline only ends a guest that stopped working.
+func (c RunConfig) guestBudget() int {
+	return proto.GuestBudgetSeconds(c.SampleSeconds, c.Tools)
+}
+
 func (c RunConfig) deadline() time.Duration {
-	return bootMargin + time.Duration(c.SampleSeconds*len(c.Tools))*time.Second + 15*time.Second*time.Duration(len(c.Tools))
+	return bootMargin + time.Duration(c.guestBudget())*time.Second
 }
 
 func fileSHA256(path string) (string, error) {
@@ -374,6 +382,11 @@ func runCmd(cfgPath, artifact, output, tmp string) int {
 	}
 	fmt.Fprintf(os.Stderr, "pathos-revm: VM %s after %d ms (guest image %s)\n", doc.VM.Exit, doc.VM.DurationMS, m.Version)
 	if doc.Guest == nil {
+		// The console's last lines show where the guest stopped (the job
+		// log keeps them; the PTH line stays last).
+		for _, l := range consoleLines(doc.VM.ConsoleTail, 25) {
+			fmt.Fprintln(os.Stderr, "pathos-revm: console: "+l)
+		}
 		return fail(exitVM, "PTH-REA-1015", "the VM produced no result ("+doc.VM.Exit+"): "+doc.GuestError)
 	}
 	return 0
@@ -392,8 +405,8 @@ func writeInputDisk(path, artifact string, size int64, cfg RunConfig) error {
 	var sum [32]byte
 	b, _ := hex.DecodeString(cfg.ArtifactSHA256)
 	copy(sum[:], b)
-	gc := proto.GuestConfig{ArtifactName: cfg.ArtifactName, SampleSeconds: cfg.SampleSeconds, Tools: cfg.Tools, MaxEvents: cfg.MaxEvents,
-		Egress: cfg.Egress}
+	gc := proto.GuestConfig{ArtifactName: cfg.ArtifactName, SampleSeconds: cfg.SampleSeconds, BudgetSeconds: cfg.guestBudget(),
+		Tools: cfg.Tools, MaxEvents: cfg.MaxEvents, Egress: cfg.Egress}
 	if cfg.Egress {
 		gc.EgressProxy = guestProxy
 	}
@@ -435,7 +448,7 @@ func qemuArgs(cfg RunConfig, kernel, rootfs, input, result string) []string {
 		"-nodefaults", "-no-user-config", "-nographic", "-no-reboot",
 		"-serial", "stdio",
 		"-kernel", kernel,
-		"-append", "console=ttyS0 root=/dev/vda ro rootfstype=ext4 init=/sbin/pathos-guest panic=-1 reboot=t quiet loglevel=3 rootwait",
+		"-append", "console=ttyS0 root=/dev/vda ro rootfstype=ext4 init=/sbin/pathos-guest panic=-1 reboot=t quiet loglevel=4 rootwait",
 		"-drive", "id=root,file=" + rootfs + ",format=raw,if=none,readonly=on",
 		"-device", "virtio-blk-device,drive=root,serial=" + proto.SerialRoot,
 		"-drive", "id=input,file=" + input + ",format=raw,if=none,readonly=on",
@@ -461,6 +474,29 @@ func qemuVersion() string {
 	line, _, _ := strings.Cut(string(out), "\n")
 	return strings.TrimSpace(strings.TrimPrefix(line, "QEMU emulator version "))
 }
+
+// consoleLines returns the last n non-empty console lines, without
+// terminal control sequences.
+func consoleLines(s string, n int) []string {
+	var out []string
+	for _, l := range strings.Split(ansiRe.ReplaceAllString(s, ""), "\n") {
+		l = strings.TrimSpace(strings.Map(func(r rune) rune {
+			if r < 0x20 && r != '\t' {
+				return -1
+			}
+			return r
+		}, l))
+		if l != "" {
+			out = append(out, l)
+		}
+	}
+	if len(out) > n {
+		out = out[len(out)-n:]
+	}
+	return out
+}
+
+var ansiRe = regexp.MustCompile(`\x1b(\[[0-9;?]*[A-Za-z]|c)`)
 
 // ring keeps the last 8 KiB written (the VM console).
 type ring struct {

@@ -7,6 +7,10 @@ throwaway VM as the sample's unprivileged user; file system calls of the
 emulated program resolve inside an empty per-architecture root directory.
 
 usage: run.py SAMPLE ROOTFS SECONDS
+
+Prints "PATHOS_READY" once the emulator is loaded, just before the sample
+runs: the guest gives the startup (Python imports, loading the program) its
+own allowance and the sample its full time limit from that line on.
 """
 
 import json
@@ -159,6 +163,10 @@ def main():
             ql.os.set_syscall(name, cb, QL_INTERCEPT.EXIT)
         except Exception:  # noqa: BLE001 - not a syscall of this architecture
             pass
+    # Loaded: the guest's time limit for the sample starts now (the imports
+    # and loading above have their own startup allowance).
+    sys.stdout.write("PATHOS_READY\n")
+    sys.stdout.flush()
     ql.run(timeout=seconds * 1_000_000)
 
 
