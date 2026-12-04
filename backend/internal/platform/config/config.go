@@ -12,6 +12,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"governedcode/internal/platform/envcompat"
 )
 
 // Role selects which subsystems a governedcode process runs.
@@ -186,6 +188,15 @@ func LoadFrom(getenv func(string) string) (*Config, error) {
 		return d
 	}
 
+	// Defaults that changed with the rename keep their PATHOS 3.x values when
+	// the configuration still uses PATHOS_* variables (an installation not
+	// yet moved to the new names: its Keycloak realm, clients and groups
+	// keep the old names, see docs/UPGRADING-4.0.md).
+	realm, webClient, groupPrefix := "governedcode", "governedcode-web", "/governedcode/"
+	if envcompat.Legacy(getenv) {
+		realm, webClient, groupPrefix = "pathos", "pathos-web", "/pathos/"
+	}
+
 	c := &Config{
 		Env:                     get("GOVERNED_CODE_ENV", "production"),
 		Role:                    Role(get("GOVERNED_CODE_ROLE", string(RoleAPI))),
@@ -216,16 +227,16 @@ func LoadFrom(getenv func(string) string) (*Config, error) {
 		BootstrapAdminEmail:     strings.ToLower(get("GOVERNED_CODE_BOOTSTRAP_ADMIN_EMAIL", "")),
 		InstallationAdminEmail:  strings.ToLower(get("GOVERNED_CODE_INSTALLATION_ADMIN_EMAIL", "")),
 		OrgClaim:                get("GOVERNED_CODE_OIDC_ORGANIZATION_CLAIM", "groups"),
-		OrgGroupPrefix:          get("GOVERNED_CODE_OIDC_ORGANIZATION_PREFIX", "/governedcode/"),
+		OrgGroupPrefix:          get("GOVERNED_CODE_OIDC_ORGANIZATION_PREFIX", groupPrefix),
 		OIDC: OIDCConfig{
 			Issuer:                  get("GOVERNED_CODE_OIDC_ISSUER", ""),
 			DiscoveryURL:            get("GOVERNED_CODE_OIDC_DISCOVERY_URL", ""),
-			ClientID:                get("GOVERNED_CODE_OIDC_CLIENT_ID", "governedcode-web"),
+			ClientID:                get("GOVERNED_CODE_OIDC_CLIENT_ID", webClient),
 			ClientSecret:            get("GOVERNED_CODE_OIDC_CLIENT_SECRET", ""),
 			ProvisionerClientID:     get("GOVERNED_CODE_KEYCLOAK_PROVISIONER_CLIENT_ID", ""),
 			ProvisionerClientSecret: get("GOVERNED_CODE_KEYCLOAK_PROVISIONER_CLIENT_SECRET", ""),
 			AdminBaseURL:            get("GOVERNED_CODE_KEYCLOAK_ADMIN_URL", ""),
-			Realm:                   get("GOVERNED_CODE_KEYCLOAK_REALM", "governedcode"),
+			Realm:                   get("GOVERNED_CODE_KEYCLOAK_REALM", realm),
 		},
 	}
 	if c.OIDC.DiscoveryURL == "" {

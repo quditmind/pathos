@@ -14,6 +14,7 @@ import (
 	"net/http"
 	"slices"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/google/uuid"
@@ -43,6 +44,33 @@ type Service struct {
 // scanners recognise leaked ones).
 const TokenPrefix = "governedcode_pat_"
 
+// LegacyTokenPrefix is the prefix of tokens created by PATHOS 3.x. They are
+// still accepted (validated exactly like new tokens) and listed as
+// legacy_prefix so their owners rotate them (GC-PLAT-1402).
+const LegacyTokenPrefix = "pathos_pat_"
+
+// HasTokenPrefix reports whether tok looks like a personal access token,
+// new or legacy prefix.
+func HasTokenPrefix(tok string) bool {
+	return strings.HasPrefix(tok, TokenPrefix) || strings.HasPrefix(tok, LegacyTokenPrefix)
+}
+
+// legacyLogged remembers the legacy tokens already reported, so the
+// deprecation notice is logged once per token and process.
+var legacyLogged sync.Map
+
+// NoteLegacyToken logs GC-PLAT-1402 the first time a legacy-prefix token is
+// used in this process.
+func NoteLegacyToken(log *slog.Logger, tok string, tokenID uuid.UUID) {
+	if !strings.HasPrefix(tok, LegacyTokenPrefix) || log == nil {
+		return
+	}
+	if _, seen := legacyLogged.LoadOrStore(tokenID, true); seen {
+		return
+	}
+	log.Info("API token with the PATHOS 3.x prefix used; rotate it", "error_code", "GC-PLAT-1402", "token_id", tokenID)
+}
+
 // ScopeMCP allows use of the MCP endpoint only.
 const ScopeMCP = "mcp"
 
@@ -56,6 +84,7 @@ func (s *Service) Register(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/v1/me/tokens", s.listTokens)
 	mux.HandleFunc("POST /api/v1/me/tokens", s.createToken)
 	mux.HandleFunc("DELETE /api/v1/me/tokens/{id}", s.revokeToken)
+	mux.HandleFunc("POST /api/v1/me/tokens/{id}/rotate", s.rotateToken)
 	s.registerRegistry(mux)
 }
 
@@ -69,6 +98,9 @@ type Token struct {
 	LastUsedAt *time.Time `json:"last_used_at"`
 	RevokedAt  *time.Time `json:"revoked_at"`
 	CreatedAt  time.Time  `json:"created_at"`
+	// LegacyPrefix: created by PATHOS 3.x (pathos_pat_); still valid, but
+	// should be rotated (GC-PLAT-1402).
+	LegacyPrefix bool `json:"legacy_prefix"`
 }
 
 func (s *Service) listTokens(w http.ResponseWriter, r *http.Request) {
@@ -79,7 +111,12 @@ func (s *Service) listTokens(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, r, s.Log, err)
 		return
 	}
-	out, err := pgx.CollectRows(rows, pgx.RowToStructByPos[Token])
+	out, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (Token, error) {
+		var t Token
+		err := row.Scan(&t.ID, &t.Name, &t.Prefix, &t.Scopes, &t.ExpiresAt, &t.LastUsedAt, &t.RevokedAt, &t.CreatedAt)
+		t.LegacyPrefix = strings.HasPrefix(t.Prefix, LegacyTokenPrefix)
+		return t, err
+	})
 	if err != nil {
 		httpx.WriteError(w, r, s.Log, err)
 		return
@@ -141,12 +178,14 @@ func (s *Service) createToken(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, r, s.Log, httpx.Conflict("at most 10 active tokens per user; revoke one first"))
 		return
 	}
-	raw := make([]byte, 32)
-	_, _ = rand.Read(raw)
-	secret := TokenPrefix + base64.RawURLEncoding.EncodeToString(raw)
+	secret, err := newTokenSecret()
+	if err != nil {
+		httpx.WriteError(w, r, s.Log, err)
+		return
+	}
 	t := Token{ID: uuid.Must(uuid.NewV7()), Name: req.Name, Prefix: secret[:len(TokenPrefix)+6], Scopes: req.Scopes,
 		ExpiresAt: time.Now().Add(time.Duration(req.Days) * 24 * time.Hour), CreatedAt: time.Now()}
-	err := db.InTx(ctx, s.DB, func(tx pgx.Tx) error {
+	err = db.InTx(ctx, s.DB, func(tx pgx.Tx) error {
 		if _, err := tx.Exec(ctx, `INSERT INTO api_tokens (id, organization_id, user_id, name, prefix, token_sha256, scopes, expires_at)
 			VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`, t.ID, p.OrganizationID, p.UserID, t.Name, t.Prefix, hashToken(secret), t.Scopes, t.ExpiresAt); err != nil {
 			return err
@@ -187,6 +226,58 @@ func (s *Service) revokeToken(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
+// rotateToken replaces an active token with a new one (new secret, current
+// prefix) with the same name, scopes and expiry, and revokes the old one in
+// the same transaction. Used to move PATHOS 3.x tokens to the new prefix.
+func (s *Service) rotateToken(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+	p := s.Principal(ctx)
+	id, err := uuid.Parse(r.PathValue("id"))
+	if err != nil {
+		httpx.WriteError(w, r, s.Log, httpx.ErrNotFound)
+		return
+	}
+	secret, err := newTokenSecret()
+	if err != nil {
+		httpx.WriteError(w, r, s.Log, err)
+		return
+	}
+	var t Token
+	var oldPrefix string
+	err = db.InTx(ctx, s.DB, func(tx pgx.Tx) error {
+		err := tx.QueryRow(ctx, `UPDATE api_tokens SET revoked_at = now()
+			WHERE id = $1 AND user_id = $2 AND revoked_at IS NULL AND expires_at > now()
+			RETURNING name, prefix, scopes, expires_at`, id, p.UserID).Scan(&t.Name, &oldPrefix, &t.Scopes, &t.ExpiresAt)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return httpx.ErrNotFound
+		}
+		if err != nil {
+			return err
+		}
+		t.ID, t.Prefix, t.CreatedAt = uuid.Must(uuid.NewV7()), secret[:len(TokenPrefix)+6], time.Now()
+		if _, err := tx.Exec(ctx, `INSERT INTO api_tokens (id, organization_id, user_id, name, prefix, token_sha256, scopes, expires_at)
+			VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`, t.ID, p.OrganizationID, p.UserID, t.Name, t.Prefix, hashToken(secret), t.Scopes, t.ExpiresAt); err != nil {
+			return err
+		}
+		return audit.Write(ctx, tx, audit.Entry{OrganizationID: p.OrganizationID, ActorID: &p.UserID, ActorEmail: p.Email,
+			Action: "api_token.rotate", TargetType: "api_token", TargetID: t.ID.String(),
+			Metadata: map[string]any{"name": t.Name, "replaces": id.String(), "legacy_prefix": strings.HasPrefix(oldPrefix, LegacyTokenPrefix)}})
+	})
+	if err != nil {
+		httpx.WriteError(w, r, s.Log, err)
+		return
+	}
+	httpx.WriteJSON(w, http.StatusCreated, map[string]any{"token": t, "secret": secret, "replaces": id, "mcp_url": s.PublicURL + "/mcp", "api_url": s.PublicURL + "/api/v1"})
+}
+
+func newTokenSecret() (string, error) {
+	raw := make([]byte, 32)
+	if _, err := rand.Read(raw); err != nil {
+		return "", err
+	}
+	return TokenPrefix + base64.RawURLEncoding.EncodeToString(raw), nil
+}
+
 var errBadToken = errors.New("invalid, expired or revoked token")
 
 // authenticate resolves a bearer token to a principal. The user's current
@@ -195,7 +286,7 @@ var errBadToken = errors.New("invalid, expired or revoked token")
 func (s *Service) authenticate(ctx context.Context, header string) (*authz.Principal, uuid.UUID, error) {
 	tok, ok := strings.CutPrefix(header, "Bearer ")
 	tok = strings.TrimSpace(tok)
-	if !ok || !strings.HasPrefix(tok, TokenPrefix) || len(tok) > 200 {
+	if !ok || !HasTokenPrefix(tok) || len(tok) > 200 {
 		return nil, uuid.Nil, errBadToken
 	}
 	var tokenID, userID, orgID uuid.UUID
@@ -210,6 +301,7 @@ func (s *Service) authenticate(ctx context.Context, header string) (*authz.Princ
 	if err != nil || orgStatus != "active" {
 		return nil, uuid.Nil, errBadToken
 	}
+	NoteLegacyToken(s.Log, tok, tokenID)
 	ctx = tenant.WithOrg(ctx, orgID)
 	u, err := identity.GetUser(ctx, s.DB, orgID, userID)
 	if err != nil || u.Status != identity.StatusActive {

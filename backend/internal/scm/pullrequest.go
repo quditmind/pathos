@@ -21,6 +21,10 @@ import (
 // FixBranchPrefix prefixes every branch Governed Code creates.
 const FixBranchPrefix = "governedcode/fix/"
 
+// LegacyFixBranchPrefix prefixed the branches PATHOS 3.x created. Fix pull
+// requests opened before the upgrade can still be updated.
+const LegacyFixBranchPrefix = "pathos/fix/"
+
 // Limits for one change set.
 const (
 	MaxChangeFiles     = 20
@@ -78,7 +82,11 @@ type PullRequestWriter interface {
 // ValidFixBranch reports whether b is a branch Governed Code may write to: under
 // FixBranchPrefix and a valid git ref name.
 func ValidFixBranch(b string) bool {
-	if !strings.HasPrefix(b, FixBranchPrefix) || len(b) > 200 || len(b) == len(FixBranchPrefix) {
+	prefix := FixBranchPrefix
+	if strings.HasPrefix(b, LegacyFixBranchPrefix) {
+		prefix = LegacyFixBranchPrefix
+	}
+	if !strings.HasPrefix(b, prefix) || len(b) > 200 || len(b) == len(prefix) {
 		return false
 	}
 	if strings.Contains(b, "..") || strings.Contains(b, "//") || strings.Contains(b, "@{") ||

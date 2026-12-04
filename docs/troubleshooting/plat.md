@@ -4,7 +4,7 @@ section: troubleshooting
 order: 101
 version: "1.0"
 updated: 2026-11-20
-summary: Database, queue, object storage, uploads, request handling and the generic API errors (27 codes, GC-PLAT-*)
+summary: Database, queue, object storage, uploads, request handling and the generic API errors (32 codes, GC-PLAT-*)
 ---
 
 # Troubleshooting: Platform
@@ -44,6 +44,11 @@ Database, queue, object storage, uploads, request handling and the generic API e
 | [GC-PLAT-1015](#GC-PLAT-1015) | Source store rewrap stopped | warning |
 | [GC-PLAT-1016](#GC-PLAT-1016) | Aggregate page busy | warning |
 | [GC-PLAT-1017](#GC-PLAT-1017) | Aggregate query took too long | warning |
+| [GC-PLAT-1401](#GC-PLAT-1401) | Deprecated PATHOS_* settings in use | warning |
+| [GC-PLAT-1402](#GC-PLAT-1402) | API token with the PATHOS 3.x prefix | info |
+| [GC-PLAT-1403](#GC-PLAT-1403) | Re-encryption of PATHOS 3.x data did not finish | warning |
+| [GC-PLAT-1404](#GC-PLAT-1404) | 4.0 database upgrade step failed | critical |
+| [GC-PLAT-1405](#GC-PLAT-1405) | 4.0 database upgrade needs the PostgreSQL superuser | error |
 
 <a id="GC-PLAT-0001"></a>
 
@@ -952,4 +957,171 @@ Database, queue, object storage, uploads, request handling and the generic API e
 **Verify**
 
 1. The page loads within the timeout.
+
+
+<a id="GC-PLAT-1401"></a>
+
+## GC-PLAT-1401: Deprecated PATHOS_* settings in use
+
+| | |
+|---|---|
+| Severity | warning |
+| Category | configuration |
+| HTTP status | none (background work and logs) |
+| AI help | not offered |
+| Raised in | internal/platform/envcompat |
+
+**What it means.** The process was configured with PATHOS_* environment variables. Governed Code reads them as aliases of the GOVERNED_CODE_* names; when both are set, the new name wins.
+
+**Confirmed cause.** At least one PATHOS_* variable was found in the environment. Confirmed automatically when this code is raised.
+
+**Probable causes**
+
+1. An installation upgraded from PATHOS 3.x without deploy/scripts/upgrade.sh (which renames the variables in .env)
+2. Kubernetes or systemd configuration written for PATHOS 3.x
+3. A CI pipeline that sets PATHOS_URL or PATHOS_TOKEN for the CLI
+
+**Impact.** None yet: the values are used. The aliases will be removed in a later major release.
+
+**How to fix**
+
+1. Rename every PATHOS_<NAME> variable to GOVERNED_CODE_<NAME> (deploy/scripts/upgrade.sh does it for .env, keeping a backup).
+2. Remove the old variable once the new one is set.
+
+**Verify**
+
+1. Restart the service; the log no longer shows GC-PLAT-1401.
+
+
+<a id="GC-PLAT-1402"></a>
+
+## GC-PLAT-1402: API token with the PATHOS 3.x prefix
+
+| | |
+|---|---|
+| Severity | info |
+| Category | authentication |
+| HTTP status | none (background work and logs) |
+| AI help | not offered |
+| Raised in | internal/auth (token lookup) |
+
+**What it means.** A REST API token created before 4.0 (prefix pathos_pat_) was used. It is still accepted and validated exactly like a new token.
+
+**Confirmed cause.** A request authenticated with a pathos_pat_ token. Confirmed automatically when this code is raised.
+
+**Probable causes**
+
+1. A CI pipeline, IDE plugin or script still uses a token created in PATHOS 3.x
+
+**Impact.** None yet. Tokens with the old prefix will stop working in a later major release.
+
+**How to fix**
+
+1. Rotate the token (Settings > API tokens > Rotate, or POST /api/v1/me/tokens/{id}/rotate): the new token has the governedcode_pat_ prefix and the same name, scopes and expiry.
+2. Update the clients that use it.
+
+**Verify**
+
+1. The token list no longer marks the token as "old prefix".
+
+
+<a id="GC-PLAT-1403"></a>
+
+## GC-PLAT-1403: Re-encryption of PATHOS 3.x data did not finish
+
+| | |
+|---|---|
+| Severity | warning |
+| Category | integrity |
+| HTTP status | none (background work and logs) |
+| AI help | offered |
+| Raised in | internal/upgrade (re-encryption job), cmd/governedcodectl |
+
+**What it means.** Credentials and AI evidence encrypted by PATHOS 3.x are bound to the old associated-data label. They stay readable (Governed Code tries the new label, then the old one) and a background job in the jobs service re-encrypts them under the new label. A row could not be re-encrypted.
+
+**Confirmed cause.** The re-encryption job reported rows it could not decrypt with either label. Shown as confirmed only when the failing check proves it; otherwise use the probable causes.
+
+**Probable causes**
+
+1. The row was encrypted with a master key version that is no longer configured (GOVERNED_CODE_MASTER_KEYS_PREVIOUS)
+2. The row was altered or copied from another installation
+
+**Impact.** The affected credentials cannot be used until they are re-entered; everything else is re-encrypted. The job retries every hour.
+
+**How to fix**
+
+1. Run `governedcodectl upgrade reencrypt --dry-run` to list the rows that fail.
+2. Add the missing previous master key to GOVERNED_CODE_MASTER_KEYS_PREVIOUS, or re-enter the credential on its connection.
+
+**Verify**
+
+1. `governedcodectl upgrade status` shows 0 rows left under the old label.
+
+
+<a id="GC-PLAT-1404"></a>
+
+## GC-PLAT-1404: 4.0 database upgrade step failed
+
+| | |
+|---|---|
+| Severity | critical |
+| Category | internal |
+| HTTP status | none (background work and logs) |
+| AI help | offered |
+| Raised in | internal/upgrade (database step), cmd/governedcodectl |
+
+**What it means.** On the first start of 4.0 the migrate service renames the PATHOS 3.x database objects (roles pathos_owner and pathos_app, database pathos, functions, triggers and policies) to their Governed Code names before applying migrations. A step failed; the steps done so far are kept and the next start resumes.
+
+**Confirmed cause.** A statement of the upgrade step returned an error. Shown as confirmed only when the failing check proves it; otherwise use the probable causes.
+
+**Probable causes**
+
+1. Another session kept the old database open (a 3.x service that was not stopped)
+2. The superuser password (POSTGRES_SUPERUSER_PASSWORD) is wrong
+3. Both the old and the new role or database exist (a partial manual rename)
+
+**Impact.** The migrate service exits with an error, so api, jobs and scheduler do not start. No data is lost.
+
+**How to fix**
+
+1. Read `docker compose logs migrate` for the failed step.
+2. Run `docker compose run --rm migrate --dry-run` to see what is left to do.
+3. Fix the cause and start again (`docker compose up -d`); or roll back as described in docs/UPGRADING-4.0.md.
+
+**Verify**
+
+1. `docker compose run --rm migrate --dry-run` reports nothing to do, and migrate completes.
+
+
+<a id="GC-PLAT-1405"></a>
+
+## GC-PLAT-1405: 4.0 database upgrade needs the PostgreSQL superuser
+
+| | |
+|---|---|
+| Severity | error |
+| Category | configuration |
+| HTTP status | none (background work and logs) |
+| AI help | not offered |
+| Raised in | internal/upgrade (database step) |
+
+**What it means.** The database still has the PATHOS 3.x names, and renaming roles and the database needs a superuser connection (GOVERNED_CODE_UPGRADE_DATABASE_URL), which is not configured.
+
+**Confirmed cause.** The legacy role or database exists and no superuser connection is configured. Shown as confirmed only when the failing check proves it; otherwise use the probable causes.
+
+**Probable causes**
+
+1. A deployment other than the bundled Compose file (the Compose migrate service sets it from POSTGRES_SUPERUSER_PASSWORD)
+2. An external PostgreSQL service where the application has no superuser
+
+**Impact.** Migrations do not run and the services do not start.
+
+**How to fix**
+
+1. Set GOVERNED_CODE_UPGRADE_DATABASE_URL for the migrate run (a role with CREATEROLE that owns the database, or a superuser).
+2. Or rename the roles and the database yourself (docs/UPGRADING-4.0.md, "Manual database rename") and start again.
+
+**Verify**
+
+1. migrate completes and logs "4.0 database upgrade: done".
 

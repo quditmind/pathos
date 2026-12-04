@@ -1,6 +1,7 @@
 package notify
 
 import (
+	"net/http"
 	"strings"
 	"testing"
 	"time"
@@ -111,5 +112,13 @@ func TestValidateHost(t *testing.T) {
 		if err := ValidateHost(h); err != nil {
 			t.Errorf("%q: %v", h, err)
 		}
+	}
+}
+
+func TestWebhookHeadersAlsoUseLegacyNames(t *testing.T) {
+	h := http.Header{}
+	setBoth(h, "Signature", "sha256=ab")
+	if h.Get("X-GovernedCode-Signature") != "sha256=ab" || h.Get("X-PATHOS-Signature") != "sha256=ab" {
+		t.Fatalf("headers: %v", h)
 	}
 }

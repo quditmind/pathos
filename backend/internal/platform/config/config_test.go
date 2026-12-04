@@ -160,3 +160,27 @@ func TestAggregateSettings(t *testing.T) {
 		}
 	}
 }
+
+// A configuration still made of PATHOS_* variables (aliased by envcompat)
+// keeps the 3.x defaults of the Keycloak names; explicit values win.
+func TestLegacyDefaults(t *testing.T) {
+	m := validAPIEnv()
+	c, err := LoadFrom(env(m))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if c.OIDC.Realm != "governedcode" || c.OIDC.ClientID != "governedcode-web" || c.OrgGroupPrefix != "/governedcode/" {
+		t.Fatalf("new defaults: %q %q %q", c.OIDC.Realm, c.OIDC.ClientID, c.OrgGroupPrefix)
+	}
+	m["GOVERNED_CODE_COMPAT_LEGACY_ENV"] = "1"
+	if c, err = LoadFrom(env(m)); err != nil {
+		t.Fatal(err)
+	}
+	if c.OIDC.Realm != "pathos" || c.OIDC.ClientID != "pathos-web" || c.OrgGroupPrefix != "/pathos/" {
+		t.Fatalf("legacy defaults: %q %q %q", c.OIDC.Realm, c.OIDC.ClientID, c.OrgGroupPrefix)
+	}
+	m["GOVERNED_CODE_KEYCLOAK_REALM"] = "custom"
+	if c, err = LoadFrom(env(m)); err != nil || c.OIDC.Realm != "custom" {
+		t.Fatalf("explicit realm must win: %v", err)
+	}
+}

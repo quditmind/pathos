@@ -1,6 +1,9 @@
 // Command governedcodectl performs administrative operations.
 //
-//	governedcodectl migrate             apply migrations, sync RBAC catalog, ensure organization
+//	governedcodectl migrate [--dry-run] 4.0 database upgrade step (PATHOS 3.x names), then
+//	                                    apply migrations, sync RBAC catalog, ensure organization
+//	governedcodectl upgrade plan|status|reencrypt [--dry-run]
+//	                                    the PATHOS 3.x -> 4.0 upgrade (docs/UPGRADING-4.0.md)
 //	governedcodectl migrate-status      print current and latest migration versions
 //	governedcodectl gen-key             print a new random master key (base64)
 //	governedcodectl rotate-master-key   re-wrap all secret DEKs with the current master key
@@ -41,6 +44,7 @@ import (
 	"governedcode/internal/platform/config"
 	"governedcode/internal/platform/crypto"
 	"governedcode/internal/platform/db"
+	"governedcode/internal/platform/envcompat"
 	"governedcode/internal/platform/logging"
 	"governedcode/internal/platform/objstore"
 	"governedcode/internal/platform/sourcestore"
@@ -51,6 +55,7 @@ import (
 	"governedcode/internal/scans"
 	"governedcode/internal/secrets"
 	"governedcode/internal/tenancy"
+	"governedcode/internal/upgrade"
 	"governedcode/internal/vuln"
 )
 
@@ -58,7 +63,13 @@ func usage() {
 	fmt.Fprintln(os.Stderr, `usage: governedcodectl <command>
 
 commands:
-  migrate             apply migrations, sync the RBAC catalog, ensure the organization exists
+  migrate [--dry-run] rename the PATHOS 3.x database objects (first 4.0 start; needs
+                      GOVERNED_CODE_UPGRADE_DATABASE_URL), apply migrations, sync the RBAC
+                      catalog, ensure the organization exists; --dry-run only prints the plan
+  upgrade plan        print what the 4.0 database upgrade step would change
+  upgrade status      count the rows still encrypted under the PATHOS 3.x label
+  upgrade reencrypt [--dry-run]
+                      re-encrypt them now (the jobs service also does it in the background)
   migrate-status      print current and latest migration versions
   migrate-down <ver>  roll back migrations above version <ver> (release rollback; may delete data)
   migrate-artifacts   move scan artifacts stored in PostgreSQL to the configured S3 bucket
@@ -84,6 +95,8 @@ commands:
 }
 
 func main() {
+	// PATHOS_* variables are aliases of GOVERNED_CODE_* (docs/UPGRADING-4.0.md).
+	compat := envcompat.Apply()
 	if len(os.Args) < 2 {
 		usage()
 		os.Exit(2)
@@ -117,8 +130,30 @@ func main() {
 		os.Exit(2)
 	}
 	log := logging.New(os.Stdout, cfg.LogLevel).With("service", "governedcodectl", "command", cmd)
+	compat.Log(log)
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
+
+	// The 4.0 database upgrade step runs before the first connection with
+	// the Governed Code role names (which do not exist yet on a PATHOS 3.x
+	// database).
+	dryRun := len(os.Args) > 2 && os.Args[2] == "--dry-run"
+	if cmd == "upgrade" && len(os.Args) > 2 && os.Args[2] == "plan" {
+		cmd, dryRun = "migrate", true
+	}
+	if cmd == "migrate" {
+		done, err := upgradeDatabase(ctx, cfg, log, dryRun)
+		if err != nil {
+			log.Error("4.0 database upgrade failed", "err", err, "error_code", upgrade.CodeStepFailed)
+			os.Exit(1)
+		}
+		if dryRun {
+			if !done {
+				fmt.Println("Migrations: listed after the rename (the database still has the PATHOS 3.x names).")
+				return
+			}
+		}
+	}
 
 	pool, err := db.Connect(ctx, cfg.DatabaseURL, log)
 	if err != nil {
@@ -129,7 +164,16 @@ func main() {
 
 	switch cmd {
 	case "migrate":
+		if dryRun {
+			var cur, latest int64
+			if cur, latest, err = db.MigrationStatus(ctx, pool); err == nil {
+				fmt.Printf("Migrations: current=%d latest=%d pending=%d (not applied: --dry-run)\n", cur, latest, latest-cur)
+			}
+			break
+		}
 		err = migrate(ctx, pool, cfg, log)
+	case "upgrade":
+		err = upgradeCmd(ctx, pool, cfg, os.Args[2:], log)
 	case "migrate-down":
 		if len(os.Args) < 3 {
 			usage()
@@ -538,4 +582,104 @@ func rollups(ctx context.Context, pool *pgxpool.Pool, args []string) error {
 		return fmt.Errorf("usage: governedcodectl rollups rebuild|compact|verify")
 	}
 	return nil
+}
+
+// upgradeDatabase runs (or with dryRun prints) the 4.0 database step. done
+// reports whether the database already has the Governed Code names.
+func upgradeDatabase(ctx context.Context, cfg *config.Config, log *slog.Logger, dryRun bool) (done bool, err error) {
+	superURL := os.Getenv("GOVERNED_CODE_UPGRADE_DATABASE_URL")
+	if superURL == "" {
+		if upgrade.LegacyPresent(ctx, cfg.DatabaseURL) {
+			return false, upgrade.ErrNeedSuperuser
+		}
+		if dryRun {
+			fmt.Println("4.0 database upgrade: no superuser connection configured (GOVERNED_CODE_UPGRADE_DATABASE_URL); no PATHOS 3.x names found with the configured role.")
+		}
+		return true, nil
+	}
+	target, err := upgrade.TargetFromURL(cfg.DatabaseURL, os.Getenv("GOVERNED_CODE_DB_APP_PASSWORD"))
+	if err != nil {
+		return false, err
+	}
+	connect, err := upgrade.SuperuserConnector(superURL)
+	if err != nil {
+		return false, err
+	}
+	// The superuser connection may come up after the container starts.
+	deadline := time.Now().Add(60 * time.Second)
+	for {
+		c, cerr := connect(ctx, "postgres")
+		if cerr == nil {
+			_ = c.Close(ctx)
+			break
+		}
+		if time.Now().After(deadline) || ctx.Err() != nil {
+			return false, fmt.Errorf("connect with GOVERNED_CODE_UPGRADE_DATABASE_URL: %w", cerr)
+		}
+		log.Warn("waiting for database (superuser)", "err", cerr)
+		time.Sleep(2 * time.Second)
+	}
+	if dryRun {
+		acts, err := upgrade.Plan(ctx, connect, target)
+		if err != nil {
+			return false, err
+		}
+		fmt.Print(upgrade.Describe(acts))
+		for _, a := range acts {
+			for _, s := range a.SQL {
+				if len(s) > 160 {
+					s = s[:157] + "..."
+				}
+				fmt.Printf("       %s\n", strings.ReplaceAll(s, "\n", " "))
+			}
+		}
+		return len(acts) == 0, nil
+	}
+	n, err := upgrade.Apply(ctx, connect, target, log)
+	if err == nil && n == 0 {
+		log.Info("4.0 database upgrade: nothing to do")
+	}
+	return err == nil, err
+}
+
+func upgradeCmd(ctx context.Context, pool *pgxpool.Pool, cfg *config.Config, args []string, log *slog.Logger) error {
+	if len(args) == 0 {
+		return fmt.Errorf("usage: governedcodectl upgrade plan|status|reencrypt [--dry-run]")
+	}
+	switch args[0] {
+	case "status":
+		st, err := upgrade.GetStatus(ctx, pool)
+		if err != nil {
+			return err
+		}
+		fmt.Printf("rows still encrypted under the PATHOS 3.x label: secrets=%d ai_evidence_payloads=%d\n", st.LegacySecrets, st.LegacyPayloads)
+		return nil
+	case "reencrypt":
+		dry := len(args) > 1 && args[1] == "--dry-run"
+		kr, err := crypto.NewKeyring(cfg.MasterKeys)
+		if err != nil {
+			return err
+		}
+		rep, ran, err := upgrade.Reencrypt(ctx, pool, kr, 200, dry)
+		if err != nil {
+			return err
+		}
+		if !ran {
+			return fmt.Errorf("another re-encryption run is in progress (jobs service); try again later")
+		}
+		verb := "re-encrypted"
+		if dry {
+			verb = "would re-encrypt"
+		}
+		fmt.Printf("%s: secrets=%d ai_evidence_payloads=%d relabeled=%d failed=%d remaining=%d\n",
+			verb, rep.SecretsDone, rep.PayloadsDone, rep.Relabeled, len(rep.Failed), rep.Remaining)
+		for _, id := range rep.Failed {
+			fmt.Printf("  cannot decrypt %s (%s)\n", id, upgrade.CodeReencrypt)
+		}
+		if len(rep.Failed) > 0 {
+			return fmt.Errorf("%d row(s) open under neither label", len(rep.Failed))
+		}
+		return nil
+	}
+	return fmt.Errorf("unknown upgrade command %q", args[0])
 }

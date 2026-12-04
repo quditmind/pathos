@@ -206,11 +206,23 @@ func fingerprint(f Finding, snippetKey string, normalized bool) string {
 		secondary = strings.ToLower(name + "@" + version + "|" + vuln)
 	}
 	h := sha256.New()
-	for _, part := range []string{family, ruleForFingerprint(f), NormalizePath(f.FilePath), snippetKey, secondary} {
+	for _, part := range []string{legacyBrand(family), legacyBrand(ruleForFingerprint(f)), NormalizePath(f.FilePath), snippetKey, secondary} {
 		h.Write([]byte(part))
 		h.Write([]byte{0})
 	}
 	return hex.EncodeToString(h.Sum(nil))
+}
+
+// legacyBrand maps the Governed Code spelling in a rule ID or scanner key
+// back to the PATHOS 3.x spelling before hashing, so findings of the
+// built-in rules (governedcode.crypto.*, GOVERNEDCODE-K8S-001, rule paths
+// under /opt/governedcode/rules) keep the fingerprints they had in 3.x and
+// an upgraded installation keeps their triage state and history.
+func legacyBrand(s string) string {
+	if !strings.Contains(strings.ToLower(s), "governedcode") {
+		return s
+	}
+	return strings.NewReplacer("governedcode", "pathos", "GOVERNEDCODE", "PATHOS", "GovernedCode", "Pathos").Replace(s)
 }
 
 func ruleForFingerprint(f Finding) string {
@@ -532,7 +544,12 @@ var rulePackCategories = map[string]string{"misconfig": "misconfiguration", "cry
 // that belongs to a Governed Code rule pack or declares such a category, else "".
 func ruleCategory(ruleID string, props map[string]any) string {
 	id := opengrepPrefix.ReplaceAllString(ruleID, "")
-	if rest, ok := strings.CutPrefix(id, "governedcode."); ok {
+	rest, ok := strings.CutPrefix(id, "governedcode.")
+	if !ok {
+		// Findings reported by PATHOS 3.x rule packs (pathos.<pack>.*).
+		rest, ok = strings.CutPrefix(id, "pathos.")
+	}
+	if ok {
 		if pack, _, ok := strings.Cut(rest, "."); ok && rulePackCategories[pack] != "" {
 			return rulePackCategories[pack]
 		}
