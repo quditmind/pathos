@@ -23,6 +23,7 @@ export type FeatureFlag =
   | "threat_models"
   | "ai_intelligence"
   | "reverse_engineering"
+  | "reverse_engineering_sandbox"
   | "remediation_workspace"
   | "continuous_monitoring"
   | "lifecycle_overview"

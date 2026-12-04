@@ -984,7 +984,7 @@ func (s *Service) storeDynamic(ctx context.Context, orgID, id uuid.UUID, staticI
 			seqs, tms, pids := make([]int32, len(chunk)), make([]int64, len(chunk)), make([]int32, len(chunk))
 			txt := make([][]string, 11)
 			for i, e := range chunk {
-				seqs[i], tms[i], pids[i] = int32(e.Seq), e.TMS, int32(e.PID)
+				seqs[i], tms[i], pids[i] = int32(e.Seq), e.TMS, int32(e.PID) // #nosec G115 -- seq ≤ MaxDynamicEvents; pid is a guest pid (≤ 2^22)
 				for j, v := range []string{e.Tool, e.Name, e.Path, e.Path2, e.Flags, e.Family, e.Addr, e.Ret, e.Errno, e.Args, e.Category} {
 					txt[j] = append(txt[j], v)
 				}

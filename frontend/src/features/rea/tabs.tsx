@@ -1,6 +1,6 @@
 import { useCallback, useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { Activity, FileSearch, GitCompareArrows, Waypoints } from "lucide-react";
+import { FileSearch, GitCompareArrows, Waypoints } from "lucide-react";
 import { SeverityBadge } from "@/components/data/Severity";
 import { GraphExplorer } from "@/components/graph";
 import { Button } from "@/components/ui/button";
@@ -402,16 +402,6 @@ export function StringsImportsTab({ analysis }: { analysis: Analysis }) {
 }
 
 // ---------------------------------------------------------------- Runtime behaviour
-
-export function RuntimeTab() {
-  return (
-    <EmptyStateCard icon={<Activity />} title="Sandbox tier arrives after 3.0">
-      Runtime behaviour (function traces, system calls, files, network and processes observed while the program runs) needs the dynamic sandbox tier.
-      It runs only in a throwaway virtual machine, never on the PATHOS host, and needs its own approval. This release analyses binaries statically
-      and never runs them, so there is no runtime data to show.
-    </EmptyStateCard>
-  );
-}
 
 // ---------------------------------------------------------------- Source ↔ binary
 

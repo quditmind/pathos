@@ -186,7 +186,10 @@ func ParseDynamicDoc(raw []byte, sha string) (*DynDoc, error) {
 			continue
 		}
 		e.Seq = len(evs) + 1
-		e.TMS, e.PID = max(e.TMS, 0), max(e.PID, 0)
+		e.TMS = max(e.TMS, 0)
+		if e.PID < 0 || e.PID > 1<<22 { // Linux pid_max
+			e.PID = 0
+		}
 		e.Path, e.Path2 = redactSecrets(text(e.Path, 1024)), redactSecrets(text(e.Path2, 1024))
 		e.Flags, e.Addr = text(e.Flags, 200), redactSecrets(text(e.Addr, 100))
 		e.Family, e.Ret, e.Errno = short(e.Family), short(e.Ret), short(e.Errno)
