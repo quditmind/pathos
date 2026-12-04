@@ -12,8 +12,8 @@ import (
 	"slices"
 	"strings"
 
-	"pathos/internal/platform/crypto"
-	"pathos/internal/platform/objstore"
+	"governedcode/internal/platform/crypto"
+	"governedcode/internal/platform/objstore"
 )
 
 // Master key rotation for stored objects.
@@ -29,7 +29,7 @@ import (
 
 var (
 	// ErrKeyUnavailable means the object was sealed with a master key
-	// version that is not configured (PATHOS_MASTER_KEYS_PREVIOUS).
+	// version that is not configured (GOVERNED_CODE_MASTER_KEYS_PREVIOUS).
 	ErrKeyUnavailable = errors.New("sourcestore: object sealed with a master key version that is not configured")
 	// ErrForeignObject means the key holds something that is not a
 	// store object (no PSRC1 header), e.g. a scan artifact in a shared
@@ -42,7 +42,7 @@ type RewrapResult struct {
 	From    int  // key version found in the header
 	To      int  // key version after the call (From when unchanged)
 	Changed bool // the object was (dry run: would be) re-sealed
-	// Replaced means the object was rewritten by PATHOS while it was
+	// Replaced means the object was rewritten by Governed Code while it was
 	// being rewrapped; the new copy is sealed with the current key and
 	// was left as it is.
 	Replaced bool
@@ -77,11 +77,14 @@ func rewrapObject(key string, r io.Reader, keys *crypto.Keyring, dryRun bool, cr
 	if !slices.Contains(keys.Versions(), sealed.KeyVersion) {
 		return res, fmt.Errorf("%w (v%d)", ErrKeyUnavailable, sealed.KeyVersion)
 	}
-	aad := headerAAD(key)
-	next, err := keys.Rewrap(sealed, aad)
+	// A PATHOS 3.x object keeps its legacy label: only the header is
+	// re-sealed and its chunks are bound to the label family.
+	aads := [][]byte{headerAAD(key), legacyHeaderAAD(key)}
+	next, which, err := keys.RewrapAny(sealed, aads...)
 	if err != nil {
 		return res, fmt.Errorf("%w: %v", ErrCorrupt, err)
 	}
+	aad := aads[which]
 	// Prove the new header opens (DEK and its binding to the key).
 	dek, err := keys.Open(next, aad)
 	if err != nil {
@@ -234,7 +237,7 @@ func (s *S3) Rewrap(ctx context.Context, key string, dryRun bool) (RewrapResult,
 		}
 	}()
 	res, err := rewrapObject(key, body, s.keys, dryRun, func() (io.Writer, error) {
-		t, err := os.CreateTemp(s.TempDir, "pathos-rewrap-*") // mode 0600
+		t, err := os.CreateTemp(s.TempDir, "governedcode-rewrap-*") // mode 0600
 		tmp = t
 		return t, err
 	})

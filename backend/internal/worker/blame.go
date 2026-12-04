@@ -11,7 +11,7 @@ import (
 	"strings"
 	"time"
 
-	"pathos/internal/scanners"
+	"governedcode/internal/scanners"
 )
 
 // Introducing commits: for code findings (SAST, secrets, IaC) with a file

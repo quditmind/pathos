@@ -1,6 +1,6 @@
 // Finding details webview HTML. Pure: no VS Code dependency.
 //
-// Every value from PATHOS is untrusted scanner output and is HTML-escaped.
+// Every value from Governed Code is untrusted scanner output and is HTML-escaped.
 // The page has no scripts and loads nothing: the CSP is default-src 'none'
 // with one nonce-protected inline style.
 
@@ -38,7 +38,7 @@ export function safeHttpUrl(url: string | undefined): string | null {
 }
 
 export interface DetailsOptions {
-  /** Link to the finding in the PATHOS web UI. */
+  /** Link to the finding in the Governed Code web UI. */
   webUrl: string;
   /** Random nonce for the inline style. */
   nonce: string;
@@ -142,11 +142,11 @@ a { color: var(--vscode-textLink-foreground); }
 <h1>${escapeHtml(f.title || "Untitled finding")}</h1>
 <p><span class="badge">${escapeHtml(severityLabel(f.severity))}</span></p>
 <table>${rows}</table>
-${link ? `<p><a href="${escapeHtml(link)}">Open in PATHOS</a></p>` : ""}
+${link ? `<p><a href="${escapeHtml(link)}">Open in Governed Code</a></p>` : ""}
 <h2>Description</h2>
 <div class="text">${f.description ? escapeHtml(f.description) : '<span class="muted">No description provided by the scanner.</span>'}</div>
 <h2>Remediation</h2>
-<div class="text">${fix ? escapeHtml(fix) : '<span class="muted">See the description and PATHOS for remediation guidance.</span>'}</div>
+<div class="text">${fix ? escapeHtml(fix) : '<span class="muted">See the description and Governed Code for remediation guidance.</span>'}</div>
 ${snippet}
 </body>
 </html>`;

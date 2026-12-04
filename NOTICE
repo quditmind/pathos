@@ -1,5 +1,5 @@
-PATHOS - Application Security Posture Management Platform
-Copyright 2026 The PATHOS Authors
+Governed Code - Application Security Posture Management Platform
+Copyright 2026 The Governed Code Authors
 
 This product is licensed under the Apache License, Version 2.0 (see LICENSE).
 
@@ -12,7 +12,7 @@ License 2.0 (it is also offered under GPL-3.0-or-later). Its source code is
 available from the npm package elkjs@0.12.1 and the repository above.
 
 Threat modelling reference data (backend/internal/threatmodel/frameworks/data,
-extracted from pinned releases; see docs/aspm/PATHOS_THREAT_MODELLING.md):
+extracted from pinned releases; see docs/aspm/GOVERNED_CODE_THREAT_MODELLING.md):
 
 MITRE ATT&CK® (Enterprise, release 20.1)
 © 2026 The MITRE Corporation. This work is reproduced and distributed with the

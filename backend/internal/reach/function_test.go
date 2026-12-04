@@ -5,8 +5,8 @@ import (
 	"strings"
 	"testing"
 
-	"pathos/internal/reachscan"
-	"pathos/internal/scanners"
+	"governedcode/internal/reachscan"
+	"governedcode/internal/scanners"
 )
 
 func TestSymMatch(t *testing.T) {
@@ -102,7 +102,7 @@ func TestDecideSymbols(t *testing.T) {
 			t.Errorf("%s: %v %s (%s)", c.name, ok, d.Reachability, d.Basis)
 			continue
 		}
-		if ok && (d.Method != MethodSymbolCalls || d.Evidence == nil || d.Evidence.Tool != ToolPathosReach || d.Evidence.Limits == "") {
+		if ok && (d.Method != MethodSymbolCalls || d.Evidence == nil || d.Evidence.Tool != ToolGovernedCodeReach || d.Evidence.Limits == "") {
 			t.Errorf("%s: method %s evidence %+v", c.name, d.Method, d.Evidence)
 		}
 		if d.Reachability == "reachable" && len(d.Evidence.Paths) == 0 {

@@ -1,7 +1,7 @@
 {
   "suite": "sca-pinned-versions",
-  "source": "PATHOS benchmarks/suites/sca (self-made projects); answer key from api.osv.dev on 2026-11-19",
-  "license": "Apache-2.0 (PATHOS; self-made)",
+  "source": "Governed Code benchmarks/suites/sca (self-made projects); answer key from api.osv.dev on 2026-11-19",
+  "license": "Apache-2.0 (Governed Code; self-made)",
   "match": "sca",
   "cases": 70,
   "positive": 57,

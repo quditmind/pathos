@@ -3,7 +3,7 @@
 
 import { randomBytes } from "node:crypto";
 import * as vscode from "vscode";
-import { describeError, findingWebUrl, PathosApiError, PathosClient, PathosConfigError, validateBaseUrl } from "./api";
+import { describeError, findingWebUrl, GovernedCodeApiError, GovernedCodeClient, GovernedCodeConfigError, validateBaseUrl } from "./api";
 import { readSettings, TokenStore } from "./config";
 import { buildDetailsHtml } from "./details";
 import {
@@ -23,8 +23,8 @@ import {
 import { FindingsTreeProvider, type Node } from "./tree";
 import type { Finding, FindingStatus, Repository } from "./types";
 
-const REPO_KEY = "pathos.repository";
-const GROUPING_KEY = "pathos.grouping";
+const REPO_KEY = "governedcode.repository";
+const GROUPING_KEY = "governedcode.grouping";
 
 interface StoredRepository {
   baseUrl: string;
@@ -55,9 +55,9 @@ interface GitApi {
   repositories: GitRepository[];
 }
 
-class PathosExtension implements vscode.Disposable {
-  private readonly log = vscode.window.createOutputChannel("PATHOS", { log: true });
-  private readonly diagnostics = vscode.languages.createDiagnosticCollection("pathos");
+class GovernedCodeExtension implements vscode.Disposable {
+  private readonly log = vscode.window.createOutputChannel("Governed Code", { log: true });
+  private readonly diagnostics = vscode.languages.createDiagnosticCollection("governedcode");
   private readonly tokens: TokenStore;
   private readonly tree: FindingsTreeProvider;
   private readonly view: vscode.TreeView<Node>;
@@ -75,37 +75,37 @@ class PathosExtension implements vscode.Disposable {
     this.tokens = new TokenStore(context.secrets);
     const grouping = context.workspaceState.get<GroupingMode>(GROUPING_KEY) === "file" ? "file" : "severity";
     this.tree = new FindingsTreeProvider({ resolveUri: (f) => this.uris.get(f.id) }, grouping);
-    this.view = vscode.window.createTreeView("pathos.findings", { treeDataProvider: this.tree, showCollapseAll: true });
-    this.status.command = "pathos.refresh";
-    this.status.name = "PATHOS";
+    this.view = vscode.window.createTreeView("governedcode.findings", { treeDataProvider: this.tree, showCollapseAll: true });
+    this.status.command = "governedcode.refresh";
+    this.status.name = "Governed Code";
     this.disposables.push(this.log, this.diagnostics, this.tree, this.view, this.status);
   }
 
   activate(): void {
     const cmd = (id: string, fn: (...args: unknown[]) => unknown) =>
       this.disposables.push(vscode.commands.registerCommand(id, fn));
-    cmd("pathos.setToken", () => this.setToken());
-    cmd("pathos.clearToken", () => this.clearToken());
-    cmd("pathos.selectRepository", () => this.selectRepository(true));
-    cmd("pathos.refresh", () => this.refresh(true));
-    cmd("pathos.toggleGrouping", () => this.toggleGrouping());
-    cmd("pathos.openFinding", (arg) => this.openFinding(arg));
-    cmd("pathos.showDetails", (arg) => this.showDetails(arg));
-    cmd("pathos.openInPathos", (arg) => this.openInPathos(arg));
-    cmd("pathos.requestReview", (arg) => this.requestReview(arg));
-    cmd("pathos.changeStatus", (arg) => this.changeStatus(arg));
+    cmd("governedcode.setToken", () => this.setToken());
+    cmd("governedcode.clearToken", () => this.clearToken());
+    cmd("governedcode.selectRepository", () => this.selectRepository(true));
+    cmd("governedcode.refresh", () => this.refresh(true));
+    cmd("governedcode.toggleGrouping", () => this.toggleGrouping());
+    cmd("governedcode.openFinding", (arg) => this.openFinding(arg));
+    cmd("governedcode.showDetails", (arg) => this.showDetails(arg));
+    cmd("governedcode.openInGovernedCode", (arg) => this.openInGovernedCode(arg));
+    cmd("governedcode.requestReview", (arg) => this.requestReview(arg));
+    cmd("governedcode.changeStatus", (arg) => this.changeStatus(arg));
 
     this.disposables.push(
       vscode.languages.registerCodeActionsProvider({ scheme: "file" }, this.codeActions(), {
         providedCodeActionKinds: [vscode.CodeActionKind.QuickFix],
       }),
       vscode.workspace.onDidChangeConfiguration((e) => {
-        if (e.affectsConfiguration("pathos.url")) {
+        if (e.affectsConfiguration("governedcode.url")) {
           this.clearFindings();
           void this.updateContext().then(() => this.refresh(false));
         }
-        if (e.affectsConfiguration("pathos.refreshIntervalMinutes")) this.scheduleRefresh();
-        if (e.affectsConfiguration("pathos.maxFindings")) void this.refresh(false);
+        if (e.affectsConfiguration("governedcode.refreshIntervalMinutes")) this.scheduleRefresh();
+        if (e.affectsConfiguration("governedcode.maxFindings")) void this.refresh(false);
       }),
       vscode.workspace.onDidChangeWorkspaceFolders(() => void this.refresh(false)),
     );
@@ -133,12 +133,12 @@ class PathosExtension implements vscode.Disposable {
   private async updateContext(): Promise<void> {
     const base = this.baseUrlOrUndefined();
     const token = base ? await this.tokens.get(base) : undefined;
-    await vscode.commands.executeCommand("setContext", "pathos.configured", !!(base && token));
-    await vscode.commands.executeCommand("setContext", "pathos.urlSet", !!base);
+    await vscode.commands.executeCommand("setContext", "governedcode.configured", !!(base && token));
+    await vscode.commands.executeCommand("setContext", "governedcode.urlSet", !!base);
   }
 
   /** A client, or undefined (with a message when interactive) if not configured. */
-  private async client(interactive: boolean): Promise<PathosClient | undefined> {
+  private async client(interactive: boolean): Promise<GovernedCodeClient | undefined> {
     const settings = readSettings();
     let base: string;
     try {
@@ -147,7 +147,7 @@ class PathosExtension implements vscode.Disposable {
       if (interactive || settings.url) {
         const open = "Open settings";
         void vscode.window.showWarningMessage(describeError(e), open).then((c) => {
-          if (c === open) void vscode.commands.executeCommand("workbench.action.openSettings", "pathos.url");
+          if (c === open) void vscode.commands.executeCommand("workbench.action.openSettings", "governedcode.url");
         });
       }
       return undefined;
@@ -156,13 +156,13 @@ class PathosExtension implements vscode.Disposable {
     if (!token) {
       if (interactive) {
         const set = "Set API token";
-        const c = await vscode.window.showWarningMessage(`No PATHOS API token is set for ${base}.`, set);
+        const c = await vscode.window.showWarningMessage(`No Governed Code API token is set for ${base}.`, set);
         if (c === set) return (await this.setToken()) ? this.client(false) : undefined;
       }
       return undefined;
     }
     try {
-      return new PathosClient({ baseUrl: base, token, fetch: (i, init) => fetch(i, init), timeoutMs: 30_000 });
+      return new GovernedCodeClient({ baseUrl: base, token, fetch: (i, init) => fetch(i, init), timeoutMs: 30_000 });
     } catch (e) {
       if (interactive) void vscode.window.showErrorMessage(describeError(e));
       return undefined;
@@ -175,16 +175,16 @@ class PathosExtension implements vscode.Disposable {
       base = validateBaseUrl(readSettings().url);
     } catch (e) {
       const open = "Open settings";
-      const c = await vscode.window.showWarningMessage(`${describeError(e)} Set pathos.url first.`, open);
-      if (c === open) void vscode.commands.executeCommand("workbench.action.openSettings", "pathos.url");
+      const c = await vscode.window.showWarningMessage(`${describeError(e)} Set governedcode.url first.`, open);
+      if (c === open) void vscode.commands.executeCommand("workbench.action.openSettings", "governedcode.url");
       return false;
     }
     const token = await vscode.window.showInputBox({
-      title: "PATHOS API token",
-      prompt: `Paste a PATHOS REST API token for ${base} (user menu → API tokens (MCP): "REST API: read" to view findings, "read and write" to change status or request reviews). It is stored in the OS keychain.`,
+      title: "Governed Code API token",
+      prompt: `Paste a Governed Code REST API token for ${base} (user menu → API tokens (MCP): "REST API: read" to view findings, "read and write" to change status or request reviews). It is stored in the OS keychain.`,
       password: true,
       ignoreFocusOut: true,
-      placeHolder: "pathos_pat_…",
+      placeHolder: "governedcode_pat_…",
       validateInput: (v) => (!v.trim() ? "Enter the token" : /\s/.test(v.trim()) ? "The token must not contain spaces" : undefined),
     });
     if (!token) return false;
@@ -198,13 +198,13 @@ class PathosExtension implements vscode.Disposable {
   private async clearToken(): Promise<void> {
     const base = this.baseUrlOrUndefined();
     if (!base) {
-      void vscode.window.showInformationMessage("pathos.url is not set; there is no token to clear.");
+      void vscode.window.showInformationMessage("governedcode.url is not set; there is no token to clear.");
       return;
     }
     await this.tokens.clear(base);
     this.clearFindings();
     await this.updateContext();
-    void vscode.window.showInformationMessage(`PATHOS API token for ${base} removed.`);
+    void vscode.window.showInformationMessage(`Governed Code API token for ${base} removed.`);
   }
 
   // -------------------------------------------------------------------------
@@ -218,7 +218,7 @@ class PathosExtension implements vscode.Disposable {
   private async rememberRepository(base: string, repo: Repository, folder?: vscode.WorkspaceFolder): Promise<StoredRepository> {
     const stored: StoredRepository = { baseUrl: base, id: repo.id, fullName: repo.full_name, folder: folder?.uri.toString() };
     await this.context.workspaceState.update(REPO_KEY, stored);
-    await vscode.commands.executeCommand("setContext", "pathos.hasRepository", true);
+    await vscode.commands.executeCommand("setContext", "governedcode.hasRepository", true);
     return stored;
   }
 
@@ -285,7 +285,7 @@ class PathosExtension implements vscode.Disposable {
     let repos: Repository[];
     try {
       repos = await vscode.window.withProgress(
-        { location: vscode.ProgressLocation.Window, title: "PATHOS: loading repositories" },
+        { location: vscode.ProgressLocation.Window, title: "Governed Code: loading repositories" },
         () => client.listRepositories(),
       );
     } catch (e) {
@@ -304,13 +304,13 @@ class PathosExtension implements vscode.Disposable {
     }
     if (!interactive) {
       if (matches.length === 1) {
-        this.log.info(`Detected PATHOS repository ${matches[0].repo.full_name} (matched by ${matches[0].by})`);
+        this.log.info(`Detected Governed Code repository ${matches[0].repo.full_name} (matched by ${matches[0].by})`);
         return this.rememberRepository(client.baseUrl, matches[0].repo, matches[0].folder);
       }
       if (matches.length === 0 && repos.length > 0 && folders.length > 0) {
-        this.tree.setFindings([], "No PATHOS repository matches this workspace's git remote. Use “Select repository”.");
+        this.tree.setFindings([], "No Governed Code repository matches this workspace's git remote. Use “Select repository”.");
       } else if (matches.length > 1) {
-        this.tree.setFindings([], "Several PATHOS repositories match this workspace. Use “Select repository”.");
+        this.tree.setFindings([], "Several Governed Code repositories match this workspace. Use “Select repository”.");
       }
       return undefined;
     }
@@ -325,11 +325,11 @@ class PathosExtension implements vscode.Disposable {
     }
     for (const r of repos) if (!matchedIds.has(r.id)) items.push(this.repoItem(r));
     if (items.length === 0) {
-      void vscode.window.showInformationMessage("Your PATHOS account cannot see any repositories.");
+      void vscode.window.showInformationMessage("Your Governed Code account cannot see any repositories.");
       return undefined;
     }
     const picked = await vscode.window.showQuickPick(items, {
-      title: "PATHOS: select repository",
+      title: "Governed Code: select repository",
       placeHolder: "Repository whose findings are shown for this workspace",
       matchOnDescription: true,
       matchOnDetail: true,
@@ -387,39 +387,39 @@ class PathosExtension implements vscode.Disposable {
       return;
     }
     let repo = this.storedRepository(client.baseUrl);
-    await vscode.commands.executeCommand("setContext", "pathos.hasRepository", !!repo);
+    await vscode.commands.executeCommand("setContext", "governedcode.hasRepository", !!repo);
     if (!repo) {
       repo = await this.selectRepository(false);
       if (!repo) {
         if (interactive) {
           const pick = "Select repository";
-          const c = await vscode.window.showInformationMessage("No PATHOS repository is selected for this workspace.", pick);
+          const c = await vscode.window.showInformationMessage("No Governed Code repository is selected for this workspace.", pick);
           if (c === pick) await this.selectRepository(true);
         }
         return;
       }
     }
     const settings = readSettings();
-    this.status.text = "$(sync~spin) PATHOS";
+    this.status.text = "$(sync~spin) Governed Code";
     this.status.show();
     try {
       const page = await vscode.window.withProgress(
-        { location: { viewId: "pathos.findings" }, title: "PATHOS: loading findings" },
+        { location: { viewId: "governedcode.findings" }, title: "Governed Code: loading findings" },
         () => client.listOpenFindings(repo.id, settings.maxFindings),
       );
       const folder = this.folderFor(repo);
       await this.publish(page.items, folder, client.baseUrl);
-      const note = page.truncated ? `Showing the first ${page.items.length} findings (pathos.maxFindings).` : undefined;
+      const note = page.truncated ? `Showing the first ${page.items.length} findings (governedcode.maxFindings).` : undefined;
       this.tree.setFindings(page.items, note);
       this.view.description = repo.fullName;
       this.view.message = page.items.length === 0 ? `No open findings in ${repo.fullName}.` : undefined;
-      this.status.text = `$(shield) PATHOS ${page.items.length}`;
+      this.status.text = `$(shield) Governed Code ${page.items.length}`;
       this.status.tooltip = `${repo.fullName}: ${page.items.length} open finding(s). Click to refresh.`;
       this.log.info(`Loaded ${page.items.length} open finding(s) of ${repo.fullName}${page.truncated ? " (truncated)" : ""}`);
     } catch (e) {
-      this.status.text = "$(warning) PATHOS";
+      this.status.text = "$(warning) Governed Code";
       this.status.tooltip = describeError(e, "Loading findings");
-      if (e instanceof PathosApiError && e.kind === "not_found") {
+      if (e instanceof GovernedCodeApiError && e.kind === "not_found") {
         // Repository deleted or no longer visible: forget it.
         await this.context.workspaceState.update(REPO_KEY, undefined);
         this.clearFindings();
@@ -466,7 +466,7 @@ class PathosExtension implements vscode.Disposable {
       if (!uri) continue;
       const line = zeroBasedLine(f.start_line);
       const d = new vscode.Diagnostic(new vscode.Range(line, 0, line, 10_000), diagnosticMessage(f), toVsSeverity(f.severity));
-      d.source = "PATHOS";
+      d.source = "Governed Code";
       d.code = { value: f.rule_id || f.id, target: vscode.Uri.parse(findingWebUrl(base, f.id)) };
       const k = uri.toString();
       const entry = byUri.get(k) ?? { uri, diags: [], findings: [] };
@@ -508,10 +508,10 @@ class PathosExtension implements vscode.Disposable {
           const line = zeroBasedLine(f.start_line);
           if (line < range.start.line || line > range.end.line) continue;
           const short = (f.title || "finding").slice(0, 60);
-          const details = new vscode.CodeAction(`PATHOS: Show details of “${short}”`, vscode.CodeActionKind.QuickFix);
-          details.command = { command: "pathos.showDetails", title: "Show details", arguments: [f] };
-          const open = new vscode.CodeAction(`PATHOS: Open “${short}” in PATHOS`, vscode.CodeActionKind.QuickFix);
-          open.command = { command: "pathos.openInPathos", title: "Open in PATHOS", arguments: [f] };
+          const details = new vscode.CodeAction(`Governed Code: Show details of “${short}”`, vscode.CodeActionKind.QuickFix);
+          details.command = { command: "governedcode.showDetails", title: "Show details", arguments: [f] };
+          const open = new vscode.CodeAction(`Governed Code: Open “${short}” in Governed Code`, vscode.CodeActionKind.QuickFix);
+          open.command = { command: "governedcode.openInGovernedCode", title: "Open in Governed Code", arguments: [f] };
           actions.push(details, open);
         }
         return actions;
@@ -530,7 +530,7 @@ class PathosExtension implements vscode.Disposable {
       if (typeof a.id === "string" && "severity" in a) return a as Finding;
     }
     if (this.findings.length === 0) {
-      void vscode.window.showInformationMessage("No PATHOS findings are loaded. Run “PATHOS: Refresh findings” first.");
+      void vscode.window.showInformationMessage("No Governed Code findings are loaded. Run “Governed Code: Refresh findings” first.");
       return undefined;
     }
     const active = vscode.window.activeTextEditor;
@@ -550,7 +550,7 @@ class PathosExtension implements vscode.Disposable {
   }
 
   private async openFinding(arg: unknown): Promise<void> {
-    const f = await this.findingArg(arg, "PATHOS: open finding");
+    const f = await this.findingArg(arg, "Governed Code: open finding");
     if (!f) return;
     const uri = this.uris.get(f.id);
     if (!uri) return this.showDetails(f);
@@ -559,15 +559,15 @@ class PathosExtension implements vscode.Disposable {
     await vscode.window.showTextDocument(uri, { selection: new vscode.Range(pos, pos), preview: true });
   }
 
-  private async openInPathos(arg: unknown): Promise<void> {
-    const f = await this.findingArg(arg, "PATHOS: open finding in PATHOS");
+  private async openInGovernedCode(arg: unknown): Promise<void> {
+    const f = await this.findingArg(arg, "Governed Code: open finding in Governed Code");
     const base = this.baseUrlOrUndefined();
     if (!f || !base) return;
     await vscode.env.openExternal(vscode.Uri.parse(findingWebUrl(base, f.id)));
   }
 
   private async showDetails(arg: unknown): Promise<void> {
-    let f = await this.findingArg(arg, "PATHOS: finding details");
+    let f = await this.findingArg(arg, "Governed Code: finding details");
     const base = this.baseUrlOrUndefined();
     if (!f || !base) return;
     const client = await this.client(false);
@@ -579,7 +579,7 @@ class PathosExtension implements vscode.Disposable {
       }
     }
     if (!this.panel) {
-      this.panel = vscode.window.createWebviewPanel("pathos.finding", "PATHOS finding", vscode.ViewColumn.Beside, {
+      this.panel = vscode.window.createWebviewPanel("governedcode.finding", "Governed Code finding", vscode.ViewColumn.Beside, {
         enableScripts: false,
         enableCommandUris: false,
         enableForms: false,
@@ -587,19 +587,19 @@ class PathosExtension implements vscode.Disposable {
       });
       this.panel.onDidDispose(() => (this.panel = undefined));
     }
-    this.panel.title = `PATHOS: ${(f.title || "finding").slice(0, 40)}`;
+    this.panel.title = `Governed Code: ${(f.title || "finding").slice(0, 40)}`;
     this.panel.webview.html = buildDetailsHtml(f, { webUrl: findingWebUrl(base, f.id), nonce: randomBytes(16).toString("base64") });
     this.panel.reveal(undefined, true);
   }
 
   private async changeStatus(arg: unknown): Promise<void> {
-    const f = await this.findingArg(arg, "PATHOS: change finding status");
+    const f = await this.findingArg(arg, "Governed Code: change finding status");
     if (!f) return;
     const targets = allowedStatusTargets(f.status);
     if (targets.length === 0) {
       void vscode.window.showInformationMessage(
         f.status === "accepted_risk"
-          ? "Accepted risk can only be changed through a risk acceptance in PATHOS."
+          ? "Accepted risk can only be changed through a risk acceptance in Governed Code."
           : `The status ${f.status} cannot be changed manually.`,
       );
       return;
@@ -634,7 +634,7 @@ class PathosExtension implements vscode.Disposable {
   }
 
   private async requestReview(arg: unknown): Promise<void> {
-    const f = await this.findingArg(arg, "PATHOS: request Human Eye review");
+    const f = await this.findingArg(arg, "Governed Code: request Human Eye review");
     if (!f) return;
     const reason = await vscode.window.showInputBox({
       title: `Request a Human Eye review of “${f.title}”`,
@@ -660,11 +660,11 @@ class PathosExtension implements vscode.Disposable {
 
   private reportError(e: unknown, action: string, interactive: boolean): void {
     const msg = describeError(e, action);
-    const rid = e instanceof PathosApiError && e.requestId ? ` (request ${e.requestId})` : "";
+    const rid = e instanceof GovernedCodeApiError && e.requestId ? ` (request ${e.requestId})` : "";
     this.log.error(`${action}: ${e instanceof Error ? e.message : String(e)}${rid}`);
-    const unauthorized = e instanceof PathosApiError && e.kind === "unauthorized";
-    if (!interactive && !unauthorized && !(e instanceof PathosConfigError)) return;
-    if (unauthorized || (e instanceof PathosApiError && e.kind === "read_only")) {
+    const unauthorized = e instanceof GovernedCodeApiError && e.kind === "unauthorized";
+    if (!interactive && !unauthorized && !(e instanceof GovernedCodeConfigError)) return;
+    if (unauthorized || (e instanceof GovernedCodeApiError && e.kind === "read_only")) {
       const set = "Set API token";
       void vscode.window.showErrorMessage(msg, set).then((c) => {
         if (c === set) void this.setToken();
@@ -689,7 +689,7 @@ function toVsSeverity(severity: string): vscode.DiagnosticSeverity {
 }
 
 export function activate(context: vscode.ExtensionContext): void {
-  const ext = new PathosExtension(context);
+  const ext = new GovernedCodeExtension(context);
   context.subscriptions.push(ext);
   ext.activate();
 }

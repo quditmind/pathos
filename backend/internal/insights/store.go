@@ -5,7 +5,7 @@
 // Privacy: attribution is off by default. While it is off the worker is
 // not asked for commit authors and nothing about people is stored. Only git
 // author names are ever stored, never e-mail addresses; a name maps to a
-// PATHOS user only when an administrator links them. Turning attribution
+// Governed Code user only when an administrator links them. Turning attribution
 // off erases every stored author name.
 package insights
 
@@ -21,10 +21,10 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"pathos/internal/ai"
-	"pathos/internal/material"
-	"pathos/internal/platform/db"
-	"pathos/internal/platform/logging"
+	"governedcode/internal/ai"
+	"governedcode/internal/material"
+	"governedcode/internal/platform/db"
+	"governedcode/internal/platform/logging"
 )
 
 // ChangeReport is what the worker uploads (mirrors worker.ChangeReport).

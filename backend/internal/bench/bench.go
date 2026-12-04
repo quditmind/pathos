@@ -1,7 +1,7 @@
-// Package bench scores PATHOS scanner output against benchmark suites with
+// Package bench scores Governed Code scanner output against benchmark suites with
 // known answers (benchmarks/, docs/BENCHMARKS.md).
 //
-// The input is what `pathos-worker run-local` writes: each tool's own
+// The input is what `governedcode-worker run-local` writes: each tool's own
 // report and results.json with the tool's version, status and manifest
 // parser. Reports are parsed exactly as the API parses worker uploads
 // (scans.Ingest): with the manifest's parser, or by scanner key for
@@ -23,7 +23,7 @@ import (
 	"sort"
 	"strings"
 
-	"pathos/internal/scanners"
+	"governedcode/internal/scanners"
 )
 
 // Match modes: how a finding is matched to a labelled case.

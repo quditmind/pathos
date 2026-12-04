@@ -1,11 +1,11 @@
-# PATHOS CodeGraph rules: Java (Spring, JDBC, JPA, Kafka, RabbitMQ,
+# Governed Code CodeGraph rules: Java (Spring, JDBC, JPA, Kafka, RabbitMQ,
 # outbound HTTP). Graph facts, not findings (see graph-go.yaml).
 rules:
   - id: pathos-graph-java-route-spring
     languages: [java]
     severity: INFO
     message: "route|$A|$PATH|$M"
-    metadata: {pathos_graph: {kind: route, framework: spring}}
+    metadata: {governedcode_graph: {kind: route, framework: spring}}
     patterns:
       - pattern-either:
           - pattern: |
@@ -25,7 +25,7 @@ rules:
     languages: [java]
     severity: INFO
     message: "prefix|$PATH"
-    metadata: {pathos_graph: {kind: route_prefix, framework: spring}}
+    metadata: {governedcode_graph: {kind: route_prefix, framework: spring}}
     pattern-either:
       - pattern: |
           @RequestMapping("$PATH")
@@ -40,7 +40,7 @@ rules:
     languages: [java]
     severity: INFO
     message: "db|$M"
-    metadata: {pathos_graph: {kind: db, technology: sql, operation: read}}
+    metadata: {governedcode_graph: {kind: db, technology: sql, operation: read}}
     patterns:
       - pattern-either:
           - pattern: $X.$M("$SQL", ...)
@@ -50,7 +50,7 @@ rules:
     languages: [java]
     severity: INFO
     message: "db|$M"
-    metadata: {pathos_graph: {kind: db, technology: sql, operation: write}}
+    metadata: {governedcode_graph: {kind: db, technology: sql, operation: write}}
     patterns:
       - pattern-either:
           - pattern: $X.$M("$SQL", ...)
@@ -60,7 +60,7 @@ rules:
     languages: [java]
     severity: INFO
     message: "db|$M"
-    metadata: {pathos_graph: {kind: db, technology: sql, requires_import: "javax.persistence|jakarta.persistence|org.hibernate"}}
+    metadata: {governedcode_graph: {kind: db, technology: sql, requires_import: "javax.persistence|jakarta.persistence|org.hibernate"}}
     patterns:
       - pattern: $EM.$M(...)
       - metavariable-regex: {metavariable: $M, regex: ^(persist|merge|remove|find|getReference|createQuery|createNamedQuery|createNativeQuery|flush|saveOrUpdate|save|delete)$}
@@ -68,19 +68,19 @@ rules:
     languages: [java]
     severity: INFO
     message: "db|$B"
-    metadata: {pathos_graph: {kind: db, technology: sql, operation: readwrite}}
+    metadata: {governedcode_graph: {kind: db, technology: sql, operation: readwrite}}
     pattern-regex: \binterface\s+\w+\s+extends\s+(?<B>JpaRepository|CrudRepository|PagingAndSortingRepository|ListCrudRepository|R2dbcRepository|ReactiveCrudRepository)\s*<
   - id: pathos-graph-java-db-mongo-repository
     languages: [java]
     severity: INFO
     message: "db|$B"
-    metadata: {pathos_graph: {kind: db, technology: mongodb, operation: readwrite}}
+    metadata: {governedcode_graph: {kind: db, technology: mongodb, operation: readwrite}}
     pattern-regex: \binterface\s+\w+\s+extends\s+(?<B>MongoRepository|ReactiveMongoRepository)\s*<
   - id: pathos-graph-java-queue-kafka-publish
     languages: [java]
     severity: INFO
     message: "queue|$TOPIC"
-    metadata: {pathos_graph: {kind: queue_publish, technology: kafka, requires_import: "org.apache.kafka|org.springframework.kafka"}}
+    metadata: {governedcode_graph: {kind: queue_publish, technology: kafka, requires_import: "org.apache.kafka|org.springframework.kafka"}}
     pattern-either:
       - pattern: $T.send("$TOPIC", ...)
       - pattern: new ProducerRecord<$K, $V>("$TOPIC", ...)
@@ -89,7 +89,7 @@ rules:
     languages: [java]
     severity: INFO
     message: "queue|$TOPIC"
-    metadata: {pathos_graph: {kind: queue_consume, technology: kafka}}
+    metadata: {governedcode_graph: {kind: queue_consume, technology: kafka}}
     pattern-either:
       - pattern: |
           @KafkaListener(topics = "$TOPIC", ...)
@@ -101,7 +101,7 @@ rules:
     languages: [java]
     severity: INFO
     message: "queue|$Q"
-    metadata: {pathos_graph: {kind: queue_publish, technology: rabbitmq, requires_import: "org.springframework.amqp|com.rabbitmq"}}
+    metadata: {governedcode_graph: {kind: queue_publish, technology: rabbitmq, requires_import: "org.springframework.amqp|com.rabbitmq"}}
     pattern-either:
       - pattern: $T.convertAndSend("$Q", ...)
       - pattern: $CH.basicPublish($EX, "$Q", ...)
@@ -109,7 +109,7 @@ rules:
     languages: [java]
     severity: INFO
     message: "queue|$Q"
-    metadata: {pathos_graph: {kind: queue_consume, technology: rabbitmq}}
+    metadata: {governedcode_graph: {kind: queue_consume, technology: rabbitmq}}
     pattern: |
       @RabbitListener(queues = "$Q", ...)
       $RET $M(...) { ... }
@@ -117,13 +117,13 @@ rules:
     languages: [java]
     severity: INFO
     message: "queue|$M"
-    metadata: {pathos_graph: {kind: queue_publish, technology: sqs, requires_import: "services.sqs|amazonaws.services.sqs"}}
+    metadata: {governedcode_graph: {kind: queue_publish, technology: sqs, requires_import: "services.sqs|amazonaws.services.sqs"}}
     pattern: $C.sendMessage(...)
   - id: pathos-graph-java-http-call
     languages: [java]
     severity: INFO
     message: "http|$URL"
-    metadata: {pathos_graph: {kind: external_call}}
+    metadata: {governedcode_graph: {kind: external_call}}
     patterns:
       - pattern-either:
           - pattern: $X.$M("$URL", ...)

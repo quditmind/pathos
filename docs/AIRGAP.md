@@ -1,6 +1,6 @@
 # Air-gapped installation
 
-PATHOS runs without internet access. Nothing in it needs an external service: authentication (Keycloak), the database, scanners and the optional AI (a local model with Ollama) all run on your hosts. What changes offline is how **vulnerability data** arrives: you bring it in as a signed-off bundle instead of letting the scanners download it.
+Governed Code runs without internet access. Nothing in it needs an external service: authentication (Keycloak), the database, scanners and the optional AI (a local model with Ollama) all run on your hosts. What changes offline is how **vulnerability data** arrives: you bring it in as a signed-off bundle instead of letting the scanners download it.
 
 ## 1. On a connected machine
 
@@ -8,30 +8,30 @@ PATHOS runs without internet access. Nothing in it needs an external service: au
 
    ```
    docker compose pull            # or: docker compose build
-   docker save $(docker compose config --images | sort -u) -o pathos-images.tar
+   docker save $(docker compose config --images | sort -u) -o governedcode-images.tar
    ```
 
-   The list includes PATHOS (api, jobs, scheduler, proxy, worker-core), PostgreSQL, Valkey, Keycloak, the Squid egress proxy and, if you use them, Mailpit and Ollama. Images are pinned by digest in `docker-compose.yml`, so the same versions are loaded on the other side.
+   The list includes Governed Code (api, jobs, scheduler, proxy, worker-core), PostgreSQL, Valkey, Keycloak, the Squid egress proxy and, if you use them, Mailpit and Ollama. Images are pinned by digest in `docker-compose.yml`, so the same versions are loaded on the other side.
 
 2. **Vulnerability data.** Create an offline bundle:
 
    ```
-   scripts/offline-bundle.sh create pathos-offline-$(date +%F).tar
+   scripts/offline-bundle.sh create governedcode-offline-$(date +%F).tar
    ```
 
-   It contains the Trivy database (and its Java database), the Grype database, the OSV databases for npm, PyPI, Go, Maven, crates.io, NuGet, RubyGems, Packagist, Pub and Hex (for OSV-Scanner), and the EPSS and CISA KEV feed files, with a SHA-256 manifest. It is about 6–7 GB and takes a few minutes; `PATHOS_OSV_ECOSYSTEMS="npm PyPI"` limits the OSV part. The databases are downloaded with the tools of the PATHOS worker image itself, so they match the scanner versions.
+   It contains the Trivy database (and its Java database), the Grype database, the OSV databases for npm, PyPI, Go, Maven, crates.io, NuGet, RubyGems, Packagist, Pub and Hex (for OSV-Scanner), and the EPSS and CISA KEV feed files, with a SHA-256 manifest. It is about 6–7 GB and takes a few minutes; `GOVERNED_CODE_OSV_ECOSYSTEMS="npm PyPI"` limits the OSV part. The databases are downloaded with the tools of the Governed Code worker image itself, so they match the scanner versions.
 
-3. **AI model (optional).** `docker compose exec ollama ollama pull qwen2.5-coder:7b`, then copy the `ollama_models` volume (for example `docker run --rm -v pathos_ollama_models:/m -v "$PWD":/o alpine tar -C /m -cf /o/models.tar .`).
+3. **AI model (optional).** `docker compose exec ollama ollama pull qwen2.5-coder:7b`, then copy the `ollama_models` volume (for example `docker run --rm -v governedcode_ollama_models:/m -v "$PWD":/o alpine tar -C /m -cf /o/models.tar .`).
 
-4. Copy the repository checkout (or the release files), `pathos-images.tar`, the bundle and the model archive to the air-gapped side with your approved transfer process.
+4. Copy the repository checkout (or the release files), `governedcode-images.tar`, the bundle and the model archive to the air-gapped side with your approved transfer process.
 
 ## 2. On the air-gapped host
 
-1. `docker load -i pathos-images.tar`.
+1. `docker load -i governedcode-images.tar`.
 2. Run `deploy/scripts/install.sh` as usual, then add to `.env`:
 
    ```
-   PATHOS_OFFLINE=true
+   GOVERNED_CODE_OFFLINE=true
    ```
 
    With it, the worker uses only local vulnerability databases (Trivy and Grype never update, OSV-Scanner uses its offline databases), and the API never downloads intelligence feeds (they are imported from files; the Risk & intelligence page says so).
@@ -40,11 +40,11 @@ PATHOS runs without internet access. Nothing in it needs an external service: au
 5. Import the bundle:
 
    ```
-   scripts/offline-bundle.sh import pathos-offline-2026-11-18.tar
+   scripts/offline-bundle.sh import governedcode-offline-2026-11-18.tar
    scripts/offline-bundle.sh status
    ```
 
-   `import` refuses bundles with links or unsafe paths, verifies every checksum, and replaces the databases in every scanner cache volume of the project (`scanner_cache_<family>`, one per worker family since 3.0.3; start each family's workers once first so its volume exists, or name the volumes in `PATHOS_SCANNER_CACHE_VOLUME`). To import the EPSS and KEV feeds in the same step, create a REST API token with `api:write` (an administrator's, user menu → API tokens) and set `PATHOS_API_TOKEN` (and `PATHOS_CURL_INSECURE=1` with the default self-signed certificate); otherwise import `offline-feeds/epss.csv.gz` and `offline-feeds/kev.json` in **Risk & intelligence → Import file**.
+   `import` refuses bundles with links or unsafe paths, verifies every checksum, and replaces the databases in every scanner cache volume of the project (`scanner_cache_<family>`, one per worker family since 3.0.3; start each family's workers once first so its volume exists, or name the volumes in `GOVERNED_CODE_SCANNER_CACHE_VOLUME`). To import the EPSS and KEV feeds in the same step, create a REST API token with `api:write` (an administrator's, user menu → API tokens) and set `GOVERNED_CODE_API_TOKEN` (and `GOVERNED_CODE_CURL_INSECURE=1` with the default self-signed certificate); otherwise import `offline-feeds/epss.csv.gz` and `offline-feeds/kev.json` in **Risk & intelligence → Import file**.
 6. AI (optional): restore the model archive into the `ollama_models` volume and select the self-hosted provider in **AI settings**.
 
 ## 3. Keep it current

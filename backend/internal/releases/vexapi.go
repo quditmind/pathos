@@ -13,12 +13,12 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"pathos/internal/audit"
-	"pathos/internal/authz"
-	"pathos/internal/org"
-	"pathos/internal/platform/db"
-	"pathos/internal/platform/httpx"
-	"pathos/internal/vuln"
+	"governedcode/internal/audit"
+	"governedcode/internal/authz"
+	"governedcode/internal/org"
+	"governedcode/internal/platform/db"
+	"governedcode/internal/platform/httpx"
+	"governedcode/internal/vuln"
 )
 
 // maxVEXBytes bounds an imported document.
@@ -55,8 +55,8 @@ func (s *Service) writeVEX(w http.ResponseWriter, r *http.Request, p *authz.Prin
 	ct, ext := "application/json", ".openvex.json"
 	switch format {
 	case "openvex":
-		docID := "https://pathos.local/vex/" + uuid.NewString()
-		out, err = OpenVEXDocument("PATHOS ("+p.Email+")", docID, stmts, time.Now())
+		docID := "https://governedcode.local/vex/" + uuid.NewString()
+		out, err = OpenVEXDocument("Governed Code ("+p.Email+")", docID, stmts, time.Now())
 	case "cyclonedx":
 		ct, ext = "application/vnd.cyclonedx+json", ".vex.cdx.json"
 		out, err = CycloneDXVEXDocument(subject, subjectVersion, stmts, time.Now())
@@ -186,7 +186,7 @@ type ImportResult struct {
 	Matched     int       `json:"matched"`
 	Suggestions int       `json:"suggestions"`
 	// Informational statements (affected, under_investigation) are counted
-	// but never suggested: PATHOS already tracks those findings as open.
+	// but never suggested: Governed Code already tracks those findings as open.
 	Informational int `json:"informational"`
 	// Unmatched statements name no finding the importer may triage.
 	Unmatched int `json:"unmatched"`

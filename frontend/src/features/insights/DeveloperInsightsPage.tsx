@@ -53,7 +53,7 @@ export function DeveloperInsightsPage() {
       ) : !settings.data.attribution_enabled ? (
         <Card className="p-4">
           <EmptyState icon={<UserRoundSearch />} title="Developer attribution is off">
-            For privacy, PATHOS does not record commit authors until an administrator turns attribution on.{" "}
+            For privacy, Governed Code does not record commit authors until an administrator turns attribution on.{" "}
             {settings.data.can_manage ? (
               <Link to="/admin/developer-attribution" className="text-primary hover:underline">Open the attribution settings</Link>
             ) : (
@@ -93,7 +93,7 @@ function DevelopersTab({ days }: { days: number }) {
         <thead>
           <tr>
             <Th>Git author</Th>
-            <Th>PATHOS user</Th>
+            <Th>Governed Code user</Th>
             <Th className="text-right">Introduced</Th>
             <Th className="text-right">of which critical/high</Th>
             <Th className="text-right">Still open</Th>

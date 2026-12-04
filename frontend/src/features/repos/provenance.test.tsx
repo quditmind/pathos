@@ -71,7 +71,7 @@ describe("endpoint verification", () => {
   it("is disabled offline and read-only without permissions", async () => {
     mockApi({ "GET /api/v1/repositories/r1/endpoint-verification": () => state({ configured: true, enabled: true, offline: true }) });
     renderApp(<EndpointVerificationSection r={{ ...repo, can_manage: false } as Repository} />, { permissions: ["scans.read"] });
-    expect(await screen.findByText(/PATHOS runs offline/)).toBeInTheDocument();
+    expect(await screen.findByText(/Governed Code runs offline/)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Verify now/ })).toBeNull();
     expect(screen.queryByRole("button", { name: /Settings|Enable/ })).toBeNull();
   });

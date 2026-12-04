@@ -1,0 +1,99 @@
+# Governed Code baseline rules for Opengrep.
+# Copyright Governed Code contributors. Licensed under the Apache License, Version 2.0.
+# Original rules written for Governed Code; they deliberately avoid third-party rule
+# sets with redistribution restrictions (see docs/ARCHITECTURE.md, D5).
+# Administrators add further rule sets by mounting them at /rules.
+# The Python and Java injection, deserialisation and command execution rules
+# moved to the taint rules of governedcode-sast-python.yml and governedcode-sast-java.yml
+# (3.0.3); weak Java hashes are reported by governedcode-crypto.yml.
+rules:
+  - id: governedcode.python.requests-verify-false
+    languages: [python]
+    severity: WARNING
+    message: TLS certificate verification is disabled.
+    metadata: { cwe: ["CWE-295: Improper Certificate Validation"], category: security, license: Apache-2.0 }
+    pattern: requests.$M(..., verify=False, ...)
+
+  - id: governedcode.javascript.eval
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: eval() / new Function() on a non-literal value can execute attacker-controlled code.
+    metadata: { cwe: ["CWE-95: Eval Injection"], category: security, license: Apache-2.0 }
+    patterns:
+      - pattern-either:
+          - pattern: eval($X)
+          - pattern: new Function(..., $X)
+      - pattern-not: eval("...")
+      - pattern-not: new Function(..., "...")
+
+  - id: governedcode.javascript.child-process-exec
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: child_process.exec runs a shell; non-constant commands enable command injection. Prefer execFile with an argument array.
+    metadata: { cwe: ["CWE-78: OS Command Injection"], category: security, license: Apache-2.0 }
+    patterns:
+      - pattern-either:
+          - pattern: require("child_process").exec($CMD, ...)
+          - pattern: child_process.exec($CMD, ...)
+          - pattern: childProcess.exec($CMD, ...)
+          - pattern: cp.exec($CMD, ...)
+          - patterns:
+              - pattern-either:
+                  - pattern-inside: |
+                      var $EXEC = require("child_process").exec;
+                      ...
+                  - pattern-inside: |
+                      const $EXEC = require("child_process").exec;
+                      ...
+                  - pattern-inside: |
+                      const { exec: $EXEC } = require("child_process");
+                      ...
+                  - pattern-inside: |
+                      import { exec as $EXEC } from "child_process";
+                      ...
+              - pattern: $EXEC($CMD, ...)
+          - patterns:
+              - pattern-either:
+                  - pattern-inside: |
+                      const { exec } = require("child_process");
+                      ...
+                  - pattern-inside: |
+                      import { exec } from "child_process";
+                      ...
+              - pattern: exec($CMD, ...)
+      - pattern-not: $X.exec("...", ...)
+      - pattern-not: exec("...", ...)
+      - metavariable-pattern:
+          metavariable: $CMD
+          patterns:
+            - pattern-not: function (...) { ... }
+
+  - id: governedcode.javascript.tls-reject-unauthorized-disabled
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: Disabling NODE_TLS_REJECT_UNAUTHORIZED turns off certificate validation for the whole process.
+    metadata: { cwe: ["CWE-295: Improper Certificate Validation"], category: security, license: Apache-2.0 }
+    pattern-either:
+      - pattern: process.env.NODE_TLS_REJECT_UNAUTHORIZED = "0"
+      - pattern: process.env["NODE_TLS_REJECT_UNAUTHORIZED"] = "0"
+      - pattern: "{..., rejectUnauthorized: false, ...}"
+
+  - id: governedcode.go.tls-insecure-skip-verify
+    languages: [go]
+    severity: ERROR
+    message: InsecureSkipVerify disables TLS certificate verification.
+    metadata: { cwe: ["CWE-295: Improper Certificate Validation"], category: security, license: Apache-2.0 }
+    pattern: "tls.Config{..., InsecureSkipVerify: true, ...}"
+
+  - id: governedcode.go.sql-string-formatting
+    languages: [go]
+    severity: ERROR
+    message: SQL built with fmt.Sprintf is vulnerable to SQL injection; use query parameters.
+    metadata: { cwe: ["CWE-89: SQL Injection"], category: security, license: Apache-2.0 }
+    patterns:
+      - pattern-either:
+          - pattern: $DB.Query(fmt.Sprintf(...), ...)
+          - pattern: $DB.QueryRow(fmt.Sprintf(...), ...)
+          - pattern: $DB.Exec(fmt.Sprintf(...), ...)
+          - pattern: $DB.QueryContext($CTX, fmt.Sprintf(...), ...)
+          - pattern: $DB.ExecContext($CTX, fmt.Sprintf(...), ...)

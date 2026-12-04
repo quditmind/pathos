@@ -2,9 +2,9 @@
 .PHONY: help install up down logs test test-go test-web test-integration test-live-ai test-live-secrets test-live-k8s test-jetbrains-ui test-rules lint smoke build rbac-matrix docs-errors e2e
 
 # Build metadata of locally built images (docs/OPERATIONS.md, "Build metadata").
-PATHOS_COMMIT ?= $(shell git rev-parse HEAD 2>/dev/null || echo unknown)
-PATHOS_BUILD_DATE ?= $(shell TZ=UTC git log -1 --format=%cd --date=format-local:%Y-%m-%dT%H:%M:%SZ 2>/dev/null || echo unknown)
-export PATHOS_COMMIT PATHOS_BUILD_DATE
+GOVERNED_CODE_COMMIT ?= $(shell git rev-parse HEAD 2>/dev/null || echo unknown)
+GOVERNED_CODE_BUILD_DATE ?= $(shell TZ=UTC git log -1 --format=%cd --date=format-local:%Y-%m-%dT%H:%M:%SZ 2>/dev/null || echo unknown)
+export GOVERNED_CODE_COMMIT GOVERNED_CODE_BUILD_DATE
 
 help:
 	@grep -E '^[a-z0-9-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-18s %s\n", $$1, $$2}'
@@ -38,11 +38,11 @@ test-web:
 test-integration: ## Go integration tests against a throwaway PostgreSQL
 	scripts/test-integration.sh
 
-test-live-ai: ## Opt-in: AI triage and verified fix against a real model server (PATHOS_LIVE_AI_URL, or a throw-away Ollama)
-	LIVE_AI_SAST_IMAGE=$(or $(IMAGE),pathos-worker-sast:dev) scripts/test-live-ai.sh
+test-live-ai: ## Opt-in: AI triage and verified fix against a real model server (GOVERNED_CODE_LIVE_AI_URL, or a throw-away Ollama)
+	LIVE_AI_SAST_IMAGE=$(or $(IMAGE),governedcode-worker-sast:dev) scripts/test-live-ai.sh
 
 test-live-secrets: ## Opt-in: live secret validation against real provider endpoints (invalid credentials only) and an HTTPS mock
-	scripts/test-live-secrets.sh $(or $(IMAGE),pathos-worker-core:dev)
+	scripts/test-live-secrets.sh $(or $(IMAGE),governedcode-worker-core:dev)
 
 test-live-k8s: ## Opt-in: runtime context against a throwaway kind cluster and TLS registry (needs kind, kubectl)
 	scripts/test-live-k8s.sh
@@ -50,7 +50,7 @@ test-live-k8s: ## Opt-in: runtime context against a throwaway kind cluster and T
 test-jetbrains-ui: ## Opt-in: JetBrains plugin UI test in a real IntelliJ IDEA (Xvfb, Remote-Robot, stub API; container)
 	scripts/jetbrains-ui-test.sh
 
-test-rules: ## Run the PATHOS Opengrep rules (Java/Python SAST, framework configuration, crypto, database, AI, CI/CD) against their fixtures (worker-core image)
+test-rules: ## Run the Governed Code Opengrep rules (Java/Python SAST, framework configuration, crypto, database, AI, CI/CD) against their fixtures (worker-core image)
 	scripts/test-opengrep-rules.py
 
 security: ## Security self-tests: gosec, govulncheck, npm audit, Trivy (images), ZAP baseline
@@ -76,10 +76,10 @@ smoke: ## End-to-end test against the running stack
 	python3 scripts/smoke-test.py
 
 docs-errors: ## Regenerate docs/troubleshooting/*.md from the error catalogue (backend/internal/platform/diag)
-	scripts/go.sh run ./cmd/pathos-docgen -out ../docs/troubleshooting
+	scripts/go.sh run ./cmd/governedcode-docgen -out ../docs/troubleshooting
 
 threat-frameworks: ## Update the bundled ATT&CK, CAPEC, CWE and D3FEND data from the pinned, checksum-verified releases (backend/internal/threatmodel/frameworks/sources.json)
-	scripts/go.sh run ./cmd/pathos-frameworks
+	scripts/go.sh run ./cmd/governedcode-frameworks
 
 rbac-matrix: ## Print the RBAC matrix for docs/RBAC_MATRIX.md
-	scripts/go.sh run ./cmd/pathosctl rbac-matrix
+	scripts/go.sh run ./cmd/governedcodectl rbac-matrix

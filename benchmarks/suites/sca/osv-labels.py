@@ -69,8 +69,8 @@ def main():
                               "file": f"{pair}-fixed", "packages": names, "version": fixed_v, "vulns": ids})
     today = datetime.date.today().isoformat()
     print(json.dumps({"suite": "sca-pinned-versions",
-                      "source": f"PATHOS benchmarks/suites/sca (self-made projects); answer key from api.osv.dev on {today}",
-                      "license": "Apache-2.0 (PATHOS; self-made)", "match": "sca", "cases": cases}, indent=2))
+                      "source": f"Governed Code benchmarks/suites/sca (self-made projects); answer key from api.osv.dev on {today}",
+                      "license": "Apache-2.0 (Governed Code; self-made)", "match": "sca", "cases": cases}, indent=2))
 
 
 if __name__ == "__main__":

@@ -1,5 +1,5 @@
 /*
- * PATHOS M11 test sample (harmless, built in-repo for the sandbox tests).
+ * Governed Code M11 test sample (harmless, built in-repo for the sandbox tests).
  *
  * It tries, inside the throwaway VM, the kinds of behaviour the dynamic
  * analysis maps to findings, and some escape probes the e2e test checks

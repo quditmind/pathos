@@ -1,7 +1,7 @@
 # Quark-Engine: Android malware behaviour (sequences of API calls with data
 # passed between them) scored with Quark's five-stage confidence. The image
-# ships PATHOS' own rules (workers/mobile/quark-rules); an operator can
-# mount more at /opt/pathos/mobile/quark-rules-extra. The report keeps
+# ships Governed Code' own rules (workers/mobile/quark-rules); an operator can
+# mount more at /opt/governedcode/mobile/quark-rules-extra. The report keeps
 # Quark's own JSON under "quark"; "crimes" lists the behaviours found with
 # a confidence of 60 % or more (100 % high, 80 % medium, 60 % low).
 name: quark-engine
@@ -12,7 +12,7 @@ license_spdx: GPL-3.0-only
 homepage: https://github.com/quark-engine/quark-engine
 family: mobile
 targets: [mobile-app]
-command: /opt/pathos/mobile/bin/pathos-mobile
+command: /opt/governedcode/mobile/bin/governedcode-mobile
 version_args: ["version", "quark"]
 args: ["quark", "{artifact}", "{output}", "{tmp}"]
 timeout: 30m

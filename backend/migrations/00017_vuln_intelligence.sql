@@ -77,7 +77,7 @@ ALTER TABLE findings ADD CONSTRAINT findings_suppression_rule_fk FOREIGN KEY (or
     REFERENCES suppression_rules(organization_id, id);
 CREATE INDEX findings_suppression_idx ON findings (suppression_rule_id) WHERE suppression_rule_id IS NOT NULL;
 
-SELECT pathos_apply_app_grants();
+SELECT governedcode_apply_app_grants();
 
 -- +goose Down
 UPDATE findings SET status = 'open', suppression_rule_id = NULL WHERE suppression_rule_id IS NOT NULL AND status IN ('accepted_risk', 'false_positive');

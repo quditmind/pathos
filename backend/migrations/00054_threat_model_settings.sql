@@ -1,5 +1,5 @@
 -- +goose Up
--- PATHOS 3.0 M5: threat-model settings per organization. Without a row the
+-- Governed Code 3.0 M5: threat-model settings per organization. Without a row the
 -- default applies: auto_update on (a new ready CodeGraph snapshot of an
 -- application regenerates its threat models in a draft).
 CREATE TABLE threat_model_settings (
@@ -9,7 +9,7 @@ CREATE TABLE threat_model_settings (
     updated_at      timestamptz NOT NULL DEFAULT now()
 );
 
-SELECT pathos_apply_app_grants();
+SELECT governedcode_apply_app_grants();
 
 -- +goose Down
 DROP TABLE IF EXISTS threat_model_settings;

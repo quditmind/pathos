@@ -93,7 +93,7 @@ function ManageButton({ link, children }: { link: ManageLink; children?: ReactNo
 }
 
 /**
- * Connectors hub (/connectors, PATHOS 3.0 M2): every external system in one
+ * Connectors hub (/connectors, Governed Code 3.0 M2): every external system in one
  * place, under the `connectors` feature flag. Tabs Connectors ·
  * Authentication · Configuration · Health; a rail with the nine categories.
  * Status is real only: a connector never checked says so.
@@ -105,7 +105,7 @@ export function ConnectorsPage() {
   if (!on) {
     return (
       <>
-        <PageHeader title="Connectors" description="One place for every external system PATHOS talks to." />
+        <PageHeader title="Connectors" description="One place for every external system Governed Code talks to." />
         <FeatureDisabled flag="connectors" feature="Connectors" />
       </>
     );
@@ -126,7 +126,7 @@ function ConnectorsHub() {
   if (isFeatureDisabled(firstError)) {
     return (
       <>
-        <PageHeader title="Connectors" description="One place for every external system PATHOS talks to." />
+        <PageHeader title="Connectors" description="One place for every external system Governed Code talks to." />
         <FeatureDisabled flag="connectors" feature="Connectors" />
       </>
     );
@@ -152,7 +152,7 @@ function ConnectorsHub() {
       </nav>
       <PageHeader
         title="Connectors"
-        description="One place for every external system PATHOS talks to: what is connected, how it signs in, how it is configured and whether it works."
+        description="One place for every external system Governed Code talks to: what is connected, how it signs in, how it is configured and whether it works."
         actions={
           hubKinds.length > 0 && (
             <Button onClick={() => setDialog({})}>
@@ -297,7 +297,7 @@ function ConnectorsTab({
   const unconnected = kinds.filter((k) => !connectors.some((c) => c.kind === k.kind));
   const sel = connectors.find((c) => c.id === selected);
   if (!kinds.length && !connectors.length) {
-    return <EmptyStateCard title="Nothing in this category yet" icon={<Cable />}>Connectors of this category appear here once PATHOS supports them.</EmptyStateCard>;
+    return <EmptyStateCard title="Nothing in this category yet" icon={<Cable />}>Connectors of this category appear here once Governed Code supports them.</EmptyStateCard>;
   }
   return (
     <>
@@ -357,7 +357,7 @@ function KindCard({ k, onCreate }: { k: ConnectorKind; onCreate: (kind: string) 
       <span className="flex flex-wrap gap-1">
         <Badge tone={st.tone}>{st.label}</Badge>
         {k.offline_ok && <Badge>Offline OK</Badge>}
-        {k.direction === "inbound" && <Badge>Calls PATHOS</Badge>}
+        {k.direction === "inbound" && <Badge>Calls Governed Code</Badge>}
       </span>
       {k.note && k.status !== "existing" && <span className="text-[11.5px] text-muted-foreground">{k.note}</span>}
       <span className="mt-auto pt-1">
@@ -542,7 +542,7 @@ function credentialText(d: ConnectorDetail | undefined): { text: string; tone: "
 function storedIn(d: ConnectorDetail | undefined): string {
   const ref = d?.credential?.ref;
   if (ref) return `${ref.provider === "openbao" ? "OpenBao" : ref.provider === "vault" ? "HashiCorp Vault" : ref.provider}${ref.path ? ` · ${ref.path}` : ""}${ref.key ? `#${ref.key}` : ""}`;
-  if (d?.credential?.set) return "PATHOS (encrypted)";
+  if (d?.credential?.set) return "Governed Code (encrypted)";
   return "—";
 }
 
@@ -610,7 +610,7 @@ function AuthenticationTab({ connectors, kinds }: { connectors: Connector[]; kin
         </Table>
       </Card>
       <p className="text-[12px] text-muted-foreground">
-        Credentials are write-only: PATHOS shows the method, scopes and expiry, never the value. Rotate a credential on the page that manages the connection.
+        Credentials are write-only: Governed Code shows the method, scopes and expiry, never the value. Rotate a credential on the page that manages the connection.
       </p>
     </>
   );

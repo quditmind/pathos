@@ -132,7 +132,7 @@ export function HelpHomePage() {
     <>
       <PageHeader
         title="Help Center"
-        description="Step-by-step guides, configuration references and API documentation for PATHOS."
+        description="Step-by-step guides, configuration references and API documentation for Governed Code."
         actions={<SearchBox initial={q} />}
       />
       <div className="grid gap-6 lg:grid-cols-[220px_1fr]">
@@ -211,7 +211,7 @@ export function HelpHomePage() {
                 <LifeBuoy className="size-5 text-primary" aria-hidden />
                 <div className="flex-1 text-[13px]">
                   <div className="font-medium">Seeing an error code?</div>
-                  <div className="text-muted-foreground">Look it up in the Troubleshooting centre: causes, fixes and how to verify them, for every PTH code.</div>
+                  <div className="text-muted-foreground">Look it up in the Troubleshooting centre: causes, fixes and how to verify them, for every GC code.</div>
                 </div>
                 <Link to="/help/troubleshooting" className="text-[13px] font-medium text-primary hover:underline">
                   Troubleshooting centre

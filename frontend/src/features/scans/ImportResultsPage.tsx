@@ -37,13 +37,13 @@ export interface ImportJob {
 /** Categories an import may declare (every finding category except end of life). */
 const importCategories = TOOL_CATEGORIES.map((c) => [c, c === "other" ? "Other (custom tools)" : categoryName(c)] as const);
 
-const formatLabel: Record<string, string> = { sarif: "SARIF 2.1", grype: "Grype JSON", pathos: "PATHOS findings JSON", cyclonedx: "CycloneDX", spdx: "SPDX", unknown: "Not recognised" };
+const formatLabel: Record<string, string> = { sarif: "SARIF 2.1", grype: "Grype JSON", governedcode: "Governed Code findings JSON", cyclonedx: "CycloneDX", spdx: "SPDX", unknown: "Not recognised" };
 
 /** A result format the server can import (GET /api/v1/imports/formats). */
 export interface ImportFormat {
   id: string;
   label: string;
-  /** The tool name imports default to; empty for generic formats (SARIF, PATHOS JSON, CSV), which need one. */
+  /** The tool name imports default to; empty for generic formats (SARIF, Governed Code JSON, CSV), which need one. */
   tool: string;
   /** Default category; empty: each finding keeps its own (e.g. Trivy vulnerabilities, misconfigurations and secrets). */
   category: string;
@@ -100,7 +100,7 @@ function ImportForm({ kind, formats }: { kind: "results" | "sbom"; formats?: Imp
     onError: () => void qc.invalidateQueries({ queryKey: ["imports"] }),
   });
   const selected = formats?.find((f) => f.id === format);
-  // Generic formats (SARIF, PATHOS JSON, CSV) need the tool's name; detected
+  // Generic formats (SARIF, Governed Code JSON, CSV) need the tool's name; detected
   // formats get it from the server, which explains when one is missing.
   const toolRequired = kind === "results" && !!selected && !selected.tool;
   const ok = repo && file && (!toolRequired || tool.trim());
@@ -209,7 +209,7 @@ export function ImportResultsPage() {
     <>
       <PageHeader
         title="Import results"
-        description="Bring results from tools PATHOS does not run (other scanners, DAST and IAST tools, fuzzers, CI pipelines) and SBOMs into PATHOS. Imported findings are de-duplicated, risk-scored and reviewable like scan findings."
+        description="Bring results from tools Governed Code does not run (other scanners, DAST and IAST tools, fuzzers, CI pipelines) and SBOMs into Governed Code. Imported findings are de-duplicated, risk-scored and reviewable like scan findings."
       />
       {canImport ? (
         <div className="mb-4 grid gap-4 xl:grid-cols-2">

@@ -13,10 +13,10 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"pathos/internal/audit"
-	"pathos/internal/authz"
-	"pathos/internal/org"
-	"pathos/internal/platform/httpx"
+	"governedcode/internal/audit"
+	"governedcode/internal/authz"
+	"governedcode/internal/org"
+	"governedcode/internal/platform/httpx"
 )
 
 const fromJoins = ` FROM human_reviews h JOIN findings f ON f.id = h.finding_id JOIN repositories r ON r.id = h.repository_id

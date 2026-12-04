@@ -28,12 +28,12 @@ Limits:
 |---|---|
 | Part size (`chunk_size`) | 8 MiB (8,388,608 bytes); the last part holds the remainder |
 | Formats | `.zip`, `.tar`, `.tar.gz`, `.tgz` (format `zip`, `tar` or `tar.gz`) |
-| Maximum archive size | `PATHOS_UPLOAD_MAX_BYTES`, default 2 GiB. Shown as `upload.max_bytes` in [Get asset settings](assets.md#get-asset-settings) |
+| Maximum archive size | `GOVERNED_CODE_UPLOAD_MAX_BYTES`, default 2 GiB. Shown as `upload.max_bytes` in [Get asset settings](assets.md#get-asset-settings) |
 | Open sessions per user | 50 (`uploading` or `complete`, not expired) |
 | Staged bytes per user | 4 × the maximum archive size |
 | Session lifetime | 24 hours |
 
-During processing, archives are also bounded by `PATHOS_IMPORT_MAX_FILES` (default 200,000), `PATHOS_IMPORT_MAX_EXTRACTED_BYTES` (default 8 GiB), `PATHOS_IMPORT_MAX_FILE_BYTES` (default 1 GiB) and `PATHOS_IMPORT_TIMEOUT` (default 30 minutes per item). `PATHOS_IMPORT_CONCURRENCY` (default 2) sets how many items are processed in parallel and `PATHOS_IMPORT_WORK_DIR` (default `/tmp/pathos-import`) where archives are unpacked. Uploaded archives are checked by ClamAV when `PATHOS_CLAMAV_ADDRESS` is set; `PATHOS_CLAMAV_REQUIRED` makes the check mandatory.
+During processing, archives are also bounded by `GOVERNED_CODE_IMPORT_MAX_FILES` (default 200,000), `GOVERNED_CODE_IMPORT_MAX_EXTRACTED_BYTES` (default 8 GiB), `GOVERNED_CODE_IMPORT_MAX_FILE_BYTES` (default 1 GiB) and `GOVERNED_CODE_IMPORT_TIMEOUT` (default 30 minutes per item). `GOVERNED_CODE_IMPORT_CONCURRENCY` (default 2) sets how many items are processed in parallel and `GOVERNED_CODE_IMPORT_WORK_DIR` (default `/tmp/governedcode-import`) where archives are unpacked. Uploaded archives are checked by ClamAV when `GOVERNED_CODE_CLAMAV_ADDRESS` is set; `GOVERNED_CODE_CLAMAV_REQUIRED` makes the check mandatory.
 
 Upload `status` values:
 
@@ -148,8 +148,8 @@ Stores one part. Parts can be sent in any order and in parallel. Sending a part 
 Body: the raw bytes of the part, exactly `chunk_size` bytes (the last part: the remainder).
 
 ```bash
-curl -X PUT "https://pathos.example.com/api/v1/source-uploads/0190c0de-9999-7000-8000-000000000001/parts/0" \
-  -H "Cookie: __Host-pathos_session=<session-cookie>" \
+curl -X PUT "https://governedcode.example.com/api/v1/source-uploads/0190c0de-9999-7000-8000-000000000001/parts/0" \
+  -H "Cookie: __Host-governedcode_session=<session-cookie>" \
   -H "X-CSRF-Token: <csrf-token>" \
   -H "Content-Type: application/octet-stream" \
   -H "X-Content-SHA256: 5d41402abc4b2a76b9719d911017c5925d41402abc4b2a76b9719d911017c592" \
@@ -587,10 +587,10 @@ Item `error_code` values:
 | `checksum_mismatch` | failed | A part or the whole archive does not match its SHA-256. |
 | `malware_detected` | failed | The malware scanner rejected the archive; the upload is discarded. |
 | `malware_scan_too_large` | failed | The archive exceeds the scanner's size limit. |
-| `malware_scanner_unavailable` | retried, then failed | The malware scanner is required (`PATHOS_CLAMAV_REQUIRED`) but unreachable. |
+| `malware_scanner_unavailable` | retried, then failed | The malware scanner is required (`GOVERNED_CODE_CLAMAV_REQUIRED`) but unreachable. |
 | `archive_rejected` | failed | Unsupported or unsafe archive. The message contains the reason (it starts with it, except "unsupported or corrupt archive: …" when the format cannot be detected): `path_traversal`, `absolute_path`, `invalid_path`, `duplicate_path`, `too_many_files`, `too_large`, `file_too_large`, `compression_ratio`, `encrypted_entry`, `unsupported_format` or `corrupt_archive`. |
 | `storage_unavailable` | retried, then failed | The source store could not be read or written. |
-| `timeout` | retried, then failed | The provider did not answer in time. An item that exceeds `PATHOS_IMPORT_TIMEOUT` fails at once with this code and is not retried. |
+| `timeout` | retried, then failed | The provider did not answer in time. An item that exceeds `GOVERNED_CODE_IMPORT_TIMEOUT` fails at once with this code and is not retried. |
 | `provider_unavailable` | retried, then failed | Temporary provider error. |
 | `provider_error` | retried, then failed | Other provider error. |
 | `cancelled` | cancelled | Cancelled while running. |

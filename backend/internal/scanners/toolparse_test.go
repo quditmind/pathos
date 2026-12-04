@@ -35,7 +35,7 @@ func TestToolParserSpec(t *testing.T) {
 		{RuleID: "a b"},                // not a path
 		{RuleID: "x", Records: "a..b"}, // bad records path
 		{RuleID: "{x"},                 // unbalanced template
-		{RuleID: "x", SeverityMap: map[string]string{"e": "urgent"}}, // not a PATHOS severity
+		{RuleID: "x", SeverityMap: map[string]string{"e": "urgent"}}, // not a Governed Code severity
 		{RuleID: "x", DefaultSeverity: "severe"},
 		{RuleID: "x", Category: "eol"},
 		{RuleID: "x", Category: "nope"},

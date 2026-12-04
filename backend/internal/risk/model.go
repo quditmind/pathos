@@ -3,7 +3,7 @@
 // likelihood (EPSS, CISA KEV, public exploits), business context
 // (criticality, internet exposure), reachability, confidence, human review
 // outcomes and fix availability. Severity is never changed; the score is a
-// separate, versioned and configurable signal (docs/aspm/PATHOS_IMPLEMENTATION_ROADMAP.md §4).
+// separate, versioned and configurable signal (docs/aspm/GOVERNED_CODE_IMPLEMENTATION_ROADMAP.md §4).
 package risk
 
 import (
@@ -45,7 +45,7 @@ type Weights struct {
 
 	// Runtime context from the Kubernetes inventory: Deployment applies
 	// when a connected cluster runs the finding's image (deployed) or when
-	// PATHOS knows the finding's image and no connected cluster runs it
+	// Governed Code knows the finding's image and no connected cluster runs it
 	// (not_deployed); RuntimeExposed when an Ingress or a public
 	// LoadBalancer routes to a workload that runs it (it replaces the
 	// declared exposure); PrivilegedWorkload when such a workload is
@@ -133,7 +133,7 @@ func (w *Weights) Validate() error {
 			return fmt.Errorf("%s must be between 0 and 1", name)
 		}
 	}
-	// Runtime weights arrived in PATHOS 2.0: models stored before have none.
+	// Runtime weights arrived in Governed Code 2.0: models stored before have none.
 	for _, x := range []struct{ v, def *float64 }{{&w.RuntimeExposed, &d.RuntimeExposed}, {&w.PrivilegedWorkload, &d.PrivilegedWorkload},
 		{&w.RuntimeAlert, &d.RuntimeAlert}} {
 		if *x.v == 0 {

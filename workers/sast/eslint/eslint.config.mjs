@@ -1,4 +1,4 @@
-// ESLint configuration of the PATHOS worker-sast image: the recommended
+// ESLint configuration of the Governed Code worker-sast image: the recommended
 // rules of eslint-plugin-security on JavaScript and TypeScript files.
 // Dependencies, build output and minified bundles are not linted.
 import security from "eslint-plugin-security";

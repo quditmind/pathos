@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"pathos/internal/scm"
+	"governedcode/internal/scm"
 )
 
 // untrustedTLSError is the error of a real TLS handshake with a server
@@ -31,7 +31,7 @@ func untrustedTLSError(t *testing.T) error {
 }
 
 // Private-CA failures of the connections that take a CA bundle (webhooks,
-// registries, Jira/ServiceNow) report PTH-CONN-1702, which names the fix,
+// registries, Jira/ServiceNow) report GC-CONN-1702, which names the fix,
 // rather than a generic code.
 func TestPrivateCAFailuresReport1702(t *testing.T) {
 	tlsErr := untrustedTLSError(t)
@@ -64,7 +64,7 @@ func TestPrivateCAFailuresReport1702(t *testing.T) {
 
 	// A webhook that failed for another reason keeps the generic code.
 	r := check(t, &Env{Notify: fakeNotify{wh: WebhookCheck{Format: "json", LastStatus: "failed", LastError: "dial tcp: connection refused"}}}, target("webhook", nil))
-	if r.ErrorCode != "PTH-SYNC-1005" {
+	if r.ErrorCode != "GC-SYNC-1005" {
 		t.Errorf("connection refused: %s", r.ErrorCode)
 	}
 
@@ -73,7 +73,7 @@ func TestPrivateCAFailuresReport1702(t *testing.T) {
 	if got := Classify(fmt.Errorf("deliver: %w", hinted)); got != scm.DiagCAUntrusted {
 		t.Errorf("Classify(hinted) = %s", got)
 	}
-	if got := Classify(tlsErr); got != "PTH-CONN-1004" {
+	if got := Classify(tlsErr); got != "GC-CONN-1004" {
 		t.Errorf("Classify(unhinted) = %s", got)
 	}
 }

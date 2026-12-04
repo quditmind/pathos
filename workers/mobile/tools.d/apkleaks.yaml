@@ -1,5 +1,5 @@
 # APKLeaks: secrets, URLs and endpoints in an APK (decompiled with the
-# image's jadx). Its JSON report is parsed with the PATHOS APKLeaks import
+# image's jadx). Its JSON report is parsed with the Governed Code APKLeaks import
 # parser: matched secret values are redacted before the report is stored.
 name: apkleaks
 display_name: APKLeaks
@@ -9,7 +9,7 @@ license_spdx: Apache-2.0
 homepage: https://github.com/dwisiswant0/apkleaks
 family: mobile
 targets: [mobile-app]
-command: /opt/pathos/mobile/bin/pathos-mobile
+command: /opt/governedcode/mobile/bin/governedcode-mobile
 version_args: ["version", "apkleaks"]
 args: ["apkleaks", "{artifact}", "{output}", "{tmp}"]
 timeout: 30m

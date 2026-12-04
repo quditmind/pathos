@@ -15,7 +15,7 @@ import (
 	"regexp"
 	"strings"
 
-	"pathos/internal/ingest"
+	"governedcode/internal/ingest"
 )
 
 var sha256Re = regexp.MustCompile(`^[0-9a-f]{64}$`)

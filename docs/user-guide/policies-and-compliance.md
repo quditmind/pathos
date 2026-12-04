@@ -25,7 +25,7 @@ A security policy says *"findings like this, in places like that, must be handle
 - **Findings that land with an authentication change get a manual review**: landed with a security-material change = Authentication / authorization → require a Human Eye review (see [Material changes](developer-insights.md#security-policy-condition)).
 - **Malicious packages are never merged**: malicious package = yes → block.
 
-Open **Administration → Policies**, go to **Security policies** and select **New policy**. While you edit, PATHOS shows how many open findings would match right now, so you can check a policy before saving it.
+Open **Administration → Policies**, go to **Security policies** and select **New policy**. While you edit, Governed Code shows how many open findings would match right now, so you can check a policy before saving it.
 
 What the actions do:
 

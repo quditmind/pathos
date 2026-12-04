@@ -376,7 +376,7 @@ function StartDynamic({ analysis, egressAllowed }: { analysis: Analysis; egressA
         <div className="space-y-2 text-[13px]">
           <p>
             The artifact <strong>{analysis.artifact_name}</strong> is executed inside a throwaway KVM virtual machine, started fresh for this run and destroyed
-            afterwards. It is never executed on the PATHOS host or without KVM. The VM has no network unless you allow egress below.
+            afterwards. It is never executed on the Governed Code host or without KVM. The VM has no network unless you allow egress below.
           </p>
           {mayEgress ? (
             <>

@@ -2,7 +2,7 @@ package scanners
 
 // SCA, malware and SBOM tools of the worker-sca family image (workers/sca,
 // Compose profile sca). Each is defined by a tool manifest in
-// workers/sca/tools.d and run by the image's pathos-sca helper; the catalog
+// workers/sca/tools.d and run by the image's governedcode-sca helper; the catalog
 // entries below make them runnable (AdapterAvailable) and record their
 // licences and what they contact.
 
@@ -15,7 +15,7 @@ func init() {
 	iacscaUpsert(
 		s("dependency-check", "OWASP Dependency-Check", "sca", "Apache-2.0", "use", "sca", available, reg, format("json"),
 			home("https://github.com/dependency-check/DependencyCheck"),
-			note("worker-sca image (tool manifest; Dependency-Check JSON, dependency-check import parser): NVD data downloaded into the worker's cache; NVD API key optional and off by default (NVD_API_KEY in /etc/pathos/sca.env on the worker)")),
+			note("worker-sca image (tool manifest; Dependency-Check JSON, dependency-check import parser): NVD data downloaded into the worker's cache; NVD API key optional and off by default (NVD_API_KEY in /etc/governedcode/sca.env on the worker)")),
 		s("retirejs", "Retire.js", "sca", "Apache-2.0", "use", "sca", available, format("json"), home("https://github.com/RetireJS/retire.js"),
 			note("worker-sca image (tool manifest; Retire.js JSON, retire-js import parser): JavaScript files of the repository, Retire.js repository bundled in the image (offline)")),
 		s("govulncheck", "govulncheck", "sca", "BSD-3-Clause", "use", "sca", available, reg, format("json"), home("https://pkg.go.dev/golang.org/x/vuln/cmd/govulncheck"),
@@ -36,7 +36,7 @@ func init() {
 			note("worker-sca image (tool manifest; Composer audit JSON, composer-audit import parser): the root composer.lock, plugins and scripts disabled; advisories from Packagist")),
 		s("guarddog", "GuardDog", "malware", "Apache-2.0", "use", "sca", available, reg, home("https://github.com/DataDog/guarddog"),
 			note("worker-sca image (tool manifest; SARIF): malware heuristics on the PyPI and npm dependencies declared in requirements*.txt and package.json; each package is downloaded and analysed statically")),
-		s("pathos-depcheck", "PATHOS dependency confusion and typosquatting check", "supply-chain", "Apache-2.0", "use", "sca", available, format("json"),
+		s("pathos-depcheck", "Governed Code dependency confusion and typosquatting check", "supply-chain", "Apache-2.0", "use", "sca", available, format("json"),
 			home("https://github.com/quditmind/pathos"),
 			note("worker-sca image (tool manifest; JSON mapped with jsonmap): dependencies one edit away from popular npm and PyPI packages, pip --extra-index-url, npm scopes not mapped to the private registry; offline")),
 		s(CDXGen, "cdxgen", "sbom", "Apache-2.0", "use", "sca", available, format("cyclonedx-json"), home("https://github.com/CycloneDX/cdxgen"),

@@ -16,10 +16,10 @@ import (
 
 	"github.com/google/uuid"
 
-	"pathos/internal/auth"
-	"pathos/internal/authz"
-	"pathos/internal/org"
-	"pathos/internal/scans"
+	"governedcode/internal/auth"
+	"governedcode/internal/authz"
+	"governedcode/internal/org"
+	"governedcode/internal/scans"
 )
 
 // Native import formats: detection, explicit formats, default tool and
@@ -97,7 +97,7 @@ func TestImportNativeFormats(t *testing.T) {
 	}
 	zr, _ := gzip.NewReader(bytes.NewReader(gz))
 	stored, _ := io.ReadAll(zr)
-	if !strings.Contains(ct, "pathos-format=trivy") || strings.Contains(string(stored), "AKIAEXAMPLEEXAMPLE12") || !strings.Contains(string(stored), "CVE-2021-23337") {
+	if !strings.Contains(ct, "governedcode-format=trivy") || strings.Contains(string(stored), "AKIAEXAMPLEEXAMPLE12") || !strings.Contains(string(stored), "CVE-2021-23337") {
 		t.Errorf("stored report: %s secret kept=%v", ct, strings.Contains(string(stored), "AKIA"))
 	}
 
@@ -142,7 +142,7 @@ func TestImportNativeFormats(t *testing.T) {
 		t.Errorf("complete empty import resolves: %d open", open)
 	}
 
-	// The PATHOS 2.0 categories: garak is detected and imported as ai.
+	// The Governed Code 2.0 categories: garak is detected and imported as ai.
 	findingCats := func(key string) []string {
 		t.Helper()
 		var cats []string

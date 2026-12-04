@@ -13,8 +13,8 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"pathos/internal/platform/crypto"
-	"pathos/internal/platform/db"
+	"governedcode/internal/platform/crypto"
+	"governedcode/internal/platform/db"
 )
 
 // Kinds are stored separately so one class of credential cannot be
@@ -35,7 +35,21 @@ var ErrNotFound = errors.New("secret not found")
 
 // AAD binds a ciphertext to its secret ID and kind.
 func AAD(kind string, id uuid.UUID) []byte {
+	return append([]byte("governedcode:secret:"+kind+":"), id[:]...)
+}
+
+// LegacyAAD is the label PATHOS 3.x bound secrets to. Rows sealed with it
+// (secrets.aad_version = 1) are read with a fallback and re-encrypted under
+// AAD by the 4.0 re-encryption job (internal/upgrade).
+func LegacyAAD(kind string, id uuid.UUID) []byte {
 	return append([]byte("pathos:secret:"+kind+":"), id[:]...)
+}
+
+// open decrypts a stored secret under the current label, falling back to
+// the PATHOS 3.x label.
+func (s *Store) open(sealed crypto.Sealed, kind string, id uuid.UUID) ([]byte, error) {
+	pt, _, err := s.Keys.OpenAny(sealed, AAD(kind, id), LegacyAAD(kind, id))
+	return pt, err
 }
 
 type Store struct {
@@ -56,7 +70,7 @@ type RefResolver interface {
 var ErrRefUnavailable = errors.New("secret is an external reference but no Vault/OpenBao connection is available")
 
 // refKinds may hold references: connector credentials an administrator
-// enters. PATHOS-generated secrets (webhook signing secrets, worker tokens)
+// enters. GovernedCode-generated secrets (webhook signing secrets, worker tokens)
 // never do.
 var refKinds = map[string]bool{KindSCM: true, KindAI: true, KindMCP: true, KindSMTP: true, KindIntegration: true, "scan_target": true}
 
@@ -88,7 +102,7 @@ func (s *Store) Update(ctx context.Context, q db.Querier, orgID, id uuid.UUID, k
 		return err
 	}
 	tag, err := q.Exec(ctx, `
-		UPDATE secrets SET ciphertext = $4, wrapped_dek = $5, key_version = $6, updated_at = now()
+		UPDATE secrets SET ciphertext = $4, wrapped_dek = $5, key_version = $6, aad_version = 2, updated_at = now()
 		WHERE organization_id = $1 AND id = $2 AND kind = $3`,
 		orgID, id, kind, sealed.Ciphertext, sealed.WrappedDEK, sealed.KeyVersion)
 	if err == nil && tag.RowsAffected() == 0 {
@@ -109,7 +123,7 @@ func (s *Store) Reveal(ctx context.Context, q db.Querier, orgID, id uuid.UUID, k
 	if err != nil {
 		return nil, err
 	}
-	plain, err := s.Keys.Open(sealed, AAD(kind, id))
+	plain, err := s.open(sealed, kind, id)
 	if err != nil || !refKinds[kind] || !IsReference(plain) {
 		return plain, err
 	}
@@ -147,7 +161,7 @@ func (s *Store) RevealStored(ctx context.Context, q db.Querier, orgID, id uuid.U
 	if err != nil {
 		return nil, err
 	}
-	return s.Keys.Open(sealed, AAD(kind, id))
+	return s.open(sealed, kind, id)
 }
 
 // Delete removes a secret.
@@ -178,9 +192,9 @@ func (s *Store) RewrapAll(ctx context.Context, tx pgx.Tx) (int, error) {
 		return 0, err
 	}
 	for _, r := range all {
-		ns, err := s.Keys.Rewrap(r.s, AAD(r.kind, r.id))
+		ns, _, err := s.Keys.RewrapAny(r.s, AAD(r.kind, r.id), LegacyAAD(r.kind, r.id))
 		if err != nil {
-			return 0, errors.Join(errors.New("secret "+r.id.String()+": is its key version listed in PATHOS_MASTER_KEYS_PREVIOUS?"), err)
+			return 0, errors.Join(errors.New("secret "+r.id.String()+": is its key version listed in GOVERNED_CODE_MASTER_KEYS_PREVIOUS?"), err)
 		}
 		if _, err := tx.Exec(ctx, `UPDATE secrets SET wrapped_dek = $2, key_version = $3, rotated_at = now() WHERE id = $1`,
 			r.id, ns.WrappedDEK, ns.KeyVersion); err != nil {
@@ -188,4 +202,74 @@ func (s *Store) RewrapAll(ctx context.Context, tx pgx.Tx) (int, error) {
 		}
 	}
 	return len(all), nil
+}
+
+// ReencryptResult counts the work of one ReencryptLegacy call.
+type ReencryptResult struct {
+	Reencrypted int         // re-sealed under the current label
+	Relabeled   int         // already under the current label; only the marker was wrong
+	Failed      []uuid.UUID // open under neither label (wrong or missing key)
+}
+
+// ReencryptLegacy re-encrypts up to limit secrets still sealed with the
+// PATHOS 3.x label (aad_version = 1) whose id is greater than after, in id
+// order, with a fresh DEK under the current master key and label. Rows
+// locked by another transaction are skipped. dryRun only tries to open them.
+func (s *Store) ReencryptLegacy(ctx context.Context, tx pgx.Tx, after uuid.UUID, limit int, dryRun bool) (ReencryptResult, uuid.UUID, error) {
+	var res ReencryptResult
+	rows, err := tx.Query(ctx, `SELECT id, kind, ciphertext, wrapped_dek, key_version FROM secrets
+		WHERE aad_version = 1 AND id > $1 ORDER BY id LIMIT $2 FOR UPDATE SKIP LOCKED`, after, limit)
+	if err != nil {
+		return res, after, err
+	}
+	type row struct {
+		id   uuid.UUID
+		kind string
+		s    crypto.Sealed
+	}
+	all, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (row, error) {
+		var x row
+		err := r.Scan(&x.id, &x.kind, &x.s.Ciphertext, &x.s.WrappedDEK, &x.s.KeyVersion)
+		return x, err
+	})
+	if err != nil {
+		return res, after, err
+	}
+	last := after
+	for _, r := range all {
+		last = r.id
+		plain, idx, err := s.Keys.OpenAny(r.s, AAD(r.kind, r.id), LegacyAAD(r.kind, r.id))
+		if err != nil {
+			res.Failed = append(res.Failed, r.id)
+			continue
+		}
+		if dryRun {
+			if idx == 0 {
+				res.Relabeled++
+			} else {
+				res.Reencrypted++
+			}
+			clear(plain)
+			continue
+		}
+		if idx == 0 {
+			if _, err := tx.Exec(ctx, `UPDATE secrets SET aad_version = 2 WHERE id = $1`, r.id); err != nil {
+				return res, last, err
+			}
+			res.Relabeled++
+			clear(plain)
+			continue
+		}
+		ns, err := s.Keys.Seal(plain, AAD(r.kind, r.id))
+		clear(plain)
+		if err != nil {
+			return res, last, err
+		}
+		if _, err := tx.Exec(ctx, `UPDATE secrets SET ciphertext = $2, wrapped_dek = $3, key_version = $4, aad_version = 2 WHERE id = $1`,
+			r.id, ns.Ciphertext, ns.WrappedDEK, ns.KeyVersion); err != nil {
+			return res, last, err
+		}
+		res.Reencrypted++
+	}
+	return res, last, nil
 }

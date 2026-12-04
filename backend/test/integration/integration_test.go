@@ -3,7 +3,7 @@
 // Package integration runs tests against a real PostgreSQL server.
 //
 // Run with scripts/test-integration.sh, which starts a throwaway PostgreSQL
-// container and sets PATHOS_TEST_DATABASE_URL (a superuser URL). Each test
+// container and sets GOVERNED_CODE_TEST_DATABASE_URL (a superuser URL). Each test
 // run creates and drops its own database.
 package integration
 
@@ -24,17 +24,17 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"pathos/internal/audit"
-	"pathos/internal/authz"
-	"pathos/internal/identity"
-	"pathos/internal/notify"
-	"pathos/internal/org"
-	"pathos/internal/platform/crypto"
-	"pathos/internal/platform/db"
-	"pathos/internal/scanners"
-	"pathos/internal/scans"
-	"pathos/internal/secrets"
-	"pathos/internal/vuln"
+	"governedcode/internal/audit"
+	"governedcode/internal/authz"
+	"governedcode/internal/identity"
+	"governedcode/internal/notify"
+	"governedcode/internal/org"
+	"governedcode/internal/platform/crypto"
+	"governedcode/internal/platform/db"
+	"governedcode/internal/scanners"
+	"governedcode/internal/scans"
+	"governedcode/internal/secrets"
+	"governedcode/internal/vuln"
 )
 
 var (
@@ -49,23 +49,23 @@ var (
 )
 
 func TestMain(m *testing.M) {
-	base := os.Getenv("PATHOS_TEST_DATABASE_URL")
+	base := os.Getenv("GOVERNED_CODE_TEST_DATABASE_URL")
 	if base == "" {
-		fmt.Println("PATHOS_TEST_DATABASE_URL not set; skipping integration tests")
+		fmt.Println("GOVERNED_CODE_TEST_DATABASE_URL not set; skipping integration tests")
 		os.Exit(0)
 	}
 	ctx := context.Background()
-	dbName := "pathos_it_" + strings.ReplaceAll(uuid.NewString()[:8], "-", "")
+	dbName := "governedcode_it_" + strings.ReplaceAll(uuid.NewString()[:8], "-", "")
 
 	admin, err := pgx.Connect(ctx, base)
 	must(err)
 	for _, stmt := range []string{
 		`DO $$ BEGIN
-		   IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'pathos_owner') THEN CREATE ROLE pathos_owner LOGIN PASSWORD 'owner'; END IF;
-		   IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'pathos_app') THEN CREATE ROLE pathos_app LOGIN PASSWORD 'app'; END IF;
+		   IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'governedcode_owner') THEN CREATE ROLE governedcode_owner LOGIN PASSWORD 'owner'; END IF;
+		   IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'governedcode_app') THEN CREATE ROLE governedcode_app LOGIN PASSWORD 'app'; END IF;
 		 END $$`,
-		`CREATE DATABASE ` + dbName + ` OWNER pathos_owner`,
-		`GRANT CONNECT ON DATABASE ` + dbName + ` TO pathos_app`,
+		`CREATE DATABASE ` + dbName + ` OWNER governedcode_owner`,
+		`GRANT CONNECT ON DATABASE ` + dbName + ` TO governedcode_app`,
 	} {
 		_, err = admin.Exec(ctx, stmt)
 		must(err)
@@ -74,11 +74,11 @@ func TestMain(m *testing.M) {
 	adminDB := withDB(base, dbName, "", "")
 	c2, err := pgx.Connect(ctx, adminDB)
 	must(err)
-	_, err = c2.Exec(ctx, `REVOKE CREATE ON SCHEMA public FROM PUBLIC; ALTER SCHEMA public OWNER TO pathos_owner`)
+	_, err = c2.Exec(ctx, `REVOKE CREATE ON SCHEMA public FROM PUBLIC; ALTER SCHEMA public OWNER TO governedcode_owner`)
 	must(err)
 	c2.Close(ctx)
 
-	ownerPool, err = db.Connect(ctx, withDB(base, dbName, "pathos_owner", "owner"), log)
+	ownerPool, err = db.Connect(ctx, withDB(base, dbName, "governedcode_owner", "owner"), log)
 	must(err)
 	must(db.Migrate(ctx, ownerPool, log))
 	must(org.SyncCatalog(ctx, ownerPool))
@@ -88,20 +88,20 @@ func TestMain(m *testing.M) {
 	must(scans.EnsureDefaultProfile(ctx, ownerPool, orgID))
 	must(vuln.EnsureDefaults(ctx, ownerPool, orgID))
 	must(notify.EnsureDefaults(ctx, ownerPool, nil, orgID))
-	_, err = ownerPool.Exec(ctx, `SELECT pathos_apply_app_grants()`)
+	_, err = ownerPool.Exec(ctx, `SELECT governedcode_apply_app_grants()`)
 	must(err)
 	// The whole suite runs with multi-tenancy enabled (row-level security
 	// on every tenant table). appPool behaves like a single-organization
 	// install: queries without an organization in their context are scoped
 	// to the test organization. The isolation tests use their own pool
 	// without that default (see tenant_isolation_test.go).
-	_, err = ownerPool.Exec(ctx, `SELECT pathos_set_multi_tenant(true)`)
+	_, err = ownerPool.Exec(ctx, `SELECT governedcode_set_multi_tenant(true)`)
 	must(err)
-	appPool, err = db.Connect(ctx, withDB(base, dbName, "pathos_app", "app"), log)
+	appPool, err = db.Connect(ctx, withDB(base, dbName, "governedcode_app", "app"), log)
 	must(err)
 	db.SetDefaultOrganization(appPool, orgID)
 	db.SetRowLevelSecurity(true)
-	appURL = withDB(base, dbName, "pathos_app", "app")
+	appURL = withDB(base, dbName, "governedcode_app", "app")
 
 	code := m.Run()
 
@@ -384,9 +384,9 @@ func TestAuditListPagination(t *testing.T) {
 	}
 }
 
-// testLogOutput discards server logs unless PATHOS_TEST_LOG=1.
+// testLogOutput discards server logs unless GOVERNED_CODE_TEST_LOG=1.
 func testLogOutput() io.Writer {
-	if os.Getenv("PATHOS_TEST_LOG") == "1" {
+	if os.Getenv("GOVERNED_CODE_TEST_LOG") == "1" {
 		return os.Stderr
 	}
 	return io.Discard

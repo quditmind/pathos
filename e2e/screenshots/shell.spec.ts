@@ -2,7 +2,7 @@ import { mkdirSync } from "node:fs";
 import type { Page } from "@playwright/test";
 import { test, expect } from "@playwright/test";
 
-// Light and dark screenshots of the PATHOS 3.0 enterprise shell (M1):
+// Light and dark screenshots of the Governed Code 3.0 enterprise shell (M1):
 // brand header, Help menu, help drawer, About, keyboard shortcuts, what's new,
 // system status, Troubleshooting centre, error panel, regrouped sidebar,
 // collapsed sidebar and the sign-in page. The signed-in e-mail is masked.
@@ -19,7 +19,7 @@ async function setTheme(page: Page, theme: (typeof themes)[number]) {
   await page.emulateMedia({ colorScheme: theme, reducedMotion: "reduce" });
   await page.addInitScript((t) => {
     try {
-      localStorage.setItem("pathos-theme", t);
+      localStorage.setItem("governedcode-theme", t);
     } catch {
       /* ignore */
     }
@@ -59,7 +59,7 @@ for (const theme of themes) {
       await page.keyboard.press("Escape");
 
       await page.getByTestId("version-chip").click();
-      await expect(page.getByRole("dialog", { name: "About PATHOS" })).toBeVisible();
+      await expect(page.getByRole("dialog", { name: "About Governed Code" })).toBeVisible();
       await shot(page, "04-about", theme);
       await page.keyboard.press("Escape");
 

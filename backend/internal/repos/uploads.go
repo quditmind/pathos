@@ -21,11 +21,11 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"pathos/internal/audit"
-	"pathos/internal/authz"
-	"pathos/internal/ingest"
-	"pathos/internal/platform/db"
-	"pathos/internal/platform/httpx"
+	"governedcode/internal/audit"
+	"governedcode/internal/authz"
+	"governedcode/internal/ingest"
+	"governedcode/internal/platform/db"
+	"governedcode/internal/platform/httpx"
 )
 
 // uploadTTL is how long an unfinished or unused upload is kept.
@@ -467,7 +467,7 @@ func (s *Service) processUpload(ctx context.Context, it importItem, owner string
 	if err := os.MkdirAll(workDir, 0o700); err != nil {
 		return res, err
 	}
-	f, err := os.CreateTemp(workDir, "pathos-import-*")
+	f, err := os.CreateTemp(workDir, "governedcode-import-*")
 	if err != nil {
 		return res, err
 	}
@@ -520,7 +520,7 @@ func (s *Service) processUpload(ctx context.Context, it importItem, owner string
 			return res, &importError{Code: "malware_scanner_unavailable", Msg: "the malware scanner is unavailable: " + truncate(err.Error(), 200), Transient: true}
 		case err != nil:
 			malware, engine = "unavailable", truncate(err.Error(), 200)
-			s.Log.Warn("malware scan unavailable; continuing (PATHOS_CLAMAV_REQUIRED=false)", "err", err)
+			s.Log.Warn("malware scan unavailable; continuing (GOVERNED_CODE_CLAMAV_REQUIRED=false)", "err", err)
 		case !v.Clean:
 			_ = audit.Write(ctx, s.DB, audit.Entry{OrganizationID: it.OrgID, ActorID: &it.RequestedBy, Action: "source_upload.malware_detected",
 				Outcome: "failure", TargetType: "source_upload", TargetID: u.ID.String(),

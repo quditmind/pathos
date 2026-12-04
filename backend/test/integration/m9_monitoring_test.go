@@ -2,7 +2,7 @@
 
 package integration
 
-// PATHOS 3.0 M9: continuous monitoring feed, architecture drift and the
+// Governed Code 3.0 M9: continuous monitoring feed, architecture drift and the
 // lifecycle feedback loops 1-7, each triggered by its source event and
 // checked by its target effect (docs/user-guide/monitoring.md).
 
@@ -17,27 +17,27 @@ import (
 
 	"github.com/google/uuid"
 
-	"pathos/internal/ai"
-	"pathos/internal/auth"
-	"pathos/internal/authz"
-	"pathos/internal/compliance"
-	"pathos/internal/feedback"
-	"pathos/internal/gates"
-	"pathos/internal/intel"
-	"pathos/internal/inventory"
-	"pathos/internal/monitoring"
-	"pathos/internal/notify"
-	"pathos/internal/org"
-	"pathos/internal/platform/crypto"
-	"pathos/internal/policy"
-	"pathos/internal/releases"
-	"pathos/internal/remediation"
-	"pathos/internal/review"
-	"pathos/internal/risk"
-	"pathos/internal/scm"
-	"pathos/internal/secrets"
-	"pathos/internal/threatmodel"
-	"pathos/internal/vuln"
+	"governedcode/internal/ai"
+	"governedcode/internal/auth"
+	"governedcode/internal/authz"
+	"governedcode/internal/compliance"
+	"governedcode/internal/feedback"
+	"governedcode/internal/gates"
+	"governedcode/internal/intel"
+	"governedcode/internal/inventory"
+	"governedcode/internal/monitoring"
+	"governedcode/internal/notify"
+	"governedcode/internal/org"
+	"governedcode/internal/platform/crypto"
+	"governedcode/internal/policy"
+	"governedcode/internal/releases"
+	"governedcode/internal/remediation"
+	"governedcode/internal/review"
+	"governedcode/internal/risk"
+	"governedcode/internal/scm"
+	"governedcode/internal/secrets"
+	"governedcode/internal/threatmodel"
+	"governedcode/internal/vuln"
 )
 
 // m9Harness wires the services as internal/server does: the scan service
@@ -72,7 +72,7 @@ func newM9Harness(t *testing.T) *m9Harness {
 	(&monitoring.Service{DB: appPool, Authz: h.svc.Authz, Log: log, Principal: auth.PrincipalFrom}).Register(h.api)
 	kr, _ := crypto.NewKeyring(map[int][]byte{1: testKey})
 	store := &secrets.Store{Keys: kr}
-	(&notify.Service{DB: appPool, Authz: h.svc.Authz, Secrets: store, Log: log, Principal: auth.PrincipalFrom, BaseURL: "https://pathos.test"}).Register(h.api)
+	(&notify.Service{DB: appPool, Authz: h.svc.Authz, Secrets: store, Log: log, Principal: auth.PrincipalFrom, BaseURL: "https://governedcode.test"}).Register(h.api)
 	return &m9Harness{graphHarness: h, tm: tm, loops: loops, rem: rem, store: store}
 }
 
@@ -169,7 +169,7 @@ func TestM9MonitoringAPI(t *testing.T) {
 	// Behind the flag: absent, and nothing is recorded.
 	setFlag(t, monitoring.Flag, false)
 	for _, path := range []string{"/api/v1/monitoring/events", "/api/v1/monitoring/drift", "/api/v1/monitoring/settings", "/api/v1/monitoring/summary"} {
-		if code, b := h.user(admin, "GET", path, nil); code != 404 || errCode(b) != "PTH-PLAT-1007" {
+		if code, b := h.user(admin, "GET", path, nil); code != 404 || errCode(b) != "GC-PLAT-1007" {
 			t.Errorf("flag off %s: %d %v", path, code, b)
 		}
 	}
@@ -185,7 +185,7 @@ func TestM9MonitoringAPI(t *testing.T) {
 	if code, _ := h.user(viewer, "PUT", "/api/v1/monitoring/settings", map[string]any{"drift_alerts": true}); code != 403 {
 		t.Errorf("viewer changed settings: %d", code)
 	}
-	if code, b := h.user(admin, "PUT", "/api/v1/monitoring/settings", map[string]any{"drift_alert_min_severity": "info"}); code != 422 || errCode(b) != "PTH-MON-1102" {
+	if code, b := h.user(admin, "PUT", "/api/v1/monitoring/settings", map[string]any{"drift_alert_min_severity": "info"}); code != 422 || errCode(b) != "GC-MON-1102" {
 		t.Errorf("invalid severity: %d %v", code, b)
 	}
 
@@ -212,7 +212,7 @@ func TestM9MonitoringAPI(t *testing.T) {
 		t.Errorf("page 2: %d", len(got))
 	}
 	for _, bad := range []string{"type=nope", "severity=urgent", "loop=9", "since=yesterday", "limit=0", "cursor=x"} {
-		if code, b := h.user(admin, "GET", "/api/v1/monitoring/events?"+bad, nil); code != 400 || errCode(b) != "PTH-MON-1101" {
+		if code, b := h.user(admin, "GET", "/api/v1/monitoring/events?"+bad, nil); code != 400 || errCode(b) != "GC-MON-1101" {
 			t.Errorf("%s: %d %v", bad, code, b)
 		}
 	}
@@ -229,7 +229,7 @@ func TestM9MonitoringAPI(t *testing.T) {
 	req := httptest.NewRequest("GET", "/api/v1/monitoring/events?format=csv&"+q, nil).WithContext(auth.WithPrincipal(ctx, admin))
 	rec := httptest.NewRecorder()
 	h.api.ServeHTTP(rec, req)
-	if rec.Code != 200 || !strings.HasPrefix(rec.Body.String(), "created_at,type,loop") || !strings.Contains(rec.Header().Get("X-PATHOS-Generated-By"), "PATHOS v") {
+	if rec.Code != 200 || !strings.HasPrefix(rec.Body.String(), "created_at,type,loop") || !strings.Contains(rec.Header().Get("X-GovernedCode-Generated-By"), "Governed Code v") {
 		t.Errorf("csv: %d %q %v", rec.Code, rec.Body.String(), rec.Header())
 	}
 	// Summary.
@@ -621,7 +621,7 @@ func TestM9LoopFixVerification(t *testing.T) {
 		t.Errorf("threat item: %v", ti)
 	}
 	// Code fix items cannot reference a threat; other applications' threats are refused.
-	if code, b := h.user(admin, "PATCH", "/api/v1/remediation/items/"+it2, map[string]any{"threat_id": threat}); code != 422 || errCode(b) != "PTH-REM-1107" {
+	if code, b := h.user(admin, "PATCH", "/api/v1/remediation/items/"+it2, map[string]any{"threat_id": threat}); code != 422 || errCode(b) != "GC-REM-1107" {
 		t.Errorf("code fix linked: %d %v", code, b)
 	}
 	code, b := h.user(admin, "GET", "/api/v1/remediation/items?threat_id="+threat.String(), nil)
@@ -687,7 +687,7 @@ func TestM9LoopGateFeedback(t *testing.T) {
 	if len(ev) != 1 || ev[0]["subject_id"] != decision || ev[0]["severity"] != "critical" || ev[0]["loop"].(float64) != 6 {
 		t.Fatalf("loop 6 feed: %v", ev)
 	}
-	disp := &notify.Dispatcher{Pool: appPool, Secrets: h.store, BaseURL: "https://pathos.test", Log: log}
+	disp := &notify.Dispatcher{Pool: appPool, Secrets: h.store, BaseURL: "https://governedcode.test", Log: log}
 	for range 10 {
 		if k, err := disp.DispatchEvents(ctx); err != nil || k == 0 {
 			break
@@ -838,7 +838,7 @@ func TestM9LoopAITriage(t *testing.T) {
 }
 
 // TestM9ExportsStamped walks every export endpoint and checks the version
-// stamp (X-PATHOS-Generated-By with the version and build; JSON documents
+// stamp (X-GovernedCode-Generated-By with the version and build; JSON documents
 // also carry it in the body).
 func TestM9ExportsStamped(t *testing.T) {
 	ctx := t.Context()
@@ -871,10 +871,10 @@ func TestM9ExportsStamped(t *testing.T) {
 	}
 	exports := []struct{ path, bodyMarker string }{
 		{"/api/v1/codegraph/applications/" + app.String() + "/snapshots/" + sid + "/export", `"generated_by"`},
-		{"/api/v1/threat-models/" + model + "/export?format=pathos", "PATHOS v"},
-		{"/api/v1/repositories/" + repo.String() + "/sbom?format=cyclonedx", "PATHOS v"},
-		{"/api/v1/repositories/" + repo.String() + "/sbom?format=spdx", "PATHOS v"},
-		{"/api/v1/repositories/" + repo.String() + "/vex", "PATHOS v"},
+		{"/api/v1/threat-models/" + model + "/export?format=governedcode", "Governed Code v"},
+		{"/api/v1/repositories/" + repo.String() + "/sbom?format=cyclonedx", "Governed Code v"},
+		{"/api/v1/repositories/" + repo.String() + "/sbom?format=spdx", "Governed Code v"},
+		{"/api/v1/repositories/" + repo.String() + "/vex", "Governed Code v"},
 		{"/api/v1/compliance/frameworks/owasp_top10_2021/export?format=json", `"generated_by"`},
 		{"/api/v1/compliance/frameworks/owasp_top10_2021/export?format=csv", "control,title"},
 		{"/api/v1/monitoring/events?format=csv", "created_at,type"},
@@ -886,8 +886,8 @@ func TestM9ExportsStamped(t *testing.T) {
 			t.Errorf("%s: %d %s", e.path, rec.Code, truncateBody(rec.Body.Bytes()))
 			continue
 		}
-		stamp := rec.Header().Get("X-PATHOS-Generated-By")
-		if !strings.HasPrefix(stamp, "Quditmind PATHOS v") || !strings.Contains(stamp, " · build ") || rec.Header().Get("X-PATHOS-Version") == "" {
+		stamp := rec.Header().Get("X-GovernedCode-Generated-By")
+		if !strings.HasPrefix(stamp, "Quditmind Governed Code v") || !strings.Contains(stamp, " · build ") || rec.Header().Get("X-GovernedCode-Version") == "" {
 			t.Errorf("%s: stamp %q", e.path, stamp)
 		}
 		if !strings.Contains(rec.Body.String(), e.bodyMarker) {

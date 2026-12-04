@@ -164,7 +164,7 @@ export const EvidenceEdge = memo(function EvidenceEdge(props: EdgeProps<Evidence
         strokeDasharray: ev.dash || undefined,
         opacity: emphasis === "dim" ? 0.15 : 1,
       }}
-      className="pathos-evidence-edge"
+      className="governedcode-evidence-edge"
       data-evidence={data?.evidence}
     />
   );

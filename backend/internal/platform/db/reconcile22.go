@@ -7,7 +7,7 @@ import (
 	"log/slog"
 )
 
-// Upgrades from 2.2.x (PATHOS 2.2.2 and later).
+// Upgrades from 2.2.x (Governed Code 2.2.2 and later).
 //
 // goose records applied migrations by version number only, in
 // goose_db_version. The 2.2.x maintenance line added migrations 00043
@@ -67,7 +67,7 @@ func reconcile22(ctx context.Context, sqlDB *sql.DB, log *slog.Logger) error {
 			return fmt.Errorf("migrate: reconciling version %d: %w", c.Version, err)
 		}
 		if log != nil {
-			log.Info("migration version recorded by PATHOS 2.2.x released for the 3.0 migration of the same number",
+			log.Info("migration version recorded by Governed Code 2.2.x released for the 3.0 migration of the same number",
 				"version", c.Version, "missing_table", c.Table)
 		}
 	}

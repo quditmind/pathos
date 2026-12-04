@@ -4,7 +4,7 @@ import type { Severity } from "@/api/types";
 import { redactToolNames } from "@/lib/checkKinds";
 
 /**
- * Typed client for continuous monitoring (/api/v1/monitoring/*, PATHOS 3.0
+ * Typed client for continuous monitoring (/api/v1/monitoring/*, Governed Code 3.0
  * M9, behind the `continuous_monitoring` flag): the feed of the seven
  * feedback loops, architecture drift between CodeGraph snapshots, and the
  * drift-alert settings.
@@ -160,9 +160,9 @@ export interface FeedFilters {
 }
 export const feedFilterKeys: (keyof FeedFilters)[] = ["application_id", "repository_id", "type", "severity", "loop", "since", "until"];
 
-/** True when the API answered that the module is switched off (PTH-PLAT-1007). */
+/** True when the API answered that the module is switched off (GC-PLAT-1007). */
 export function isFeatureDisabled(err: unknown): boolean {
-  return err instanceof ApiError && (err.code === "feature_disabled" || err.errorCode === "PTH-PLAT-1007");
+  return err instanceof ApiError && (err.code === "feature_disabled" || err.errorCode === "GC-PLAT-1007");
 }
 
 export function qs(params: Record<string, string | undefined>): string {

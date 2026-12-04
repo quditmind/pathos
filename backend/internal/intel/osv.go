@@ -18,8 +18,8 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"pathos/internal/reach"
-	"pathos/internal/review"
+	"governedcode/internal/reach"
+	"governedcode/internal/review"
 )
 
 // OSV vulnerability records (https://ossf.github.io/osv-schema/): the
@@ -500,7 +500,7 @@ func (s *Service) getOSV(ctx context.Context, base, id string) (Vuln, bool, erro
 	if err != nil {
 		return Vuln{}, false, err
 	}
-	req.Header.Set("User-Agent", "PATHOS-ASPM")
+	req.Header.Set("User-Agent", "GovernedCode-ASPM")
 	req.Header.Set("Accept", "application/json")
 	resp, err := s.HTTP.Do(req)
 	if err != nil {

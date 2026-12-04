@@ -57,7 +57,7 @@ export function useFeatureFlag(name: FeatureFlag): boolean {
 }
 
 /** The frontend bundle version (Vite define from package.json). */
-export const bundleVersion: string = typeof __PATHOS_BUNDLE_VERSION__ === "string" ? __PATHOS_BUNDLE_VERSION__ : "";
+export const bundleVersion: string = typeof __GOVERNED_CODE_BUNDLE_VERSION__ === "string" ? __GOVERNED_CODE_BUNDLE_VERSION__ : "";
 
 /** dev builds and semver pre-releases (2.0.0-rc.1) are pre-release. */
 export function isPreRelease(version: string | undefined): boolean {

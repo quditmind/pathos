@@ -17,7 +17,7 @@ import (
 	"time"
 )
 
-// The sandbox runner (`pathos-worker sandbox-runner`) runs in the sibling
+// The sandbox runner (`governedcode-worker sandbox-runner`) runs in the sibling
 // container described in sandbox.go. It holds no secret except the
 // one-time key of the request it is handling, which it reads before any
 // repository code of that request starts. It is not dumpable (so code of

@@ -14,22 +14,22 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"pathos/internal/audit"
-	"pathos/internal/authz"
-	"pathos/internal/platform/crypto"
-	"pathos/internal/platform/db"
-	"pathos/internal/platform/httpx"
+	"governedcode/internal/audit"
+	"governedcode/internal/authz"
+	"governedcode/internal/platform/crypto"
+	"governedcode/internal/platform/db"
+	"governedcode/internal/platform/httpx"
 )
 
 // Error codes of the evidence API (catalogue: internal/platform/diag).
 const (
-	CodeCodeNotAllowed  = "PTH-AI-1101"
-	CodeTaskInvalid     = "PTH-AI-1102"
-	CodeAlreadyReviewed = "PTH-AI-1103"
-	CodeReplayModel     = "PTH-AI-1201"
-	CodeReplayPurged    = "PTH-AI-1202"
-	CodeReplayLimit     = "PTH-AI-1203"
-	CodeReplayExternal  = "PTH-AI-1204"
+	CodeCodeNotAllowed  = "GC-AI-1101"
+	CodeTaskInvalid     = "GC-AI-1102"
+	CodeAlreadyReviewed = "GC-AI-1103"
+	CodeReplayModel     = "GC-AI-1201"
+	CodeReplayPurged    = "GC-AI-1202"
+	CodeReplayLimit     = "GC-AI-1203"
+	CodeReplayExternal  = "GC-AI-1204"
 	// replaysPerHour bounds replays per organization (they cost tokens).
 	replaysPerHour = 30
 )
@@ -136,7 +136,7 @@ func scanEvidence(row pgx.Row) (EvidenceRecord, error) {
 	e.ProposesSuppression = e.Verdict == FalsePositive || e.Verdict == NotExploitable
 	switch {
 	case e.ProviderLocation == LocationUser:
-		e.ReplayUnavailable = "produced outside PATHOS (the person's own assistant): no prompt to replay"
+		e.ReplayUnavailable = "produced outside Governed Code (the person's own assistant): no prompt to replay"
 	case !e.PayloadAvailable && e.PayloadPurgedAt != nil:
 		e.ReplayUnavailable = "the redacted prompt was deleted at the end of the retention period"
 	case !e.PayloadAvailable:
@@ -409,7 +409,7 @@ func (s *Service) openPayload(ctx context.Context, orgID uuid.UUID, e EvidenceRe
 	if err != nil {
 		return pl, err
 	}
-	body, err := s.Secrets.Keys.Open(sealed, payloadAAD(rid))
+	body, _, err := s.Secrets.Keys.OpenAny(sealed, payloadAAD(rid), legacyPayloadAAD(rid))
 	if err != nil {
 		return pl, err
 	}

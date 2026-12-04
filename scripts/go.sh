@@ -7,7 +7,7 @@
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 GO_IMAGE="${GO_IMAGE:-golang:1.27.4}"
-CACHE="${PATHOS_GO_CACHE:-$HOME/.cache/pathos-go}"
+CACHE="${GOVERNED_CODE_GO_CACHE:-$HOME/.cache/governedcode-go}"
 mkdir -p "$CACHE"
 TTY=(); [ -t 1 ] && TTY=(-t)
 # shellcheck disable=SC2086

@@ -4,10 +4,10 @@ import (
 	"context"
 	"strings"
 
-	"pathos/internal/authz"
-	"pathos/internal/platform/httpx"
-	"pathos/internal/scm"
-	"pathos/internal/secrets"
+	"governedcode/internal/authz"
+	"governedcode/internal/platform/httpx"
+	"governedcode/internal/scm"
+	"governedcode/internal/secrets"
 )
 
 // ConnectorKinds are the SCM providers that POST /api/v1/connectors (the
@@ -43,7 +43,7 @@ func cfgString(cfg map[string]any, key string) (string, error) {
 //
 //   - credential_ref ("vault:<mount>/<path>#<key>") replaces a token; it is
 //     not accepted for SSH keys (multi-part credentials).
-//   - proxy_url: PATHOS uses the installation's egress proxy; a non-empty
+//   - proxy_url: Governed Code uses the installation's egress proxy; a non-empty
 //     per-connection proxy is refused rather than silently ignored.
 //   - scopes: informational for these kinds (the vendor decides); ignored.
 func (s *Service) CreateFromConnector(ctx context.Context, p *authz.Principal, kind, name string, cfg map[string]any, credential string) (Connection, error) {
@@ -71,7 +71,7 @@ func (s *Service) CreateFromConnector(ctx context.Context, p *authz.Principal, k
 		}
 	}
 	if get("proxy_url") != "" {
-		return Connection{}, httpx.BadRequest("config.proxy_url: a per-connection proxy is not supported; PATHOS uses the installation's egress proxy")
+		return Connection{}, httpx.BadRequest("config.proxy_url: a per-connection proxy is not supported; Governed Code uses the installation's egress proxy")
 	}
 	base := get("base_url")
 	auth := get("auth_method")

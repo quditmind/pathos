@@ -10,8 +10,8 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"pathos/internal/authz"
-	"pathos/internal/platform/db"
+	"governedcode/internal/authz"
+	"governedcode/internal/platform/db"
 )
 
 type seedRegion struct {
@@ -43,7 +43,7 @@ var DefaultRegions = []seedRegion{
 }
 
 // SyncCatalog upserts the permission catalog and system roles from Go code.
-// It is idempotent and runs on every `pathosctl migrate`.
+// It is idempotent and runs on every `governedcodectl migrate`.
 func SyncCatalog(ctx context.Context, pool *pgxpool.Pool) error {
 	return db.InTx(ctx, pool, func(tx pgx.Tx) error {
 		keys := make([]string, 0, len(authz.Permissions))

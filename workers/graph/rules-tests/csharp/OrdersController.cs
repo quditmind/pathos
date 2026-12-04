@@ -1,4 +1,4 @@
-// Test fixture for the PATHOS graph rules (example code, not executed).
+// Test fixture for the Governed Code graph rules (example code, not executed).
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 

@@ -66,7 +66,7 @@ CREATE TABLE profile_scanners (
 
 -- Mandatory scanners (Gitleaks) cannot be left out of any profile version.
 -- +goose StatementBegin
-CREATE FUNCTION pathos_check_mandatory_scanners() RETURNS trigger LANGUAGE plpgsql AS $$
+CREATE FUNCTION governedcode_check_mandatory_scanners() RETURNS trigger LANGUAGE plpgsql AS $$
 DECLARE
     missing text;
 BEGIN
@@ -84,7 +84,7 @@ $$;
 -- +goose StatementEnd
 CREATE CONSTRAINT TRIGGER scan_profile_versions_mandatory
     AFTER INSERT ON scan_profile_versions DEFERRABLE INITIALLY DEFERRED
-    FOR EACH ROW EXECUTE FUNCTION pathos_check_mandatory_scanners();
+    FOR EACH ROW EXECUTE FUNCTION governedcode_check_mandatory_scanners();
 
 ALTER TABLE repositories ADD COLUMN scan_profile_id uuid;
 ALTER TABLE repositories ADD CONSTRAINT repositories_scan_profile_fk
@@ -225,31 +225,31 @@ CREATE INDEX finding_occurrences_finding_idx ON finding_occurrences (finding_id,
 
 -- The scanner catalog, like the permission catalog, is owned by migrations.
 -- +goose StatementBegin
-CREATE OR REPLACE FUNCTION pathos_apply_app_grants() RETURNS void LANGUAGE plpgsql AS $$
+CREATE OR REPLACE FUNCTION governedcode_apply_app_grants() RETURNS void LANGUAGE plpgsql AS $$
 DECLARE
     t text;
 BEGIN
-    IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'pathos_app') THEN
+    IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'governedcode_app') THEN
         RETURN;
     END IF;
-    GRANT USAGE ON SCHEMA public TO pathos_app;
-    GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO pathos_app;
+    GRANT USAGE ON SCHEMA public TO governedcode_app;
+    GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO governedcode_app;
     FOR t IN
         SELECT c.relname FROM pg_class c
         JOIN pg_namespace n ON n.oid = c.relnamespace AND n.nspname = 'public'
         WHERE c.relname = 'audit_logs'
            OR c.oid IN (SELECT inhrelid FROM pg_inherits WHERE inhparent = 'public.audit_logs'::regclass)
     LOOP
-        EXECUTE format('REVOKE UPDATE, DELETE, TRUNCATE ON %I FROM pathos_app', t);
+        EXECUTE format('REVOKE UPDATE, DELETE, TRUNCATE ON %I FROM governedcode_app', t);
     END LOOP;
-    REVOKE INSERT, UPDATE, DELETE ON permissions FROM pathos_app;
-    REVOKE INSERT, UPDATE, DELETE ON scanner_catalog FROM pathos_app;
-    REVOKE INSERT, UPDATE, DELETE ON goose_db_version FROM pathos_app;
-    GRANT EXECUTE ON FUNCTION pathos_ensure_audit_partitions(int) TO pathos_app;
+    REVOKE INSERT, UPDATE, DELETE ON permissions FROM governedcode_app;
+    REVOKE INSERT, UPDATE, DELETE ON scanner_catalog FROM governedcode_app;
+    REVOKE INSERT, UPDATE, DELETE ON goose_db_version FROM governedcode_app;
+    GRANT EXECUTE ON FUNCTION governedcode_ensure_audit_partitions(int) TO governedcode_app;
 END;
 $$;
 -- +goose StatementEnd
-SELECT pathos_apply_app_grants();
+SELECT governedcode_apply_app_grants();
 
 -- +goose Down
 DROP TABLE IF EXISTS finding_occurrences;
@@ -261,7 +261,7 @@ DROP TABLE IF EXISTS workers;
 ALTER TABLE repositories DROP CONSTRAINT IF EXISTS repositories_scan_profile_fk;
 ALTER TABLE repositories DROP COLUMN IF EXISTS scan_profile_id;
 DROP TRIGGER IF EXISTS scan_profile_versions_mandatory ON scan_profile_versions;
-DROP FUNCTION IF EXISTS pathos_check_mandatory_scanners();
+DROP FUNCTION IF EXISTS governedcode_check_mandatory_scanners();
 DROP TABLE IF EXISTS profile_scanners;
 ALTER TABLE scan_profiles DROP CONSTRAINT IF EXISTS scan_profiles_current_version_fk;
 DROP TABLE IF EXISTS scan_profile_versions;

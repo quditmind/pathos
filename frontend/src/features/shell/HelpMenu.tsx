@@ -58,7 +58,7 @@ export function HelpMenu() {
             Keyboard shortcuts
           </Item>
           <Item icon={<Sparkles />} onSelect={() => open("whatsnew")}>
-            What&apos;s new in {displayVersion(v) || "PATHOS"}
+            What&apos;s new in {displayVersion(v) || "Governed Code"}
           </Item>
           <LinkItem icon={<Code2 />} to="/help/api-reference/index">
             API reference
@@ -71,7 +71,7 @@ export function HelpMenu() {
             Report a problem
           </Item>
           <Item icon={<Info />} onSelect={() => open("about")}>
-            About PATHOS
+            About Governed Code
           </Item>
         </DM.Content>
       </DM.Portal>

@@ -33,7 +33,7 @@ import (
 //   - LLM APIs the code calls (provider endpoints and SDK imports):
 //     CycloneDX services.
 //
-// Every entry lists the files it was found in (property pathos:evidence).
+// Every entry lists the files it was found in (property governedcode:evidence).
 // It reads files only; nothing is executed. The API stores the entries as
 // SBOM components of the repository (source "aibom").
 
@@ -277,9 +277,9 @@ func (b *aiBOM) dependency(eco, name, version, rel string) {
 	if version != "" {
 		purl += "@" + version
 	}
-	props := []cdxProperty{{"pathos:ai:display-name", p.Name}}
+	props := []cdxProperty{{"governedcode:ai:display-name", p.Name}}
 	if p.Provider != "" {
-		props = append(props, cdxProperty{"pathos:ai:provider", p.Provider})
+		props = append(props, cdxProperty{"governedcode:ai:provider", p.Provider})
 	}
 	b.component(cdxComponent{Type: p.Type, BOMRef: "aibom:" + eco + ":" + key, Name: key, Version: version, PURL: purl, Properties: props}, rel)
 	if p.Provider != "" && providerAPI[p.Provider] != "" {
@@ -365,7 +365,7 @@ func sourceFile(lower string) bool {
 
 func (b *aiBOM) modelFile(root *os.Root, rel, format string, size int64) {
 	c := cdxComponent{Type: "machine-learning-model", BOMRef: "aibom:file:" + rel, Name: rel,
-		Properties: []cdxProperty{{"pathos:ai:model-format", format}, {"pathos:ai:size-bytes", itoa64(size)}}}
+		Properties: []cdxProperty{{"governedcode:ai:model-format", format}, {"governedcode:ai:size-bytes", itoa64(size)}}}
 	if size <= aibomMaxHashBytes {
 		if f, err := openIn(root, rel); err == nil {
 			h := sha256.New()
@@ -479,13 +479,13 @@ func (b *aiBOM) source(root *os.Root, rel string) {
 		}
 		org, name, _ := strings.Cut(id, "/")
 		b.component(cdxComponent{Type: "machine-learning-model", BOMRef: "aibom:huggingface:" + strings.ToLower(id), Group: org, Name: name,
-			PURL: "pkg:huggingface/" + strings.ToLower(org) + "/" + name, Properties: []cdxProperty{{"pathos:ai:source", "Hugging Face Hub"}}}, rel)
+			PURL: "pkg:huggingface/" + strings.ToLower(org) + "/" + name, Properties: []cdxProperty{{"governedcode:ai:source", "Hugging Face Hub"}}}, rel)
 	}
 	for _, m := range hostedModelRe.FindAllStringSubmatch(text, 50) {
 		id := m[1]
 		provider := hostedProvider(id)
 		b.component(cdxComponent{Type: "machine-learning-model", BOMRef: "aibom:hosted:" + strings.ToLower(id), Group: provider, Name: id,
-			Properties: []cdxProperty{{"pathos:ai:source", "hosted model (" + provider + ")"}}}, rel)
+			Properties: []cdxProperty{{"governedcode:ai:source", "hosted model (" + provider + ")"}}}, rel)
 	}
 	lower := strings.ToLower(text)
 	for _, e := range llmEndpoints {
@@ -523,15 +523,15 @@ func writeAIBOM(out string, b *aiBOM, version string) error {
 		"bomFormat": "CycloneDX", "specVersion": "1.6", "version": 1,
 		"metadata": map[string]any{
 			"timestamp": time.Now().UTC().Format(time.RFC3339),
-			"tools":     map[string]any{"components": []map[string]string{{"type": "application", "name": "pathos-ai-bom", "version": version}}},
-			"properties": []cdxProperty{{"pathos:ai-bom:files-read", itoa64(int64(b.files))},
-				{"pathos:ai-bom:files-skipped", itoa64(int64(b.skipped))}},
+			"tools":     map[string]any{"components": []map[string]string{{"type": "application", "name": "governedcode-ai-bom", "version": version}}},
+			"properties": []cdxProperty{{"governedcode:ai-bom:files-read", itoa64(int64(b.files))},
+				{"governedcode:ai-bom:files-skipped", itoa64(int64(b.skipped))}},
 		},
 	}
 	comps := make([]cdxComponent, 0, len(b.comps))
 	for ref, c := range b.comps {
 		for _, e := range b.evidence[ref] {
-			c.Properties = append(c.Properties, cdxProperty{"pathos:evidence", e})
+			c.Properties = append(c.Properties, cdxProperty{"governedcode:evidence", e})
 		}
 		comps = append(comps, *c)
 	}
@@ -539,7 +539,7 @@ func writeAIBOM(out string, b *aiBOM, version string) error {
 	svcs := make([]cdxService, 0, len(b.services))
 	for ref, sv := range b.services {
 		for _, e := range b.evidence[ref] {
-			sv.Properties = append(sv.Properties, cdxProperty{"pathos:evidence", e})
+			sv.Properties = append(sv.Properties, cdxProperty{"governedcode:evidence", e})
 		}
 		svcs = append(svcs, *sv)
 	}

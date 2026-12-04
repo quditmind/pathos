@@ -14,7 +14,7 @@ import (
 // The ClusterRole shipped in deploy/kubernetes grants exactly what the
 // inventory lists: get, list and watch, never Secrets or ConfigMaps.
 func TestClusterRoleMatchesResources(t *testing.T) {
-	raw, err := os.ReadFile("../../../deploy/kubernetes/pathos-reader-clusterrole.yaml")
+	raw, err := os.ReadFile("../../../deploy/kubernetes/governedcode-reader-clusterrole.yaml")
 	if os.IsNotExist(err) {
 		t.Skip("deploy/ not available in this build context")
 	}

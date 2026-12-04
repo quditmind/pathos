@@ -11,7 +11,7 @@ license_spdx: Apache-2.0
 homepage: https://github.com/protectai/modelscan
 family: ai
 targets: [repository, model]
-command: /opt/pathos/ai/bin/pathos-ai
+command: /opt/governedcode/ai/bin/governedcode-ai
 version_args: ["version", "modelscan"]
 args: ["modelscan", "{source}", "{artifact}", "{output}", "{tmp}"]
 timeout: 30m

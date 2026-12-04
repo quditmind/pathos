@@ -10,7 +10,7 @@ import (
 
 // Rule is one deterministic STRIDE rule over a CodeGraph snapshot. The
 // rule catalogue (ids, versions, logic, mappings) is documented in
-// docs/aspm/PATHOS_THREAT_MODELLING.md §3; a change of a rule's logic
+// docs/aspm/GOVERNED_CODE_THREAT_MODELLING.md §3; a change of a rule's logic
 // bumps its version.
 type Rule struct {
 	ID         string    `json:"id"`
@@ -54,7 +54,7 @@ func init() {
 		{ID: "TM-S-001", Version: "1", Category: Spoofing, Element: KindProcess, Severity: "medium", Confidence: 0.55, Absence: true,
 			Title:      "Exposed entry point without authentication evidence",
 			Logic:      "A route crossing an ingress trust boundary (crosses_boundary to a trust_boundary node) whose handler chain (calls, 4 deep) contains no function named like authentication (auth, login, session, token, jwt, oauth, guard, principal, current user) and whose file imports no authentication library. Health, readiness, metrics, static and sign-in paths are public by design and skipped.",
-			Mitigation: "Require authentication on this entry point (session, token or mutual TLS) in a middleware that runs before the handler, or record why it is public. If authentication exists but PATHOS cannot see it (for example a gateway), set the threat to not applicable with that reason.",
+			Mitigation: "Require authentication on this entry point (session, token or mutual TLS) in a middleware that runs before the handler, or record why it is public. If authentication exists but Governed Code cannot see it (for example a gateway), set the threat to not applicable with that reason.",
 			Mappings:   maps(rm("attack", "T1190", "T1078"), rm("capec", "CAPEC-115"), rm("cwe", "CWE-306"), rm("d3fend", "D3-TBA", "D3-MFA")),
 			run:        ruleUnauthenticatedEntry},
 		{ID: "TM-E-001", Version: "1", Category: ElevationOfPrivilege, Element: KindProcess, Severity: "medium", Confidence: 0.5, Absence: true,
@@ -527,7 +527,7 @@ func ruleUnauthenticatedEntry(c *ruleCtx) []Threat {
 		}
 		findingsUp(s, c.g, ev)
 		t := Threat{Title: "Unauthenticated entry point " + en.route.Label,
-			Description: fmt.Sprintf("%s accepts requests across the %s boundary and PATHOS found no authentication on its handler chain. A caller may act without proving who they are.", en.route.Label, boundaryName(c.g, en.boundary)),
+			Description: fmt.Sprintf("%s accepts requests across the %s boundary and Governed Code found no authentication on its handler chain. A caller may act without proving who they are.", en.route.Label, boundaryName(c.g, en.boundary)),
 			Elements:    []ElementRef{processRef(en.route)}, Evidence: ev}
 		s.apply(r, c.g, &t)
 		out = append(out, t)
@@ -569,7 +569,7 @@ func ruleMissingAuthorization(c *ruleCtx) []Threat {
 			why = fmt.Sprintf("writes %d data store(s)", len(en.writes))
 		}
 		t := Threat{Title: "No authorization check on " + en.route.Label,
-			Description: fmt.Sprintf("%s changes state (%s) and PATHOS found no authorization check on its handler chain. A caller may perform actions or reach objects beyond their rights.", en.route.Label, why),
+			Description: fmt.Sprintf("%s changes state (%s) and Governed Code found no authorization check on its handler chain. A caller may perform actions or reach objects beyond their rights.", en.route.Label, why),
 			Elements:    []ElementRef{processRef(en.route)}, Evidence: ev}
 		s.apply(r, c.g, &t)
 		out = append(out, t)
@@ -680,7 +680,7 @@ func ruleNoAudit(c *ruleCtx) []Threat {
 		s := score(r)
 		c.internetUp(s)
 		t := Threat{Title: "State change without audit trail: " + en.route.Label,
-			Description: en.route.Label + " changes stored data and PATHOS found no audit record of who made the change. A user could deny the action, and investigations lack evidence.",
+			Description: en.route.Label + " changes stored data and Governed Code found no audit record of who made the change. A user could deny the action, and investigations lack evidence.",
 			Elements:    []ElementRef{processRef(en.route)}, Evidence: ev}
 		s.apply(r, c.g, &t)
 		out = append(out, t)
@@ -794,7 +794,7 @@ func ruleUnboundedQueue(c *ruleCtx) []Threat {
 			s := score(r)
 			c.internetUp(s)
 			t := Threat{Title: "Unbounded publishing to " + q.Label + " from " + en.route.Label,
-				Description: fmt.Sprintf("%s publishes to %s for every request and PATHOS found no rate limiting. A caller can flood the queue and starve its consumers.", en.route.Label, q.Label),
+				Description: fmt.Sprintf("%s publishes to %s for every request and Governed Code found no rate limiting. A caller can flood the queue and starve its consumers.", en.route.Label, q.Label),
 				// One threat per queue and route.
 				Subject:  q.Key + "#" + en.route.Key,
 				Elements: []ElementRef{{Kind: KindDataStore, Key: q.Key, Name: q.Label, NodeType: q.Type}, processRef(en.route)},

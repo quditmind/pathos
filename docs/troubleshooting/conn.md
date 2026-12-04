@@ -4,85 +4,85 @@ section: troubleshooting
 order: 103
 version: "1.0"
 updated: 2026-11-20
-summary: SCM providers, ticketing, e-mail, outbound webhooks and inbound webhooks: reachability, certificates, credentials, scopes and rate limits (62 codes, PTH-CONN-*)
+summary: SCM providers, ticketing, e-mail, outbound webhooks and inbound webhooks: reachability, certificates, credentials, scopes and rate limits (62 codes, GC-CONN-*)
 ---
 
 # Troubleshooting: Connections
 
-Quditmind PATHOS · status: Production-ready
+Quditmind Governed Code · status: Production-ready
 
-> Generated from the PATHOS error catalogue (`backend/internal/platform/diag`) by `make docs-errors`. Do not edit by hand; change the catalogue and regenerate.
+> Generated from the Governed Code error catalogue (`backend/internal/platform/diag`) by `make docs-errors`. Do not edit by hand; change the catalogue and regenerate.
 
 SCM providers, ticketing, e-mail, outbound webhooks and inbound webhooks: reachability, certificates, credentials, scopes and rate limits.
 
 | Code | Title | Severity |
 |---|---|---|
-| [PTH-CONN-1001](#PTH-CONN-1001) | Provider host not reachable | error |
-| [PTH-CONN-1002](#PTH-CONN-1002) | Provider request timed out | warning |
-| [PTH-CONN-1003](#PTH-CONN-1003) | Destination address not allowed | warning |
-| [PTH-CONN-1004](#PTH-CONN-1004) | Connection uses an untrusted certificate | error |
-| [PTH-CONN-1005](#PTH-CONN-1005) | Certificate name or validity mismatch | error |
-| [PTH-CONN-1006](#PTH-CONN-1006) | Proxy refused or failed the connection | error |
-| [PTH-CONN-1007](#PTH-CONN-1007) | Provider rejected the credential | error |
-| [PTH-CONN-1008](#PTH-CONN-1008) | Provider authorization expired | error |
-| [PTH-CONN-1009](#PTH-CONN-1009) | Credential lacks a permission or scope | error |
-| [PTH-CONN-1010](#PTH-CONN-1010) | Rate limited by the provider | warning |
-| [PTH-CONN-1011](#PTH-CONN-1011) | Not found at the provider | warning |
-| [PTH-CONN-1012](#PTH-CONN-1012) | Provider error | error |
-| [PTH-CONN-1013](#PTH-CONN-1013) | Unexpected response format | error |
-| [PTH-CONN-1015](#PTH-CONN-1015) | Connector disabled in offline mode | info |
-| [PTH-CONN-1016](#PTH-CONN-1016) | Credential could not be decrypted | critical |
-| [PTH-CONN-1017](#PTH-CONN-1017) | Inbound webhook signature invalid | warning |
-| [PTH-CONN-1019](#PTH-CONN-1019) | Plain HTTP refused | warning |
-| [PTH-CONN-1020](#PTH-CONN-1020) | Not supported by this provider | info |
-| [PTH-CONN-1021](#PTH-CONN-1021) | Credential expires soon | warning |
-| [PTH-CONN-1022](#PTH-CONN-1022) | AI provider lists no models | warning |
-| [PTH-CONN-1105](#PTH-CONN-1105) | GitHub Enterprise Server version out of support | warning |
-| [PTH-CONN-1106](#PTH-CONN-1106) | Webhook payload larger than PATHOS accepts | warning |
-| [PTH-CONN-1112](#PTH-CONN-1112) | GitLab webhook uses the legacy secret token | info |
-| [PTH-CONN-1123](#PTH-CONN-1123) | Bitbucket Data Center version out of support | warning |
-| [PTH-CONN-1124](#PTH-CONN-1124) | HTTP access token lacks the permission | error |
-| [PTH-CONN-1140](#PTH-CONN-1140) | SSH host key does not match the pinned key | error |
-| [PTH-CONN-1141](#PTH-CONN-1141) | Git authentication failed | error |
-| [PTH-CONN-1201](#PTH-CONN-1201) | Jira project or issue type not found | error |
-| [PTH-CONN-1203](#PTH-CONN-1203) | Scoped Jira token used with the site URL | warning |
-| [PTH-CONN-1205](#PTH-CONN-1205) | Jira cloud ID could not be found | error |
-| [PTH-CONN-1210](#PTH-CONN-1210) | ServiceNow user lacks the role for this table | error |
-| [PTH-CONN-1211](#PTH-CONN-1211) | ServiceNow rate limit rule reached | warning |
-| [PTH-CONN-1250](#PTH-CONN-1250) | Ticket could not be created | error |
-| [PTH-CONN-1301](#PTH-CONN-1301) | Slack webhook was removed | error |
-| [PTH-CONN-1302](#PTH-CONN-1302) | Slack channel archived or not allowed | error |
-| [PTH-CONN-1303](#PTH-CONN-1303) | Slack rejected the payload | warning |
-| [PTH-CONN-1310](#PTH-CONN-1310) | Teams connector URL retired | error |
-| [PTH-CONN-1311](#PTH-CONN-1311) | Workflows trigger requires authentication | error |
-| [PTH-CONN-1312](#PTH-CONN-1312) | Teams message too large | warning |
-| [PTH-CONN-1313](#PTH-CONN-1313) | Microsoft Entra token request failed | error |
-| [PTH-CONN-1320](#PTH-CONN-1320) | Mail server does not offer STARTTLS | error |
-| [PTH-CONN-1321](#PTH-CONN-1321) | Mail server rejected the login | error |
-| [PTH-CONN-1325](#PTH-CONN-1325) | E-mail delivery failed | error |
-| [PTH-CONN-1330](#PTH-CONN-1330) | Webhook receiver rejected the delivery | error |
-| [PTH-CONN-1430](#PTH-CONN-1430) | Object store bucket not reachable | error |
-| [PTH-CONN-1431](#PTH-CONN-1431) | Object store access denied | critical |
-| [PTH-CONN-1502](#PTH-CONN-1502) | Docker Hub pull limit reached | warning |
-| [PTH-CONN-1512](#PTH-CONN-1512) | Role does not grant a resource kind | warning |
-| [PTH-CONN-1513](#PTH-CONN-1513) | Kubernetes version out of upstream support | warning |
-| [PTH-CONN-1514](#PTH-CONN-1514) | Long-lived service-account token in use | info |
-| [PTH-CONN-1531](#PTH-CONN-1531) | Egress proxy not reachable | error |
-| [PTH-CONN-1532](#PTH-CONN-1532) | Secret validation provider cannot be checked | warning |
-| [PTH-CONN-1601](#PTH-CONN-1601) | Vault AppRole login refused | error |
-| [PTH-CONN-1602](#PTH-CONN-1602) | Vault policy denies the path | error |
-| [PTH-CONN-1603](#PTH-CONN-1603) | Vault namespace not found | error |
-| [PTH-CONN-1604](#PTH-CONN-1604) | Vault is sealed | critical |
-| [PTH-CONN-1605](#PTH-CONN-1605) | Kubernetes auth role does not match the service account | error |
-| [PTH-CONN-1606](#PTH-CONN-1606) | Referenced secret or key not found | error |
-| [PTH-CONN-1607](#PTH-CONN-1607) | Reference outside the allowed Vault path prefix | error |
-| [PTH-CONN-1608](#PTH-CONN-1608) | No Vault/OpenBao connection for secret references | error |
-| [PTH-CONN-1701](#PTH-CONN-1701) | Private CA bundle is not valid | warning |
-| [PTH-CONN-1702](#PTH-CONN-1702) | Server certificate not trusted: add the private CA bundle | error |
+| [GC-CONN-1001](#GC-CONN-1001) | Provider host not reachable | error |
+| [GC-CONN-1002](#GC-CONN-1002) | Provider request timed out | warning |
+| [GC-CONN-1003](#GC-CONN-1003) | Destination address not allowed | warning |
+| [GC-CONN-1004](#GC-CONN-1004) | Connection uses an untrusted certificate | error |
+| [GC-CONN-1005](#GC-CONN-1005) | Certificate name or validity mismatch | error |
+| [GC-CONN-1006](#GC-CONN-1006) | Proxy refused or failed the connection | error |
+| [GC-CONN-1007](#GC-CONN-1007) | Provider rejected the credential | error |
+| [GC-CONN-1008](#GC-CONN-1008) | Provider authorization expired | error |
+| [GC-CONN-1009](#GC-CONN-1009) | Credential lacks a permission or scope | error |
+| [GC-CONN-1010](#GC-CONN-1010) | Rate limited by the provider | warning |
+| [GC-CONN-1011](#GC-CONN-1011) | Not found at the provider | warning |
+| [GC-CONN-1012](#GC-CONN-1012) | Provider error | error |
+| [GC-CONN-1013](#GC-CONN-1013) | Unexpected response format | error |
+| [GC-CONN-1015](#GC-CONN-1015) | Connector disabled in offline mode | info |
+| [GC-CONN-1016](#GC-CONN-1016) | Credential could not be decrypted | critical |
+| [GC-CONN-1017](#GC-CONN-1017) | Inbound webhook signature invalid | warning |
+| [GC-CONN-1019](#GC-CONN-1019) | Plain HTTP refused | warning |
+| [GC-CONN-1020](#GC-CONN-1020) | Not supported by this provider | info |
+| [GC-CONN-1021](#GC-CONN-1021) | Credential expires soon | warning |
+| [GC-CONN-1022](#GC-CONN-1022) | AI provider lists no models | warning |
+| [GC-CONN-1105](#GC-CONN-1105) | GitHub Enterprise Server version out of support | warning |
+| [GC-CONN-1106](#GC-CONN-1106) | Webhook payload larger than Governed Code accepts | warning |
+| [GC-CONN-1112](#GC-CONN-1112) | GitLab webhook uses the legacy secret token | info |
+| [GC-CONN-1123](#GC-CONN-1123) | Bitbucket Data Center version out of support | warning |
+| [GC-CONN-1124](#GC-CONN-1124) | HTTP access token lacks the permission | error |
+| [GC-CONN-1140](#GC-CONN-1140) | SSH host key does not match the pinned key | error |
+| [GC-CONN-1141](#GC-CONN-1141) | Git authentication failed | error |
+| [GC-CONN-1201](#GC-CONN-1201) | Jira project or issue type not found | error |
+| [GC-CONN-1203](#GC-CONN-1203) | Scoped Jira token used with the site URL | warning |
+| [GC-CONN-1205](#GC-CONN-1205) | Jira cloud ID could not be found | error |
+| [GC-CONN-1210](#GC-CONN-1210) | ServiceNow user lacks the role for this table | error |
+| [GC-CONN-1211](#GC-CONN-1211) | ServiceNow rate limit rule reached | warning |
+| [GC-CONN-1250](#GC-CONN-1250) | Ticket could not be created | error |
+| [GC-CONN-1301](#GC-CONN-1301) | Slack webhook was removed | error |
+| [GC-CONN-1302](#GC-CONN-1302) | Slack channel archived or not allowed | error |
+| [GC-CONN-1303](#GC-CONN-1303) | Slack rejected the payload | warning |
+| [GC-CONN-1310](#GC-CONN-1310) | Teams connector URL retired | error |
+| [GC-CONN-1311](#GC-CONN-1311) | Workflows trigger requires authentication | error |
+| [GC-CONN-1312](#GC-CONN-1312) | Teams message too large | warning |
+| [GC-CONN-1313](#GC-CONN-1313) | Microsoft Entra token request failed | error |
+| [GC-CONN-1320](#GC-CONN-1320) | Mail server does not offer STARTTLS | error |
+| [GC-CONN-1321](#GC-CONN-1321) | Mail server rejected the login | error |
+| [GC-CONN-1325](#GC-CONN-1325) | E-mail delivery failed | error |
+| [GC-CONN-1330](#GC-CONN-1330) | Webhook receiver rejected the delivery | error |
+| [GC-CONN-1430](#GC-CONN-1430) | Object store bucket not reachable | error |
+| [GC-CONN-1431](#GC-CONN-1431) | Object store access denied | critical |
+| [GC-CONN-1502](#GC-CONN-1502) | Docker Hub pull limit reached | warning |
+| [GC-CONN-1512](#GC-CONN-1512) | Role does not grant a resource kind | warning |
+| [GC-CONN-1513](#GC-CONN-1513) | Kubernetes version out of upstream support | warning |
+| [GC-CONN-1514](#GC-CONN-1514) | Long-lived service-account token in use | info |
+| [GC-CONN-1531](#GC-CONN-1531) | Egress proxy not reachable | error |
+| [GC-CONN-1532](#GC-CONN-1532) | Secret validation provider cannot be checked | warning |
+| [GC-CONN-1601](#GC-CONN-1601) | Vault AppRole login refused | error |
+| [GC-CONN-1602](#GC-CONN-1602) | Vault policy denies the path | error |
+| [GC-CONN-1603](#GC-CONN-1603) | Vault namespace not found | error |
+| [GC-CONN-1604](#GC-CONN-1604) | Vault is sealed | critical |
+| [GC-CONN-1605](#GC-CONN-1605) | Kubernetes auth role does not match the service account | error |
+| [GC-CONN-1606](#GC-CONN-1606) | Referenced secret or key not found | error |
+| [GC-CONN-1607](#GC-CONN-1607) | Reference outside the allowed Vault path prefix | error |
+| [GC-CONN-1608](#GC-CONN-1608) | No Vault/OpenBao connection for secret references | error |
+| [GC-CONN-1701](#GC-CONN-1701) | Private CA bundle is not valid | warning |
+| [GC-CONN-1702](#GC-CONN-1702) | Server certificate not trusted: add the private CA bundle | error |
 
-<a id="PTH-CONN-1001"></a>
+<a id="GC-CONN-1001"></a>
 
-## PTH-CONN-1001: Provider host not reachable
+## GC-CONN-1001: Provider host not reachable
 
 | | |
 |---|---|
@@ -93,7 +93,7 @@ SCM providers, ticketing, e-mail, outbound webhooks and inbound webhooks: reacha
 | Short codes | `import:provider_unavailable` |
 | Raised in | internal/scm/http.go (transportError), internal/repos/import_worker.go |
 
-**What it means.** PATHOS could not connect to the provider (DNS failure, connection refused or reset).
+**What it means.** Governed Code could not connect to the provider (DNS failure, connection refused or reset).
 
 **Confirmed cause.** The connection to the provider host failed before any HTTP response. Shown as confirmed only when the failing check proves it; otherwise use the probable causes.
 
@@ -116,9 +116,9 @@ SCM providers, ticketing, e-mail, outbound webhooks and inbound webhooks: reacha
 1. Use Test connection; it reports the authenticated account.
 
 
-<a id="PTH-CONN-1002"></a>
+<a id="GC-CONN-1002"></a>
 
-## PTH-CONN-1002: Provider request timed out
+## GC-CONN-1002: Provider request timed out
 
 | | |
 |---|---|
@@ -151,9 +151,9 @@ SCM providers, ticketing, e-mail, outbound webhooks and inbound webhooks: reacha
 1. Test connection answers within a few seconds.
 
 
-<a id="PTH-CONN-1003"></a>
+<a id="GC-CONN-1003"></a>
 
-## PTH-CONN-1003: Destination address not allowed
+## GC-CONN-1003: Destination address not allowed
 
 | | |
 |---|---|
@@ -185,9 +185,9 @@ SCM providers, ticketing, e-mail, outbound webhooks and inbound webhooks: reacha
 1. Test connection succeeds.
 
 
-<a id="PTH-CONN-1004"></a>
+<a id="GC-CONN-1004"></a>
 
-## PTH-CONN-1004: Connection uses an untrusted certificate
+## GC-CONN-1004: Connection uses an untrusted certificate
 
 | | |
 |---|---|
@@ -212,7 +212,7 @@ SCM providers, ticketing, e-mail, outbound webhooks and inbound webhooks: reacha
 **How to fix**
 
 1. For an SCM connection (GitHub Enterprise Server, GitLab self-managed, Bitbucket Data Center, Azure DevOps Server, Generic Git), add the private CA certificate(s) as the connection's CA bundle (PEM): the connection's card on SCM connections (also inside Connectors) → Private CA bundle → Add or Replace CA bundle. It applies to that connection and its clones only.
-2. For a registry connection, an outbound webhook or a Jira/ServiceNow connection, add the CA as that connection's Private CA bundle (Runtime, Notifications › Webhooks, Integrations); such connections report PTH-CONN-1702.
+2. For a registry connection, an outbound webhook or a Jira/ServiceNow connection, add the CA as that connection's Private CA bundle (Runtime, Notifications › Webhooks, Integrations); such connections report GC-CONN-1702.
 3. For other connectors, install the private CA in the trust store of the api and jobs containers.
 4. Renew the provider's certificate if it expired.
 5. Use the provider's exact host name in the base URL.
@@ -223,9 +223,9 @@ SCM providers, ticketing, e-mail, outbound webhooks and inbound webhooks: reacha
 2. The connection shows the CA certificate's subject, expiry and SHA-256 fingerprint.
 
 
-<a id="PTH-CONN-1005"></a>
+<a id="GC-CONN-1005"></a>
 
-## PTH-CONN-1005: Certificate name or validity mismatch
+## GC-CONN-1005: Certificate name or validity mismatch
 
 | | |
 |---|---|
@@ -235,7 +235,7 @@ SCM providers, ticketing, e-mail, outbound webhooks and inbound webhooks: reacha
 | AI help | offered |
 | Raised in | internal/connectors/classify.go (x509.HostnameError, x509.CertificateInvalidError) |
 
-**What it means.** TLS verification failed because the server certificate does not name the host PATHOS called, or it is expired or not yet valid.
+**What it means.** TLS verification failed because the server certificate does not name the host Governed Code called, or it is expired or not yet valid.
 
 **Confirmed cause.** The server certificate does not match the host name or its validity period. Confirmed automatically when this code is raised.
 
@@ -243,7 +243,7 @@ SCM providers, ticketing, e-mail, outbound webhooks and inbound webhooks: reacha
 
 1. The base URL uses another name than the certificate (an IP address or an internal alias)
 2. The certificate expired
-3. The server clock or the PATHOS clock is wrong
+3. The server clock or the Governed Code clock is wrong
 
 **Impact.** No request reaches the system.
 
@@ -251,16 +251,16 @@ SCM providers, ticketing, e-mail, outbound webhooks and inbound webhooks: reacha
 
 1. Use the exact host name the certificate was issued for in the connection's URL.
 2. Renew the certificate if it expired.
-3. Check the clocks of the server and of the PATHOS hosts (NTP).
+3. Check the clocks of the server and of the Governed Code hosts (NTP).
 
 **Verify**
 
 1. Run the connector's health check (Connectors → Check now); the TLS step passes.
 
 
-<a id="PTH-CONN-1006"></a>
+<a id="GC-CONN-1006"></a>
 
-## PTH-CONN-1006: Proxy refused or failed the connection
+## GC-CONN-1006: Proxy refused or failed the connection
 
 | | |
 |---|---|
@@ -270,7 +270,7 @@ SCM providers, ticketing, e-mail, outbound webhooks and inbound webhooks: reacha
 | AI help | offered |
 | Raised in | internal/connectors/classify.go (proxyconnect) |
 
-**What it means.** The HTTP proxy configured for outbound requests (PATHOS_HTTPS_PROXY / HTTPS_PROXY) refused the CONNECT request or failed to reach the host.
+**What it means.** The HTTP proxy configured for outbound requests (GOVERNED_CODE_HTTPS_PROXY / HTTPS_PROXY) refused the CONNECT request or failed to reach the host.
 
 **Confirmed cause.** The outbound proxy refused or failed the connection. Confirmed automatically when this code is raised.
 
@@ -292,9 +292,9 @@ SCM providers, ticketing, e-mail, outbound webhooks and inbound webhooks: reacha
 1. Run the connector's health check; it passes the reachability step.
 
 
-<a id="PTH-CONN-1007"></a>
+<a id="GC-CONN-1007"></a>
 
-## PTH-CONN-1007: Provider rejected the credential
+## GC-CONN-1007: Provider rejected the credential
 
 | | |
 |---|---|
@@ -327,9 +327,9 @@ SCM providers, ticketing, e-mail, outbound webhooks and inbound webhooks: reacha
 1. Test connection reports the authenticated account.
 
 
-<a id="PTH-CONN-1008"></a>
+<a id="GC-CONN-1008"></a>
 
-## PTH-CONN-1008: Provider authorization expired
+## GC-CONN-1008: Provider authorization expired
 
 | | |
 |---|---|
@@ -361,9 +361,9 @@ SCM providers, ticketing, e-mail, outbound webhooks and inbound webhooks: reacha
 1. Test connection succeeds; retried imports complete.
 
 
-<a id="PTH-CONN-1009"></a>
+<a id="GC-CONN-1009"></a>
 
-## PTH-CONN-1009: Credential lacks a permission or scope
+## GC-CONN-1009: Credential lacks a permission or scope
 
 | | |
 |---|---|
@@ -394,9 +394,9 @@ SCM providers, ticketing, e-mail, outbound webhooks and inbound webhooks: reacha
 1. Repeat the operation; it succeeds.
 
 
-<a id="PTH-CONN-1010"></a>
+<a id="GC-CONN-1010"></a>
 
-## PTH-CONN-1010: Rate limited by the provider
+## GC-CONN-1010: Rate limited by the provider
 
 | | |
 |---|---|
@@ -420,16 +420,16 @@ SCM providers, ticketing, e-mail, outbound webhooks and inbound webhooks: reacha
 **How to fix**
 
 1. Wait for the limit to reset.
-2. Use a dedicated token or a GitHub App for PATHOS.
+2. Use a dedicated token or a GitHub App for Governed Code.
 
 **Verify**
 
 1. Test connection succeeds after the reset.
 
 
-<a id="PTH-CONN-1011"></a>
+<a id="GC-CONN-1011"></a>
 
-## PTH-CONN-1011: Not found at the provider
+## GC-CONN-1011: Not found at the provider
 
 | | |
 |---|---|
@@ -461,9 +461,9 @@ SCM providers, ticketing, e-mail, outbound webhooks and inbound webhooks: reacha
 1. Refresh the inventory; the repository is listed.
 
 
-<a id="PTH-CONN-1012"></a>
+<a id="GC-CONN-1012"></a>
 
-## PTH-CONN-1012: Provider error
+## GC-CONN-1012: Provider error
 
 | | |
 |---|---|
@@ -495,9 +495,9 @@ SCM providers, ticketing, e-mail, outbound webhooks and inbound webhooks: reacha
 1. Test connection succeeds.
 
 
-<a id="PTH-CONN-1013"></a>
+<a id="GC-CONN-1013"></a>
 
-## PTH-CONN-1013: Unexpected response format
+## GC-CONN-1013: Unexpected response format
 
 | | |
 |---|---|
@@ -507,7 +507,7 @@ SCM providers, ticketing, e-mail, outbound webhooks and inbound webhooks: reacha
 | AI help | offered |
 | Raised in | internal/connectors/classify.go, internal/tickets/connectors.go (HTTPError.Unreadable) |
 
-**What it means.** The system answered, but not with the JSON PATHOS expects: often a sign-in page, a proxy error page or a wrong base URL.
+**What it means.** The system answered, but not with the JSON Governed Code expects: often a sign-in page, a proxy error page or a wrong base URL.
 
 **Confirmed cause.** The response could not be read as the expected JSON. Shown as confirmed only when the failing check proves it; otherwise use the probable causes.
 
@@ -529,9 +529,9 @@ SCM providers, ticketing, e-mail, outbound webhooks and inbound webhooks: reacha
 1. Run the connector's health check; it passes.
 
 
-<a id="PTH-CONN-1015"></a>
+<a id="GC-CONN-1015"></a>
 
-## PTH-CONN-1015: Connector disabled in offline mode
+## GC-CONN-1015: Connector disabled in offline mode
 
 | | |
 |---|---|
@@ -541,7 +541,7 @@ SCM providers, ticketing, e-mail, outbound webhooks and inbound webhooks: reacha
 | AI help | not offered |
 | Raised in | internal/connectors/runner.go, internal/connectors/registry.go (EffectiveStatus) |
 
-**What it means.** PATHOS runs with PATHOS_OFFLINE=true and this connection needs the internet (a cloud service). It is shown as disabled, not failing.
+**What it means.** Governed Code runs with GOVERNED_CODE_OFFLINE=true and this connection needs the internet (a cloud service). It is shown as disabled, not failing.
 
 **Confirmed cause.** Offline mode is on and the connection's host is on the internet. Confirmed automatically when this code is raised.
 
@@ -561,9 +561,9 @@ SCM providers, ticketing, e-mail, outbound webhooks and inbound webhooks: reacha
 1. The connector shows disabled (offline) rather than failing.
 
 
-<a id="PTH-CONN-1016"></a>
+<a id="GC-CONN-1016"></a>
 
-## PTH-CONN-1016: Credential could not be decrypted
+## GC-CONN-1016: Credential could not be decrypted
 
 | | |
 |---|---|
@@ -579,14 +579,14 @@ SCM providers, ticketing, e-mail, outbound webhooks and inbound webhooks: reacha
 
 **Probable causes**
 
-1. PATHOS_MASTER_KEYS changed and the previous key is not listed
+1. GOVERNED_CODE_MASTER_KEYS changed and the previous key is not listed
 2. The database was restored next to other master keys
 
 **Impact.** Every operation of the connection fails until the credential is readable again or replaced.
 
 **How to fix**
 
-1. Restore the previous master key in PATHOS_MASTER_KEYS_PREVIOUS (docs/SECURITY.md, key rotation).
+1. Restore the previous master key in GOVERNED_CODE_MASTER_KEYS_PREVIOUS (docs/SECURITY.md, key rotation).
 2. Otherwise enter the credential again on the connection's page.
 
 **Verify**
@@ -594,9 +594,9 @@ SCM providers, ticketing, e-mail, outbound webhooks and inbound webhooks: reacha
 1. Run the connector's health check; the authentication step passes.
 
 
-<a id="PTH-CONN-1017"></a>
+<a id="GC-CONN-1017"></a>
 
-## PTH-CONN-1017: Inbound webhook signature invalid
+## GC-CONN-1017: Inbound webhook signature invalid
 
 | | |
 |---|---|
@@ -613,7 +613,7 @@ SCM providers, ticketing, e-mail, outbound webhooks and inbound webhooks: reacha
 
 **Probable causes**
 
-1. The webhook secret was changed at the provider or in PATHOS
+1. The webhook secret was changed at the provider or in Governed Code
 2. A delivery for another installation
 3. A forged request
 
@@ -621,17 +621,17 @@ SCM providers, ticketing, e-mail, outbound webhooks and inbound webhooks: reacha
 
 **How to fix**
 
-1. Re-register the webhook from the repository page (PATHOS sets a new secret).
-2. Remove stale webhooks that point at PATHOS.
+1. Re-register the webhook from the repository page (Governed Code sets a new secret).
+2. Remove stale webhooks that point at Governed Code.
 
 **Verify**
 
-1. Redeliver a push from the provider; PATHOS answers 2xx and a scan is queued.
+1. Redeliver a push from the provider; Governed Code answers 2xx and a scan is queued.
 
 
-<a id="PTH-CONN-1019"></a>
+<a id="GC-CONN-1019"></a>
 
-## PTH-CONN-1019: Plain HTTP refused
+## GC-CONN-1019: Plain HTTP refused
 
 | | |
 |---|---|
@@ -641,7 +641,7 @@ SCM providers, ticketing, e-mail, outbound webhooks and inbound webhooks: reacha
 | AI help | not offered |
 | Raised in | internal/scm/safehttp.go (ErrPlainHTTP) |
 
-**What it means.** The connection URL uses http:// while plain HTTP is allowed only in development (PATHOS_SCM_ALLOW_HTTP).
+**What it means.** The connection URL uses http:// while plain HTTP is allowed only in development (GOVERNED_CODE_SCM_ALLOW_HTTP).
 
 **Confirmed cause.** The URL uses http:// and plain HTTP is not allowed. Confirmed automatically when this code is raised.
 
@@ -661,9 +661,9 @@ SCM providers, ticketing, e-mail, outbound webhooks and inbound webhooks: reacha
 1. Run the connector's health check; it passes the configuration step.
 
 
-<a id="PTH-CONN-1020"></a>
+<a id="GC-CONN-1020"></a>
 
-## PTH-CONN-1020: Not supported by this provider
+## GC-CONN-1020: Not supported by this provider
 
 | | |
 |---|---|
@@ -675,7 +675,7 @@ SCM providers, ticketing, e-mail, outbound webhooks and inbound webhooks: reacha
 
 **What it means.** The provider adapter does not implement the requested operation.
 
-**Confirmed cause.** The provider does not support this operation in PATHOS. Confirmed automatically when this code is raised.
+**Confirmed cause.** The provider does not support this operation in Governed Code. Confirmed automatically when this code is raised.
 
 **Probable causes**
 
@@ -692,9 +692,9 @@ SCM providers, ticketing, e-mail, outbound webhooks and inbound webhooks: reacha
 1. Not applicable.
 
 
-<a id="PTH-CONN-1021"></a>
+<a id="GC-CONN-1021"></a>
 
-## PTH-CONN-1021: Credential expires soon
+## GC-CONN-1021: Credential expires soon
 
 | | |
 |---|---|
@@ -713,7 +713,7 @@ SCM providers, ticketing, e-mail, outbound webhooks and inbound webhooks: reacha
 1. The token was created with a short lifetime
 2. An organization policy caps token lifetimes
 
-**Impact.** The connection keeps working until the expiry date, then fails with PTH-CONN-1008.
+**Impact.** The connection keeps working until the expiry date, then fails with GC-CONN-1008.
 
 **How to fix**
 
@@ -724,9 +724,9 @@ SCM providers, ticketing, e-mail, outbound webhooks and inbound webhooks: reacha
 1. The connector's credential step passes without a warning.
 
 
-<a id="PTH-CONN-1022"></a>
+<a id="GC-CONN-1022"></a>
 
-## PTH-CONN-1022: AI provider lists no models
+## GC-CONN-1022: AI provider lists no models
 
 | | |
 |---|---|
@@ -757,9 +757,9 @@ SCM providers, ticketing, e-mail, outbound webhooks and inbound webhooks: reacha
 1. Run the connector's health check; it lists at least one model.
 
 
-<a id="PTH-CONN-1105"></a>
+<a id="GC-CONN-1105"></a>
 
-## PTH-CONN-1105: GitHub Enterprise Server version out of support
+## GC-CONN-1105: GitHub Enterprise Server version out of support
 
 | | |
 |---|---|
@@ -778,7 +778,7 @@ SCM providers, ticketing, e-mail, outbound webhooks and inbound webhooks: reacha
 1. The server has not been upgraded
 2. A release reached its end of support since the last upgrade
 
-**Impact.** The connection keeps working, but the server no longer receives security fixes and API behaviour may differ from what PATHOS expects.
+**Impact.** The connection keeps working, but the server no longer receives security fixes and API behaviour may differ from what Governed Code expects.
 
 **How to fix**
 
@@ -790,9 +790,9 @@ SCM providers, ticketing, e-mail, outbound webhooks and inbound webhooks: reacha
 1. The connector's health check shows the new version without a warning.
 
 
-<a id="PTH-CONN-1106"></a>
+<a id="GC-CONN-1106"></a>
 
-## PTH-CONN-1106: Webhook payload larger than PATHOS accepts
+## GC-CONN-1106: Webhook payload larger than Governed Code accepts
 
 | | |
 |---|---|
@@ -802,7 +802,7 @@ SCM providers, ticketing, e-mail, outbound webhooks and inbound webhooks: reacha
 | AI help | not offered |
 | Raised in | internal/repos/webhooks.go (maxWebhookBody) |
 
-**What it means.** An inbound SCM webhook delivery was larger than 25 MB, the most PATHOS reads (GitHub and gitlab.com send at most 25 MB).
+**What it means.** An inbound SCM webhook delivery was larger than 25 MB, the most Governed Code reads (GitHub and gitlab.com send at most 25 MB).
 
 **Confirmed cause.** The delivery body exceeded 25 MB. Confirmed automatically when this code is raised.
 
@@ -821,9 +821,9 @@ SCM providers, ticketing, e-mail, outbound webhooks and inbound webhooks: reacha
 1. The repository's last sync shows the new head commit.
 
 
-<a id="PTH-CONN-1112"></a>
+<a id="GC-CONN-1112"></a>
 
-## PTH-CONN-1112: GitLab webhook uses the legacy secret token
+## GC-CONN-1112: GitLab webhook uses the legacy secret token
 
 | | |
 |---|---|
@@ -839,7 +839,7 @@ SCM providers, ticketing, e-mail, outbound webhooks and inbound webhooks: reacha
 
 **Probable causes**
 
-1. The connection was created before PATHOS supported signing tokens
+1. The connection was created before Governed Code supported signing tokens
 2. The GitLab instance is older than 19.0
 
 **Impact.** Deliveries still work; a token is weaker than a signature (it is sent with every request and does not cover the body).
@@ -847,16 +847,16 @@ SCM providers, ticketing, e-mail, outbound webhooks and inbound webhooks: reacha
 **How to fix**
 
 1. In GitLab, open the project's or group's webhook and select Generate signing token.
-2. In PATHOS, paste it on the SCM connection (PUT /api/v1/scm-connections/{id}/webhook-signing-token).
+2. In Governed Code, paste it on the SCM connection (PUT /api/v1/scm-connections/{id}/webhook-signing-token).
 
 **Verify**
 
-1. Redeliver a push from GitLab; PATHOS accepts it and the connector's webhook step passes.
+1. Redeliver a push from GitLab; Governed Code accepts it and the connector's webhook step passes.
 
 
-<a id="PTH-CONN-1123"></a>
+<a id="GC-CONN-1123"></a>
 
-## PTH-CONN-1123: Bitbucket Data Center version out of support
+## GC-CONN-1123: Bitbucket Data Center version out of support
 
 | | |
 |---|---|
@@ -887,9 +887,9 @@ SCM providers, ticketing, e-mail, outbound webhooks and inbound webhooks: reacha
 1. The connector's health check shows the new version without a warning.
 
 
-<a id="PTH-CONN-1124"></a>
+<a id="GC-CONN-1124"></a>
 
-## PTH-CONN-1124: HTTP access token lacks the permission
+## GC-CONN-1124: HTTP access token lacks the permission
 
 | | |
 |---|---|
@@ -922,9 +922,9 @@ SCM providers, ticketing, e-mail, outbound webhooks and inbound webhooks: reacha
 1. Run the health check; it lists repositories.
 
 
-<a id="PTH-CONN-1140"></a>
+<a id="GC-CONN-1140"></a>
 
-## PTH-CONN-1140: SSH host key does not match the pinned key
+## GC-CONN-1140: SSH host key does not match the pinned key
 
 | | |
 |---|---|
@@ -934,7 +934,7 @@ SCM providers, ticketing, e-mail, outbound webhooks and inbound webhooks: reacha
 | AI help | not offered |
 | Raised in | internal/scm/gitremote.go (ErrHostKeyMismatch), internal/repos/connections.go (validKnownHosts) |
 
-**What it means.** The Git server presented an SSH host key that is not in the connection's pinned known_hosts entries, or no entry exists for the host and port. PATHOS never accepts an unknown host key.
+**What it means.** The Git server presented an SSH host key that is not in the connection's pinned known_hosts entries, or no entry exists for the host and port. Governed Code never accepts an unknown host key.
 
 **Confirmed cause.** The server's host key is not one of the pinned keys. Confirmed automatically when this code is raised.
 
@@ -957,9 +957,9 @@ SCM providers, ticketing, e-mail, outbound webhooks and inbound webhooks: reacha
 1. Run the health check; ls-remote succeeds.
 
 
-<a id="PTH-CONN-1141"></a>
+<a id="GC-CONN-1141"></a>
 
-## PTH-CONN-1141: Git authentication failed
+## GC-CONN-1141: Git authentication failed
 
 | | |
 |---|---|
@@ -991,9 +991,9 @@ SCM providers, ticketing, e-mail, outbound webhooks and inbound webhooks: reacha
 1. Run the health check; ls-remote lists the branches.
 
 
-<a id="PTH-CONN-1201"></a>
+<a id="GC-CONN-1201"></a>
 
-## PTH-CONN-1201: Jira project or issue type not found
+## GC-CONN-1201: Jira project or issue type not found
 
 | | |
 |---|---|
@@ -1023,9 +1023,9 @@ SCM providers, ticketing, e-mail, outbound webhooks and inbound webhooks: reacha
 1. Test the connection; the project is found.
 
 
-<a id="PTH-CONN-1203"></a>
+<a id="GC-CONN-1203"></a>
 
-## PTH-CONN-1203: Scoped Jira token used with the site URL
+## GC-CONN-1203: Scoped Jira token used with the site URL
 
 | | |
 |---|---|
@@ -1035,7 +1035,7 @@ SCM providers, ticketing, e-mail, outbound webhooks and inbound webhooks: reacha
 | AI help | offered |
 | Raised in | internal/connectors/existing.go (checkTicket), internal/tickets/connectors.go (apiBase) |
 
-**What it means.** Atlassian API tokens with scopes only work through the Atlassian API gateway (https://api.atlassian.com/ex/jira/{cloudId}); the site URL refuses them. The two kinds of token look alike, so PATHOS cannot tell which one was entered.
+**What it means.** Atlassian API tokens with scopes only work through the Atlassian API gateway (https://api.atlassian.com/ex/jira/{cloudId}); the site URL refuses them. The two kinds of token look alike, so Governed Code cannot tell which one was entered.
 
 **Confirmed cause.** Not confirmed automatically: Jira Cloud refused the token at the site URL. Shown as confirmed only when the failing check proves it; otherwise use the probable causes.
 
@@ -1048,7 +1048,7 @@ SCM providers, ticketing, e-mail, outbound webhooks and inbound webhooks: reacha
 
 **How to fix**
 
-1. Set the connection's token type to scoped (Integrations → Jira → Token type). PATHOS then looks up the site's cloud ID and calls the gateway.
+1. Set the connection's token type to scoped (Integrations → Jira → Token type). Governed Code then looks up the site's cloud ID and calls the gateway.
 2. Otherwise create a new token.
 
 **Verify**
@@ -1056,9 +1056,9 @@ SCM providers, ticketing, e-mail, outbound webhooks and inbound webhooks: reacha
 1. Test the connection; it reports the account.
 
 
-<a id="PTH-CONN-1205"></a>
+<a id="GC-CONN-1205"></a>
 
-## PTH-CONN-1205: Jira cloud ID could not be found
+## GC-CONN-1205: Jira cloud ID could not be found
 
 | | |
 |---|---|
@@ -1068,14 +1068,14 @@ SCM providers, ticketing, e-mail, outbound webhooks and inbound webhooks: reacha
 | AI help | offered |
 | Raised in | internal/tickets/connectors.go (ErrCloudID) |
 
-**What it means.** A scoped Jira token needs the site's cloud ID; PATHOS could not read it from the site (https://<site>/_edge/tenant_info).
+**What it means.** A scoped Jira token needs the site's cloud ID; Governed Code could not read it from the site (https://<site>/_edge/tenant_info).
 
 **Confirmed cause.** The cloud ID lookup failed. Confirmed automatically when this code is raised.
 
 **Probable causes**
 
 1. The base URL is not a Jira Cloud site
-2. The site is not reachable from PATHOS
+2. The site is not reachable from Governed Code
 
 **Impact.** Every Jira operation of the connection fails.
 
@@ -1088,9 +1088,9 @@ SCM providers, ticketing, e-mail, outbound webhooks and inbound webhooks: reacha
 1. Test the connection; it reports the account.
 
 
-<a id="PTH-CONN-1210"></a>
+<a id="GC-CONN-1210"></a>
 
-## PTH-CONN-1210: ServiceNow user lacks the role for this table
+## GC-CONN-1210: ServiceNow user lacks the role for this table
 
 | | |
 |---|---|
@@ -1120,9 +1120,9 @@ SCM providers, ticketing, e-mail, outbound webhooks and inbound webhooks: reacha
 1. Test the connection; it succeeds.
 
 
-<a id="PTH-CONN-1211"></a>
+<a id="GC-CONN-1211"></a>
 
-## PTH-CONN-1211: ServiceNow rate limit rule reached
+## GC-CONN-1211: ServiceNow rate limit rule reached
 
 | | |
 |---|---|
@@ -1153,9 +1153,9 @@ SCM providers, ticketing, e-mail, outbound webhooks and inbound webhooks: reacha
 1. Test the connection after the reset; it succeeds.
 
 
-<a id="PTH-CONN-1250"></a>
+<a id="GC-CONN-1250"></a>
 
-## PTH-CONN-1250: Ticket could not be created
+## GC-CONN-1250: Ticket could not be created
 
 | | |
 |---|---|
@@ -1173,7 +1173,7 @@ SCM providers, ticketing, e-mail, outbound webhooks and inbound webhooks: reacha
 **Probable causes**
 
 1. The project or issue type does not exist
-2. A required field is not sent by PATHOS
+2. A required field is not sent by Governed Code
 3. The token expired or lacks permission
 
 **Impact.** No ticket was created; the finding is unchanged.
@@ -1189,9 +1189,9 @@ SCM providers, ticketing, e-mail, outbound webhooks and inbound webhooks: reacha
 1. Create the ticket again; the issue link appears on the finding.
 
 
-<a id="PTH-CONN-1301"></a>
+<a id="GC-CONN-1301"></a>
 
-## PTH-CONN-1301: Slack webhook was removed
+## GC-CONN-1301: Slack webhook was removed
 
 | | |
 |---|---|
@@ -1221,9 +1221,9 @@ SCM providers, ticketing, e-mail, outbound webhooks and inbound webhooks: reacha
 1. Send test; the delivery succeeds.
 
 
-<a id="PTH-CONN-1302"></a>
+<a id="GC-CONN-1302"></a>
 
-## PTH-CONN-1302: Slack channel archived or not allowed
+## GC-CONN-1302: Slack channel archived or not allowed
 
 | | |
 |---|---|
@@ -1253,9 +1253,9 @@ SCM providers, ticketing, e-mail, outbound webhooks and inbound webhooks: reacha
 1. Send test; the delivery succeeds.
 
 
-<a id="PTH-CONN-1303"></a>
+<a id="GC-CONN-1303"></a>
 
-## PTH-CONN-1303: Slack rejected the payload
+## GC-CONN-1303: Slack rejected the payload
 
 | | |
 |---|---|
@@ -1284,9 +1284,9 @@ SCM providers, ticketing, e-mail, outbound webhooks and inbound webhooks: reacha
 1. Send test; the delivery succeeds.
 
 
-<a id="PTH-CONN-1310"></a>
+<a id="GC-CONN-1310"></a>
 
-## PTH-CONN-1310: Teams connector URL retired
+## GC-CONN-1310: Teams connector URL retired
 
 | | |
 |---|---|
@@ -1316,9 +1316,9 @@ SCM providers, ticketing, e-mail, outbound webhooks and inbound webhooks: reacha
 1. Send test; the message appears in the channel.
 
 
-<a id="PTH-CONN-1311"></a>
+<a id="GC-CONN-1311"></a>
 
-## PTH-CONN-1311: Workflows trigger requires authentication
+## GC-CONN-1311: Workflows trigger requires authentication
 
 | | |
 |---|---|
@@ -1328,7 +1328,7 @@ SCM providers, ticketing, e-mail, outbound webhooks and inbound webhooks: reacha
 | AI help | offered |
 | Raised in | internal/notify/webhooks.go (sendWebhook), internal/connectors/existing.go |
 
-**What it means.** The Teams Workflows trigger answered 401 or 403: it is restricted to users of the tenant and PATHOS sent no token, or a token the trigger does not accept.
+**What it means.** The Teams Workflows trigger answered 401 or 403: it is restricted to users of the tenant and Governed Code sent no token, or a token the trigger does not accept.
 
 **Confirmed cause.** The Workflows trigger refused the request. Confirmed automatically when this code is raised.
 
@@ -1351,9 +1351,9 @@ SCM providers, ticketing, e-mail, outbound webhooks and inbound webhooks: reacha
 1. Send test; the message appears in the channel.
 
 
-<a id="PTH-CONN-1312"></a>
+<a id="GC-CONN-1312"></a>
 
-## PTH-CONN-1312: Teams message too large
+## GC-CONN-1312: Teams message too large
 
 | | |
 |---|---|
@@ -1382,9 +1382,9 @@ SCM providers, ticketing, e-mail, outbound webhooks and inbound webhooks: reacha
 1. The next deliveries succeed.
 
 
-<a id="PTH-CONN-1313"></a>
+<a id="GC-CONN-1313"></a>
 
-## PTH-CONN-1313: Microsoft Entra token request failed
+## GC-CONN-1313: Microsoft Entra token request failed
 
 | | |
 |---|---|
@@ -1394,7 +1394,7 @@ SCM providers, ticketing, e-mail, outbound webhooks and inbound webhooks: reacha
 | AI help | offered |
 | Raised in | internal/notify/teamsauth.go (entraToken) |
 
-**What it means.** PATHOS could not obtain the bearer token for a Teams Workflows trigger (client credentials grant).
+**What it means.** Governed Code could not obtain the bearer token for a Teams Workflows trigger (client credentials grant).
 
 **Confirmed cause.** Microsoft Entra refused the token request. Confirmed automatically when this code is raised.
 
@@ -1416,9 +1416,9 @@ SCM providers, ticketing, e-mail, outbound webhooks and inbound webhooks: reacha
 1. Run the connector's health check; the authentication step passes.
 
 
-<a id="PTH-CONN-1320"></a>
+<a id="GC-CONN-1320"></a>
 
-## PTH-CONN-1320: Mail server does not offer STARTTLS
+## GC-CONN-1320: Mail server does not offer STARTTLS
 
 | | |
 |---|---|
@@ -1428,7 +1428,7 @@ SCM providers, ticketing, e-mail, outbound webhooks and inbound webhooks: reacha
 | AI help | not offered |
 | Raised in | internal/connectors/existing.go (checkSMTP), internal/notify/smtp.go |
 
-**What it means.** The TLS mode is starttls but the server did not offer STARTTLS; PATHOS never falls back to clear text.
+**What it means.** The TLS mode is starttls but the server did not offer STARTTLS; Governed Code never falls back to clear text.
 
 **Confirmed cause.** The server's EHLO answer has no STARTTLS. Confirmed automatically when this code is raised.
 
@@ -1449,9 +1449,9 @@ SCM providers, ticketing, e-mail, outbound webhooks and inbound webhooks: reacha
 1. Run the connector's health check; the TLS step passes.
 
 
-<a id="PTH-CONN-1321"></a>
+<a id="GC-CONN-1321"></a>
 
-## PTH-CONN-1321: Mail server rejected the login
+## GC-CONN-1321: Mail server rejected the login
 
 | | |
 |---|---|
@@ -1482,9 +1482,9 @@ SCM providers, ticketing, e-mail, outbound webhooks and inbound webhooks: reacha
 1. Run the connector's health check; the authentication step passes.
 
 
-<a id="PTH-CONN-1325"></a>
+<a id="GC-CONN-1325"></a>
 
-## PTH-CONN-1325: E-mail delivery failed
+## GC-CONN-1325: E-mail delivery failed
 
 | | |
 |---|---|
@@ -1516,9 +1516,9 @@ SCM providers, ticketing, e-mail, outbound webhooks and inbound webhooks: reacha
 1. The test e-mail arrives; failed notifications can be resent.
 
 
-<a id="PTH-CONN-1330"></a>
+<a id="GC-CONN-1330"></a>
 
-## PTH-CONN-1330: Webhook receiver rejected the delivery
+## GC-CONN-1330: Webhook receiver rejected the delivery
 
 | | |
 |---|---|
@@ -1528,7 +1528,7 @@ SCM providers, ticketing, e-mail, outbound webhooks and inbound webhooks: reacha
 | AI help | offered |
 | Raised in | internal/connectors/existing.go (checkWebhook) |
 
-**What it means.** The receiver of an outbound webhook answered with a client error (4xx other than 408 and 429); PATHOS does not retry it.
+**What it means.** The receiver of an outbound webhook answered with a client error (4xx other than 408 and 429); Governed Code does not retry it.
 
 **Confirmed cause.** The receiver refused the delivery. Confirmed automatically when this code is raised.
 
@@ -1550,9 +1550,9 @@ SCM providers, ticketing, e-mail, outbound webhooks and inbound webhooks: reacha
 1. Send test; the delivery succeeds.
 
 
-<a id="PTH-CONN-1430"></a>
+<a id="GC-CONN-1430"></a>
 
-## PTH-CONN-1430: Object store bucket not reachable
+## GC-CONN-1430: Object store bucket not reachable
 
 | | |
 |---|---|
@@ -1569,14 +1569,14 @@ SCM providers, ticketing, e-mail, outbound webhooks and inbound webhooks: reacha
 **Probable causes**
 
 1. The object store service is down
-2. PATHOS_S3_ENDPOINT or PATHOS_S3_BUCKET is wrong
+2. GOVERNED_CODE_S3_ENDPOINT or GOVERNED_CODE_S3_BUCKET is wrong
 3. The bucket was deleted
 
 **Impact.** Scan artifacts and source snapshots cannot be stored or read.
 
 **How to fix**
 
-1. Check the object store service and PATHOS_S3_ENDPOINT / PATHOS_S3_BUCKET.
+1. Check the object store service and GOVERNED_CODE_S3_ENDPOINT / GOVERNED_CODE_S3_BUCKET.
 2. Restart the api and jobs services once it is back (the bucket is created at start-up).
 
 **Verify**
@@ -1584,9 +1584,9 @@ SCM providers, ticketing, e-mail, outbound webhooks and inbound webhooks: reacha
 1. Run the connector's health check; the bucket answers.
 
 
-<a id="PTH-CONN-1431"></a>
+<a id="GC-CONN-1431"></a>
 
-## PTH-CONN-1431: Object store access denied
+## GC-CONN-1431: Object store access denied
 
 | | |
 |---|---|
@@ -1602,7 +1602,7 @@ SCM providers, ticketing, e-mail, outbound webhooks and inbound webhooks: reacha
 
 **Probable causes**
 
-1. PATHOS_S3_ACCESS_KEY or PATHOS_S3_SECRET_KEY is wrong or was rotated
+1. GOVERNED_CODE_S3_ACCESS_KEY or GOVERNED_CODE_S3_SECRET_KEY is wrong or was rotated
 2. A bucket policy denies the key
 
 **Impact.** Scan artifacts and source snapshots cannot be stored or read.
@@ -1617,9 +1617,9 @@ SCM providers, ticketing, e-mail, outbound webhooks and inbound webhooks: reacha
 1. Run the connector's health check; the bucket answers.
 
 
-<a id="PTH-CONN-1502"></a>
+<a id="GC-CONN-1502"></a>
 
-## PTH-CONN-1502: Docker Hub pull limit reached
+## GC-CONN-1502: Docker Hub pull limit reached
 
 | | |
 |---|---|
@@ -1650,9 +1650,9 @@ SCM providers, ticketing, e-mail, outbound webhooks and inbound webhooks: reacha
 1. Run the connector's health check after the reset; it passes.
 
 
-<a id="PTH-CONN-1512"></a>
+<a id="GC-CONN-1512"></a>
 
-## PTH-CONN-1512: Role does not grant a resource kind
+## GC-CONN-1512: Role does not grant a resource kind
 
 | | |
 |---|---|
@@ -1662,7 +1662,7 @@ SCM providers, ticketing, e-mail, outbound webhooks and inbound webhooks: reacha
 | AI help | not offered |
 | Raised in | internal/connectors/existing.go (checkCluster) |
 
-**What it means.** The cluster role PATHOS uses cannot list some resource kinds the inventory reads (403 or 404); the inventory is partial.
+**What it means.** The cluster role Governed Code uses cannot list some resource kinds the inventory reads (403 or 404); the inventory is partial.
 
 **Confirmed cause.** Some resource kinds are not readable with the credential. Confirmed automatically when this code is raised.
 
@@ -1675,16 +1675,16 @@ SCM providers, ticketing, e-mail, outbound webhooks and inbound webhooks: reacha
 
 **How to fix**
 
-1. Apply deploy/kubernetes/pathos-reader-clusterrole.yaml again, or bind it in the namespaces PATHOS reads.
+1. Apply deploy/kubernetes/governedcode-reader-clusterrole.yaml again, or bind it in the namespaces Governed Code reads.
 
 **Verify**
 
 1. Run the connector's health check; every kind is readable.
 
 
-<a id="PTH-CONN-1513"></a>
+<a id="GC-CONN-1513"></a>
 
-## PTH-CONN-1513: Kubernetes version out of upstream support
+## GC-CONN-1513: Kubernetes version out of upstream support
 
 | | |
 |---|---|
@@ -1702,7 +1702,7 @@ SCM providers, ticketing, e-mail, outbound webhooks and inbound webhooks: reacha
 
 1. The cluster was not upgraded
 
-**Impact.** PATHOS still reads the cluster, but it is not tested against unsupported releases and the cluster gets no security fixes.
+**Impact.** Governed Code still reads the cluster, but it is not tested against unsupported releases and the cluster gets no security fixes.
 
 **How to fix**
 
@@ -1713,9 +1713,9 @@ SCM providers, ticketing, e-mail, outbound webhooks and inbound webhooks: reacha
 1. Run the connector's health check; the version step passes.
 
 
-<a id="PTH-CONN-1514"></a>
+<a id="GC-CONN-1514"></a>
 
-## PTH-CONN-1514: Long-lived service-account token in use
+## GC-CONN-1514: Long-lived service-account token in use
 
 | | |
 |---|---|
@@ -1725,13 +1725,13 @@ SCM providers, ticketing, e-mail, outbound webhooks and inbound webhooks: reacha
 | AI help | not offered |
 | Raised in | internal/connectors/existing.go (checkCluster) |
 
-**What it means.** The cluster connection uses a bearer token whose expiry PATHOS cannot see; the shipped manifest creates a long-lived service-account token Secret, which Kubernetes does not recommend for external clients.
+**What it means.** The cluster connection uses a bearer token whose expiry Governed Code cannot see; the shipped manifest creates a long-lived service-account token Secret, which Kubernetes does not recommend for external clients.
 
 **Confirmed cause.** The connection uses a static token credential. Confirmed automatically when this code is raised.
 
 **Probable causes**
 
-1. The connection uses the token from deploy/kubernetes/pathos-reader-clusterrole.yaml
+1. The connection uses the token from deploy/kubernetes/governedcode-reader-clusterrole.yaml
 
 **Impact.** Nothing fails; a leaked token stays valid until it is deleted.
 
@@ -1744,9 +1744,9 @@ SCM providers, ticketing, e-mail, outbound webhooks and inbound webhooks: reacha
 1. Not applicable (advice).
 
 
-<a id="PTH-CONN-1531"></a>
+<a id="GC-CONN-1531"></a>
 
-## PTH-CONN-1531: Egress proxy not reachable
+## GC-CONN-1531: Egress proxy not reachable
 
 | | |
 |---|---|
@@ -1756,30 +1756,30 @@ SCM providers, ticketing, e-mail, outbound webhooks and inbound webhooks: reacha
 | AI help | offered |
 | Raised in | internal/connectors/existing.go (checkEgress) |
 
-**What it means.** The jobs service could not reach the egress proxy that scanners use for internet access (PATHOS_EGRESS_PROXY_URL).
+**What it means.** The jobs service could not reach the egress proxy that scanners use for internet access (GOVERNED_CODE_EGRESS_PROXY_URL).
 
 **Confirmed cause.** The egress proxy did not accept a connection or did not answer HTTP. Confirmed automatically when this code is raised.
 
 **Probable causes**
 
 1. The egress service is stopped or unhealthy
-2. PATHOS_EGRESS_PROXY_URL is wrong
+2. GOVERNED_CODE_EGRESS_PROXY_URL is wrong
 
 **Impact.** Scanners that need the internet (vulnerability databases, live secret validation, DAST) fail.
 
 **How to fix**
 
 1. Check the egress service (docker compose ps egress) and its logs.
-2. Correct PATHOS_EGRESS_PROXY_URL (default http://egress:3128).
+2. Correct GOVERNED_CODE_EGRESS_PROXY_URL (default http://egress:3128).
 
 **Verify**
 
 1. Run the connector's health check; the proxy answers.
 
 
-<a id="PTH-CONN-1532"></a>
+<a id="GC-CONN-1532"></a>
 
-## PTH-CONN-1532: Secret validation provider cannot be checked
+## GC-CONN-1532: Secret validation provider cannot be checked
 
 | | |
 |---|---|
@@ -1791,7 +1791,7 @@ SCM providers, ticketing, e-mail, outbound webhooks and inbound webhooks: reacha
 
 **What it means.** An enabled secret validation provider is unknown to this version or is recognised but never checked live.
 
-**Confirmed cause.** The configuration lists a provider PATHOS does not check. Confirmed automatically when this code is raised.
+**Confirmed cause.** The configuration lists a provider Governed Code does not check. Confirmed automatically when this code is raised.
 
 **Probable causes**
 
@@ -1809,9 +1809,9 @@ SCM providers, ticketing, e-mail, outbound webhooks and inbound webhooks: reacha
 1. Run the connector's health check; the configuration step passes.
 
 
-<a id="PTH-CONN-1601"></a>
+<a id="GC-CONN-1601"></a>
 
-## PTH-CONN-1601: Vault AppRole login refused
+## GC-CONN-1601: Vault AppRole login refused
 
 | | |
 |---|---|
@@ -1828,14 +1828,14 @@ SCM providers, ticketing, e-mail, outbound webhooks and inbound webhooks: reacha
 **Probable causes**
 
 1. secret_id_ttl or secret_id_num_uses reached
-2. secret_id_bound_cidrs does not include the PATHOS api/jobs addresses
+2. secret_id_bound_cidrs does not include the Governed Code api/jobs addresses
 3. The role was recreated (new role ID)
 
 **Impact.** Every credential stored as a vault: reference fails to resolve; the connectors that use them fail.
 
 **How to fix**
 
-1. Generate a new secret ID for the PATHOS role.
+1. Generate a new secret ID for the Governed Code role.
 2. Replace it on the Vault/OpenBao connector.
 3. Check the role's CIDR bindings.
 
@@ -1844,9 +1844,9 @@ SCM providers, ticketing, e-mail, outbound webhooks and inbound webhooks: reacha
 1. Run the Vault connector's health check; login passes.
 
 
-<a id="PTH-CONN-1602"></a>
+<a id="GC-CONN-1602"></a>
 
-## PTH-CONN-1602: Vault policy denies the path
+## GC-CONN-1602: Vault policy denies the path
 
 | | |
 |---|---|
@@ -1856,7 +1856,7 @@ SCM providers, ticketing, e-mail, outbound webhooks and inbound webhooks: reacha
 | AI help | not offered |
 | Raised in | internal/vault/vault.go (ErrPermissionDenied) |
 
-**What it means.** The Vault token PATHOS obtained may not read the referenced KV path (HTTP 403).
+**What it means.** The Vault token Governed Code obtained may not read the referenced KV path (HTTP 403).
 
 **Confirmed cause.** Vault refused the read for this path. Confirmed automatically when this code is raised.
 
@@ -1869,7 +1869,7 @@ SCM providers, ticketing, e-mail, outbound webhooks and inbound webhooks: reacha
 
 **How to fix**
 
-1. Grant read on <mount>/data/<prefix>/* to the PATHOS role's policy.
+1. Grant read on <mount>/data/<prefix>/* to the Governed Code role's policy.
 2. Or move the secret under the allowed prefix and update the reference.
 
 **Verify**
@@ -1877,9 +1877,9 @@ SCM providers, ticketing, e-mail, outbound webhooks and inbound webhooks: reacha
 1. Run the health check of the connector that uses the reference.
 
 
-<a id="PTH-CONN-1603"></a>
+<a id="GC-CONN-1603"></a>
 
-## PTH-CONN-1603: Vault namespace not found
+## GC-CONN-1603: Vault namespace not found
 
 | | |
 |---|---|
@@ -1909,9 +1909,9 @@ SCM providers, ticketing, e-mail, outbound webhooks and inbound webhooks: reacha
 1. Run the Vault connector's health check.
 
 
-<a id="PTH-CONN-1604"></a>
+<a id="GC-CONN-1604"></a>
 
-## PTH-CONN-1604: Vault is sealed
+## GC-CONN-1604: Vault is sealed
 
 | | |
 |---|---|
@@ -1942,9 +1942,9 @@ SCM providers, ticketing, e-mail, outbound webhooks and inbound webhooks: reacha
 1. The Vault connector's health check passes.
 
 
-<a id="PTH-CONN-1605"></a>
+<a id="GC-CONN-1605"></a>
 
-## PTH-CONN-1605: Kubernetes auth role does not match the service account
+## GC-CONN-1605: Kubernetes auth role does not match the service account
 
 | | |
 |---|---|
@@ -1954,21 +1954,21 @@ SCM providers, ticketing, e-mail, outbound webhooks and inbound webhooks: reacha
 | AI help | not offered |
 | Raised in | internal/vault/vault.go (ErrKubernetesRole) |
 
-**What it means.** The Kubernetes auth login was refused: the role's bound_service_account_names or bound_service_account_namespaces do not include the PATHOS pod's service account, or no service account token is mounted.
+**What it means.** The Kubernetes auth login was refused: the role's bound_service_account_names or bound_service_account_namespaces do not include the Governed Code pod's service account, or no service account token is mounted.
 
 **Confirmed cause.** Vault refused the Kubernetes login, or the token file is missing. Confirmed automatically when this code is raised.
 
 **Probable causes**
 
-1. PATHOS runs under another service account or namespace
-2. PATHOS does not run in Kubernetes (use AppRole)
+1. Governed Code runs under another service account or namespace
+2. Governed Code does not run in Kubernetes (use AppRole)
 3. automountServiceAccountToken is false
 
 **Impact.** No reference can be resolved.
 
 **How to fix**
 
-1. Bind the role to the PATHOS service account and namespace.
+1. Bind the role to the Governed Code service account and namespace.
 2. Or switch the connector to AppRole.
 
 **Verify**
@@ -1976,9 +1976,9 @@ SCM providers, ticketing, e-mail, outbound webhooks and inbound webhooks: reacha
 1. Run the Vault connector's health check; login passes.
 
 
-<a id="PTH-CONN-1606"></a>
+<a id="GC-CONN-1606"></a>
 
-## PTH-CONN-1606: Referenced secret or key not found
+## GC-CONN-1606: Referenced secret or key not found
 
 | | |
 |---|---|
@@ -2010,9 +2010,9 @@ SCM providers, ticketing, e-mail, outbound webhooks and inbound webhooks: reacha
 1. Run the health check of the connector that uses the reference.
 
 
-<a id="PTH-CONN-1607"></a>
+<a id="GC-CONN-1607"></a>
 
-## PTH-CONN-1607: Reference outside the allowed Vault path prefix
+## GC-CONN-1607: Reference outside the allowed Vault path prefix
 
 | | |
 |---|---|
@@ -2022,7 +2022,7 @@ SCM providers, ticketing, e-mail, outbound webhooks and inbound webhooks: reacha
 | AI help | not offered |
 | Raised in | internal/vault/vault.go (ErrRefOutsidePrefix) |
 
-**What it means.** A vault: reference points outside the path prefix configured on the Vault/OpenBao connector; PATHOS refuses it before contacting Vault.
+**What it means.** A vault: reference points outside the path prefix configured on the Vault/OpenBao connector; Governed Code refuses it before contacting Vault.
 
 **Confirmed cause.** The reference is outside the allowed prefix. Confirmed automatically when this code is raised.
 
@@ -2042,9 +2042,9 @@ SCM providers, ticketing, e-mail, outbound webhooks and inbound webhooks: reacha
 1. Run the health check of the connector that uses the reference.
 
 
-<a id="PTH-CONN-1608"></a>
+<a id="GC-CONN-1608"></a>
 
-## PTH-CONN-1608: No Vault/OpenBao connection for secret references
+## GC-CONN-1608: No Vault/OpenBao connection for secret references
 
 | | |
 |---|---|
@@ -2075,9 +2075,9 @@ SCM providers, ticketing, e-mail, outbound webhooks and inbound webhooks: reacha
 1. Run the health check of the connector that uses the reference.
 
 
-<a id="PTH-CONN-1701"></a>
+<a id="GC-CONN-1701"></a>
 
-## PTH-CONN-1701: Private CA bundle is not valid
+## GC-CONN-1701: Private CA bundle is not valid
 
 | | |
 |---|---|
@@ -2109,9 +2109,9 @@ SCM providers, ticketing, e-mail, outbound webhooks and inbound webhooks: reacha
 1. The connection shows each certificate's subject, expiry and SHA-256 fingerprint; compare the fingerprints with the customer's PKI.
 
 
-<a id="PTH-CONN-1702"></a>
+<a id="GC-CONN-1702"></a>
 
-## PTH-CONN-1702: Server certificate not trusted: add the private CA bundle
+## GC-CONN-1702: Server certificate not trusted: add the private CA bundle
 
 | | |
 |---|---|

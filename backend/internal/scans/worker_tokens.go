@@ -13,17 +13,17 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"pathos/internal/audit"
-	"pathos/internal/authz"
-	"pathos/internal/platform/db"
-	"pathos/internal/platform/httpx"
-	"pathos/internal/platform/tenant"
+	"governedcode/internal/audit"
+	"governedcode/internal/authz"
+	"governedcode/internal/platform/db"
+	"governedcode/internal/platform/httpx"
+	"governedcode/internal/platform/tenant"
 )
 
 // Worker registration tokens (migration 00068). A registration token
 // belongs to one organization; a worker registered with it serves that
 // organization only. The installation bootstrap token
-// (PATHOS_WORKER_BOOTSTRAP_TOKEN) registers workers of the default
+// (GOVERNED_CODE_WORKER_BOOTSTRAP_TOKEN) registers workers of the default
 // organization only.
 
 // RegistrationTokenPrefix starts every organization registration token
@@ -35,7 +35,7 @@ const RegistrationTokenPrefix = "pwreg_"
 const maxRegistrationTokenTTL = 3650 * 24 * time.Hour
 
 var errRegistrationOtherOrg = httpx.E(http.StatusForbidden, "worker_token_other_organization",
-	"this registration token does not register workers for that organization").WithDiag("PTH-WORK-1007")
+	"this registration token does not register workers for that organization").WithDiag("GC-WORK-1007")
 
 // registrationGrant is what a registration token allows: registering a
 // worker of one organization.
@@ -59,7 +59,7 @@ func (s *Service) registrationGrant(ctx context.Context, tok string) (registrati
 		return registrationGrant{orgID: s.OrgID}, nil
 	}
 	if !strings.HasPrefix(tok, RegistrationTokenPrefix) {
-		return registrationGrant{}, httpx.ErrUnauthenticated.WithDiag("PTH-WORK-1003")
+		return registrationGrant{}, httpx.ErrUnauthenticated.WithDiag("GC-WORK-1003")
 	}
 	var g registrationGrant
 	var id uuid.UUID
@@ -72,10 +72,10 @@ func (s *Service) registrationGrant(ctx context.Context, tok string) (registrati
 		if !errors.Is(err, pgx.ErrNoRows) {
 			s.Log.Error("registration token lookup failed", "err", err)
 		}
-		return registrationGrant{}, httpx.ErrUnauthenticated.WithDiag("PTH-WORK-1003")
+		return registrationGrant{}, httpx.ErrUnauthenticated.WithDiag("GC-WORK-1003")
 	}
 	if status != "active" {
-		return registrationGrant{}, httpx.E(http.StatusForbidden, "organization_suspended", "the worker's organization is suspended").WithDiag("PTH-WORK-1003")
+		return registrationGrant{}, httpx.E(http.StatusForbidden, "organization_suspended", "the worker's organization is suspended").WithDiag("GC-WORK-1003")
 	}
 	g.tokenID = &id
 	return g, nil
@@ -102,7 +102,7 @@ func NewRegistrationTokenSecret() string {
 }
 
 // CreateRegistrationToken stores a new registration token of orgID and
-// returns it with its secret. createdBy may be nil (pathosctl).
+// returns it with its secret. createdBy may be nil (governedcodectl).
 func CreateRegistrationToken(ctx context.Context, q db.Querier, orgID uuid.UUID, name string, ttl time.Duration, createdBy *uuid.UUID) (RegistrationToken, error) {
 	name = strings.TrimSpace(name)
 	if name == "" || len(name) > 100 {

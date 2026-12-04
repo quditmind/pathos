@@ -1,4 +1,4 @@
-// Package reachscan is PATHOS' static analysis for function-level
+// Package reachscan is Governed Code' static analysis for function-level
 // reachability of dependency vulnerabilities in JavaScript/TypeScript,
 // Python and Java code (Go is covered by govulncheck). It reads source
 // files only and never runs or builds repository code.

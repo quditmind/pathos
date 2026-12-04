@@ -96,7 +96,7 @@ export function jobDuration(j: Pick<ScanJob, "duration_ms" | "started_at" | "fin
   return formatDuration(end - new Date(j.started_at).getTime());
 }
 
-/** Tab bar in the style used across PATHOS (role=tablist). */
+/** Tab bar in the style used across Governed Code (role=tablist). */
 export function Tabs<K extends string>({ tabs, value, onChange, label, idPrefix }: { tabs: readonly (readonly [K, string])[]; value: K; onChange: (k: K) => void; label: string; idPrefix: string }) {
   return (
     <div className="flex gap-1 overflow-x-auto border-b border-border" role="tablist" aria-label={label}>

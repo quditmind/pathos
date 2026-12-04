@@ -6,7 +6,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"pathos/internal/authz"
+	"governedcode/internal/authz"
 )
 
 func TestScopesSQLIntersectsPermissions(t *testing.T) {

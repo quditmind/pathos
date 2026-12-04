@@ -114,21 +114,21 @@ func TestGenericGitHTTPS(t *testing.T) {
 		t.Fatalf("clone credential %+v", cred)
 	}
 
-	// Wrong token: PTH-CONN-1141.
+	// Wrong token: GC-CONN-1141.
 	bad, _ := New(Config{Provider: GenericGit, BaseURL: repoURL, AuthType: AuthAPIToken, Secret: []byte(`{"token":"x"}`), HTTP: loopback(hc)})
-	if _, err := bad.Check(ctx); DiagCode(err) != "PTH-CONN-1141" {
+	if _, err := bad.Check(ctx); DiagCode(err) != "GC-CONN-1141" {
 		t.Fatalf("bad token: %s %v", DiagCode(err), err)
 	}
-	// Without the private CA: PTH-CONN-1004.
+	// Without the private CA: GC-CONN-1004.
 	plain, _ := New(Config{Provider: GenericGit, BaseURL: repoURL, AuthType: AuthAPIToken,
 		Secret: []byte(`{"username":"reader","token":"s3cret"}`), HTTP: loopback(NetPolicy{}.Client())})
-	if _, err := plain.Check(ctx); DiagCode(err) != "PTH-CONN-1004" {
+	if _, err := plain.Check(ctx); DiagCode(err) != "GC-CONN-1004" {
 		t.Fatalf("untrusted CA: %s %v", DiagCode(err), err)
 	}
-	// Missing repository: PTH-CONN-1011.
+	// Missing repository: GC-CONN-1011.
 	missing, _ := New(Config{Provider: GenericGit, BaseURL: srv.URL + "/team/none.git", AuthType: AuthAPIToken,
 		Secret: []byte(`{"username":"reader","token":"s3cret"}`), HTTP: loopback(hc)})
-	if _, err := missing.Check(ctx); DiagCode(err) != "PTH-CONN-1011" {
+	if _, err := missing.Check(ctx); DiagCode(err) != "GC-CONN-1011" {
 		t.Fatalf("missing repository: %s %v", DiagCode(err), err)
 	}
 }
@@ -243,7 +243,7 @@ func TestGenericGitSSHPinnedHostKey(t *testing.T) {
 	}
 	g := c.(*genericGit)
 	g.cfg.Net = NetPolicy{}
-	if _, err := c.Check(ctx); DiagCode(err) != "PTH-CONN-1003" {
+	if _, err := c.Check(ctx); DiagCode(err) != "GC-CONN-1003" {
 		t.Fatalf("loopback must be blocked by the network policy: %s %v", DiagCode(err), err)
 	}
 	g.dial = func(ctx context.Context, addr string) (net.Conn, error) {
@@ -262,27 +262,27 @@ func TestGenericGitSSHPinnedHostKey(t *testing.T) {
 		t.Fatalf("SSH clone credential %+v", cred.Username)
 	}
 
-	// Another host key pinned: PTH-CONN-1140, and nothing is read.
+	// Another host key pinned: GC-CONN-1140, and nothing is read.
 	_, otherPub := clientKey(t)
 	wrong := "[" + host + "]:" + port + " " + strings.TrimSpace(string(ssh.MarshalAuthorizedKey(otherPub)))
 	w, _ := New(Config{Provider: GenericGit, BaseURL: repoURL, AuthType: AuthSSHKey, Secret: secret, KnownHosts: wrong, Net: np})
 	w.(*genericGit).dial = g.dial
-	if _, err := w.Check(ctx); DiagCode(err) != "PTH-CONN-1140" {
+	if _, err := w.Check(ctx); DiagCode(err) != "GC-CONN-1140" {
 		t.Fatalf("pinned key mismatch: %s %v", DiagCode(err), err)
 	}
-	// No entry for this host: also PTH-CONN-1140 (never accept-new).
+	// No entry for this host: also GC-CONN-1140 (never accept-new).
 	none := "other.example.com " + strings.TrimSpace(string(ssh.MarshalAuthorizedKey(hostKey)))
 	n, _ := New(Config{Provider: GenericGit, BaseURL: repoURL, AuthType: AuthSSHKey, Secret: secret, KnownHosts: none, Net: np})
 	n.(*genericGit).dial = g.dial
-	if _, err := n.Check(ctx); DiagCode(err) != "PTH-CONN-1140" {
+	if _, err := n.Check(ctx); DiagCode(err) != "GC-CONN-1140" {
 		t.Fatalf("unknown host: %s %v", DiagCode(err), err)
 	}
-	// Key not authorized: PTH-CONN-1141.
+	// Key not authorized: GC-CONN-1141.
 	otherKey, _ := clientKey(t)
 	k, _ := New(Config{Provider: GenericGit, BaseURL: repoURL, AuthType: AuthSSHKey,
 		Secret: []byte(`{"private_key":` + jsonString(otherKey) + `}`), KnownHosts: knownHosts, Net: np})
 	k.(*genericGit).dial = g.dial
-	if _, err := k.Check(ctx); DiagCode(err) != "PTH-CONN-1141" {
+	if _, err := k.Check(ctx); DiagCode(err) != "GC-CONN-1141" {
 		t.Fatalf("unauthorized key: %s %v", DiagCode(err), err)
 	}
 }

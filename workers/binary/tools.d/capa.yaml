@@ -13,7 +13,7 @@ license_spdx: Apache-2.0
 homepage: https://github.com/mandiant/capa
 family: binary
 targets: [binary]
-command: /opt/pathos/binary/bin/pathos-binary
+command: /opt/governedcode/binary/bin/governedcode-binary
 version_args: ["version", "capa"]
 args: ["capa", "{artifact}", "{output}", "{tmp}"]
 timeout: 1h

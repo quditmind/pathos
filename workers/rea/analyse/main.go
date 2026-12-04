@@ -1,10 +1,10 @@
 // Command pathos-rea is the static reverse-engineering analyser of the
-// PATHOS worker-rea image (PATHOS 3.0 M10, ADR-009). It runs only inside
+// Governed Code worker-rea image (Governed Code 3.0 M10, ADR-009). It runs only inside
 // the sandbox runner (no network, its own UID, read-only root filesystem,
 // no capabilities, CPU, memory and pids limits) and never executes the
 // artifact it analyses: radare2, binwalk and the optional Ghidra, Jadx and
 // ILSpy only read it, each as a separate process with its own time budget
-// and memory limit. It writes normalised facts (pathos.rea/v1).
+// and memory limit. It writes normalised facts (governedcode.rea/v1).
 //
 //	pathos-rea version
 //	pathos-rea analyse <config.json> <input-file> <output.json> <tmpdir>

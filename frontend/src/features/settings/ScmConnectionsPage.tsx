@@ -233,7 +233,7 @@ function ConnectionCard({
         <div className="mt-2">
           <Alert tone="warning">
             The credential {c.status === "expired" ? "expired and could not be refreshed" : "was revoked at the provider"}.{" "}
-            {isOAuth ? "Reconnect to authorise PATHOS again." : "Rotate the credential to continue."}
+            {isOAuth ? "Reconnect to authorise Governed Code again." : "Rotate the credential to continue."}
           </Alert>
         </div>
       )}
@@ -327,7 +327,7 @@ function ConnectionCard({
         }
       >
         <p>
-          PATHOS asks {providerLabel(c.provider, providers)} to revoke the credential where the provider supports it (GitHub and GitLab tokens), then destroys the stored secret.
+          Governed Code asks {providerLabel(c.provider, providers)} to revoke the credential where the provider supports it (GitHub and GitLab tokens), then destroys the stored secret.
           Webhooks pointing at this connection stop working.
         </p>
         <p className="text-muted-foreground">For other providers, also revoke the token or app authorisation at the provider.</p>

@@ -12,7 +12,7 @@ cp "$elf" "$tmp/rootfs/bin/app"
 tar -C "$tmp/rootfs" -cf "$tmp/rootfs.tar" .
 gzip -9 -n -c "$tmp/rootfs.tar" > "$tmp/rootfs.tar.gz"
 {
-  printf 'PATHOSFW'; head -c 56 /dev/zero
+  printf 'GOVERNEDCODEFW'; head -c 56 /dev/zero
   cat "$tmp/rootfs.tar.gz"
   head -c 4096 /dev/zero
   cat "$elf"

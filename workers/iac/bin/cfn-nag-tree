@@ -13,7 +13,7 @@ import tempfile
 sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
 import iacfiles  # noqa: E402
 
-CFN_NAG = "/opt/pathos/iac/ruby/bin/cfn_nag_scan"
+CFN_NAG = "/opt/governedcode/iac/ruby/bin/cfn_nag_scan"
 
 if sys.argv[1:] == ["--version"]:
     run = subprocess.run([CFN_NAG, "--version"], stdout=subprocess.PIPE, check=True)

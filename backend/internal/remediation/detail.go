@@ -12,11 +12,11 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"pathos/internal/audit"
-	"pathos/internal/authz"
-	"pathos/internal/depfix"
-	"pathos/internal/platform/db"
-	"pathos/internal/platform/httpx"
+	"governedcode/internal/audit"
+	"governedcode/internal/authz"
+	"governedcode/internal/depfix"
+	"governedcode/internal/platform/db"
+	"governedcode/internal/platform/httpx"
 )
 
 // FindingRef is a finding of an item.
@@ -136,7 +136,7 @@ func (s *Service) itemFindings(ctx context.Context, itemID uuid.UUID) ([]Finding
 }
 
 // guidance gathers the secure fix guidance of an item's findings from what
-// PATHOS already has; nothing is generated here.
+// Governed Code already has; nothing is generated here.
 func (s *Service) guidance(ctx context.Context, itemID uuid.UUID) ([]Guidance, error) {
 	out := []Guidance{}
 	// Verified AI fixes (a worker proved the scanner no longer reports the
@@ -160,7 +160,7 @@ func (s *Service) guidance(ctx context.Context, itemID uuid.UUID) ([]Guidance, e
 	}
 	for _, f := range fixes {
 		out = append(out, Guidance{Source: "verified_ai_fix", Evidence: "verified", Title: "Verified fix for " + f.file,
-			Text: clip(f.summary, 2000) + "\n\nProposed by AI and verified by PATHOS: the original check no longer reports the finding on the patched file.",
+			Text: clip(f.summary, 2000) + "\n\nProposed by AI and verified by Governed Code: the original check no longer reports the finding on the patched file.",
 			Link: "/vulnerabilities/" + f.finding.String()})
 	}
 	// Dependency upgrades (depfix picks the target version from the

@@ -13,15 +13,15 @@ import (
 
 	"github.com/google/uuid"
 
-	"pathos/internal/auth"
-	"pathos/internal/authz"
-	"pathos/internal/org"
-	"pathos/internal/repos"
-	"pathos/internal/scans"
+	"governedcode/internal/auth"
+	"governedcode/internal/authz"
+	"governedcode/internal/org"
+	"governedcode/internal/repos"
+	"governedcode/internal/scans"
 )
 
 // TestAnonymousPublicRepositoryImport: a public repository is imported by
-// URL without a token, scanned with an anonymous clone, and refused (PTH
+// URL without a token, scanned with an anonymous clone, and refused (GC
 // code) when it is private (VALIDATION_REPORT O1).
 func TestAnonymousPublicRepositoryImport(t *testing.T) {
 	ctx := t.Context()
@@ -71,15 +71,15 @@ func TestAnonymousPublicRepositoryImport(t *testing.T) {
 	}
 	repoID := out["repository_id"].(string)
 	code, out = rh.do(admin, "POST", "/api/v1/repositories/import-url", map[string]any{"url": url})
-	if e, _ := out["error"].(map[string]any); code != 409 || e["error_code"] != "PTH-ONB-1105" {
+	if e, _ := out["error"].(map[string]any); code != 409 || e["error_code"] != "GC-ONB-1105" {
 		t.Errorf("duplicate: %d %v", code, out)
 	}
 	code, out = rh.do(admin, "POST", "/api/v1/repositories/import-url", map[string]any{"url": "https://github.com/oss/secret-" + name})
-	if e, _ := out["error"].(map[string]any); code != 422 || e["error_code"] != "PTH-ONB-1102" || e["code"] != "repository_not_public" {
+	if e, _ := out["error"].(map[string]any); code != 422 || e["error_code"] != "GC-ONB-1102" || e["code"] != "repository_not_public" {
 		t.Errorf("private repository: %d %v", code, out)
 	}
 	code, out = rh.do(admin, "POST", "/api/v1/repositories/import-url", map[string]any{"url": "https://ghp_x:y@github.com/oss/" + name})
-	if e, _ := out["error"].(map[string]any); code != 400 || e["error_code"] != "PTH-ONB-1101" {
+	if e, _ := out["error"].(map[string]any); code != 400 || e["error_code"] != "GC-ONB-1101" {
 		t.Errorf("credentials in the URL: %d %v", code, out)
 	}
 	_, repo := rh.do(admin, "GET", "/api/v1/repositories/"+repoID, nil)

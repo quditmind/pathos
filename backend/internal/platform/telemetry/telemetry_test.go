@@ -31,7 +31,7 @@ func TestHTTPSpansUseRoutePatterns(t *testing.T) {
 	outer.Handle("/api/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		RecordRoute(inner).ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), struct{}{}, 1)))
 	}))
-	h := HTTP(RecordRoute(outer), "pathos")
+	h := HTTP(RecordRoute(outer), "governedcode")
 	h.ServeHTTP(httptest.NewRecorder(), httptest.NewRequest("GET", "/api/v1/findings/0190c0de-1234", nil))
 	h.ServeHTTP(httptest.NewRecorder(), httptest.NewRequest("GET", "/healthz", nil))
 

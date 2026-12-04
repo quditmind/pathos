@@ -51,7 +51,7 @@ export function RiskPage() {
       <PageHeader title="Risk acceptances" description="Time-boxed exceptions. A different person with findings.accept_risk must approve; findings reopen automatically at expiry." />
       {decide.isError && <div className="mb-3"><ErrorPanel error={decide.error} /></div>}
       <Card>
-        <DataTable tableId="risk" exportName="pathos-risk-acceptances" columns={columns} rows={list.data ?? []} rowKey={(a) => a.id}
+        <DataTable tableId="risk" exportName="governedcode-risk-acceptances" columns={columns} rows={list.data ?? []} rowKey={(a) => a.id}
           isPending={list.isPending} error={list.error}
           empty={<EmptyState icon={<ShieldOff />} title={status === "pending" ? "Nothing awaiting approval" : "No risk acceptances"} />}
           toolbar={<>

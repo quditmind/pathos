@@ -7,8 +7,8 @@ import (
 	"slices"
 )
 
-// The document of a dynamic analysis (PATHOS 3.1 M11, sandbox tier):
-// pathos.rea.dynamic/v1, written by pathos-revm in the worker-rea-vm
+// The document of a dynamic analysis (Governed Code 3.1 M11, sandbox tier):
+// governedcode.rea.dynamic/v1, written by pathos-revm in the worker-rea-vm
 // sandbox runner. Its "vm" part describes the VM (written by the launcher);
 // its "guest" part is what the guest reported after the artifact ran in
 // it, so it is untrusted data: every field is bounded, names are checked
@@ -16,10 +16,10 @@ import (
 // characters and secrets are redacted before anything is stored.
 
 // DynamicSchema is the schema of the launcher's document.
-const DynamicSchema = "pathos.rea.dynamic/v1"
+const DynamicSchema = "governedcode.rea.dynamic/v1"
 
 // dynamicGuestSchema is the schema of the guest's part.
-const dynamicGuestSchema = "pathos.rea.dynamic.guest/v1"
+const dynamicGuestSchema = "governedcode.rea.dynamic.guest/v1"
 
 // Limits of a stored dynamic analysis.
 const (
@@ -42,7 +42,7 @@ func dynamicToolKeys() []string {
 	return out
 }
 
-// DynDoc is pathos.rea.dynamic/v1.
+// DynDoc is governedcode.rea.dynamic/v1.
 type DynDoc struct {
 	Schema         string    `json:"schema"`
 	ArtifactSHA256 string    `json:"artifact_sha256"`

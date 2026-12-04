@@ -18,7 +18,7 @@ Each repository has a component inventory, built from the latest scan's SBOM (Sy
 |---|---|
 | `q` | Case-insensitive search in name and purl |
 | `repository_id` | One repository |
-| `application_id` | The repositories of one application (PATHOS 3.0 M3; the application profile's SBOM tab). `400` when not a UUID |
+| `application_id` | The repositories of one application (Governed Code 3.0 M3; the application profile's SBOM tab). `400` when not a UUID |
 | `license` | `deny` or `review` (components whose licence has that policy decision) or `violations` (either) |
 
 Each item: `name`, `version`, `purl`, `type`, `licenses`, `license_policy` (`deny`, `review` or `""`; `deny` wins), `repositories` (full names) and `open_vulnerabilities` (open SCA findings for this package and version in those repositories).
@@ -64,7 +64,7 @@ Package health comes from the `depsdev` intelligence feed ([feeds](risk-intellig
 
 ## End of life
 
-Release cycles and end-of-life dates come from the opt-in `endoflife` [intelligence feed](risk-intelligence.md#feeds). PATHOS matches them to the repository's SBOM components (by package URL), the runtimes and base images declared in its files (reported by the worker, see [worker protocol](worker-protocol.md#runtimes-and-introducing-commits)) and its container image targets. Statuses are recomputed after each repository or image scan, after each feed update and daily.
+Release cycles and end-of-life dates come from the opt-in `endoflife` [intelligence feed](risk-intelligence.md#feeds). Governed Code matches them to the repository's SBOM components (by package URL), the runtimes and base images declared in its files (reported by the worker, see [worker protocol](worker-protocol.md#runtimes-and-introducing-commits)) and its container image targets. Statuses are recomputed after each repository or image scan, after each feed update and daily.
 
 `GET /api/v1/repositories/{id}/eol` — permission `sbom.read` on the repository.
 
@@ -104,7 +104,7 @@ Image and artifact targets can be verified with Sigstore cosign on every scan (k
 | Method | Path | Permission | Description |
 |---|---|---|---|
 | `GET` | `/api/v1/repositories/{id}/pr-settings` | `scans.read` | `{ enabled, gate_severity, gate_mode, policy_id, gate_id, source_type }`. `gate_mode` is `block`, `warn` or `null` (never chosen); `policy_id` and `gate_id` are the generated, managed [security policy](governance.md#security-policies) and [pull request gate](remediation-and-gates.md#security-gates) that carry the threshold |
-| `PUT` | `/api/v1/repositories/{id}/pr-settings` | `repos.manage` | `{ enabled, gate_severity, gate_mode? }`; `gate_severity` is `critical`, `high`, `medium`, `low` or `none`; `gate_mode` is `block` or `warn`. **Enabling needs a `gate_mode`** when the repository has none (`422 pr_gate_mode_required`, `PTH-GATE-1106`); omitted, the stored choice is kept; with `gate_severity: none` and no choice the mode is `warn` (a `none` threshold cannot block). Keeps the managed policy (minimum severity = threshold, this repository only) and gate in line; threshold `none` disables them. Audited (`repository.pr_checks`, with `gate_mode`, `policy_id`, `gate_id`). `400` for uploaded repositories |
+| `PUT` | `/api/v1/repositories/{id}/pr-settings` | `repos.manage` | `{ enabled, gate_severity, gate_mode? }`; `gate_severity` is `critical`, `high`, `medium`, `low` or `none`; `gate_mode` is `block` or `warn`. **Enabling needs a `gate_mode`** when the repository has none (`422 pr_gate_mode_required`, `GC-GATE-1106`); omitted, the stored choice is kept; with `gate_severity: none` and no choice the mode is `warn` (a `none` threshold cannot block). Keeps the managed policy (minimum severity = threshold, this repository only) and gate in line; threshold `none` disables them. Audited (`repository.pr_checks`, with `gate_mode`, `policy_id`, `gate_id`). `400` for uploaded repositories |
 | `GET` | `/api/v1/pr-checks?repository_id=&status=` | `scans.read` | Latest 200 checks in scope |
 | `GET` | `/api/v1/pr-checks/{id}` | `scans.read` | `{ check, findings }`; findings sorted new first, then by severity |
 | `POST` | `/api/v1/pr-checks/{id}/repost` | `scans.run` | Post the check's commit status again |
@@ -117,8 +117,8 @@ Image and artifact targets can be verified with Sigstore cosign on every scan (k
 
 **Result.** The check asks the [gates engine](remediation-and-gates.md#security-gates) for a `pull_request` decision (recorded; `gate_decision_id` on the check) over the new findings: the repository's managed gate (its threshold, in `block` or `warn` mode), the organization's other `pull_request` gates, and security policies with the block action. `failed` when the decision is `block` or `approval_required`; `error` when the scan failed, or was partial without a block (incomplete results cannot vouch for the PR); otherwise `passed`. Summaries: `Blocked: … (gate: high and above)` (threshold), `Blocked by policy …`, `Approval required by policy …`, `Passed with warnings (policy …)`, `Passed by approved exception (policy …)`, `Passed: …`. Checks gain `gate_mode` and `gate_decision_id`.
 
-**Migration (decision C6, PATHOS 3.0 M8).** Pull request checks used to block at `high` when enabled without a threshold. Migration 00057 gave every repository with checks enabled an explicit choice with its current behaviour: a threshold other than `none` became `gate_mode: block` with a generated policy and gate (same threshold, this repository only); `none` became `warn`. Repositories with checks off keep their threshold as a suggestion and must choose when enabling.
+**Migration (decision C6, Governed Code 3.0 M8).** Pull request checks used to block at `high` when enabled without a threshold. Migration 00057 gave every repository with checks enabled an explicit choice with its current behaviour: a threshold other than `none` became `gate_mode: block` with a generated policy and gate (same threshold, this repository only); `none` became `warn`. Repositories with checks off keep their threshold as a suggestion and must choose when enabling.
 
-**Commit status.** Context `PATHOS / security`, linking to `/pull-requests?check=<id>`. GitHub (statuses API), GitLab (commit status), Bitbucket Cloud (build status) and Azure DevOps (Git status). The connection's credential needs permission to write statuses. `status_posted` records `pending`, `final`, `failed` (see `status_error`) or `not_supported`. Make the status a required check in branch protection to block merges.
+**Commit status.** Context `Governed Code / security`, linking to `/pull-requests?check=<id>`. GitHub (statuses API), GitLab (commit status), Bitbucket Cloud (build status) and Azure DevOps (Git status). The connection's credential needs permission to write statuses. `status_posted` records `pending`, `final`, `failed` (see `status_error`) or `not_supported`. Make the status a required check in branch protection to block merges.
 
 Pull requests from forks are not supported: the head branch must be in the repository.

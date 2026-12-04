@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"strings"
 
-	"pathos/internal/platform/logging"
+	"governedcode/internal/platform/logging"
 )
 
 // Actionlint is the GitHub Actions workflow linter.

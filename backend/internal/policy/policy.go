@@ -11,8 +11,8 @@ import (
 	"slices"
 	"strings"
 
-	"pathos/internal/material"
-	"pathos/internal/scanners"
+	"governedcode/internal/material"
+	"governedcode/internal/scanners"
 )
 
 // Conditions all must hold (AND). Empty lists and nil pointers do not

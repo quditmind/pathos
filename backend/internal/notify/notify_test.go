@@ -1,6 +1,7 @@
 package notify
 
 import (
+	"net/http"
 	"strings"
 	"testing"
 	"time"
@@ -8,18 +9,18 @@ import (
 
 func TestDefaultTemplatesRender(t *testing.T) {
 	for _, e := range append(Events, testEvent) {
-		sub, body, err := Render(e.Subject, e.Body, Sample(e.Key, "https://pathos.example"))
+		sub, body, err := Render(e.Subject, e.Body, Sample(e.Key, "https://governedcode.example"))
 		if err != nil {
 			t.Errorf("%s: %v", e.Key, err)
 			continue
 		}
-		if sub == "" || strings.ContainsAny(sub, "\r\n") || !strings.HasPrefix(sub, "[PATHOS]") {
+		if sub == "" || strings.ContainsAny(sub, "\r\n") || !strings.HasPrefix(sub, "[Governed Code]") {
 			t.Errorf("%s: bad subject %q", e.Key, sub)
 		}
 		if strings.Contains(body, "<no value>") {
 			t.Errorf("%s: body references a missing field:\n%s", e.Key, body)
 		}
-		if !strings.Contains(body, "https://pathos.example/admin/notifications") {
+		if !strings.Contains(body, "https://governedcode.example/admin/notifications") {
 			t.Errorf("%s: footer missing", e.Key)
 		}
 	}
@@ -76,7 +77,7 @@ func TestRenderRejectsBrokenTemplates(t *testing.T) {
 }
 
 func TestBuildNeverLetsDataIntoHeaders(t *testing.T) {
-	cfg := SMTPConfig{FromAddress: "pathos@acme.test", FromName: "PATHOS\r\nBcc: evil@x.test"}
+	cfg := SMTPConfig{FromAddress: "governedcode@acme.test", FromName: "Governed Code\r\nBcc: evil@x.test"}
 	raw, err := Build(cfg, Message{To: "dev@acme.test", Subject: "Hello\r\nBcc: evil@x.test\nX-Evil: 1", Body: "line1\nline2", Event: "scan.failed\r\nX: y"}, time.Now())
 	if err != nil {
 		t.Fatal(err)
@@ -86,7 +87,7 @@ func TestBuildNeverLetsDataIntoHeaders(t *testing.T) {
 		name, _, _ := strings.Cut(line, ":")
 		switch name {
 		case "From", "To", "Subject", "Date", "Message-ID", "MIME-Version", "Content-Type", "Content-Transfer-Encoding",
-			"Auto-Submitted", "X-Auto-Response-Suppress", "X-PATHOS-Event":
+			"Auto-Submitted", "X-Auto-Response-Suppress", "X-GovernedCode-Event":
 		default:
 			t.Errorf("unexpected header line %q", line)
 		}
@@ -111,5 +112,13 @@ func TestValidateHost(t *testing.T) {
 		if err := ValidateHost(h); err != nil {
 			t.Errorf("%q: %v", h, err)
 		}
+	}
+}
+
+func TestWebhookHeadersAlsoUseLegacyNames(t *testing.T) {
+	h := http.Header{}
+	setBoth(h, "Signature", "sha256=ab")
+	if h.Get("X-GovernedCode-Signature") != "sha256=ab" || h.Get("X-PATHOS-Signature") != "sha256=ab" {
+		t.Fatalf("headers: %v", h)
 	}
 }

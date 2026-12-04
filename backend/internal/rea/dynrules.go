@@ -11,7 +11,7 @@ import (
 	"github.com/google/uuid"
 )
 
-// Behaviour rules of the sandbox tier (PATHOS 3.1 M11). They run in the
+// Behaviour rules of the sandbox tier (Governed Code 3.1 M11). They run in the
 // API on the sanitised trace, never in the guest (the guest is untrusted
 // once the artifact ran in it). Every observed call is classified into at
 // most one category; calls of one rule are grouped into one behaviour, a

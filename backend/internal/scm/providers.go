@@ -147,7 +147,7 @@ var caField = AuthField{Name: "ca_bundle_pem", Label: "Private CA bundle (PEM, o
 	Help: "Only for servers whose certificate is issued by a private CA. Added to the system trust store for this connection only."}
 
 // ConnectorProviders are the providers added with the Connectors hub
-// (PATHOS 3.0, M2). They are offered only when the organization's
+// (Governed Code 3.0, M2). They are offered only when the organization's
 // "connectors" feature flag is on.
 func ConnectorProviders() []ProviderInfo {
 	return []ProviderInfo{
@@ -168,7 +168,7 @@ func ConnectorProviders() []ProviderInfo {
 				},
 				{
 					Key: AuthSSHKey, Label: "SSH deploy key",
-					Description: "A read-only deploy key and the server's pinned host key. PATHOS never accepts an unknown host key.",
+					Description: "A read-only deploy key and the server's pinned host key. Governed Code never accepts an unknown host key.",
 					Fields: []AuthField{
 						{Name: "ssh_private_key", Label: "Private key (OpenSSH or PEM)", Type: "textarea", Required: true, Secret: true},
 						{Name: "ssh_passphrase", Label: "Key passphrase (optional)", Type: "password", Secret: true},

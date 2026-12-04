@@ -25,12 +25,12 @@ func TestWriteCustomRules(t *testing.T) {
 	}
 }
 
-// The framework configuration rules (workers/rules/pathos-misconfig-*.yml)
+// The framework configuration rules (workers/rules/governedcode-misconfig-*.yml)
 // are complete: every rule has a message, CWE, references, severity and
 // the misconfiguration category, and at least one positive test fixture
 // in workers/rules-tests (scripts/test-opengrep-rules.py runs them).
 func TestMisconfigurationRules(t *testing.T) {
-	files, _ := filepath.Glob("../../../workers/rules/pathos-misconfig-*.yml")
+	files, _ := filepath.Glob("../../../workers/rules/governedcode-misconfig-*.yml")
 	if len(files) < 3 {
 		t.Fatalf("expected the Spring, Django and Express rule files, got %v", files)
 	}
@@ -58,8 +58,8 @@ func TestMisconfigurationRules(t *testing.T) {
 		}
 		for _, r := range doc.Rules {
 			id, _ := r["id"].(string)
-			if !strings.HasPrefix(id, "pathos.misconfig.") || seen[id] {
-				t.Errorf("%s: rule id %q must be unique and start with pathos.misconfig.", f, id)
+			if !strings.HasPrefix(id, "governedcode.misconfig.") || seen[id] {
+				t.Errorf("%s: rule id %q must be unique and start with governedcode.misconfig.", f, id)
 			}
 			seen[id] = true
 			if msg, _ := r["message"].(string); len(msg) < 40 {
@@ -104,9 +104,9 @@ func TestMisconfigurationRules(t *testing.T) {
 	}
 }
 
-// The PATHOS rule packs for cryptography, database security, AI/LLM
-// applications and CI/CD pipelines (workers/rules/pathos-<pack>.yml) are
-// complete: every rule has an id pathos.<pack>.*, a message, CWE,
+// The Governed Code rule packs for cryptography, database security, AI/LLM
+// applications and CI/CD pipelines (workers/rules/governedcode-<pack>.yml) are
+// complete: every rule has an id governedcode.<pack>.*, a message, CWE,
 // references, severity, the pack's metadata category, and both a positive
 // ("ruleid:") and a negative ("ok:") test case in workers/rules-tests
 // (scripts/test-opengrep-rules.py runs them with Opengrep).
@@ -137,7 +137,7 @@ func TestRulePacks(t *testing.T) {
 	}
 	seen := map[string]bool{}
 	for _, pack := range []string{"crypto", "database", "ai", "cicd"} {
-		file := "../../../workers/rules/pathos-" + pack + ".yml"
+		file := "../../../workers/rules/governedcode-" + pack + ".yml"
 		raw, err := os.ReadFile(file) // #nosec G304 -- rule files in the repository
 		if err != nil {
 			t.Fatal(err)
@@ -153,8 +153,8 @@ func TestRulePacks(t *testing.T) {
 		}
 		for _, r := range doc.Rules {
 			id, _ := r["id"].(string)
-			if !strings.HasPrefix(id, "pathos."+pack+".") || seen[id] {
-				t.Errorf("%s: rule id %q must be unique and start with pathos.%s.", pack, id, pack)
+			if !strings.HasPrefix(id, "governedcode."+pack+".") || seen[id] {
+				t.Errorf("%s: rule id %q must be unique and start with governedcode.%s.", pack, id, pack)
 			}
 			seen[id] = true
 			if msg, _ := r["message"].(string); len(msg) < 60 {
@@ -192,9 +192,9 @@ func TestRulePacks(t *testing.T) {
 	}
 }
 
-// The PATHOS SAST rules for Java and Python web applications
-// (workers/rules/pathos-sast-{java,python}.yml) are complete: every rule has
-// an id pathos.<language>.*, a message, CWE, references, severity, the
+// The Governed Code SAST rules for Java and Python web applications
+// (workers/rules/governedcode-sast-{java,python}.yml) are complete: every rule has
+// an id governedcode.<language>.*, a message, CWE, references, severity, the
 // "security" metadata category (findings in the sast category), and both a
 // positive and a negative test case in workers/rules-tests. Taint rules
 // follow values through the functions of the same file (taint_intrafile) and
@@ -221,7 +221,7 @@ func TestSASTRulePacks(t *testing.T) {
 	}
 	seen := map[string]bool{}
 	for _, lang := range []string{"java", "python"} {
-		file := "../../../workers/rules/pathos-sast-" + lang + ".yml"
+		file := "../../../workers/rules/governedcode-sast-" + lang + ".yml"
 		raw, err := os.ReadFile(file) // #nosec G304 -- rule files in the repository
 		if err != nil {
 			t.Fatal(err)
@@ -243,8 +243,8 @@ func TestSASTRulePacks(t *testing.T) {
 		taint := 0
 		for _, r := range doc.Rules {
 			id, _ := r["id"].(string)
-			if !strings.HasPrefix(id, "pathos."+lang+".") || seen[id] {
-				t.Errorf("%s: rule id %q must be unique and start with pathos.%s.", lang, id, lang)
+			if !strings.HasPrefix(id, "governedcode."+lang+".") || seen[id] {
+				t.Errorf("%s: rule id %q must be unique and start with governedcode.%s.", lang, id, lang)
 			}
 			seen[id] = true
 			if msg, _ := r["message"].(string); len(msg) < 60 {

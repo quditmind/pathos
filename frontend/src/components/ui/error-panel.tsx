@@ -137,7 +137,7 @@ export function EnvelopeBody({ env }: { env: ErrorEnvelope }) {
 
 /**
  * Renders an API error. Errors with a diagnostic envelope (error.error_code
- * PTH-…) get the full panel: copyable code and request ID, confirmed versus
+ * GC-…) get the full panel: copyable code and request ID, confirmed versus
  * probable cause, impact, numbered fixes, Verify, docs links and
  * "Troubleshoot with AI". Older errors keep the one-line alert they always
  * had (`title: message`).

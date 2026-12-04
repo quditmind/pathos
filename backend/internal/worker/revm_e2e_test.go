@@ -14,7 +14,7 @@ import (
 	"testing"
 	"time"
 
-	"pathos/internal/rea"
+	"governedcode/internal/rea"
 )
 
 // TestREVME2E runs in the worker-rea-vm image, as the worker, next to a

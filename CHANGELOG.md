@@ -4,6 +4,30 @@ All notable changes are listed here. Versions follow [Semantic Versioning](https
 
 ## [Unreleased]
 
+## [4.0.0] — 2026-12-04
+
+PATHOS is now **Governed Code**. This release renames the product and upgrades PATHOS 3.x installations in place: from 3.1.0 (recommended), or directly from 3.0.x (3.0.2 or later). 3.0.3 was tagged but never published; an installation built from the `v3.0.3` tag upgrades the same way. It adds no other features.
+
+### Changed
+- **PATHOS is now Governed Code.** The release renames the product: images (`ghcr.io/quditmind/governedcode*`), binaries (`governedcode`, `governedcodectl`, `governedcode-worker`, `governedcode-cli`), environment variables (`GOVERNED_CODE_*`), database roles and database (`governedcode_owner`, `governedcode_app`, `governedcode`), API token prefix (`governedcode_pat_`), error codes (`GC-...`, was `PTH-...`), built-in rule IDs and the Keycloak realm of new installations. Nothing else changes.
+- **Existing 3.x installations upgrade in place; see [docs/UPGRADING-4.0.md](docs/UPGRADING-4.0.md).** Take a backup with 3.x first, then run `deploy/scripts/upgrade.sh`.
+  - The script moves `.env` to the new names (the old file is kept) and pins the names the installation keeps: Compose project, volumes, Keycloak realm, clients and organization groups. No volume is copied.
+  - On the first start, the migrate service renames the database roles, the database and the audit functions and policies (dry run: `docker compose run --rm migrate --dry-run`). The step is idempotent and resumable.
+  - Data encrypted by 3.x stays readable. A resumable, audited background job re-encrypts it (`governedcodectl upgrade status`).
+  - Finding fingerprints and triage are kept.
+  - `deploy/scripts/rollback-to-3.sh` prepares a rollback to the 3.x backup.
+
+### Deprecated (removed in 5.0)
+- `PATHOS_*` environment variables are still read when the `GOVERNED_CODE_*` name is unset. One warning lists them (`GC-PLAT-1401`).
+- `pathos_pat_` API tokens stay valid until they expire. They are logged once (`GC-PLAT-1402`) and marked "old prefix" in the API tokens page, which can **rotate** them (`POST /api/v1/me/tokens/{id}/rotate`, new for every token).
+- Outbound webhooks also send their headers as `X-PATHOS-*`.
+- Fix branches `pathos/fix/...` opened by 3.x can still be updated.
+- Images are also published under the old names `ghcr.io/quditmind/pathos*` for 4.0.x only.
+- Error codes `PTH-<AREA>-<NNNN>` are now `GC-<AREA>-<NNNN>` (same number); the troubleshooting lookup accepts the old form.
+
+### Unchanged
+- Worker registration tokens (`pwreg_`), the built-in scanner keys (`pathos-reach`, `pathos-depcheck`, `pathos-endpoints`, `pathos-rea`, `pathos-graph`, `pathos-revm`) and the native import and threat-model format value `pathos` (`governedcode` is accepted as an alias).
+
 ## [3.1.0] — 2026-12-04
 
 Feature release: the reverse-engineering sandbox tier (M11). Untrusted build artifacts can be run in a throwaway KVM virtual machine to observe their behaviour. It is off by default (feature flag `reverse_engineering_sandbox`) and needs a host with KVM. Includes everything in 3.0.3.

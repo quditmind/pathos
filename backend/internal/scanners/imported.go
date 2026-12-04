@@ -8,10 +8,10 @@ import (
 	"regexp"
 	"strings"
 
-	"pathos/internal/platform/logging"
+	"governedcode/internal/platform/logging"
 )
 
-// Imported results come from tools PATHOS does not run (other SAST, SCA,
+// Imported results come from tools Governed Code does not run (other SAST, SCA,
 // DAST, IAST and fuzzing tools, CI pipelines). Each tool gets its own
 // scanner key "import-<category>-<tool>" so findings keep their provenance,
 // auto-resolution stays per tool, and fingerprints can be recomputed from
@@ -63,8 +63,8 @@ func Resolve(key string) (Scanner, bool) {
 	return Scanner{Key: key, Name: m[2] + " (imported)", Category: m[1], Decision: "use", Family: "import", OutputFormat: "sarif"}, true
 }
 
-// GenericReport is the PATHOS findings JSON format for tools without SARIF
-// output (docs/api-reference/imports.md#pathos-findings-json).
+// GenericReport is the Governed Code findings JSON format for tools without SARIF
+// output (docs/api-reference/imports.md#governedcode-findings-json).
 type GenericReport struct {
 	Tool     string           `json:"tool"`
 	Findings []GenericFinding `json:"findings"`
@@ -97,7 +97,7 @@ func decodeGeneric(raw []byte) (GenericReport, error) {
 	dec := json.NewDecoder(bytes.NewReader(raw))
 	dec.DisallowUnknownFields()
 	if err := dec.Decode(&rep); err != nil {
-		return rep, fmt.Errorf("invalid PATHOS findings JSON: %w", err)
+		return rep, fmt.Errorf("invalid Governed Code findings JSON: %w", err)
 	}
 	return rep, nil
 }
@@ -155,7 +155,7 @@ func parseGeneric(key string, raw []byte) ([]Finding, error) {
 	return out, nil
 }
 
-// locateGeneric finds a finding in a PATHOS findings JSON report.
+// locateGeneric finds a finding in a Governed Code findings JSON report.
 func locateGeneric(key string, raw []byte, fingerprint string) (*Located, error) {
 	fs, err := parseGeneric(key, raw)
 	if err != nil && len(fs) == 0 {

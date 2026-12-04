@@ -1,6 +1,6 @@
 # Security policy
 
-PATHOS is a security product, so we take reports about its own security seriously.
+Governed Code is a security product, so we take reports about its own security seriously.
 
 ## Reporting a vulnerability
 
@@ -24,17 +24,17 @@ You can expect:
 ## Scope
 
 In scope:
-- the PATHOS API, UI, worker agent and scanner isolation;
+- the Governed Code API, UI, worker agent and scanner isolation;
 - the Compose deployment and the shipped images;
 - the authentication and authorization model, including isolation between organizations (multi-tenancy);
 - secret handling;
 - the AI review and MCP integration.
 
 Out of scope:
-- findings that PATHOS reports *about scanned repositories* (that is the product working as intended);
-- vulnerabilities in third-party scanners or images without a PATHOS-specific impact (report those upstream; we track them with `make security`);
+- findings that Governed Code reports *about scanned repositories* (that is the product working as intended);
+- vulnerabilities in third-party scanners or images without a GovernedCode-specific impact (report those upstream; we track them with `make security`);
 - deployments that ignore [docs/OPERATIONS.md](docs/OPERATIONS.md), for example exposing the Keycloak admin console publicly.
 
-## How PATHOS is secured
+## How Governed Code is secured
 
 The implemented controls, the threat model and the accepted residual risks are documented in [docs/SECURITY.md](docs/SECURITY.md).

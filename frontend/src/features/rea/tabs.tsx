@@ -318,7 +318,7 @@ export function StringsImportsTab({ analysis }: { analysis: Analysis }) {
     <div className="grid gap-3 xl:grid-cols-2">
       <Card className="space-y-2 p-3">
         <h3 className="text-[14px] font-semibold">Strings</h3>
-        <p className="text-[12px] text-muted-foreground">Secrets found in strings are redacted inside the isolated analysis; their values never reach PATHOS.</p>
+        <p className="text-[12px] text-muted-foreground">Secrets found in strings are redacted inside the isolated analysis; their values never reach Governed Code.</p>
         <div className="flex flex-wrap gap-2">
           <Input aria-label="Search strings" placeholder="Search strings" className="h-8 w-48" value={sq} onChange={(e) => { setSq(e.target.value); setSo(0); }} />
           <Select aria-label="String kind" className="h-8 w-auto" value={kind} onChange={(e) => { setKind(e.target.value); setSo(0); }}>
@@ -611,7 +611,7 @@ function DiffStatusNotice({ analysis, status, commit }: { analysis: Analysis; st
     status === "pending"
       ? "The comparison is computed when the analysis finishes."
       : status === "no_commit"
-        ? "PATHOS does not know which commit this artifact was built from: it has no verified provenance and no build information. Choose a CodeGraph snapshot to compare with; the comparison is then labelled as chosen by you."
+        ? "Governed Code does not know which commit this artifact was built from: it has no verified provenance and no build information. Choose a CodeGraph snapshot to compare with; the comparison is then labelled as chosen by you."
         : `There is no CodeGraph snapshot of commit ${commit ? commit.slice(0, 12) : "(unknown)"} for this repository. Build the CodeGraph at that commit, or choose another snapshot (labelled as chosen by you).`;
   return (
     <Alert tone="warning">

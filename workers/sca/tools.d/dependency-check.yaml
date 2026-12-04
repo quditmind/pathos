@@ -3,7 +3,7 @@
 # is downloaded into the worker's cache volume: the NVD's yearly data feeds
 # (https://nvd.nist.gov) without an API key, the NVD API
 # (https://services.nvd.nist.gov) with one. An NVD API key is a PREREQUISITE
-# in practice (2.2.2): NVD_API_KEY in /etc/pathos/sca.env (mounted read-only
+# in practice (2.2.2): NVD_API_KEY in /etc/governedcode/sca.env (mounted read-only
 # by the operator; the worker does not pass its own environment to tools).
 # The wrapper updates the NVD data separately (at most every
 # NVD_MAX_AGE_HOURS, default 6) with connection/read timeouts and a hard
@@ -20,7 +20,7 @@ license_spdx: Apache-2.0
 homepage: https://github.com/dependency-check/DependencyCheck
 family: sca
 targets: [repository]
-command: /opt/pathos/sca/bin/pathos-sca
+command: /opt/governedcode/sca/bin/governedcode-sca
 version_args: ["dependency-check", "--version"]
 args: ["dependency-check", "{source}", "{output}", "{cache}"]
 timeout: 4h

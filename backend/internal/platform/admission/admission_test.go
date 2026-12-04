@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"pathos/internal/platform/db"
+	"governedcode/internal/platform/db"
 )
 
 var quiet = slog.New(slog.NewTextHandler(io.Discard, nil))
@@ -57,7 +57,7 @@ func TestNewNilWhenUnlimited(t *testing.T) {
 }
 
 // TestShedsWhenBusy fills the only slot with a blocked request: a second
-// aggregate request is shed with 503 PTH-PLAT-1016 and Retry-After after
+// aggregate request is shed with 503 GC-PLAT-1016 and Retry-After after
 // the queue wait, a cheap request passes, and the slot is free again
 // afterwards.
 func TestShedsWhenBusy(t *testing.T) {
@@ -95,7 +95,7 @@ func TestShedsWhenBusy(t *testing.T) {
 			ErrorCode string `json:"error_code"`
 		} `json:"error"`
 	}
-	if err := json.Unmarshal(rec.Body.Bytes(), &body); err != nil || body.Error.ErrorCode != "PTH-PLAT-1016" || body.Error.Code != "aggregate_busy" {
+	if err := json.Unmarshal(rec.Body.Bytes(), &body); err != nil || body.Error.ErrorCode != "GC-PLAT-1016" || body.Error.Code != "aggregate_busy" {
 		t.Fatalf("busy body: %s", rec.Body.String())
 	}
 

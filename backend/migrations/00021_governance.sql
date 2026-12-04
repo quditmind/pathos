@@ -39,7 +39,7 @@ CREATE INDEX policy_violations_policy_idx ON policy_violations (policy_id, resol
 ALTER TABLE pr_findings ADD COLUMN cwe text[] NOT NULL DEFAULT '{}',
                         ADD COLUMN policy_ids uuid[] NOT NULL DEFAULT '{}';
 
-SELECT pathos_apply_app_grants();
+SELECT governedcode_apply_app_grants();
 
 -- +goose Down
 ALTER TABLE pr_findings DROP COLUMN IF EXISTS policy_ids, DROP COLUMN IF EXISTS cwe;

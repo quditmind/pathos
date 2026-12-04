@@ -130,7 +130,7 @@ export function LifecyclePanel({ f }: { f: Finding }) {
             <li key={i} className="mb-2.5 ml-3 text-[12px]">
               <span className={cn("absolute -left-[4.5px] mt-1.5 size-2 rounded-full", h.source === "user" ? "bg-primary" : "bg-muted-foreground/50")} />
               <div><span className="font-medium">{h.from_status ? `${statusLabel[h.from_status]} → ` : ""}{statusLabel[h.to_status]}</span>
-                <span className="text-muted-foreground"> · {h.actor ?? (h.source === "ai" ? "AI policy" : h.source === "scanner" ? "Scanner" : h.source === "expiry" ? "Expiry" : "PATHOS")} · {formatDateTime(h.created_at)}</span></div>
+                <span className="text-muted-foreground"> · {h.actor ?? (h.source === "ai" ? "AI policy" : h.source === "scanner" ? "Scanner" : h.source === "expiry" ? "Expiry" : "Governed Code")} · {formatDateTime(h.created_at)}</span></div>
               {h.reason && <div className="text-muted-foreground">{h.reason}</div>}
             </li>
           ))}

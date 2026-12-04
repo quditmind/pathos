@@ -17,7 +17,7 @@ import (
 
 	"go.yaml.in/yaml/v3"
 
-	"pathos/internal/scanners"
+	"governedcode/internal/scanners"
 )
 
 // Tool manifests ("declarative scanner adapters") describe a scanner as
@@ -25,11 +25,11 @@ import (
 // There are two sources:
 //
 //   - First-party manifests, shipped read-only in the family worker images
-//     at /opt/pathos/tools.d (PATHOS_TOOLS_DIR). They are trusted: their
+//     at /opt/governedcode/tools.d (GOVERNED_CODE_TOOLS_DIR). They are trusted: their
 //     name is a catalog key (for example "bandit"), so their findings,
 //     catalog entry and scan types are those of the catalog.
-//   - Operator plugins in PATHOS_SCANNER_PLUGINS_DIR (default
-//     /etc/pathos/scanners.d). Their key is plugin-<category>-<name>.
+//   - Operator plugins in GOVERNED_CODE_SCANNER_PLUGINS_DIR (default
+//     /etc/governedcode/scanners.d). Their key is plugin-<category>-<name>.
 //
 // An operator plugin, for example:
 //
@@ -45,7 +45,7 @@ import (
 // license_spdx, family, targets, timeout, network, intrusive,
 // requires_build, default_enabled, sandbox, parser and jsonmap (see
 // docs/SCANNER_CATALOG.md). Definitions live on the worker, never in the
-// API: a PATHOS administrator cannot make workers run arbitrary programs.
+// API: a Governed Code administrator cannot make workers run arbitrary programs.
 // Tools run like the built-in scanners: no shell, the worker's user, its
 // sandbox and egress policy, the job's timeout.
 
@@ -299,7 +299,7 @@ func (d *PluginDef) validateSpec() error {
 	for k := range d.Env {
 		u := strings.ToUpper(k)
 		if !envKeyRe.MatchString(k) || u == "PATH" || u == "HOME" || strings.HasPrefix(u, "LD_") || strings.HasPrefix(u, "DYLD_") ||
-			strings.HasSuffix(u, "_PROXY") || strings.HasPrefix(u, "PATHOS_") {
+			strings.HasSuffix(u, "_PROXY") || strings.HasPrefix(u, "GOVERNED_CODE_") {
 			return fmt.Errorf("env %s is not allowed", k)
 		}
 	}
@@ -592,8 +592,8 @@ func (t pluginTool) Run(ctx context.Context, in RunInput) (string, error) {
 	}
 	if t.def.Network == "target" && in.Target != nil {
 		// The target's rate limit (requests per second), for the tool or
-		// its wrapper (manifest env cannot set PATHOS_ variables).
-		env = append(env, "PATHOS_TARGET_RATE_LIMIT="+strconv.Itoa(targetRate(in.Target)))
+		// its wrapper (manifest env cannot set GOVERNED_CODE_ variables).
+		env = append(env, "GOVERNED_CODE_TARGET_RATE_LIMIT="+strconv.Itoa(targetRate(in.Target)))
 	}
 	keys := make([]string, 0, len(t.def.Env))
 	for k := range t.def.Env {

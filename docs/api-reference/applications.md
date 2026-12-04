@@ -23,7 +23,7 @@ All endpoints are under `/api/v1` and accept a browser session (with `X-CSRF-Tok
 | Archive an application | [`POST /api/v1/applications/{id}/archive`](#archive-an-application) |
 | Link a repository to an application | [`PATCH /api/v1/repositories/{id}`](#link-repositories-to-an-application) with `application_id` |
 | View the repositories of an application | [`GET /api/v1/repositories?application_id=...`](#view-the-repositories-of-an-application) |
-| Retrieve one application by ID | [`GET /api/v1/applications/{id}`](#get-an-application) (PATHOS 3.0 M3) |
+| Retrieve one application by ID | [`GET /api/v1/applications/{id}`](#get-an-application) (Governed Code 3.0 M3) |
 | Classify an application, set its tags | [`PATCH /api/v1/applications/{id}/classification`](#classify-an-application) (flag `onboarding`) |
 | Onboard repositories into an application | [Onboarding endpoints](#onboarding) (flag `onboarding`) |
 | Tag framework: rules, bulk tagging, history | [Tag framework](#tag-framework) (flag `onboarding`) |
@@ -56,7 +56,7 @@ All endpoints are under `/api/v1` and accept a browser session (with `X-CSRF-Tok
 
 | Field | Notes |
 |---|---|
-| `application_key` | Permanent application ID assigned by PATHOS (for example `QD-APP-000001`). |
+| `application_key` | Permanent application ID assigned by Governed Code (for example `QD-APP-000001`). |
 | `business_unit`, `owner`, `security_owner`, `technical_owner` | `null` when not set. |
 | `lifecycle` | `planned`, `development`, `active` (default), `maintenance`, `deprecated` or `retired`. |
 | `environment` | `production` (default), `staging`, `development`, `test` or `other`. |
@@ -230,7 +230,7 @@ Database entities: `applications.archived_at`, `repositories.application_id`, `a
 
 ### Get an application
 
-PATHOS 3.0 M3. The application profile: the fields of the [Application object](#the-application-object) plus classification, onboarding status and tags. Not behind a feature flag.
+Governed Code 3.0 M3. The application profile: the fields of the [Application object](#the-application-object) plus classification, onboarding status and tags. Not behind a feature flag.
 
 | Property | Value |
 |---|---|
@@ -276,7 +276,7 @@ Response `200`:
 | `progress` | Mandatory fields (`GET /api/v1/application-settings`) filled and missing, mandatory tag categories missing, and the status label. |
 | `tags[].source` | `manual`, `rule`, `bulk` or `onboarding`. |
 
-Errors: `404` (PTH-PLAT-0004).
+Errors: `404` (GC-PLAT-0004).
 
 ### Classify an application
 
@@ -290,13 +290,13 @@ Flag `onboarding`. Saves any subset of fields; drafts may stay incomplete. Tag I
 
 Body (every field optional): `description`, `business_unit_id`, `owner_user_id`, `security_owner_user_id`, `technical_owner_user_id` (UUID or `null`), `criticality`, `environment`, `lifecycle`, `external_ref`, `application_type`, `languages`, `frameworks`, `runtimes` (string lists, at most 50/50/20 values of 60 characters), `data_classification`, `internet_exposure`, `compliance_scopes`, `authentication_model`, `hosting_region` (catalogue keys), `data_residency_region_id`, `tag_ids`.
 
-Response `200`: the application profile. Errors: `400 validation_failed` with `error.fields` (PTH-PLAT-0003, for example an archived catalogue value), `400` for an unknown tag or two tags in a single-value category, `403`, `404`, `404 feature_disabled` (PTH-PLAT-1007).
+Response `200`: the application profile. Errors: `400 validation_failed` with `error.fields` (GC-PLAT-0003, for example an archived catalogue value), `400` for an unknown tag or two tags in a single-value category, `403`, `404`, `404 feature_disabled` (GC-PLAT-1007).
 
 ## Onboarding
 
 Flag `onboarding` for every endpoint below. Repositories are identified by a **source key**: host and path in lower case, without scheme, credentials, `.git` or trailing slash (`github.com/acme/payments-api`). The table `asset_onboardings` is unique on (organization, source key), on (connection, external ID) and on the repository: the second onboarding of a repository fails, also under concurrency, and rolls back everything it would have created.
 
-A **source** is either `{ "repository_id": "…" }` (a repository already in PATHOS) or a discovered repository `{ "scm_connection_id": "…", "external_id": "101", "full_name": "acme/payments-api", "url": "https://github.com/acme/payments-api", "organization": "acme", "project": "", "language": "Go" }` (`language` is the provider's primary language, a detection hint).
+A **source** is either `{ "repository_id": "…" }` (a repository already in Governed Code) or a discovered repository `{ "scm_connection_id": "…", "external_id": "101", "full_name": "acme/payments-api", "url": "https://github.com/acme/payments-api", "organization": "acme", "project": "", "language": "Go" }` (`language` is the provider's primary language, a detection hint).
 
 ### Find existing assets
 
@@ -328,11 +328,11 @@ Errors: `400` (no repositories, unknown connection, the same repository twice).
 
 Body: `{ "mode": "new", "application": { "name": "Payments Platform", "description": "", "business_unit_id": null, "external_ref": "" }, "repositories": [source, …] }` or `{ "mode": "link", "application_id": "…", "repositories": [...] }`. Optional `move_repositories: [repository_id, …]` records that existing repositories of another application should move here (`move_requested` on the source); it moves nothing by itself.
 
-A new application is created as a **draft**. Each source gets an onboarding record (`linked_existing` when the repository is in PATHOS, else `registered_new`). Empty fields are filled from repository metadata, the SBOM and provider hints (see `detected`), and application rules run. Audited as `application.onboard`.
+A new application is created as a **draft**. Each source gets an onboarding record (`linked_existing` when the repository is in Governed Code, else `registered_new`). Empty fields are filled from repository metadata, the SBOM and provider hints (see `detected`), and application rules run. Audited as `application.onboard`.
 
 Response `201`: `{ "application": <profile>, "sources": [<onboarding source>] }` where an onboarding source is `{ "id", "full_name", "url", "scm_connection_id", "external_id", "organization", "project", "decision", "status" ("draft" | "saved" | "discovery_started"), "repository_id", "repository_name", "import_job_id", "import_status", "language", "created_at", "current_application", "move_requested" }`. `status` is `draft`, `saved`, `discovery_started` or `kept`; `current_application` (`{id, name}` or `null`) is the other application the repository belongs to.
 
-Errors: `409 already_onboarding` (PTH-ONB-1008, `error.details.application_id` when visible), `409 application_exists` (PTH-ONB-1011), `409 already_registered` (PTH-ONB-1004, registered in a scope the caller cannot see), `400`, `403`, `404`.
+Errors: `409 already_onboarding` (GC-ONB-1008, `error.details.application_id` when visible), `409 application_exists` (GC-ONB-1011), `409 already_registered` (GC-ONB-1004, registered in a scope the caller cannot see), `400`, `403`, `404`.
 
 ### List drafts
 
@@ -346,15 +346,15 @@ Errors: `409 already_onboarding` (PTH-ONB-1008, `error.details.application_id` w
 
 `POST /api/v1/applications/{id}/onboarding/complete` · `repos.manage` on the application and on each linked repository. Optional body `{ "move_repositories": [repository_id, …], "keep_repositories": [repository_id, …] }`.
 
-Requires every mandatory field and mandatory tag category. Existing repositories without an application are linked to it (`repositories.application_id`). A repository that **belongs to another application is never moved silently**: it must be listed in `move_repositories` (it moves; audited as `repository.application_move` with actor, repository, `old_application_id`/`old_application_name` and `new_application_id`/`new_application_name`) or in `keep_repositories` (it stays; the source becomes `kept`). Otherwise the request fails with `409 repository_in_other_application` (PTH-ONB-1012) and `error.details.conflicts: [{ "repository_id", "repository", "application_id", "application_name" }]` (application omitted when the caller cannot see it), and nothing changes. Then sources become `saved` and the application `complete`; audited as `application.onboarding_complete` (counts of linked, moved and kept repositories). Response `200`: the onboarding.
+Requires every mandatory field and mandatory tag category. Existing repositories without an application are linked to it (`repositories.application_id`). A repository that **belongs to another application is never moved silently**: it must be listed in `move_repositories` (it moves; audited as `repository.application_move` with actor, repository, `old_application_id`/`old_application_name` and `new_application_id`/`new_application_name`) or in `keep_repositories` (it stays; the source becomes `kept`). Otherwise the request fails with `409 repository_in_other_application` (GC-ONB-1012) and `error.details.conflicts: [{ "repository_id", "repository", "application_id", "application_name" }]` (application omitted when the caller cannot see it), and nothing changes. Then sources become `saved` and the application `complete`; audited as `application.onboarding_complete` (counts of linked, moved and kept repositories). Response `200`: the onboarding.
 
-Errors: `400` (a repository both moved and kept), `409 repository_in_other_application` (PTH-ONB-1012), `422 mandatory_fields_missing` with `error.fields` (PTH-ONB-1009), `422 mandatory_tags_missing` (PTH-ONB-1010), `403`, `404`.
+Errors: `400` (a repository both moved and kept), `409 repository_in_other_application` (GC-ONB-1012), `422 mandatory_fields_missing` with `error.fields` (GC-ONB-1009), `422 mandatory_tags_missing` (GC-ONB-1010), `403`, `404`.
 
 Repositories still to import are registered by the client with the existing [import endpoint](imports.md#the-import-request) (`metadata.application_id` set to the application), which keeps the repository validation, mandatory repository tags and job history.
 
 ### Start discovery
 
-`POST /api/v1/applications/{id}/onboarding/discovery` · `repos.manage`. Body `{ "import_job_id": "optional" }`: records the import job on the sources without a repository and marks every source `discovery_started`. Scans of linked repositories are started with `POST /api/v1/scans`. Errors: `409 onboarding_incomplete` (PTH-ONB-1009) before Save to inventory, `400` unknown import job.
+`POST /api/v1/applications/{id}/onboarding/discovery` · `repos.manage`. Body `{ "import_job_id": "optional" }`: records the import job on the sources without a repository and marks every source `discovery_started`. Scans of linked repositories are started with `POST /api/v1/scans`. Errors: `409 onboarding_incomplete` (GC-ONB-1009) before Save to inventory, `400` unknown import job.
 
 ### Detect again
 
@@ -396,7 +396,7 @@ Rules only add tags. In a single-value category they never replace an existing t
 
 ### Bulk tagging
 
-Body: `{ "target_type": "application" | "repository", "ids": [… 1-500], "add_tag_ids": […], "remove_tag_ids": […] }` (1-50 tags in total). A tag added to a single-value category replaces the asset's other tag there. Removing the last tag of a category mandatory for repositories is refused for that repository (PTH-ONB-1006). Each asset is authorized and changed separately. Response `200`: `{ "items": [{ "id", "status": "updated" | "unchanged" | "error", "error" }], "updated": n }`; assets that do not exist or are not permitted report `not found or not permitted`.
+Body: `{ "target_type": "application" | "repository", "ids": [… 1-500], "add_tag_ids": […], "remove_tag_ids": […] }` (1-50 tags in total). A tag added to a single-value category replaces the asset's other tag there. Removing the last tag of a category mandatory for repositories is refused for that repository (GC-ONB-1006). Each asset is authorized and changed separately. Response `200`: `{ "items": [{ "id", "status": "updated" | "unchanged" | "error", "error" }], "updated": n }`; assets that do not exist or are not permitted report `not found or not permitted`.
 
 ### Tag history
 
@@ -438,8 +438,8 @@ Use [List repositories](repositories.md#list-repositories) with the `application
 
 ```http
 GET /api/v1/repositories?application_id=0190c0de-4444-7000-8000-000000000001&status=active HTTP/1.1
-Host: pathos.example.com
-Cookie: __Host-pathos_session=<session-cookie>
+Host: governedcode.example.com
+Cookie: __Host-governedcode_session=<session-cookie>
 ```
 
 `GET /api/v1/repositories?owner=none` lists repositories without an application.

@@ -9,7 +9,7 @@
 # Extra settings are passed as NAME=value arguments (ONLY=findings_list,...
 # restricts the endpoints). The bootstrap administrator signs in (same
 # credentials as the smoke test). Turn rate limiting off on the API for the
-# test (PATHOS_RATE_LIMIT_SCALE=0). Results: reports/load/<time>-<scenario>/.
+# test (GOVERNED_CODE_RATE_LIMIT_SCALE=0). Results: reports/load/<time>-<scenario>/.
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 cd "$ROOT"
@@ -18,7 +18,7 @@ scenario="${1:-sweep}"
 shift || true
 env_args=(-e SCENARIO="$scenario")
 for kv in "$@"; do env_args+=(-e "$kv"); done
-url="${PATHOS_URL:-$(grep -E '^PATHOS_PUBLIC_URL=' .env | cut -d= -f2- || true)}"
+url="${GOVERNED_CODE_URL:-$(grep -E '^GOVERNED_CODE_PUBLIC_URL=' .env | cut -d= -f2- || true)}"
 url="${url:-https://localhost}"
 cookie="$(python3 - <<'PY'
 import importlib.util, sys
@@ -29,7 +29,7 @@ ok, why = m.login(c, m.ADMIN, [m.TEMP_PW, m.NEW_PW])
 if not ok:
     sys.exit("login failed: " + why)
 for ck in c.jar:
-    if ck.name.endswith("pathos_session"):
+    if ck.name.endswith("governedcode_session"):
         print(f"{ck.name}={ck.value}")
 PY
 )"
@@ -37,7 +37,7 @@ out="reports/load/$(date -u +%Y%m%dT%H%M%SZ)-$scenario"
 mkdir -p "$out" && chmod 777 "$out"
 set +e
 docker run --rm --network host -v "$ROOT/scripts/load:/scripts:ro" -v "$ROOT/$out:/out" \
-  -e PATHOS_URL="$url" -e PATHOS_COOKIE="$cookie" "${env_args[@]}" \
+  -e GOVERNED_CODE_URL="$url" -e GOVERNED_CODE_COOKIE="$cookie" "${env_args[@]}" \
   "$K6_IMAGE" run --quiet --summary-export /out/summary.json /scripts/k6-scale.js 2>&1 | tee "$out/k6.txt"
 status=${PIPESTATUS[0]}
 set -e

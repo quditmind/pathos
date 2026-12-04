@@ -10,12 +10,12 @@ import (
 
 	"github.com/google/uuid"
 
-	"pathos/internal/audit"
-	"pathos/internal/auth"
-	"pathos/internal/authz"
-	"pathos/internal/dashboard"
-	"pathos/internal/identity"
-	"pathos/internal/search"
+	"governedcode/internal/audit"
+	"governedcode/internal/auth"
+	"governedcode/internal/authz"
+	"governedcode/internal/dashboard"
+	"governedcode/internal/identity"
+	"governedcode/internal/search"
 )
 
 func principalWithRole(t *testing.T, role string) *authz.Principal {

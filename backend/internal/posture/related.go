@@ -5,8 +5,8 @@ import (
 
 	"github.com/google/uuid"
 
-	"pathos/internal/authz"
-	"pathos/internal/platform/httpx"
+	"governedcode/internal/authz"
+	"governedcode/internal/platform/httpx"
 )
 
 // Related findings (cross-tool correlation, never merged):

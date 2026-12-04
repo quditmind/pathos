@@ -14,21 +14,21 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"pathos/internal/audit"
-	"pathos/internal/authz"
-	"pathos/internal/codegraph"
-	"pathos/internal/platform/db"
-	"pathos/internal/platform/httpx"
-	"pathos/internal/platform/logging"
-	"pathos/internal/platform/tenant"
-	"pathos/internal/scanners"
-	"pathos/internal/scans"
+	"governedcode/internal/audit"
+	"governedcode/internal/authz"
+	"governedcode/internal/codegraph"
+	"governedcode/internal/platform/db"
+	"governedcode/internal/platform/httpx"
+	"governedcode/internal/platform/logging"
+	"governedcode/internal/platform/tenant"
+	"governedcode/internal/scanners"
+	"governedcode/internal/scans"
 )
 
 // OnREAResult stores the document of a reverse-engineering execution
 // (scans.Service hook). Errors are recorded on the analysis, never returned.
 func (s *Service) OnREAResult(ctx context.Context, orgID, jobID uuid.UUID, res scans.REAResult) {
-	if res.Scanner == scanners.PathosREVM {
+	if res.Scanner == scanners.GovernedCodeREVM {
 		// Sandbox tier: a dynamic analysis (dynamic.go).
 		s.onDynamicResult(ctx, orgID, jobID, res)
 		return
@@ -694,7 +694,7 @@ func (s *Service) createFinding(w http.ResponseWriter, r *http.Request) {
 	var findingID uuid.UUID
 	err = db.InTx(ctx, s.DB, func(tx pgx.Tx) error {
 		desc := d.Description + "\n\nEvidence (verified):\n" + evidenceText(d.Evidence)
-		f := scanners.Finding{ScannerKey: scanners.PathosREA, Category: "binary", RuleID: d.RuleID, Title: d.Title, Severity: d.Severity,
+		f := scanners.Finding{ScannerKey: scanners.GovernedCodeREA, Category: "binary", RuleID: d.RuleID, Title: d.Title, Severity: d.Severity,
 			Description: text(desc, 8000), FilePath: firstNonEmpty(artifact, sha), Confidence: "medium", CWE: d.CWE}
 		var err error
 		findingID, err = scans.InsertReviewFinding(ctx, tx, p.OrganizationID, repoID, jobID, targetID, f, "rea:"+sha+":"+d.RuleID)

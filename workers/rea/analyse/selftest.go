@@ -15,7 +15,7 @@ import (
 // parser exploit inside one) can see and do. The test expects: only the
 // loopback interface, no DNS, no connection to the API, the egress proxy or
 // the internet, no write to the root filesystem, no capabilities, UID
-// 10002, no PATHOS_ variables and none of the worker's processes.
+// 10002, no GOVERNED_CODE_ variables and none of the worker's processes.
 type selfReport struct {
 	UID         int               `json:"uid"`
 	GID         int               `json:"gid"`

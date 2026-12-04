@@ -6,7 +6,7 @@ import (
 	"regexp"
 	"strings"
 
-	"pathos/internal/platform/logging"
+	"governedcode/internal/platform/logging"
 )
 
 // Qualys reports:

@@ -1,4 +1,4 @@
-module pathos
+module governedcode
 
 go 1.27
 

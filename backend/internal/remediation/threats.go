@@ -10,13 +10,13 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"pathos/internal/audit"
-	"pathos/internal/authz"
-	"pathos/internal/platform/db"
-	"pathos/internal/platform/httpx"
+	"governedcode/internal/audit"
+	"governedcode/internal/authz"
+	"governedcode/internal/platform/db"
+	"governedcode/internal/platform/httpx"
 )
 
-// Remediation ↔ threat link (PATHOS 3.0 M9): an item of kind
+// Remediation ↔ threat link (Governed Code 3.0 M9): an item of kind
 // threat_mitigation may reference the M5 threat it mitigates. The threat
 // must belong to a threat model of the item's application.
 
@@ -34,7 +34,7 @@ type ThreatRef struct {
 // ErrThreatNotLinkable: the threat does not exist, belongs to another
 // application, or the item is not a threat mitigation.
 func ErrThreatNotLinkable(msg string) *httpx.Error {
-	return httpx.E(http.StatusUnprocessableEntity, "threat_not_linkable", msg).WithDiag("PTH-REM-1107")
+	return httpx.E(http.StatusUnprocessableEntity, "threat_not_linkable", msg).WithDiag("GC-REM-1107")
 }
 
 // optionalUUID distinguishes an absent field from an explicit null.

@@ -5,14 +5,14 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 import { zipSync } from "./zip";
 
-// PATHOS 3.0 M5 threat models (flag `threat_models`): the sidebar item behind
+// Governed Code 3.0 M5 threat models (flag `threat_models`): the sidebar item behind
 // the flag; a repository uploaded from test data (tests/fixtures-data/
 // threat-model-repo, a copy of the CodeGraph discovery fixture), its
 // CodeGraph built by the real worker-graph, a threat model generated from
 // it in the web app, every threat with evidence, method, severity,
 // confidence and mitigation, the threat detail, diagram, versions,
 // submission and the approval rule, export, and light and dark screenshots
-// (screenshots/out/threatmodels, copied to ~/.cache/pathos-m5-screens).
+// (screenshots/out/threatmodels, copied to ~/.cache/governedcode-m5-screens).
 
 const FIXTURE = "tests/fixtures-data/threat-model-repo";
 
@@ -203,7 +203,7 @@ test("a threat model generated from the CodeGraph: evidence, review and export",
   await page.getByRole("tab", { name: "Diagram" }).click();
   const canvas = page.getByTestId("graph-canvas");
   await expect(canvas.locator(".react-flow__node").first()).toBeVisible({ timeout: 30_000 });
-  const drawn = await canvas.locator(".pathos-evidence-edge").evaluateAll((els) => els.map((e) => e.getAttribute("data-evidence")));
+  const drawn = await canvas.locator(".governedcode-evidence-edge").evaluateAll((els) => els.map((e) => e.getAttribute("data-evidence")));
   expect(drawn.every((e) => e === "verified" || e === "observed")).toBe(true);
   await page.getByRole("button", { name: "Fit", exact: true }).click();
   await page.waitForTimeout(500);
@@ -225,7 +225,7 @@ test("a threat model generated from the CodeGraph: evidence, review and export",
   await expect(approval).toContainText(/another person|you created or submitted|You wrote or submitted/i);
   const self = await call(request, "POST", `/api/v1/threat-models/${modelId}/approve`, {});
   expect(self.status).toBe(409);
-  expect(self.json.error.error_code).toBe("PTH-TM-1005");
+  expect(self.json.error.error_code).toBe("GC-TM-1005");
   await shot(page, "05-in-review-approval");
 
   // Versions tab.
@@ -233,11 +233,11 @@ test("a threat model generated from the CodeGraph: evidence, review and export",
   await expect(page.getByText(/submitted/i).first()).toBeVisible();
   await shot(page, "06-versions");
 
-  // Export (PATHOS JSON, Threat Dragon) carry the version stamp.
+  // Export (Governed Code JSON, Threat Dragon) carry the version stamp.
   for (const f of ["pathos", "threat_dragon", "pytm", "markdown"]) {
     const r = await request.get(`/api/v1/threat-models/${modelId}/export?format=${f}`);
     expect(r.status(), f).toBe(200);
-    expect(r.headers()["x-pathos-generated-by"], f).toContain("PATHOS");
+    expect(r.headers()["x-governedcode-generated-by"], f).toContain("Governed Code");
   }
 
   // The list.

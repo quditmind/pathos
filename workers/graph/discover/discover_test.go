@@ -41,7 +41,7 @@ func discoverFixture(t *testing.T, dir string, recorded bool) *Output {
 	return res
 }
 
-// checkContract asserts the invariants of pathos.codegraph/v1.
+// checkContract asserts the invariants of governedcode.codegraph/v1.
 func checkContract(t *testing.T, res *Output) {
 	t.Helper()
 	if res.Schema != Schema {

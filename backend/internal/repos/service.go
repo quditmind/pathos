@@ -19,14 +19,14 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"pathos/internal/authz"
-	"pathos/internal/org"
-	"pathos/internal/platform/db"
-	"pathos/internal/platform/httpx"
-	"pathos/internal/platform/tenant"
-	"pathos/internal/scm"
-	"pathos/internal/secrets"
-	"pathos/internal/vault"
+	"governedcode/internal/authz"
+	"governedcode/internal/org"
+	"governedcode/internal/platform/db"
+	"governedcode/internal/platform/httpx"
+	"governedcode/internal/platform/tenant"
+	"governedcode/internal/scm"
+	"governedcode/internal/secrets"
+	"governedcode/internal/vault"
 )
 
 // Service holds dependencies shared by the handlers.

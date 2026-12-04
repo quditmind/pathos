@@ -9,7 +9,7 @@ summary: List, inspect, edit, archive, delete, tag, synchronize and scan registe
 
 # Repositories
 
-A repository is the registered asset in PATHOS. It holds the source location (an SCM connection or an uploaded archive), the asset metadata (ownership, placement, classification, application URLs, public exposure) and its synchronization and scan state.
+A repository is the registered asset in Governed Code. It holds the source location (an SCM connection or an uploaded archive), the asset metadata (ownership, placement, classification, application URLs, public exposure) and its synchronization and scan state.
 
 All endpoints on this page are under `/api/v1` and accept a browser session (mutations also need the `X-CSRF-Token` header) or a REST API token. See [Authentication](index.md#authentication) and [Errors](index.md#errors).
 
@@ -184,8 +184,8 @@ Query parameters (all optional):
 
 ```http
 GET /api/v1/repositories?business_unit_id=0190c0de-1111-7000-8000-000000000101&public_exposure=yes&sort=-created_at&limit=2 HTTP/1.1
-Host: pathos.example.com
-Cookie: __Host-pathos_session=<session-cookie>
+Host: governedcode.example.com
+Cookie: __Host-governedcode_session=<session-cookie>
 ```
 
 Response `200 OK`:
@@ -457,8 +457,8 @@ Required fields on update: the organization's required fields (see [Asset settin
 
 ```http
 PATCH /api/v1/repositories/0190c0de-5555-7000-8000-000000000042 HTTP/1.1
-Host: pathos.example.com
-Cookie: __Host-pathos_session=<session-cookie>
+Host: governedcode.example.com
+Cookie: __Host-governedcode_session=<session-cookie>
 X-CSRF-Token: <csrf-token>
 Content-Type: application/json
 ```
@@ -851,7 +851,7 @@ Response `200 OK`:
 { "enabled": true, "supported": true, "provider": "github", "source_type": "scm" }
 ```
 
-`supported` is `false` for providers whose push diffs PATHOS cannot read (Bitbucket Cloud, Azure DevOps) and for uploaded repositories.
+`supported` is `false` for providers whose push diffs Governed Code cannot read (Bitbucket Cloud, Azure DevOps) and for uploaded repositories.
 
 ### Change push protection settings
 
@@ -942,7 +942,7 @@ Response (`GET` and `PUT`):
 }
 ```
 
-`status` per endpoint: `verified` (answered over HTTPS or HTTP), `unreachable`, `dns_failed`, `blocked` (refused by the egress proxy: add the host to `deploy/egress/allowlist.txt`), `skipped` (not covered by the authorization statement, or a wildcard domain), `error` or `not_checked`. Errors: `400` without declared endpoints or without the authorization statement where it is required; `409` with `PATHOS_OFFLINE=true` (enabling or running) or when verification is not enabled (run). Changes are audited (`endpoint_verification.enable`, `endpoint_verification.update`, `scan.request`).
+`status` per endpoint: `verified` (answered over HTTPS or HTTP), `unreachable`, `dns_failed`, `blocked` (refused by the egress proxy: add the host to `deploy/egress/allowlist.txt`), `skipped` (not covered by the authorization statement, or a wildcard domain), `error` or `not_checked`. Errors: `400` without declared endpoints or without the authorization statement where it is required; `409` with `GOVERNED_CODE_OFFLINE=true` (enabling or running) or when verification is not enabled (run). Changes are audited (`endpoint_verification.enable`, `endpoint_verification.update`, `scan.request`).
 
 ## Public repositories without a token (2.2.2)
 
@@ -955,7 +955,7 @@ Response (`GET` and `PUT`):
 | Authentication | Session with `X-CSRF-Token`, or API token with `api:write` |
 | Permission | `repos.manage` at the placement (business unit, else region of the country, else organization) |
 
-Registers a **public** repository without an SCM connection or token. PATHOS checks the URL anonymously first:
+Registers a **public** repository without an SCM connection or token. Governed Code checks the URL anonymously first:
 
 | Host | Check (no credentials sent) |
 |---|---|
@@ -979,18 +979,18 @@ Response `201` (`200` with `"status": "would_import"` for a dry run):
                   "clone_url": "https://github.com/juice-shop/juice-shop.git", "default_branch": "master", "description": "…" } }
 ```
 
-The repository has `source_type` `git`, `anonymous: true`, `provider` as detected (`github`, `gitlab`, `bitbucket`, `azure_devops` or `git`) and no `scm_connection_id`. Workers clone it **without credentials**, read-only. Pull request checks, fix pull requests, AI fixes, push protection and the source view need an SCM connection and are not available. `POST /api/v1/repositories/{id}/sync` checks again that it is public: a repository that turned private gets `sync_status` `permission_denied` and is not scanned (`PTH-ONB-1102`); the worker reports a refused anonymous clone with the same code.
+The repository has `source_type` `git`, `anonymous: true`, `provider` as detected (`github`, `gitlab`, `bitbucket`, `azure_devops` or `git`) and no `scm_connection_id`. Workers clone it **without credentials**, read-only. Pull request checks, fix pull requests, AI fixes, push protection and the source view need an SCM connection and are not available. `POST /api/v1/repositories/{id}/sync` checks again that it is public: a repository that turned private gets `sync_status` `permission_denied` and is not scanned (`GC-ONB-1102`); the worker reports a refused anonymous clone with the same code.
 
 Errors (`error.error_code`):
 
 | HTTP | `error.code` | `error.error_code` | Meaning |
 |---|---|---|---|
-| 400 | `invalid_repository_url` | `PTH-ONB-1101` | Not an `https://` repository URL, credentials in the URL, query or fragment |
-| 422 | `repository_not_public` | `PTH-ONB-1102` | Private, internal or missing (the providers answer the same to an anonymous caller). Use an SCM connection with a token |
-| 429 | `provider_rate_limited` | `PTH-ONB-1103` | The provider's anonymous rate limit (GitHub: 60 requests per hour per IP); `error.details.retry_after_seconds` when known |
-| 502 | `provider_unreachable` | `PTH-ONB-1104` | The provider API or git server could not be reached |
-| 409 | `already_imported` | `PTH-ONB-1105` | Already imported anonymously; `error.details.repository_id` |
-| 400 | `blocked_address` | `PTH-ONB-1106` | The host is (or resolves to) a loopback, link-local or, without `PATHOS_SCM_ALLOW_PRIVATE`, private address |
+| 400 | `invalid_repository_url` | `GC-ONB-1101` | Not an `https://` repository URL, credentials in the URL, query or fragment |
+| 422 | `repository_not_public` | `GC-ONB-1102` | Private, internal or missing (the providers answer the same to an anonymous caller). Use an SCM connection with a token |
+| 429 | `provider_rate_limited` | `GC-ONB-1103` | The provider's anonymous rate limit (GitHub: 60 requests per hour per IP); `error.details.retry_after_seconds` when known |
+| 502 | `provider_unreachable` | `GC-ONB-1104` | The provider API or git server could not be reached |
+| 409 | `already_imported` | `GC-ONB-1105` | Already imported anonymously; `error.details.repository_id` |
+| 400 | `blocked_address` | `GC-ONB-1106` | The host is (or resolves to) a loopback, link-local or, without `GOVERNED_CODE_SCM_ALLOW_PRIVATE`, private address |
 
 Workers clone through the egress proxy: GitHub, Azure DevOps, GitLab.com and Bitbucket Cloud are in the default allowlist; add any other git host to `deploy/egress/conf.d`. Audit action `repository.import` with `source: anonymous`.
 
@@ -1087,8 +1087,8 @@ Same as [Import repositories synchronously](#import-repositories-synchronously),
 Body: CSV, at most 2 MB, with a header row. Allowed columns (case-insensitive): `repository` (required, the full name), `application`, `business_unit`, `country` (ISO alpha-2 code), `environment`, `criticality`, `tags` (`Category:Tag` pairs separated by `;`), `scan_branch`. Names are resolved case-insensitively.
 
 ```bash
-curl -X POST "https://pathos.example.com/api/v1/repositories/import-csv?scm_connection_id=0190c0de-6666-7000-8000-000000000001&dry_run=true" \
-  -H "Cookie: __Host-pathos_session=<session-cookie>" \
+curl -X POST "https://governedcode.example.com/api/v1/repositories/import-csv?scm_connection_id=0190c0de-6666-7000-8000-000000000001&dry_run=true" \
+  -H "Cookie: __Host-governedcode_session=<session-cookie>" \
   -H "X-CSRF-Token: <csrf-token>" \
   -H "Content-Type: text/csv" \
   --data-binary $'repository,application,business_unit,country,environment,criticality,tags,scan_branch\nexample-org/payments-api,Payments Platform,Payments,DE,production,high,Compliance:PCI,main\n'

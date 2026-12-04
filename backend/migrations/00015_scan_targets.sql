@@ -61,7 +61,7 @@ ALTER TABLE findings ADD CONSTRAINT findings_scan_target_fk FOREIGN KEY (organiz
     REFERENCES scan_targets(organization_id, id);
 CREATE INDEX findings_target_idx ON findings (scan_target_id) WHERE scan_target_id IS NOT NULL;
 
-SELECT pathos_apply_app_grants();
+SELECT governedcode_apply_app_grants();
 
 -- +goose Down
 DROP INDEX IF EXISTS findings_target_idx;

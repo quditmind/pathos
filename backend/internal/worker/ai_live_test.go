@@ -12,8 +12,8 @@ import (
 	"testing"
 	"time"
 
-	"pathos/internal/ai"
-	"pathos/internal/scanners"
+	"governedcode/internal/ai"
+	"governedcode/internal/scanners"
 )
 
 // TestLiveAI runs the AI triage and fix flows end to end against a real
@@ -23,23 +23,23 @@ import (
 // policy, then a fix proposal and its verification (the diff applied with
 // internal/aifix and Opengrep run on the original and the fixed file).
 //
-// It is opt-in and needs Opengrep and the PATHOS rules, so it runs in the
+// It is opt-in and needs Opengrep and the Governed Code rules, so it runs in the
 // worker-sast image: use scripts/test-live-ai.sh (make test-live-ai).
 //
-//	PATHOS_LIVE_AI_URL    base URL, e.g. http://host.docker.internal:11434/v1
-//	PATHOS_LIVE_AI_MODEL  model name, e.g. qwen2.5-coder:3b
-//	PATHOS_LIVE_AI_REQUIRE_VERIFIED=true  fail when the model's fix does not
+//	GOVERNED_CODE_LIVE_AI_URL    base URL, e.g. http://host.docker.internal:11434/v1
+//	GOVERNED_CODE_LIVE_AI_MODEL  model name, e.g. qwen2.5-coder:3b
+//	GOVERNED_CODE_LIVE_AI_REQUIRE_VERIFIED=true  fail when the model's fix does not
 //	                      pass verification (default: report it; a small
 //	                      model may propose a fix the verification rejects,
 //	                      which is the verification doing its job)
 func TestLiveAI(t *testing.T) {
-	base, model := os.Getenv("PATHOS_LIVE_AI_URL"), os.Getenv("PATHOS_LIVE_AI_MODEL")
+	base, model := os.Getenv("GOVERNED_CODE_LIVE_AI_URL"), os.Getenv("GOVERNED_CODE_LIVE_AI_MODEL")
 	if base == "" || model == "" {
-		t.Skip("set PATHOS_LIVE_AI_URL and PATHOS_LIVE_AI_MODEL (scripts/test-live-ai.sh)")
+		t.Skip("set GOVERNED_CODE_LIVE_AI_URL and GOVERNED_CODE_LIVE_AI_MODEL (scripts/test-live-ai.sh)")
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Minute)
 	defer cancel()
-	p, err := ai.New(ai.Config{Kind: ai.SelfHosted, BaseURL: base, APIKey: os.Getenv("PATHOS_LIVE_AI_KEY")})
+	p, err := ai.New(ai.Config{Kind: ai.SelfHosted, BaseURL: base, APIKey: os.Getenv("GOVERNED_CODE_LIVE_AI_KEY")})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -49,7 +49,7 @@ func TestLiveAI(t *testing.T) {
 	}
 	t.Logf("provider check passed in %s", time.Since(start).Round(time.Millisecond))
 
-	rules := filepath.SplitList(os.Getenv("PATHOS_RULES_DIRS"))
+	rules := filepath.SplitList(os.Getenv("GOVERNED_CODE_RULES_DIRS"))
 	a := New(Config{WorkDir: t.TempDir(), CacheDir: t.TempDir(), RulesDirs: rules}, slog.New(slog.NewTextHandler(io.Discard, nil)))
 	tool, ok := a.tools[scanners.Opengrep]
 	if !ok {
@@ -134,7 +134,7 @@ func TestLiveAI(t *testing.T) {
 		t.Fatalf("verification did not run: %+v", rep)
 	}
 	if rep.Status != "passed" {
-		if os.Getenv("PATHOS_LIVE_AI_REQUIRE_VERIFIED") == "true" {
+		if os.Getenv("GOVERNED_CODE_LIVE_AI_REQUIRE_VERIFIED") == "true" {
 			t.Fatalf("the fix was not verified: %s", rep.FailureReason)
 		}
 		t.Logf("NOTE: the model's fix was not verified (%s); the pipeline worked, the proposal did not pass", rep.FailureReason)

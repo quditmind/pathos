@@ -141,7 +141,7 @@ function Detail({ item }: { item: ItemDetail }) {
             </ul>
           ) : (
             <p className="text-[12px] text-muted-foreground">
-              No fix pull request yet. Open one from a finding (dependency upgrade or verified AI fix); when it merges, PATHOS queues a targeted rescan automatically.
+              No fix pull request yet. Open one from a finding (dependency upgrade or verified AI fix); when it merges, Governed Code queues a targeted rescan automatically.
             </p>
           )}
         </Card>
@@ -153,7 +153,7 @@ function Detail({ item }: { item: ItemDetail }) {
 const threatStatusText: Record<string, string> = { open: "Open", mitigated: "Mitigated", accepted: "Accepted", not_applicable: "Not applicable" };
 
 /**
- * The threat a threat-mitigation item addresses (PATHOS 3.0 M9): title,
+ * The threat a threat-mitigation item addresses (Governed Code 3.0 M9): title,
  * severity, status, model and version, a link into the threat model; people
  * with remediation.manage link or unlink a threat of the item's application.
  */

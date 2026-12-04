@@ -10,7 +10,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"pathos/internal/scm"
+	"governedcode/internal/scm"
 )
 
 // SourceUnavailable explains why source code cannot be shown. Code is

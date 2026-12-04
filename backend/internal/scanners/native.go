@@ -7,7 +7,7 @@ import (
 	"regexp"
 	"strings"
 
-	"pathos/internal/platform/logging"
+	"governedcode/internal/platform/logging"
 )
 
 // NativeReport is the JSON report of the scanners built into the worker

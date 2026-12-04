@@ -14,14 +14,14 @@ import (
 func kubeconfigFor(server, ca, user string) string {
 	return `apiVersion: v1
 kind: Config
-current-context: pathos
+current-context: governedcode
 clusters:
 - name: prod
   cluster:
     server: ` + server + `
     certificate-authority-data: ` + base64.StdEncoding.EncodeToString([]byte(ca)) + `
 contexts:
-- name: pathos
+- name: governedcode
   context: {cluster: prod, user: reader}
 users:
 - name: reader
@@ -70,7 +70,7 @@ func TestKubeconfigRefusals(t *testing.T) {
 		"insecure": {strings.Replace(kubeconfigFor("https://k8s.example.com", ca, "    token: x\n"), "    certificate-authority-data:",
 			"    insecure-skip-tls-verify: true\n    x-ca:", 1), "insecure-skip-tls-verify"},
 		"bad CA":          {kubeconfigFor("https://k8s.example.com", "not a certificate", "    token: x\n"), "PEM"},
-		"unknown context": {strings.Replace(kubeconfigFor("https://k8s.example.com", ca, "    token: x\n"), "current-context: pathos", "current-context: other", 1), "not found"},
+		"unknown context": {strings.Replace(kubeconfigFor("https://k8s.example.com", ca, "    token: x\n"), "current-context: governedcode", "current-context: other", 1), "not found"},
 		"not yaml":        {"{{{", "kubeconfig"},
 	} {
 		if _, err := ParseKubeconfig([]byte(c.cfg), ""); err == nil || !strings.Contains(err.Error(), c.want) {

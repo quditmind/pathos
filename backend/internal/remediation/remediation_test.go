@@ -5,7 +5,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"pathos/internal/aifix"
+	"governedcode/internal/aifix"
 )
 
 func TestTransitions(t *testing.T) {

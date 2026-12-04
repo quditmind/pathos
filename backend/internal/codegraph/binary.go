@@ -14,10 +14,10 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"pathos/internal/authz"
+	"governedcode/internal/authz"
 )
 
-// Binary graphs (PATHOS 3.0 M10): the facts of a reverse-engineering
+// Binary graphs (Governed Code 3.0 M10): the facts of a reverse-engineering
 // analysis (package rea) stored in the same store as source graphs, as a
 // snapshot of kind "binary" (trigger "rea"). They are read only through the
 // rea package's API, never through the CodeGraph views of an application,

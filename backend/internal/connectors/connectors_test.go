@@ -16,15 +16,15 @@ import (
 
 	"github.com/google/uuid"
 
-	"pathos/internal/ai"
-	"pathos/internal/authz"
-	"pathos/internal/platform/crypto"
-	"pathos/internal/platform/diag"
-	"pathos/internal/runtimectx"
-	"pathos/internal/scm"
-	"pathos/internal/secrets"
-	"pathos/internal/tickets"
-	"pathos/internal/vault"
+	"governedcode/internal/ai"
+	"governedcode/internal/authz"
+	"governedcode/internal/platform/crypto"
+	"governedcode/internal/platform/diag"
+	"governedcode/internal/runtimectx"
+	"governedcode/internal/scm"
+	"governedcode/internal/secrets"
+	"governedcode/internal/tickets"
+	"governedcode/internal/vault"
 )
 
 func TestKindsCatalogue(t *testing.T) {
@@ -116,35 +116,35 @@ func TestClassify(t *testing.T) {
 		err  error
 		want string
 	}{
-		{scm.ErrAuth, "PTH-CONN-1007"},
-		{fmt.Errorf("x: %w", scm.ErrForbidden), "PTH-CONN-1009"},
-		{scm.ErrRateLimited, "PTH-CONN-1010"},
-		{scm.ErrNotFound, "PTH-CONN-1011"},
-		{scm.ErrBlockedAddress, "PTH-CONN-1003"},
-		{scm.ErrTokenExpired, "PTH-CONN-1008"},
-		{scm.ErrPlainHTTP, "PTH-CONN-1019"},
-		{fmt.Errorf("tls: %w", x509.UnknownAuthorityError{}), "PTH-CONN-1004"},
-		{fmt.Errorf("tls: %w", x509.HostnameError{Host: "x"}), "PTH-CONN-1005"},
-		{fmt.Errorf("decrypt: %w", crypto.ErrDecrypt), "PTH-CONN-1016"},
-		{&net.DNSError{Err: "no such host", Name: "x"}, "PTH-CONN-1001"},
-		{&net.OpError{Op: "dial", Err: errors.New("connection refused")}, "PTH-CONN-1001"},
-		{timeoutErr{}, "PTH-CONN-1002"},
-		{context.DeadlineExceeded, "PTH-CONN-1002"},
-		{errors.New("proxyconnect tcp: dial tcp: connection refused"), "PTH-CONN-1006"},
-		{&tickets.HTTPError{Status: 401}, "PTH-CONN-1007"},
-		{&tickets.HTTPError{Status: 200, Unreadable: true}, "PTH-CONN-1013"},
-		{&tickets.HTTPError{Status: 503}, "PTH-CONN-1012"},
-		{&runtimectx.APIError{Status: 403}, "PTH-CONN-1009"},
-		{&runtimectx.RegistryError{Status: 429}, "PTH-CONN-1010"},
-		{ai.ErrAuth, "PTH-CONN-1007"},
-		{&ai.ProviderStatusError{Status: 404, Kind: "self_hosted"}, "PTH-CONN-1011"},
-		{errors.New("something else"), "PTH-CONN-1012"},
+		{scm.ErrAuth, "GC-CONN-1007"},
+		{fmt.Errorf("x: %w", scm.ErrForbidden), "GC-CONN-1009"},
+		{scm.ErrRateLimited, "GC-CONN-1010"},
+		{scm.ErrNotFound, "GC-CONN-1011"},
+		{scm.ErrBlockedAddress, "GC-CONN-1003"},
+		{scm.ErrTokenExpired, "GC-CONN-1008"},
+		{scm.ErrPlainHTTP, "GC-CONN-1019"},
+		{fmt.Errorf("tls: %w", x509.UnknownAuthorityError{}), "GC-CONN-1004"},
+		{fmt.Errorf("tls: %w", x509.HostnameError{Host: "x"}), "GC-CONN-1005"},
+		{fmt.Errorf("decrypt: %w", crypto.ErrDecrypt), "GC-CONN-1016"},
+		{&net.DNSError{Err: "no such host", Name: "x"}, "GC-CONN-1001"},
+		{&net.OpError{Op: "dial", Err: errors.New("connection refused")}, "GC-CONN-1001"},
+		{timeoutErr{}, "GC-CONN-1002"},
+		{context.DeadlineExceeded, "GC-CONN-1002"},
+		{errors.New("proxyconnect tcp: dial tcp: connection refused"), "GC-CONN-1006"},
+		{&tickets.HTTPError{Status: 401}, "GC-CONN-1007"},
+		{&tickets.HTTPError{Status: 200, Unreadable: true}, "GC-CONN-1013"},
+		{&tickets.HTTPError{Status: 503}, "GC-CONN-1012"},
+		{&runtimectx.APIError{Status: 403}, "GC-CONN-1009"},
+		{&runtimectx.RegistryError{Status: 429}, "GC-CONN-1010"},
+		{ai.ErrAuth, "GC-CONN-1007"},
+		{&ai.ProviderStatusError{Status: 404, Kind: "self_hosted"}, "GC-CONN-1011"},
+		{errors.New("something else"), "GC-CONN-1012"},
 		// Unresolved vault: references (Vault/OpenBao) keep their own codes.
-		{fmt.Errorf("token: %w", vault.ErrSecretNotFound), "PTH-CONN-1606"},
-		{vault.ErrRefOutsidePrefix, "PTH-CONN-1607"},
-		{fmt.Errorf("resolve: %w", vault.ErrNotConfigured), "PTH-CONN-1608"},
-		{fmt.Errorf("resolve: %w", secrets.ErrRefUnavailable), "PTH-CONN-1608"},
-		{vault.ErrSealed, "PTH-CONN-1604"},
+		{fmt.Errorf("token: %w", vault.ErrSecretNotFound), "GC-CONN-1606"},
+		{vault.ErrRefOutsidePrefix, "GC-CONN-1607"},
+		{fmt.Errorf("resolve: %w", vault.ErrNotConfigured), "GC-CONN-1608"},
+		{fmt.Errorf("resolve: %w", secrets.ErrRefUnavailable), "GC-CONN-1608"},
+		{vault.ErrSealed, "GC-CONN-1604"},
 	}
 	for _, c := range cases {
 		if got := Classify(c.err); got != c.want {
@@ -179,27 +179,27 @@ func TestRedact(t *testing.T) {
 }
 
 func TestNormalizeAndSummarize(t *testing.T) {
-	r := normalize(Result{Status: "weird", ErrorCode: "PTH-NOPE-0000"})
+	r := normalize(Result{Status: "weird", ErrorCode: "GC-NOPE-0000"})
 	if r.Status != StatusUnknown || r.ErrorCode != "" || r.Steps == nil || r.Observed == nil {
 		t.Errorf("normalize: %+v", r)
 	}
-	if r := normalize(Result{Status: StatusFailing}); r.ErrorCode != "PTH-CONN-1012" {
+	if r := normalize(Result{Status: StatusFailing}); r.ErrorCode != "GC-CONN-1012" {
 		t.Errorf("failing without code: %+v", r)
 	}
 	// Never healthy with a failing step.
 	if r := normalize(Result{Status: StatusHealthy, Steps: []Step{{Check: "x", Status: StepFail}}}); r.Status != StatusFailing {
 		t.Errorf("healthy with a failed step: %+v", r)
 	}
-	s := summarize([]Step{{Check: "a", Status: StepPass}, {Check: "b", Status: StepWarn, ErrorCode: "PTH-CONN-1021", Detail: "soon"}}, "", nil)
-	if s.Status != StatusDegraded || s.ErrorCode != "PTH-CONN-1021" {
+	s := summarize([]Step{{Check: "a", Status: StepPass}, {Check: "b", Status: StepWarn, ErrorCode: "GC-CONN-1021", Detail: "soon"}}, "", nil)
+	if s.Status != StatusDegraded || s.ErrorCode != "GC-CONN-1021" {
 		t.Errorf("warn: %+v", s)
 	}
-	s = summarize([]Step{{Check: "b", Status: StepWarn, ErrorCode: "PTH-CONN-1112"}}, "", nil)
+	s = summarize([]Step{{Check: "b", Status: StepWarn, ErrorCode: "GC-CONN-1112"}}, "", nil)
 	if s.Status != StatusHealthy {
 		t.Errorf("info-only warning degraded the connector: %+v", s)
 	}
-	s = summarize([]Step{{Check: "a", Status: StepFail, ErrorCode: "PTH-CONN-1007", Detail: "no"}, {Check: "b", Status: StepFail, ErrorCode: "PTH-CONN-1009"}}, "", nil)
-	if s.Status != StatusFailing || s.ErrorCode != "PTH-CONN-1007" {
+	s = summarize([]Step{{Check: "a", Status: StepFail, ErrorCode: "GC-CONN-1007", Detail: "no"}, {Check: "b", Status: StepFail, ErrorCode: "GC-CONN-1009"}}, "", nil)
+	if s.Status != StatusFailing || s.ErrorCode != "GC-CONN-1007" {
 		t.Errorf("fail: %+v", s)
 	}
 }
@@ -225,7 +225,7 @@ func TestEffectiveStatus(t *testing.T) {
 	}
 	env.Offline = true
 	gh := Connector{Kind: "github", Enabled: true, Meta: map[string]string{"host": "https://api.github.com"}}
-	if got, code := EffectiveStatus(gh, env); got != StatusDisabled || code != "PTH-CONN-1015" {
+	if got, code := EffectiveStatus(gh, env); got != StatusDisabled || code != "GC-CONN-1015" {
 		t.Errorf("offline github.com: %s %s", got, code)
 	}
 	ghes := Connector{Kind: "github_enterprise", Enabled: true, Meta: map[string]string{"host": "https://ghe.internal"}}
@@ -318,57 +318,57 @@ func TestCheckers(t *testing.T) {
 		stepCode string
 	}{
 		{"github ok", &Env{SCM: fakeSCM{res: SCMCheck{Account: "octo"}}}, target("github", nil), StatusHealthy, "", ""},
-		{"github 401", &Env{SCM: fakeSCM{err: fmt.Errorf("w: %w", scm.ErrAuth)}}, target("github", nil), StatusFailing, "PTH-CONN-1007", ""},
-		{"token expiring", &Env{SCM: fakeSCM{res: SCMCheck{Account: "octo", TokenExpiresAt: &soon}}}, target("gitlab", nil), StatusDegraded, "PTH-CONN-1021", ""},
-		{"token expired", &Env{SCM: fakeSCM{res: SCMCheck{Account: "octo", TokenExpiresAt: &past}}}, target("bitbucket", nil), StatusFailing, "PTH-CONN-1008", ""},
-		{"gitlab legacy token", &Env{SCM: fakeSCM{res: SCMCheck{Account: "a", GitLabWebhookAuth: "token"}}}, target("gitlab", nil), StatusHealthy, "", "PTH-CONN-1112"},
+		{"github 401", &Env{SCM: fakeSCM{err: fmt.Errorf("w: %w", scm.ErrAuth)}}, target("github", nil), StatusFailing, "GC-CONN-1007", ""},
+		{"token expiring", &Env{SCM: fakeSCM{res: SCMCheck{Account: "octo", TokenExpiresAt: &soon}}}, target("gitlab", nil), StatusDegraded, "GC-CONN-1021", ""},
+		{"token expired", &Env{SCM: fakeSCM{res: SCMCheck{Account: "octo", TokenExpiresAt: &past}}}, target("bitbucket", nil), StatusFailing, "GC-CONN-1008", ""},
+		{"gitlab legacy token", &Env{SCM: fakeSCM{res: SCMCheck{Account: "a", GitLabWebhookAuth: "token"}}}, target("gitlab", nil), StatusHealthy, "", "GC-CONN-1112"},
 		{"no scm service", &Env{}, target("azure_devops", nil), StatusUnknown, "", ""},
 
 		{"jira ok", &Env{Tickets: fakeTickets{who: "bot"}}, target("jira", nil), StatusHealthy, "", ""},
 		{"jira scoped hint", &Env{Tickets: fakeTickets{err: &tickets.HTTPError{Status: 401, Msg: "authentication failed"}}},
-			target("jira", map[string]string{"host": "https://acme.atlassian.net", "token_type": "unscoped (site URL)"}), StatusFailing, "PTH-CONN-1007", "PTH-CONN-1203"},
-		{"jira cloud id", &Env{Tickets: fakeTickets{err: tickets.ErrCloudID}}, target("jira", nil), StatusFailing, "PTH-CONN-1205", ""},
-		{"servicenow 403", &Env{Tickets: fakeTickets{err: &tickets.HTTPError{Status: 403}}}, target("servicenow", nil), StatusFailing, "PTH-CONN-1210", ""},
-		{"servicenow 429", &Env{Tickets: fakeTickets{err: &tickets.HTTPError{Status: 429}}}, target("servicenow", nil), StatusFailing, "PTH-CONN-1211", ""},
+			target("jira", map[string]string{"host": "https://acme.atlassian.net", "token_type": "unscoped (site URL)"}), StatusFailing, "GC-CONN-1007", "GC-CONN-1203"},
+		{"jira cloud id", &Env{Tickets: fakeTickets{err: tickets.ErrCloudID}}, target("jira", nil), StatusFailing, "GC-CONN-1205", ""},
+		{"servicenow 403", &Env{Tickets: fakeTickets{err: &tickets.HTTPError{Status: 403}}}, target("servicenow", nil), StatusFailing, "GC-CONN-1210", ""},
+		{"servicenow 429", &Env{Tickets: fakeTickets{err: &tickets.HTTPError{Status: 429}}}, target("servicenow", nil), StatusFailing, "GC-CONN-1211", ""},
 		// A private CA the connection does not trust yet (2.2.2 CA bundles): the fix is the connection's own bundle.
 		{"jira untrusted CA", &Env{Tickets: fakeTickets{err: fmt.Errorf("jira unreachable: %w", scm.WithCAHint(&url.Error{Op: "Get", URL: "https://jira.internal", Err: x509.UnknownAuthorityError{}}))}},
-			target("jira", nil), StatusFailing, "PTH-CONN-1702", ""},
+			target("jira", nil), StatusFailing, "GC-CONN-1702", ""},
 
 		{"webhook never delivered", &Env{Notify: fakeNotify{wh: WebhookCheck{Format: "json"}}}, target("webhook", nil), StatusUnknown, "", ""},
 		{"webhook ok", &Env{Notify: fakeNotify{wh: WebhookCheck{Format: "json", LastStatus: "succeeded", LastAt: &now}}}, target("webhook", nil), StatusHealthy, "", ""},
-		{"webhook flaky", &Env{Notify: fakeNotify{wh: WebhookCheck{Format: "json", LastStatus: "succeeded", Failed24h: 2}}}, target("webhook", nil), StatusDegraded, "PTH-SYNC-1005", ""},
-		{"slack removed", &Env{Notify: fakeNotify{wh: WebhookCheck{Format: "slack", LastStatus: "failed", LastResponse: 404}}}, target("slack", nil), StatusFailing, "PTH-CONN-1301", ""},
-		{"receiver 4xx", &Env{Notify: fakeNotify{wh: WebhookCheck{Format: "json", LastStatus: "failed", LastResponse: 400}}}, target("webhook", nil), StatusFailing, "PTH-CONN-1330", ""},
-		{"receiver down", &Env{Notify: fakeNotify{wh: WebhookCheck{Format: "json", LastStatus: "failed", LastResponse: 503}}}, target("webhook", nil), StatusFailing, "PTH-SYNC-1005", ""},
-		{"teams retired", &Env{Notify: fakeNotify{wh: WebhookCheck{Format: "teams"}}}, target("teams", map[string]string{"host": "https://acme.webhook.office.com"}), StatusFailing, "PTH-CONN-1310", ""},
-		{"teams auth needed", &Env{Notify: fakeNotify{wh: WebhookCheck{Format: "teams", LastStatus: "failed", LastResponse: 401}}}, target("teams", map[string]string{"host": "https://x.logic.azure.com"}), StatusFailing, "PTH-CONN-1311", ""},
+		{"webhook flaky", &Env{Notify: fakeNotify{wh: WebhookCheck{Format: "json", LastStatus: "succeeded", Failed24h: 2}}}, target("webhook", nil), StatusDegraded, "GC-SYNC-1005", ""},
+		{"slack removed", &Env{Notify: fakeNotify{wh: WebhookCheck{Format: "slack", LastStatus: "failed", LastResponse: 404}}}, target("slack", nil), StatusFailing, "GC-CONN-1301", ""},
+		{"receiver 4xx", &Env{Notify: fakeNotify{wh: WebhookCheck{Format: "json", LastStatus: "failed", LastResponse: 400}}}, target("webhook", nil), StatusFailing, "GC-CONN-1330", ""},
+		{"receiver down", &Env{Notify: fakeNotify{wh: WebhookCheck{Format: "json", LastStatus: "failed", LastResponse: 503}}}, target("webhook", nil), StatusFailing, "GC-SYNC-1005", ""},
+		{"teams retired", &Env{Notify: fakeNotify{wh: WebhookCheck{Format: "teams"}}}, target("teams", map[string]string{"host": "https://acme.webhook.office.com"}), StatusFailing, "GC-CONN-1310", ""},
+		{"teams auth needed", &Env{Notify: fakeNotify{wh: WebhookCheck{Format: "teams", LastStatus: "failed", LastResponse: 401}}}, target("teams", map[string]string{"host": "https://x.logic.azure.com"}), StatusFailing, "GC-CONN-1311", ""},
 		{"teams token fails", &Env{Notify: fakeNotify{wh: WebhookCheck{Format: "teams", TriggerAuth: true, TriggerAuthError: errors.New("AADSTS7000215")}}},
-			target("teams", map[string]string{"host": "https://x.logic.azure.com"}), StatusFailing, "PTH-CONN-1313", ""},
+			target("teams", map[string]string{"host": "https://x.logic.azure.com"}), StatusFailing, "GC-CONN-1313", ""},
 		{"teams token ok, nothing sent", &Env{Notify: fakeNotify{wh: WebhookCheck{Format: "teams", TriggerAuth: true}}},
 			target("teams", map[string]string{"host": "https://x.logic.azure.com"}), StatusUnknown, "", ""},
 
 		{"smtp off", &Env{Notify: fakeNotify{smtp: SMTPProbe{}}}, target("smtp", nil), StatusDisabled, "", ""},
 		{"smtp ok", &Env{Notify: fakeNotify{smtp: SMTPProbe{Configured: true, Enabled: true, TLS: "starttls", Auth: true}}}, target("smtp", nil), StatusHealthy, "", ""},
-		{"smtp no starttls", &Env{Notify: fakeNotify{smtp: SMTPProbe{Configured: true, Enabled: true}, smtpErr: ErrSMTPNoSTARTTLS}}, target("smtp", nil), StatusFailing, "PTH-CONN-1320", ""},
-		{"smtp auth", &Env{Notify: fakeNotify{smtp: SMTPProbe{Configured: true, Enabled: true}, smtpErr: ErrSMTPAuth}}, target("smtp", nil), StatusFailing, "PTH-CONN-1321", ""},
+		{"smtp no starttls", &Env{Notify: fakeNotify{smtp: SMTPProbe{Configured: true, Enabled: true}, smtpErr: ErrSMTPNoSTARTTLS}}, target("smtp", nil), StatusFailing, "GC-CONN-1320", ""},
+		{"smtp auth", &Env{Notify: fakeNotify{smtp: SMTPProbe{Configured: true, Enabled: true}, smtpErr: ErrSMTPAuth}}, target("smtp", nil), StatusFailing, "GC-CONN-1321", ""},
 
 		{"cluster ok", &Env{Runtime: fakeRuntime{c: ClusterCheck{ServerVersion: "v1.36.2", Readable: []string{"Pod"}}}}, target("kubernetes", nil), StatusHealthy, "", ""},
-		{"cluster partial", &Env{Runtime: fakeRuntime{c: ClusterCheck{ServerVersion: "v1.36.2", Readable: []string{"Pod"}, Denied: []string{"Ingress"}}}}, target("kubernetes", nil), StatusDegraded, "PTH-CONN-1512", ""},
-		{"cluster old", &Env{Runtime: fakeRuntime{c: ClusterCheck{ServerVersion: "v1.30.1", Readable: []string{"Pod"}}}}, target("kubernetes", nil), StatusDegraded, "PTH-CONN-1513", ""},
-		{"cluster 401", &Env{Runtime: fakeRuntime{cErr: &runtimectx.APIError{Status: 401}}}, target("kubernetes", nil), StatusFailing, "PTH-CONN-1007", ""},
+		{"cluster partial", &Env{Runtime: fakeRuntime{c: ClusterCheck{ServerVersion: "v1.36.2", Readable: []string{"Pod"}, Denied: []string{"Ingress"}}}}, target("kubernetes", nil), StatusDegraded, "GC-CONN-1512", ""},
+		{"cluster old", &Env{Runtime: fakeRuntime{c: ClusterCheck{ServerVersion: "v1.30.1", Readable: []string{"Pod"}}}}, target("kubernetes", nil), StatusDegraded, "GC-CONN-1513", ""},
+		{"cluster 401", &Env{Runtime: fakeRuntime{cErr: &runtimectx.APIError{Status: 401}}}, target("kubernetes", nil), StatusFailing, "GC-CONN-1007", ""},
 		{"registry ok", &Env{Runtime: fakeRuntime{r: RegistryCheck{Repository: "library/alpine", Tags: 1}}}, target("container_registry", nil), StatusHealthy, "", ""},
 		{"registry untrusted CA", &Env{Runtime: fakeRuntime{rErr: &url.Error{Op: "Get", URL: "https://registry.internal/v2/", Err: x509.UnknownAuthorityError{}}}},
-			target("container_registry", nil), StatusFailing, "PTH-CONN-1702", ""},
-		{"docker hub limit", &Env{Runtime: fakeRuntime{rErr: &runtimectx.RegistryError{Status: 429}}}, target("container_registry", map[string]string{"host": "https://registry-1.docker.io"}), StatusFailing, "PTH-CONN-1502", ""},
+			target("container_registry", nil), StatusFailing, "GC-CONN-1702", ""},
+		{"docker hub limit", &Env{Runtime: fakeRuntime{rErr: &runtimectx.RegistryError{Status: 429}}}, target("container_registry", map[string]string{"host": "https://registry-1.docker.io"}), StatusFailing, "GC-CONN-1502", ""},
 
 		{"ai ok", &Env{AI: fakeAI{n: 3}}, target("ai_provider", nil), StatusHealthy, "", ""},
-		{"ai no models", &Env{AI: fakeAI{n: 0}}, target("ai_provider", nil), StatusDegraded, "PTH-CONN-1022", ""},
-		{"ai key", &Env{AI: fakeAI{err: ai.ErrAuth}}, target("ai_provider", nil), StatusFailing, "PTH-CONN-1007", ""},
+		{"ai no models", &Env{AI: fakeAI{n: 0}}, target("ai_provider", nil), StatusDegraded, "GC-CONN-1022", ""},
+		{"ai key", &Env{AI: fakeAI{err: ai.ErrAuth}}, target("ai_provider", nil), StatusFailing, "GC-CONN-1007", ""},
 
 		{"object store off", &Env{}, target("object_storage", nil), StatusDisabled, "", ""},
 		{"object store ok", &Env{ObjectStore: fakeStore{}}, target("object_storage", nil), StatusHealthy, "", ""},
-		{"object store denied", &Env{ObjectStore: fakeStore{err: errors.Join(ErrObjectStoreDenied, errors.New("403"))}}, target("object_storage", nil), StatusFailing, "PTH-CONN-1431", ""},
-		{"object store missing bucket", &Env{ObjectStore: fakeStore{err: ErrBucketNotFound}}, target("object_storage", nil), StatusFailing, "PTH-CONN-1430", ""},
+		{"object store denied", &Env{ObjectStore: fakeStore{err: errors.Join(ErrObjectStoreDenied, errors.New("403"))}}, target("object_storage", nil), StatusFailing, "GC-CONN-1431", ""},
+		{"object store missing bucket", &Env{ObjectStore: fakeStore{err: ErrBucketNotFound}}, target("object_storage", nil), StatusFailing, "GC-CONN-1430", ""},
 
 		{"egress off", &Env{}, target("egress_proxy", nil), StatusDisabled, "", ""},
 	}
@@ -414,7 +414,7 @@ func TestEgressCheck(t *testing.T) {
 	addr := ln.Addr().String()
 	ln.Close()
 	r = check(t, &Env{EgressProxy: "http://" + addr}, target("egress_proxy", nil))
-	if r.Status != StatusFailing || r.ErrorCode != "PTH-CONN-1531" {
+	if r.Status != StatusFailing || r.ErrorCode != "GC-CONN-1531" {
 		t.Errorf("egress down: %+v", r)
 	}
 }
@@ -427,7 +427,7 @@ func TestDisabledAndOfflineSkipTheCheck(t *testing.T) {
 	if r := runChecker(context.Background(), &Env{}, Connector{Kind: "zz_probe", Enabled: false}); r.Status != StatusDisabled || called {
 		t.Errorf("disabled: %+v called=%v", r, called)
 	}
-	if r := runChecker(context.Background(), &Env{Offline: true}, Connector{Kind: "zz_probe", Enabled: true}); r.Status != StatusDisabled || r.ErrorCode != "PTH-CONN-1015" || called {
+	if r := runChecker(context.Background(), &Env{Offline: true}, Connector{Kind: "zz_probe", Enabled: true}); r.Status != StatusDisabled || r.ErrorCode != "GC-CONN-1015" || called {
 		t.Errorf("offline: %+v called=%v", r, called)
 	}
 	if r := runChecker(context.Background(), &Env{}, Connector{Kind: "zz_probe", Enabled: true}); r.Status != StatusHealthy || !called {

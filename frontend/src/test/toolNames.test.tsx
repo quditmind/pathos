@@ -12,22 +12,22 @@
  * page text, titles or accessible labels. A positive control renders the
  * Scan profiles page, where the names must appear.
  *
- * PATHOS 3.0 M2/M3 pages are covered too: the Connectors hub (with the real
+ * Governed Code 3.0 M2/M3 pages are covered too: the Connectors hub (with the real
  * connector kinds catalogue, frontend/src/test/fixtures/connectorKinds.json,
  * kept current by a Go test in backend/internal/connectors), the application
  * profile hub tabs, the lifecycle overview and the onboarding flow; and the
- * PATHOS 3.0 M4 CodeGraph (the hub tab, the graph, its list view and the node
+ * Governed Code 3.0 M4 CodeGraph (the hub tab, the graph, its list view and the node
  * inspector), whose discovery engines report versions, errors and evidence;
- * and the PATHOS 3.0 M5 threat models (the list, the hub tab, the model's
+ * and the Governed Code 3.0 M5 threat models (the list, the hub tab, the model's
  * threats, threat detail, diagram and versions), whose evidence copies
- * CodeGraph evidence and attack-path findings; and the PATHOS 3.0 M8
+ * CodeGraph evidence and attack-path findings; and the Governed Code 3.0 M8
  * remediation workspace (the list, the item with its guidance and fix
  * verifications, gates and decisions, exceptions, and the hub tab), whose
- * verifications re-run the findings' own engines; and the PATHOS 3.0 M7 AI
+ * verifications re-run the findings' own engines; and the Governed Code 3.0 M7 AI
  * security intelligence (the AI evidence log, the AI evidence panel with
  * its prompt, response and replay comparison, and the cross-phase
  * correlation), whose prompts carry the finding's engine and whose model
- * answers may repeat it; and the PATHOS 3.0 M9 continuous monitoring page (the feed, the drift timeline and drift
+ * answers may repeat it; and the Governed Code 3.0 M9 continuous monitoring page (the feed, the drift timeline and drift
  * detail), the hub's Monitoring card and the remediation item's threat
  * link, whose event texts and drift evidence quote engine output; and the
  * lifecycle evidence sections of the compliance report and the technical
@@ -285,9 +285,9 @@ describe("rule 3: tool names only on the configuration pages", () => {
   });
 });
 
-// --- PATHOS 3.0 M2/M3 pages (example fixture data, test only) --------------------
+// --- Governed Code 3.0 M2/M3 pages (example fixture data, test only) --------------------
 
-const flagsOn = () => ({ product: "PATHOS", vendor: "Quditmind", version: "dev", feature_flags: { connectors: true, onboarding: true, lifecycle_overview: true } });
+const flagsOn = () => ({ product: "Governed Code", vendor: "Quditmind", version: "dev", feature_flags: { connectors: true, onboarding: true, lifecycle_overview: true } });
 
 type KindRow = { kind: string; category: string; label: string };
 const kindRows = (connectorKinds as { items: KindRow[] }).items;
@@ -296,7 +296,7 @@ const feedNames = ["EPSS (FIRST)", "CISA KEV", "OSV.dev records", "End-of-life d
 const connectorRows = [
   ...kindRows.map((k, i) => ({
     id: `c${i}`, kind: k.kind, category: k.category, name: k.label, status: i % 3 === 0 ? "failing" : "healthy",
-    last_check_at: "2026-11-01T10:00:00Z", last_error_code: i % 3 === 0 ? "PTH-CONN-1004" : "", last_sync_at: null, source: { table: "x", id: `s${i}` },
+    last_check_at: "2026-11-01T10:00:00Z", last_error_code: i % 3 === 0 ? "GC-CONN-1004" : "", last_sync_at: null, source: { table: "x", id: `s${i}` },
   })),
   ...feedNames.map((n, i) => ({ id: `feed${i}`, kind: "vulnerability_feed", category: "security", name: n, status: "healthy", last_check_at: "2026-11-01T10:00:00Z", last_error_code: "", last_sync_at: null, source: { table: "intel_feeds", id: n } })),
 ];
@@ -346,7 +346,7 @@ const m3Routes = {
   "GET /api/v1/onboarding": () => ({ items: [] }),
 };
 
-describe("rule 3 on the PATHOS 3.0 M2/M3 pages", () => {
+describe("rule 3 on the Governed Code 3.0 M2/M3 pages", () => {
   it("Connectors hub with the whole kinds catalogue and a connector's details", async () => {
     mockApi(m3Routes);
     renderApp(<ConnectorsPage />, { path: `/connectors?connector=c${jiraIndex}`, permissions: ["settings.manage", "scm.manage", "integrations.manage", "runtime.manage", "ai.manage"] });
@@ -412,7 +412,7 @@ describe("scan profile kinds", () => {
   });
 });
 
-// --- PATHOS 3.0 M4: CodeGraph (example fixture data, test only) -------------------
+// --- Governed Code 3.0 M4: CodeGraph (example fixture data, test only) -------------------
 
 const CG = "/api/v1/codegraph/applications/a1";
 const cgSnap = (id: string, status: string, created_at: string) => ({
@@ -420,7 +420,7 @@ const cgSnap = (id: string, status: string, created_at: string) => ({
   trigger: "scan", status, node_count: 4, edge_count: 3, created_at, finished_at: created_at, storage: "rows",
   engines: Object.fromEntries(ENGINE_KEYS.slice(0, 6).map((k) => [k, "1.0.0"])),
   stats: { engines_failed: ENGINE_KEYS.slice(0, 3) },
-  error_code: status === "failed" ? "PTH-DISC-1002" : "",
+  error_code: status === "failed" ? "GC-DISC-1002" : "",
   error: status === "failed" ? `discovery failed: ${NOISY}` : "",
 });
 const cgGraph = {
@@ -432,7 +432,7 @@ const cgGraph = {
     { id: "n-lib", key: "component:pkg:golang/example.com/lib", type: "component", label: "example.com/lib", layer: "dependency", attrs: { purl: "pkg:golang/example.com/lib@1.2.0", source: "syft" } },
   ],
   edges: [
-    { id: "e1", source: "n-route", target: "n-fn", type: "calls", evidence: "verified", count: 1, evidence_refs: [{ kind: "scan", ref: "opengrep:pathos.graph.route.chi", detail: "route rule matched by Opengrep" }] },
+    { id: "e1", source: "n-route", target: "n-fn", type: "calls", evidence: "verified", count: 1, evidence_refs: [{ kind: "scan", ref: "opengrep:governedcode.graph.route.chi", detail: "route rule matched by Opengrep" }] },
     { id: "e2", source: "n-fn", target: "n-db", type: "writes", evidence: "verified", count: 1, evidence_refs: [{ kind: "file_line", ref: "api/pay.go:41", detail: `db.Exec (found by ${third[0]!.name})` }] },
     { id: "e:agg", source: "n-fn", target: "n-lib", type: "depends_on", evidence: "verified", count: 3, evidence_refs: [{ kind: "sbom", ref: "pkg:golang/example.com/lib@1.2.0", detail: "listed by syft and trivy-fs" }] },
   ],
@@ -454,16 +454,16 @@ const cgRoutes = {
     findings: [{ id: "f1", title: "Example SQL injection (test fixture)", severity: "high", status: "open", rule_id: "trivy-config-example", file_path: "api/pay.go", start_line: 12 }],
     source_links: [{ file: "api/pay.go", line: 12, url: "https://example.invalid/example/payments-api/blob/s1/api/pay.go#L12" }],
   }),
-  [`POST ${CG}/build`]: () => ({ snapshots: [], errors: [{ repository_id: "r1", code: "PTH-DISC-1002", message: `pathos-graph could not start: ${NOISY}` }] }),
+  [`POST ${CG}/build`]: () => ({ snapshots: [], errors: [{ repository_id: "r1", code: "GC-DISC-1002", message: `pathos-graph could not start: ${NOISY}` }] }),
 };
 
-describe("rule 3 on the PATHOS 3.0 M4 CodeGraph", () => {
+describe("rule 3 on the Governed Code 3.0 M4 CodeGraph", () => {
   it("application profile: CodeGraph tab, with a failed build", async () => {
     mockReactFlowDom();
     mockApi(cgRoutes);
     renderApp(<ApplicationProfile id="a1" />, { path: "/?tab=codegraph", permissions: ["repos.read", "findings.read", "findings.export", "scans.run"] });
     expect(await screen.findByRole("heading", { name: "Payments Platform" })).toBeInTheDocument();
-    expect(await screen.findByText(/The last CodeGraph build failed \(PTH-DISC-1002\)/)).toBeInTheDocument();
+    expect(await screen.findByText(/The last CodeGraph build failed \(GC-DISC-1002\)/)).toBeInTheDocument();
     expect(await screen.findByRole("button", { name: /^POST \/example\/pay, Route/ })).toBeInTheDocument();
     // Build errors come back with tool names in their messages.
     await userEvent.click(screen.getByRole("button", { name: "Rebuild" }));
@@ -478,7 +478,7 @@ describe("rule 3 on the PATHOS 3.0 M4 CodeGraph", () => {
     fireEvent.click(await screen.findByRole("button", { name: /^POST \/example\/pay, Route/ }));
     const insp = screen.getByLabelText("Node inspector");
     expect(await within(insp).findByRole("link", { name: "Example SQL injection (test fixture)" })).toBeInTheDocument();
-    await within(insp).findAllByText(/pathos\.graph\.route\.chi/);
+    await within(insp).findAllByText(/governedcode\.graph\.route\.chi/);
     expectNoToolNames();
     await userEvent.click(screen.getByRole("button", { name: "List view" }));
     expect(await screen.findByText(/Relationships \(/)).toBeInTheDocument();
@@ -497,7 +497,7 @@ describe("rule 3 on the PATHOS 3.0 M4 CodeGraph", () => {
   });
 });
 
-// --- PATHOS 3.0 M5: threat models (example fixture data, test only) --------------
+// --- Governed Code 3.0 M5: threat models (example fixture data, test only) --------------
 
 const TM = "0190b000-0000-7000-8000-0000000000a1";
 const tmModel = {
@@ -519,7 +519,7 @@ const tmThreat = (id: string, over: Record<string, unknown> = {}) => ({
     rule: { id: "TM-S-001", version: "1", logic: "A route without an authentication function on its path." },
     nodes: [{ id: "n-route", key: "route:POST /pay", type: "route", label: "POST /example/pay", file: "api/pay.go", line: 12 }],
     edges: [{ id: "e1", source: "route:POST /pay", target: "fn:go:pay.Charge", type: "calls", evidence: "verified",
-      refs: [{ kind: "scan", ref: "opengrep:pathos.graph.route.chi", detail: `route rule matched (${NOISY})` }] }],
+      refs: [{ kind: "scan", ref: "opengrep:governedcode.graph.route.chi", detail: `route rule matched (${NOISY})` }] }],
     absent: ["no authentication function"],
     exposure: { level: "internet", reasons: [`ingress found by ${third[0]!.name}`] },
   },
@@ -555,7 +555,7 @@ const tmRoutes = {
   }),
 };
 
-describe("rule 3 on the PATHOS 3.0 M5 threat models", () => {
+describe("rule 3 on the Governed Code 3.0 M5 threat models", () => {
   it("threat models list and the application profile's Threat model tab", async () => {
     mockApi(tmRoutes);
     const { unmount } = renderApp(<ThreatModelsPage />, { permissions: ["threats.read", "threats.manage"] });
@@ -595,13 +595,13 @@ describe("rule 3 on the PATHOS 3.0 M5 threat models", () => {
     mockApi({ ...tmRoutes, "GET /api/v1/threats/t1": () => ({ threat: tmThreats[0], events: [] }) });
     renderApp(<ThreatModelView modelId={TM} tab="threats" threat="t1" onNavigate={() => undefined} />, { permissions: ["threats.read"] });
     const detail = await screen.findByTestId("threat-detail");
-    expect(await within(detail).findByText(/engine:pathos\.graph\.route\.chi/)).toBeInTheDocument();
+    expect(await within(detail).findByText(/engine:governedcode\.graph\.route\.chi/)).toBeInTheDocument();
     expect(within(detail).getByText("no authentication function")).toBeInTheDocument();
     expectNoToolNames();
   });
 });
 
-// --- PATHOS 3.0 M8 remediation workspace and gates (example fixture data, test only) ---
+// --- Governed Code 3.0 M8 remediation workspace and gates (example fixture data, test only) ---
 
 const remItem = {
   id: "i1", title: "SQL injection in the orders API (test fixture)", kind: "code_fix", status: "in_progress", priority: "high",
@@ -651,7 +651,7 @@ const remRoutes = {
 };
 const remPerms = ["repos.read", "findings.read", "remediation.read", "remediation.manage", "gates.manage", "gates.approve_exception", "scans.run"];
 
-describe("rule 3 on the PATHOS 3.0 M8 remediation workspace and gates", () => {
+describe("rule 3 on the Governed Code 3.0 M8 remediation workspace and gates", () => {
   it("workspace list and the application profile's Remediation tab", async () => {
     mockApi(remRoutes);
     const { unmount } = renderApp(<RemediationPage />, { permissions: remPerms, path: "/remediation" });
@@ -685,7 +685,7 @@ describe("rule 3 on the PATHOS 3.0 M8 remediation workspace and gates", () => {
   });
 });
 
-// --- PATHOS 3.0 M7 AI security intelligence (example fixture data, test only) ---
+// --- Governed Code 3.0 M7 AI security intelligence (example fixture data, test only) ---
 
 const aiNoisy = `${ENGINE_KEYS[0]} and ${third[1]!.name} report it; ${NOISY}`;
 const aiRecord = (over: Partial<EvidenceRecord> = {}): EvidenceRecord => ({
@@ -701,7 +701,7 @@ const aiRecord = (over: Partial<EvidenceRecord> = {}): EvidenceRecord => ({
   created_at: "2026-11-20T10:00:00Z", label: "ai_inferred", confirmed: false, proposes_suppression: true, replayable: true, can_review: true,
   ...over,
 });
-const aiFailed = aiRecord({ id: "ev2", status: "failed", error_code: "PTH-AI-1004", error: `provider error while reviewing ${aiNoisy}`, conclusion: "", steps: [],
+const aiFailed = aiRecord({ id: "ev2", status: "failed", error_code: "GC-AI-1004", error: `provider error while reviewing ${aiNoisy}`, conclusion: "", steps: [],
   replayable: false, replay_unavailable: `the record of ${ENGINE_KEYS[3]} has no configuration version`, can_review: false });
 const aiCorr: Correlation = {
   finding: { id: "f1", title: `S3 bucket allows public read (${ENGINE_KEYS[0]})`, severity: "high", status: "open", file_path: "infra/main.tf", start_line: 12, package_name: "" },
@@ -715,7 +715,7 @@ const aiCorr: Correlation = {
 };
 const aiRoutes = {
   ...routes,
-  "GET /api/v1/meta": () => ({ product: "PATHOS", vendor: "Quditmind", version: "3.0.0-test", feature_flags: { ai_intelligence: true } }),
+  "GET /api/v1/meta": () => ({ product: "Governed Code", vendor: "Quditmind", version: "3.0.0-test", feature_flags: { ai_intelligence: true } }),
   "GET /api/v1/ai/evidence": () => ({ items: [aiRecord(), aiFailed], next_cursor: "" }),
   "GET /api/v1/ai/evidence/ev1": () => ({
     record: aiRecord(), related_records: [aiFailed],
@@ -737,7 +737,7 @@ const aiRoutes = {
 };
 const aiPerms = ["findings.read", "ai.evidence_read", "ai.review"];
 
-describe("rule 3 on the PATHOS 3.0 M7 AI security intelligence", () => {
+describe("rule 3 on the Governed Code 3.0 M7 AI security intelligence", () => {
   it("AI evidence log and a record's details", async () => {
     mockApi(aiRoutes);
     renderApp(<AIEvidencePage />, { permissions: aiPerms, path: "/ai/evidence" });
@@ -770,7 +770,7 @@ describe("rule 3 on the PATHOS 3.0 M7 AI security intelligence", () => {
   });
 });
 
-// --- PATHOS 3.0 M9 continuous monitoring (example fixture data, test only) ---
+// --- Governed Code 3.0 M9 continuous monitoring (example fixture data, test only) ---
 
 const monEvent = (id: string, i: number) => ({
   id, type: i % 2 ? "findings.new" : "fix.verified", type_label: i % 2 ? "New findings" : "Fix verification finished", loop: i % 2 ? 7 : 5,
@@ -803,7 +803,7 @@ const monRoutes = {
 };
 const monPerms = ["repos.read", "findings.read", "findings.export", "settings.manage", "remediation.read", "remediation.manage"];
 
-describe("rule 3 on the PATHOS 3.0 M9 continuous monitoring", () => {
+describe("rule 3 on the Governed Code 3.0 M9 continuous monitoring", () => {
   it("feed and the application profile's Monitoring card", async () => {
     mockApi(monRoutes);
     const { unmount } = renderApp(<MonitoringPage />, { permissions: monPerms, path: "/monitoring" });
@@ -839,14 +839,14 @@ describe("rule 3 on the PATHOS 3.0 M9 continuous monitoring", () => {
   });
 });
 
-// --- PATHOS 3.0 M9 lifecycle evidence (example fixture data, test only) ---
+// --- Governed Code 3.0 M9 lifecycle evidence (example fixture data, test only) ---
 
 const lcSections = [
   { key: "codegraph", title: "CodeGraph", available: true, evidence_label: "verified", evidence: `Counted from snapshots built by ${third[0]!.name} and ${ENGINE_KEYS[1]}`, metrics: { snapshots: 3 } },
   { key: "gates", title: "Security gates", available: false, reason: `No gate decisions yet (${NOISY})`, evidence_label: "verified", evidence: "", metrics: {} },
 ];
 
-describe("rule 3 on the PATHOS 3.0 M9 lifecycle evidence", () => {
+describe("rule 3 on the Governed Code 3.0 M9 lifecycle evidence", () => {
   it("compliance report and technical AI report", async () => {
     const fw = { key: "asvs", name: "ASVS", version: "4", scope_key: "", description: "Example (test fixture).", repositories_in_scope: 1, failing: 0, attention: 0, passing: 0, controls: [], lifecycle_evidence: lcSections };
     mockApi({ "GET /api/v1/compliance/frameworks": () => ({ items: [fw], note: "" }), "GET /api/v1/compliance/frameworks/asvs": () => fw });

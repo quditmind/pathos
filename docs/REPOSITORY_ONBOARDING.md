@@ -20,7 +20,7 @@ The module follows the platform's conventions rather than introducing new ones:
 ## 2. Architecture
 
 ```
- Browser ──► API (pathos api)                         jobs role (pathos jobs)
+ Browser ──► API (governedcode api)                         jobs role (governedcode jobs)
    │          ├─ asset registration + validation       ├─ import engine (N workers, SKIP LOCKED)
    │          ├─ SCM connections / OAuth / discovery   │    VALIDATING → IMPORTING → REGISTERING
    │          ├─ upload sessions (chunked, encrypted)  ├─ archive normalizer (no extraction to disk)
@@ -73,7 +73,7 @@ by the SSRF policy), GitLab deploy tokens (clone only, no API access).
 OAuth applications are registered by an administrator in **Admin → SCM
 connections → OAuth applications** (client ID, client secret, tenant for
 Entra ID, base URL for self-managed servers). The redirect URI to register
-at the provider is `<PATHOS_PUBLIC_URL>/api/v1/scm-oauth/callback`. Section 7
+at the provider is `<GOVERNED_CODE_PUBLIC_URL>/api/v1/scm-oauth/callback`. Section 7
 lists the provider settings.
 
 Credential lifecycle:
@@ -119,8 +119,8 @@ and stores it with the item; the jobs role processes items:
   `allow_duplicate`.
 - Cancellation: queued items cancel immediately; running items stop at the
   next stage boundary.
-- Concurrency (`PATHOS_IMPORT_CONCURRENCY`) and per-item timeout
-  (`PATHOS_IMPORT_TIMEOUT`) are configurable; the engine runs only in the
+- Concurrency (`GOVERNED_CODE_IMPORT_CONCURRENCY`) and per-item timeout
+  (`GOVERNED_CODE_IMPORT_TIMEOUT`) are configurable; the engine runs only in the
   `jobs` role and can be scaled by running more `jobs` containers.
 - Progress: the UI polls `GET /repository-imports/{id}` every 2 seconds while
   a job is active (reliable through the reverse proxy; no new real-time
@@ -212,7 +212,7 @@ existing append-only `audit_logs` with old and new values in `metadata`.
 
 Every table has `organization_id`, composite foreign keys to same-organization
 rows, indexes for the list filters, and a reversible `Down` section.
-Row-level security is not used: PATHOS runs one organization per install and
+Row-level security is not used: Governed Code runs one organization per install and
 enforces scope in every query, as the rest of the schema does.
 
 ### 3.1 Repository identity and exposure (`00010_repository_identity_exposure.sql`)
@@ -225,7 +225,7 @@ enforces scope in every query, as the rest of the schema does.
 | `repositories.exposure_notes` | Free-text notes |
 | `repository_public_endpoints` | Public-facing URLs, domains (`*.example.com` allowed) and public IP addresses, one row each (`kind`, `value`, order), unique per repository |
 
-Rules: `yes` needs at least one public URL, domain or IP; `no` allows none; IPs must be public. URLs, domains and IPs are metadata only: PATHOS never fetches, resolves or scans them, so registering them creates no SSRF surface. Verifying exposure is a separate, authorized assessment. The Repository ID appears in the inventory, details, dashboards, scan jobs, findings, CSV exports, global search and the audit log (`metadata.repository_key`).
+Rules: `yes` needs at least one public URL, domain or IP; `no` allows none; IPs must be public. URLs, domains and IPs are metadata only: Governed Code never fetches, resolves or scans them, so registering them creates no SSRF surface. Verifying exposure is a separate, authorized assessment. The Repository ID appears in the inventory, details, dashboards, scan jobs, findings, CSV exports, global search and the audit log (`metadata.repository_key`).
 
 ## 4. API
 
@@ -235,7 +235,7 @@ The specification's names map to existing resources: `integrations` → `scm-con
 
 ## 5. Access control
 
-| Specification role | PATHOS role (permissions) |
+| Specification role | Governed Code role (permissions) |
 |---|---|
 | Platform administrator | `platform_admin` / `super_admin` |
 | Security administrator | `security_manager` (has `tags.manage`; `assets.configure` stays with `platform_admin` and `super_admin`) |
@@ -255,21 +255,21 @@ organization-wide.
 
 | Variable | Default | Purpose |
 |---|---|---|
-| `PATHOS_SOURCE_STORE_DIR` | `/var/lib/pathos/sources` | encrypted source store when no S3 bucket is configured (volume shared by `api` and `jobs`) |
-| `PATHOS_SOURCE_S3_PREFIX` | `sources/` | key prefix when the S3 store (`PATHOS_S3_*`) is used |
-| `PATHOS_UPLOAD_MAX_BYTES` | `2147483648` (2 GiB) | maximum archive size |
-| `PATHOS_IMPORT_MAX_FILES` | `200000` | maximum archive entries |
-| `PATHOS_IMPORT_MAX_EXTRACTED_BYTES` | `8589934592` (8 GiB) | maximum uncompressed size |
-| `PATHOS_IMPORT_MAX_FILE_BYTES` | `1073741824` (1 GiB) | maximum single file |
-| `PATHOS_IMPORT_CONCURRENCY` | `2` | import workers per `jobs` process |
-| `PATHOS_IMPORT_TIMEOUT` | `30m` | per item |
-| `PATHOS_IMPORT_WORK_DIR` | `/tmp/pathos-import` (Compose: `/var/lib/pathos/work` on the `import_work` volume) | scratch space for ZIP central directories (deleted after each item) |
-| `PATHOS_CLAMAV_ADDRESS` | empty | `host:port` of clamd; empty records `not_configured` |
-| `PATHOS_CLAMAV_REQUIRED` | `false` | fail imports when clamd is unavailable |
+| `GOVERNED_CODE_SOURCE_STORE_DIR` | `/var/lib/governedcode/sources` | encrypted source store when no S3 bucket is configured (volume shared by `api` and `jobs`) |
+| `GOVERNED_CODE_SOURCE_S3_PREFIX` | `sources/` | key prefix when the S3 store (`GOVERNED_CODE_S3_*`) is used |
+| `GOVERNED_CODE_UPLOAD_MAX_BYTES` | `2147483648` (2 GiB) | maximum archive size |
+| `GOVERNED_CODE_IMPORT_MAX_FILES` | `200000` | maximum archive entries |
+| `GOVERNED_CODE_IMPORT_MAX_EXTRACTED_BYTES` | `8589934592` (8 GiB) | maximum uncompressed size |
+| `GOVERNED_CODE_IMPORT_MAX_FILE_BYTES` | `1073741824` (1 GiB) | maximum single file |
+| `GOVERNED_CODE_IMPORT_CONCURRENCY` | `2` | import workers per `jobs` process |
+| `GOVERNED_CODE_IMPORT_TIMEOUT` | `30m` | per item |
+| `GOVERNED_CODE_IMPORT_WORK_DIR` | `/tmp/governedcode-import` (Compose: `/var/lib/governedcode/work` on the `import_work` volume) | scratch space for ZIP central directories (deleted after each item) |
+| `GOVERNED_CODE_CLAMAV_ADDRESS` | empty | `host:port` of clamd; empty records `not_configured` |
+| `GOVERNED_CODE_CLAMAV_REQUIRED` | `false` | fail imports when clamd is unavailable |
 
 No provider client IDs or secrets are environment variables: OAuth
 applications are registered in the UI and stored encrypted, so they follow
-the same backup, rotation (`pathosctl rotate-master-key`) and audit path as all
+the same backup, rotation (`governedcodectl rotate-master-key`) and audit path as all
 other credentials.
 
 ## 7. Provider registration
@@ -306,7 +306,7 @@ verified manually with the steps in section 7.
 - Backups: the `sources` volume (or the S3 prefix) must be backed up with
   PostgreSQL; snapshots are encrypted with the master key, so the master key
   backup applies to them too.
-- Rollback to a release before this module: `docker compose run --rm --entrypoint /usr/local/bin/pathosctl migrate migrate-down 8` reverts the schema to migration 00008, which also reverts every later migration (and the data they hold). Restoring a backup taken before the upgrade ([OPERATIONS.md](OPERATIONS.md#restore)) is usually the better path. Uploaded
+- Rollback to a release before this module: `docker compose run --rm --entrypoint /usr/local/bin/governedcodectl migrate migrate-down 8` reverts the schema to migration 00008, which also reverts every later migration (and the data they hold). Restoring a backup taken before the upgrade ([OPERATIONS.md](OPERATIONS.md#restore)) is usually the better path. Uploaded
   repositories (no SCM connection) are deleted by the down migration because
   the previous schema cannot represent them; export them first if needed.
   New providers' connections are archived by the down migration.

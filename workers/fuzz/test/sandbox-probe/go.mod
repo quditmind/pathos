@@ -1,3 +1,3 @@
-module example.com/pathos-sandbox-probe
+module example.com/governedcode-sandbox-probe
 
 go 1.24

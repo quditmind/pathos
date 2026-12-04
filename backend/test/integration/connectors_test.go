@@ -24,22 +24,22 @@ import (
 
 	"github.com/google/uuid"
 
-	"pathos/internal/ai"
-	"pathos/internal/auth"
-	"pathos/internal/authz"
-	"pathos/internal/connectors"
-	"pathos/internal/diagnostics"
-	"pathos/internal/notify"
-	"pathos/internal/org"
-	"pathos/internal/platform/crypto"
-	"pathos/internal/platform/objstore"
-	"pathos/internal/platform/tenant"
-	"pathos/internal/runtimectx"
-	"pathos/internal/scm"
-	"pathos/internal/secrets"
-	"pathos/internal/server"
-	"pathos/internal/tenancy"
-	"pathos/internal/tickets"
+	"governedcode/internal/ai"
+	"governedcode/internal/auth"
+	"governedcode/internal/authz"
+	"governedcode/internal/connectors"
+	"governedcode/internal/diagnostics"
+	"governedcode/internal/notify"
+	"governedcode/internal/org"
+	"governedcode/internal/platform/crypto"
+	"governedcode/internal/platform/objstore"
+	"governedcode/internal/platform/tenant"
+	"governedcode/internal/runtimectx"
+	"governedcode/internal/scm"
+	"governedcode/internal/secrets"
+	"governedcode/internal/server"
+	"governedcode/internal/tenancy"
+	"governedcode/internal/tickets"
 )
 
 // Secrets the fakes accept. None of them may ever appear in an API
@@ -176,7 +176,7 @@ func TestConnectorsHub(t *testing.T) {
 	h := &connHarness{t: t, org: o.ID, octx: tenant.WithOrg(ctx, o.ID), store: &secrets.Store{Keys: kr}}
 	h.admin = principalForOrg(o.ID, authz.RoleSuperAdmin)
 	// The administrator is a real user of the organization: AI calls write
-	// an evidence record whose requester references users (PATHOS 3.0 M7).
+	// an evidence record whose requester references users (Governed Code 3.0 M7).
 	h.exec(`INSERT INTO users (id, organization_id, email, status) VALUES ($1, $2, $3, 'active')`, h.admin.UserID, o.ID, h.admin.Email)
 	plain := &http.Client{Timeout: 10 * time.Second}
 
@@ -294,9 +294,9 @@ func TestConnectorsHub(t *testing.T) {
 
 	// --- services -------------------------------------------------------
 	az := &authz.Authorizer{H: &org.Hierarchy{DB: appPool, OrgID: o.ID}}
-	deps := server.Deps{DB: appPool, Log: log, Secrets: h.store, SCMNet: scm.NetPolicy{AllowHTTP: true}, PublicURL: "https://pathos.test",
+	deps := server.Deps{DB: appPool, Log: log, Secrets: h.store, SCMNet: scm.NetPolicy{AllowHTTP: true}, PublicURL: "https://governedcode.test",
 		EgressProxyURL: "http://" + egress.Addr().String(), ConnectorCheckInterval: time.Hour,
-		Artifacts: fakeObjectStore{Memory: objstore.NewMemory()}, ObjectStoreMeta: map[string]string{"host": "http://objectstore:8333", "bucket": "pathos"}}
+		Artifacts: fakeObjectStore{Memory: objstore.NewMemory()}, ObjectStoreMeta: map[string]string{"host": "http://objectstore:8333", "bucket": "governedcode"}}
 	repoSvc := server.NewReposService(deps, az)
 	repoSvc.HTTP = plain
 	var aiMu sync.Mutex
@@ -317,14 +317,14 @@ func TestConnectorsHub(t *testing.T) {
 	h.mux = http.NewServeMux()
 	connSvc.Register(h.mux)
 	diagSvc.Register(h.mux)
-	(&notify.Service{DB: appPool, Authz: az, Secrets: h.store, Log: log, Principal: auth.PrincipalFrom, BaseURL: "https://pathos.test"}).Register(h.mux)
+	(&notify.Service{DB: appPool, Authz: az, Secrets: h.store, Log: log, Principal: auth.PrincipalFrom, BaseURL: "https://governedcode.test"}).Register(h.mux)
 	(&tickets.Service{DB: appPool, Authz: az, Secrets: h.store, Log: log, Principal: auth.PrincipalFrom, HTTP: trackerSrv.Client()}).Register(h.mux)
 
 	// --- the flag: off answers feature_disabled ----------------------------
 	for _, p := range []string{"/api/v1/connectors", "/api/v1/connectors/kinds", "/api/v1/connectors/" + uuid.NewString()} {
 		code, out := h.call(h.admin, "GET", p, nil)
 		e, _ := out["error"].(map[string]any)
-		if code != 404 || e["code"] != "feature_disabled" || e["error_code"] != "PTH-PLAT-1007" {
+		if code != 404 || e["code"] != "feature_disabled" || e["error_code"] != "GC-PLAT-1007" {
 			t.Errorf("flag off %s: %d %v", p, code, out)
 		}
 	}
@@ -367,10 +367,10 @@ func TestConnectorsHub(t *testing.T) {
 	// A retired Office 365 connector URL is refused with its code.
 	code, out := h.call(h.admin, "POST", "/api/v1/notifications/webhooks", map[string]any{"name": "Old", "format": "teams",
 		"url": "https://acme.webhook.office.com/webhookb2/x", "events": []string{"findings.new"}})
-	if code != 400 || out["error"].(map[string]any)["error_code"] != "PTH-CONN-1310" {
+	if code != 400 || out["error"].(map[string]any)["error_code"] != "GC-CONN-1310" {
 		t.Errorf("retired teams url: %d %v", code, out)
 	}
-	// Send test: PATHOS gets an Entra token and sends it to the trigger.
+	// Send test: Governed Code gets an Entra token and sends it to the trigger.
 	if code, out := h.call(h.admin, "POST", "/api/v1/notifications/webhooks/"+teamsHook["id"].(string)+"/test", nil); code != 200 || out["ok"] != true {
 		t.Errorf("teams send test: %d %v", code, out)
 	}
@@ -381,7 +381,7 @@ func TestConnectorsHub(t *testing.T) {
 	}
 	hookMu.Unlock()
 	// SMTP relay (the fake offers no STARTTLS).
-	h.exec(`INSERT INTO smtp_settings (organization_id, enabled, host, port, tls_mode, username, from_address) VALUES ($1, true, 'smtp.acme.test', 25, 'none', '', 'pathos@acme.test')`, o.ID)
+	h.exec(`INSERT INTO smtp_settings (organization_id, enabled, host, port, tls_mode, username, from_address) VALUES ($1, true, 'smtp.acme.test', 25, 'none', '', 'governedcode@acme.test')`, o.ID)
 	// Kubernetes and a registry.
 	kcred, _ := json.Marshal(runtimectx.Credentials{Token: connKubeToken})
 	h.exec(`INSERT INTO runtime_clusters (id, organization_id, name, api_server, auth_type, secret_id) VALUES ($1, $2, 'Prod cluster', $3, 'token', $4)`,
@@ -438,7 +438,7 @@ func TestConnectorsHub(t *testing.T) {
 	}
 	for _, e := range []expect{
 		{"GH good", "healthy", "", false},
-		{"GH revoked", "failing", "PTH-CONN-1007", false},
+		{"GH revoked", "failing", "GC-CONN-1007", false},
 		{"GitLab", "healthy", "", false}, // legacy token: an info warning, not degraded
 		{"Bitbucket", "healthy", "", false},
 		{"ADO server", "healthy", "", false},
@@ -449,7 +449,7 @@ func TestConnectorsHub(t *testing.T) {
 		{"E-mail (SMTP relay)", "healthy", "", false},
 		{"Local model", "healthy", "", false},
 		{"CISA KEV", "healthy", "", false},
-		{"EPSS (FIRST)", "failing", "PTH-SYNC-1020", false},
+		{"EPSS (FIRST)", "failing", "GC-SYNC-1020", false},
 		{"Live secret validation", "unknown", "", false}, // configuration only, never healthy
 		{"Object storage (S3)", "healthy", "", false},
 		{"Prod cluster", "", "", true},
@@ -498,7 +498,7 @@ func TestConnectorsHub(t *testing.T) {
 	hookMu.Lock()
 	before := len(hookAuth)
 	hookMu.Unlock()
-	for name, wantCode := range map[string]string{"SIEM": "", "Slack": "PTH-CONN-1301"} {
+	for name, wantCode := range map[string]string{"SIEM": "", "Slack": "GC-CONN-1301"} {
 		c := byName(items, name)
 		code, res := h.call(h.admin, "POST", "/api/v1/connectors/"+c["id"].(string)+"/check", nil)
 		st := "healthy"
@@ -531,7 +531,7 @@ func TestConnectorsHub(t *testing.T) {
 	h.exec(`UPDATE smtp_settings SET tls_mode = 'starttls' WHERE organization_id = $1`, o.ID)
 	smtpC := byName(items, "E-mail (SMTP relay)")
 	if code, res := h.call(h.admin, "POST", "/api/v1/connectors/"+smtpC["id"].(string)+"/check?trigger=verify", nil); code != 200 ||
-		res["result"].(map[string]any)["error"].(map[string]any)["error_code"] != "PTH-CONN-1320" || res["result"].(map[string]any)["trigger"] != "verify" {
+		res["result"].(map[string]any)["error"].(map[string]any)["error_code"] != "GC-CONN-1320" || res["result"].(map[string]any)["trigger"] != "verify" {
 		t.Errorf("smtp starttls: %d %v", code, res)
 	}
 
@@ -549,7 +549,7 @@ func TestConnectorsHub(t *testing.T) {
 	}
 	cluster := byName(items, "Prod cluster")
 	_, cd := h.call(h.admin, "GET", "/api/v1/connectors/"+cluster["id"].(string), nil)
-	if cd["status"] != "degraded" || cd["last_error_code"] != "PTH-CONN-1512" || cd["metadata"].(map[string]any)["host"] == "" {
+	if cd["status"] != "degraded" || cd["last_error_code"] != "GC-CONN-1512" || cd["metadata"].(map[string]any)["host"] == "" {
 		t.Errorf("cluster detail: %v", cd)
 	}
 
@@ -629,7 +629,7 @@ func TestConnectorsHub(t *testing.T) {
 
 	// --- AI troubleshooting with redacted connector context -----------------
 	testConnectorTroubleshooting(t, h, gh["id"].(string), byName(items, "Slack")["id"].(string), byName(items, "Teams")["id"].(string))
-	if code, _ := h.call(reader, "POST", "/api/v1/diagnostics/troubleshoot", map[string]any{"code": "PTH-CONN-1007",
+	if code, _ := h.call(reader, "POST", "/api/v1/diagnostics/troubleshoot", map[string]any{"code": "GC-CONN-1007",
 		"subject": map[string]any{"kind": "connector", "id": cluster["id"]}}); code != 404 {
 		t.Errorf("troubleshooting a connector the caller cannot read: %d", code)
 	}
@@ -678,7 +678,7 @@ func testRegistryKind(t *testing.T, h *connHarness) {
 			seen = append(seen, string(cred))
 			mu.Unlock()
 			if err != nil || string(cred) != "echo-credential-1" {
-				return connectors.Result{Status: connectors.StatusFailing, ErrorCode: "PTH-CONN-1007", Message: "rejected"}
+				return connectors.Result{Status: connectors.StatusFailing, ErrorCode: "GC-CONN-1007", Message: "rejected"}
 			}
 			return connectors.Result{Status: connectors.StatusHealthy, Steps: []connectors.Step{{Check: "authentication", Status: connectors.StepPass}}}
 		})})
@@ -756,7 +756,7 @@ func testConnectorTroubleshooting(t *testing.T, h *connHarness, failing, slack, 
 	h.exec(`UPDATE ai_configurations SET current_version_id = $1 WHERE id = $2`, vid, cid)
 
 	for _, id := range []string{failing, slack, teams} {
-		code, out := h.call(h.admin, "POST", "/api/v1/diagnostics/troubleshoot", map[string]any{"code": "PTH-CONN-1007",
+		code, out := h.call(h.admin, "POST", "/api/v1/diagnostics/troubleshoot", map[string]any{"code": "GC-CONN-1007",
 			"message": "client text " + connGoodToken, "context": map[string]string{"log": "password=" + connSMTPPass},
 			"subject": map[string]any{"kind": "connector", "id": id}})
 		if code != 200 {
@@ -779,21 +779,21 @@ func testConnectorTroubleshooting(t *testing.T, h *connHarness, failing, slack, 
 				t.Errorf("AI request contains %q", s)
 			}
 		}
-		if !strings.Contains(body, "connector.kind") || !strings.Contains(body, "pathos.version") {
+		if !strings.Contains(body, "connector.kind") || !strings.Contains(body, "governedcode.version") {
 			t.Errorf("AI request lacks the connector context: %s", body)
 		}
 	}
-	if !strings.Contains(h.sent[0].User, "PTH-CONN-1007") || !strings.Contains(h.sent[0].User, "connector.host") {
+	if !strings.Contains(h.sent[0].User, "GC-CONN-1007") || !strings.Contains(h.sent[0].User, "connector.host") {
 		t.Errorf("failing connector context: %s", h.sent[0].User)
 	}
 	if !strings.Contains(h.sent[1].User, "https://example.com") {
 		t.Errorf("slack host missing: %s", h.sent[1].User)
 	}
-	if code, _ := h.call(h.admin, "POST", "/api/v1/diagnostics/troubleshoot", map[string]any{"code": "PTH-CONN-1007",
+	if code, _ := h.call(h.admin, "POST", "/api/v1/diagnostics/troubleshoot", map[string]any{"code": "GC-CONN-1007",
 		"subject": map[string]any{"kind": "spaceship", "id": failing}}); code != 422 {
 		t.Errorf("unknown subject kind: %d", code)
 	}
-	if code, _ := h.call(h.admin, "POST", "/api/v1/diagnostics/troubleshoot", map[string]any{"code": "PTH-CONN-1007",
+	if code, _ := h.call(h.admin, "POST", "/api/v1/diagnostics/troubleshoot", map[string]any{"code": "GC-CONN-1007",
 		"subject": map[string]any{"kind": "connector", "id": uuid.NewString()}}); code != 404 {
 		t.Errorf("unknown connector: %d", code)
 	}
@@ -806,7 +806,7 @@ func TestGitLabWebhookSigning(t *testing.T) {
 	kr, _ := crypto.NewKeyring(map[int][]byte{1: testKey})
 	store := &secrets.Store{Keys: kr}
 	az := &authz.Authorizer{H: &org.Hierarchy{DB: appPool, OrgID: orgID}}
-	repoSvc := server.NewReposService(server.Deps{DB: appPool, Log: log, Secrets: store, PublicURL: "https://pathos.test"}, az)
+	repoSvc := server.NewReposService(server.Deps{DB: appPool, Log: log, Secrets: store, PublicURL: "https://governedcode.test"}, az)
 	mux := http.NewServeMux()
 	repoSvc.Register(mux)
 	repoSvc.RegisterPublic(mux)
@@ -901,7 +901,7 @@ func TestGitLabWebhookSigning(t *testing.T) {
 		t.Errorf("6 MB delivery: %d", code)
 	}
 	huge := make([]byte, 26<<20)
-	if code, ec := deliver(huge, sign("msg_5", now, huge)); code != 413 || ec != "PTH-CONN-1106" {
+	if code, ec := deliver(huge, sign("msg_5", now, huge)); code != 413 || ec != "GC-CONN-1106" {
 		t.Errorf("26 MB delivery: %d %s", code, ec)
 	}
 	var rejected int
@@ -1092,7 +1092,7 @@ func testHubCreatableKinds(t *testing.T, h *connHarness) {
 	if code, out := h.call(h.admin, "POST", "/api/v1/connectors", gg(map[string]any{"base_url": "https://git.example.com/app.git", "proxy_url": "http://p:3128"})); code != 400 {
 		t.Errorf("generic git with a proxy: %d %v", code, out)
 	}
-	body := gg(map[string]any{"base_url": "https://git.example.com/app.git", "auth_method": "https_token", "credential_ref": "vault:secret/pathos/git#token"})
+	body := gg(map[string]any{"base_url": "https://git.example.com/app.git", "auth_method": "https_token", "credential_ref": "vault:secret/governedcode/git#token"})
 	body["enabled"] = false
 	if code, out := h.call(h.admin, "POST", "/api/v1/connectors", body); code != 422 {
 		t.Errorf("generic git created disabled: %d %v", code, out)

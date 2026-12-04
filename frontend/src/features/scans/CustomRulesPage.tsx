@@ -97,7 +97,7 @@ function Editor({ rule, editable, onSaved }: { rule: CustomRule | null; editable
           </div>
         </div>
         <div>
-          <Label htmlFor="rule-content" hint="(Opengrep / Semgrep rule syntax; ids must be unique and must not start with pathos.)">Rules (YAML)</Label>
+          <Label htmlFor="rule-content" hint="(Opengrep / Semgrep rule syntax; ids must be unique and must not start with governedcode.)">Rules (YAML)</Label>
           <textarea id="rule-content" spellCheck={false} className={editorCls} value={content} onChange={(e) => { setContent(e.target.value); validate.reset(); }} />
         </div>
         {validate.error && <ErrorPanel error={validate.error} />}
@@ -161,7 +161,7 @@ export function CustomRulesPage() {
     <>
       <PageHeader
         title="Custom rules"
-        description="Your own Opengrep detection rules. Enabled rule files run in every new scan alongside the PATHOS baseline rules; each scan records the rule versions it used."
+        description="Your own Opengrep detection rules. Enabled rule files run in every new scan alongside the Governed Code baseline rules; each scan records the rule versions it used."
         actions={editable && <Button onClick={() => setSelected("new")}><Plus /> New rule file</Button>}
       />
       <div className="grid gap-4 lg:grid-cols-[300px_minmax(0,1fr)]">

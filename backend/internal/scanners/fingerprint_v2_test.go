@@ -91,3 +91,37 @@ func TestGrypeMavenGroupFromPURL(t *testing.T) {
 		}
 	}
 }
+
+// Findings of the built-in rules keep their PATHOS 3.x fingerprints after
+// the rename (rule IDs and rule paths changed from pathos to governedcode).
+func TestFingerprintStableAcrossRename(t *testing.T) {
+	for _, pair := range [][2]Finding{
+		{{ScannerKey: "opengrep", Category: "sast", RuleID: "opt.pathos.rules.pathos.crypto.python.weak-hash", FilePath: "app/x.py"},
+			{ScannerKey: "opengrep", Category: "sast", RuleID: "opt.governedcode.rules.governedcode.crypto.python.weak-hash", FilePath: "app/x.py"}},
+		{{ScannerKey: "conftest", Category: "iac", RuleID: "PATHOS-K8S-001", FilePath: "k8s/deploy.yaml"},
+			{ScannerKey: "conftest", Category: "iac", RuleID: "GOVERNEDCODE-K8S-001", FilePath: "k8s/deploy.yaml"}},
+		{{ScannerKey: "pathos-endpoints", Category: "dast", RuleID: "tls-weak", FilePath: ""},
+			{ScannerKey: "pathos-endpoints", Category: "dast", RuleID: "tls-weak", FilePath: ""}},
+	} {
+		if a, b := Fingerprint(pair[0], "k"), Fingerprint(pair[1], "k"); a != b {
+			t.Errorf("fingerprint changed with the rename: %s vs %s", pair[0].RuleID, pair[1].RuleID)
+		}
+	}
+	other := Finding{ScannerKey: "opengrep", Category: "sast", RuleID: "acme.crypto.weak-hash", FilePath: "app/x.py"}
+	if Fingerprint(other, "k") == Fingerprint(Finding{ScannerKey: "opengrep", Category: "sast", RuleID: "acme.crypto.weak-hash2", FilePath: "app/x.py"}, "k") {
+		t.Fatal("different rules must not collide")
+	}
+}
+
+func TestLegacyEnvelopeAndContentType(t *testing.T) {
+	if FormatFromContentType(`application/json; pathos-format=grype`) != "grype" {
+		t.Fatal("PATHOS 3.x content type parameter must be read")
+	}
+	if FormatFromContentType(ImportContentType("grype")) != "grype" {
+		t.Fatal("round trip")
+	}
+	e, err := envelopeOf([]byte(`{"pathos_reports": [{"file": "a/requirements.txt", "report": {}}]}`))
+	if err != nil || e == nil || len(e.Reports) != 1 || e.Reports[0].File != "a/requirements.txt" {
+		t.Fatalf("PATHOS 3.x envelope: %+v %v", e, err)
+	}
+}

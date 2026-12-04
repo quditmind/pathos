@@ -12,10 +12,10 @@ import (
 	"strings"
 	"testing"
 
-	"pathos/internal/platform/crypto"
+	"governedcode/internal/platform/crypto"
 )
 
-var codeRe = regexp.MustCompile(`^PTH-[A-Z]+-[0-9]{4}$`)
+var codeRe = regexp.MustCompile(`^GC-[A-Z]+-[0-9]{4}$`)
 
 func serve(t *testing.T, h http.HandlerFunc) (*httptest.ResponseRecorder, map[string]any, string) {
 	t.Helper()
@@ -40,12 +40,12 @@ func TestErrorEnvelope(t *testing.T) {
 		mustLog  bool
 		hasField bool
 	}{
-		{"not found keeps its legacy code", ErrNotFound, 404, "not_found", "PTH-PLAT-0004", false, false},
-		{"explicit code", E(429, "rate_limited", "daily limit").WithDiag("PTH-AI-1008"), 429, "rate_limited", "PTH-AI-1008", false, false},
-		{"validation fields kept", &Error{Status: 422, Code: "validation_failed", Message: "bad", Fields: map[string]string{"name": "required"}}, 422, "validation_failed", "PTH-PLAT-0003", false, true},
-		{"unknown error", errors.New("boom: secret=hunter2"), 500, "internal", "PTH-PLAT-0001", true, false},
-		{"decryption failure", fmt.Errorf("reveal: %w", crypto.ErrDecrypt), 500, "internal", "PTH-PLAT-1013", true, false},
-		{"unmapped legacy code uses the status", E(409, "something_new", "x"), 409, "something_new", "PTH-PLAT-0005", false, false},
+		{"not found keeps its legacy code", ErrNotFound, 404, "not_found", "GC-PLAT-0004", false, false},
+		{"explicit code", E(429, "rate_limited", "daily limit").WithDiag("GC-AI-1008"), 429, "rate_limited", "GC-AI-1008", false, false},
+		{"validation fields kept", &Error{Status: 422, Code: "validation_failed", Message: "bad", Fields: map[string]string{"name": "required"}}, 422, "validation_failed", "GC-PLAT-0003", false, true},
+		{"unknown error", errors.New("boom: secret=hunter2"), 500, "internal", "GC-PLAT-0001", true, false},
+		{"decryption failure", fmt.Errorf("reveal: %w", crypto.ErrDecrypt), 500, "internal", "GC-PLAT-1013", true, false},
+		{"unmapped legacy code uses the status", E(409, "something_new", "x"), 409, "something_new", "GC-PLAT-0005", false, false},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -93,7 +93,7 @@ func TestErrorLogLineCarriesCode(t *testing.T) {
 		WriteError(w, r, log, errors.New("db down"))
 	})).ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/x", nil))
 	for _, line := range strings.Split(strings.TrimSpace(logs.String()), "\n") {
-		if !strings.Contains(line, `"error_code":"PTH-PLAT-0001"`) || !strings.Contains(line, `"request_id":`) {
+		if !strings.Contains(line, `"error_code":"GC-PLAT-0001"`) || !strings.Contains(line, `"request_id":`) {
 			t.Errorf("log line without error_code and request_id: %s", line)
 		}
 	}
@@ -101,13 +101,13 @@ func TestErrorLogLineCarriesCode(t *testing.T) {
 
 func TestPanicEnvelope(t *testing.T) {
 	rec, body, _ := serve(t, func(http.ResponseWriter, *http.Request) { panic("boom") })
-	if rec.Code != 500 || body["error"].(map[string]any)["error_code"] != "PTH-PLAT-0001" {
+	if rec.Code != 500 || body["error"].(map[string]any)["error_code"] != "GC-PLAT-0001" {
 		t.Fatalf("panic: %d %v", rec.Code, body)
 	}
 }
 
 func TestSharedErrorsAreNotModified(t *testing.T) {
-	_ = ErrNotFound.WithDiag("PTH-SCAN-1008").WithCause("x")
+	_ = ErrNotFound.WithDiag("GC-SCAN-1008").WithCause("x")
 	if ErrNotFound.Diag != "" || ErrNotFound.Cause != "" {
 		t.Fatal("WithDiag/WithCause must copy")
 	}

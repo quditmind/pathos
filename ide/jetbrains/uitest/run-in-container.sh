@@ -8,7 +8,7 @@ REPORTS=build/reports/ui-test
 rm -rf "$REPORTS"; mkdir -p "$REPORTS"
 
 # Fixture project: a git checkout whose origin is the stub API's repository.
-PROJECT=/tmp/pathos-ui-project
+PROJECT=/tmp/governedcode-ui-project
 rm -rf "$PROJECT"; mkdir -p "$PROJECT/src" "$PROJECT/config"
 cat > "$PROJECT/src/app.py" <<'PY'
 import hashlib

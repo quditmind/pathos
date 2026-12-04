@@ -26,11 +26,11 @@ import (
 // that already writes to the shared volume (it could rewrite the record).
 // The boundary is the separate volume.
 
-const cacheOwnerFile = ".pathos-cache-owner"
+const cacheOwnerFile = ".governedcode-cache-owner"
 
 // ErrCacheOwner means the cache directory belongs to another organization
-// or worker family (PTH-WORK-1010).
-var ErrCacheOwner = errors.New("PTH-WORK-1010: the scanner cache belongs to another organization or worker family")
+// or worker family (GC-WORK-1010).
+var ErrCacheOwner = errors.New("GC-WORK-1010: the scanner cache belongs to another organization or worker family")
 
 // cacheOwner is the record's content.
 func cacheOwner(org, family string) string {

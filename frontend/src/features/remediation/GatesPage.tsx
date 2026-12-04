@@ -299,7 +299,7 @@ function DecisionLog() {
         <LoadingSkeleton rows={4} label="Loading gate decisions" />
       ) : !list.data.length ? (
         <EmptyStateCard title="No gate decisions">
-          Decisions appear when a pull request check finishes or a pipeline, the CLI (<code>pathos gate --stage …</code>) or a deployment calls
+          Decisions appear when a pull request check finishes or a pipeline, the CLI (<code>governedcode gate --stage …</code>) or a deployment calls
           POST /api/v1/gates/evaluate.
         </EmptyStateCard>
       ) : (

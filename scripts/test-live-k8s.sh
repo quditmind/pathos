@@ -3,9 +3,9 @@
 # make test-live-k8s). Creates a throwaway kind cluster and a TLS registry
 # (basic auth, private CA) on the "kind" docker network, pushes two fixture
 # images, deploys fixture workloads, applies the shipped least-privilege
-# ClusterRole (deploy/kubernetes/pathos-reader-clusterrole.yaml), and runs
+# ClusterRole (deploy/kubernetes/governedcode-reader-clusterrole.yaml), and runs
 # backend/internal/runtimectx/live_k8s_test.go (-tags live) with the
-# pathos-reader service-account token, from the Go container on the kind
+# governedcode-reader service-account token, from the Go container on the kind
 # network. The cluster, the registry and the work directory are always
 # deleted afterwards (KEEP=1 keeps them for debugging).
 #
@@ -14,10 +14,10 @@
 # httpd (htpasswd only), crane and registry.k8s.io/pause.
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-CLUSTER="${CLUSTER:-pathos-live-k8s}"
+CLUSTER="${CLUSTER:-governedcode-live-k8s}"
 REG_NAME="${CLUSTER}-registry"
 REG="${REG_NAME}:5000"
-NS=pathos-live-app
+NS=governedcode-live-app
 REGISTRY_IMAGE="${REGISTRY_IMAGE:-registry:3.0.0}"
 HTTPD_IMAGE="${HTTPD_IMAGE:-httpd:2.4-alpine}"
 CRANE_IMAGE="${CRANE_IMAGE:-gcr.io/go-containerregistry/crane:v0.22.1}"
@@ -29,7 +29,7 @@ for b in docker kind kubectl openssl; do
   command -v "$b" >/dev/null || { echo "test-live-k8s: $b is not installed" >&2; exit 2; }
 done
 mkdir -p "$HOME/.cache"
-WORK="$(mktemp -d "$HOME/.cache/pathos-live-k8s.XXXXXX")"
+WORK="$(mktemp -d "$HOME/.cache/governedcode-live-k8s.XXXXXX")"
 KCFG="$WORK/admin.kubeconfig"
 k() { kubectl --kubeconfig "$KCFG" "$@"; }
 
@@ -49,14 +49,14 @@ trap cleanup EXIT INT TERM
 echo "== registry CA, certificate and htpasswd"
 cd "$WORK"
 mkdir -p certs auth "certs.d/$REG"
-openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj "/CN=pathos live test CA" \
+openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj "/CN=governedcode live test CA" \
   -keyout ca.key -out certs/ca.crt 2>/dev/null
 openssl req -newkey rsa:2048 -nodes -subj "/CN=$REG_NAME" -keyout certs/registry.key -out registry.csr 2>/dev/null
 printf 'subjectAltName=DNS:%s\nextendedKeyUsage=serverAuth\n' "$REG_NAME" > san.ext
 openssl x509 -req -in registry.csr -CA certs/ca.crt -CAkey ca.key -CAcreateserial -days 1 \
   -extfile san.ext -out certs/registry.crt 2>/dev/null
 chmod 644 certs/registry.key
-REG_USER=pathos-live
+REG_USER=governedcode-live
 REG_PASS="$(openssl rand -hex 16)"
 docker run --rm --entrypoint htpasswd "$HTTPD_IMAGE" -Bbn "$REG_USER" "$REG_PASS" > auth/htpasswd
 cp certs/ca.crt "certs.d/$REG/ca.crt"
@@ -91,7 +91,7 @@ docker run -d --name "$REG_NAME" --network kind \
   -v "$WORK/certs:/certs:ro" -v "$WORK/auth:/auth:ro" \
   -e REGISTRY_HTTP_ADDR=0.0.0.0:5000 \
   -e REGISTRY_HTTP_TLS_CERTIFICATE=/certs/registry.crt -e REGISTRY_HTTP_TLS_KEY=/certs/registry.key \
-  -e REGISTRY_AUTH=htpasswd -e REGISTRY_AUTH_HTPASSWD_REALM=pathos-live -e REGISTRY_AUTH_HTPASSWD_PATH=/auth/htpasswd \
+  -e REGISTRY_AUTH=htpasswd -e REGISTRY_AUTH_HTPASSWD_REALM=governedcode-live -e REGISTRY_AUTH_HTPASSWD_PATH=/auth/htpasswd \
   "$REGISTRY_IMAGE" >/dev/null
 
 echo "== fixture images (crane)"
@@ -111,15 +111,15 @@ done
 crane copy "$PAUSE" "$REG/live/pause:3.10"
 # live/app:1 and :2: single-platform images with OCI source/revision labels.
 crane mutate --platform linux/amd64 \
-  --label org.opencontainers.image.source=https://github.com/quditmind/pathos-live-fixture \
+  --label org.opencontainers.image.source=https://github.com/quditmind/governedcode-live-fixture \
   --label org.opencontainers.image.revision=0123456789abcdef0123456789abcdef01234567 \
   -t "$REG/live/app:1" "$REG/live/pause:3.10"
 crane mutate --platform linux/amd64 --label org.opencontainers.image.revision=2222222222222222222222222222222222222222 \
-  --label org.opencontainers.image.source=https://github.com/quditmind/pathos-live-fixture \
+  --label org.opencontainers.image.source=https://github.com/quditmind/governedcode-live-fixture \
   -t "$REG/live/app:2" "$REG/live/pause:3.10"
 
 echo "== least-privilege reader (shipped ClusterRole) and fixture workloads"
-k apply -f "$ROOT/deploy/kubernetes/pathos-reader-clusterrole.yaml"
+k apply -f "$ROOT/deploy/kubernetes/governedcode-reader-clusterrole.yaml"
 k create namespace "$NS"
 k -n "$NS" create secret docker-registry regcred --docker-server="$REG" \
   --docker-username="$REG_USER" --docker-password="$REG_PASS"
@@ -200,7 +200,7 @@ kind: Ingress
 metadata: {name: web}
 spec:
   rules:
-    - host: live.pathos.test
+    - host: live.governedcode.test
       http:
         paths:
           - path: /
@@ -216,9 +216,9 @@ spec:
   ingress: [{from: [{podSelector: {}}]}]
 EOF
 # A service account without any role (403 path).
-k create namespace pathos-noperm
-k -n pathos-noperm create serviceaccount noperm
-k -n pathos-noperm apply -f - <<EOF
+k create namespace governedcode-noperm
+k -n governedcode-noperm create serviceaccount noperm
+k -n governedcode-noperm apply -f - <<EOF
 apiVersion: v1
 kind: Secret
 metadata:
@@ -231,7 +231,7 @@ k -n "$NS" rollout status deploy/pause-index --timeout=180s
 k -n "$NS" rollout status statefulset/store --timeout=180s
 k -n "$NS" wait --for=condition=Ready pod/privileged --timeout=180s
 
-echo "== service-account kubeconfigs (as an operator pastes them into PATHOS)"
+echo "== service-account kubeconfigs (as an operator pastes them into Governed Code)"
 SERVER="https://${CLUSTER}-control-plane:6443"
 sa_kubeconfig() { # namespace secret out
   local tok=""
@@ -252,13 +252,13 @@ current-context: live
 EOF
   chmod 644 "$3"
 }
-sa_kubeconfig pathos-reader pathos-reader-token "$WORK/reader.kubeconfig"
-sa_kubeconfig pathos-noperm noperm-token "$WORK/noperm.kubeconfig"
+sa_kubeconfig governedcode-reader governedcode-reader-token "$WORK/reader.kubeconfig"
+sa_kubeconfig governedcode-noperm noperm-token "$WORK/noperm.kubeconfig"
 
 echo "== go test -tags live ./internal/runtimectx"
 GO_DOCKER_ARGS="--network kind -v $WORK:/live:ro \
- -e PATHOS_LIVE_KUBECONFIG=/live/reader.kubeconfig -e PATHOS_LIVE_NOPERM_KUBECONFIG=/live/noperm.kubeconfig \
- -e PATHOS_LIVE_REGISTRY=https://$REG -e PATHOS_LIVE_REGISTRY_CA=/live/certs/ca.crt \
- -e PATHOS_LIVE_REGISTRY_USER=$REG_USER -e PATHOS_LIVE_REGISTRY_PASSWORD=$REG_PASS \
- -e PATHOS_LIVE_NAMESPACE=$NS" \
+ -e GOVERNED_CODE_LIVE_KUBECONFIG=/live/reader.kubeconfig -e GOVERNED_CODE_LIVE_NOPERM_KUBECONFIG=/live/noperm.kubeconfig \
+ -e GOVERNED_CODE_LIVE_REGISTRY=https://$REG -e GOVERNED_CODE_LIVE_REGISTRY_CA=/live/certs/ca.crt \
+ -e GOVERNED_CODE_LIVE_REGISTRY_USER=$REG_USER -e GOVERNED_CODE_LIVE_REGISTRY_PASSWORD=$REG_PASS \
+ -e GOVERNED_CODE_LIVE_NAMESPACE=$NS" \
   "$ROOT/scripts/go.sh" test -tags live -count=1 -v -run 'TestLive' ./internal/runtimectx/

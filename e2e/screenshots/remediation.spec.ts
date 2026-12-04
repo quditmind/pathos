@@ -3,7 +3,7 @@ import type { Page } from "@playwright/test";
 import { test, expect } from "@playwright/test";
 
 // Light and dark screenshots of the remediation workspace and security gates
-// (PATHOS 3.0 M8): the feature-disabled state, the workspace, the gates and
+// (Governed Code 3.0 M8): the feature-disabled state, the workspace, the gates and
 // decisions log (with one "no policy" decision created for the shot), the
 // Add gate dialog (nothing submitted) and the exceptions page. The
 // `remediation_workspace` flag is switched on for the run and restored
@@ -46,7 +46,7 @@ async function setTheme(page: Page, theme: (typeof themes)[number]) {
   await page.emulateMedia({ colorScheme: theme, reducedMotion: "reduce" });
   await page.addInitScript((t) => {
     try {
-      localStorage.setItem("pathos-theme", t);
+      localStorage.setItem("governedcode-theme", t);
     } catch {
       /* ignore */
     }

@@ -3,8 +3,8 @@ package scans
 import (
 	"testing"
 
-	"pathos/internal/depfix"
-	"pathos/internal/scm"
+	"governedcode/internal/depfix"
+	"governedcode/internal/scm"
 )
 
 // A dependency fix may only change manifests and lockfiles of its

@@ -9,7 +9,7 @@ summary: Users and roles, organization structure, notifications (rules, e-mail, 
 ---
 # Administration
 
-The **Administration** and **Configurations** groups of the navigation hold the platform settings. A menu entry is shown only when you hold its permission; organization-only permissions (see `docs/RBAC_MATRIX.md` in the PATHOS repository) work only through a role granted for the **Entire organization**.
+The **Administration** and **Configurations** groups of the navigation hold the platform settings. A menu entry is shown only when you hold its permission; organization-only permissions (see `docs/RBAC_MATRIX.md` in the Governed Code repository) work only through a role granted for the **Entire organization**.
 
 | Page | Permission | Described in |
 |---|---|---|
@@ -36,7 +36,7 @@ The **Administration** and **Configurations** groups of the navigation hold the 
 ### Invite a user
 
 1. Select **Invite user**, enter the **Email** and optionally an **Initial role** with its scope.
-2. PATHOS creates the user and a Keycloak account; the person receives an e-mail to set a password. The status is *Invited* until the first sign-in.
+2. Governed Code creates the user and a Keycloak account; the person receives an e-mail to set a password. The status is *Invited* until the first sign-in.
 
 People who sign in through [single sign-on](sign-in-and-sso.md#single-sign-on-with-your-identity-provider) are created on their first sign-in **without roles**; inviting them beforehand gives them their role at once.
 
@@ -71,7 +71,7 @@ You can grant a role only if you hold `roles.assign` **and every permission of t
 
 In the user's details:
 
-- **Require MFA**: the user enrols an authenticator app at the next sign-in. To require it for everyone, the operator sets `PATHOS_REQUIRE_MFA=true`.
+- **Require MFA**: the user enrols an authenticator app at the next sign-in. To require it for everyone, the operator sets `GOVERNED_CODE_REQUIRE_MFA=true`.
 - **Recovery codes**: **Require recovery codes** or **Issue new codes**; see [Sign-in, MFA and single sign-on](sign-in-and-sso.md#recovery-codes).
 - **Deactivate user** signs the user out everywhere immediately and disables their Keycloak account and API tokens. **Reactivate user** restores access. You cannot deactivate yourself.
 
@@ -83,7 +83,7 @@ In the user's details:
 
 **Administration → Notifications** decides who hears about what. It has five tabs.
 
-**Rules.** A rule matches an **Event** to recipients. **New rule** with a **Name**, the **Event**, an optional **Minimum severity**, a **Scope** (*Whole organization*, *Region*, *Business unit* or *Repository*), recipients — **Roles** (users holding the role at a scope that covers the repository), **Specific users**, **External addresses** and **Dynamic recipients** such as the assignee, the requester, eligible approvers or application owners — and the channels **Email** and **In-app**. *built-in* rules come with PATHOS; they can be edited or disabled, but not deleted, and their event cannot change.
+**Rules.** A rule matches an **Event** to recipients. **New rule** with a **Name**, the **Event**, an optional **Minimum severity**, a **Scope** (*Whole organization*, *Region*, *Business unit* or *Repository*), recipients — **Roles** (users holding the role at a scope that covers the repository), **Specific users**, **External addresses** and **Dynamic recipients** such as the assignee, the requester, eligible approvers or application owners — and the channels **Email** and **In-app**. *built-in* rules come with Governed Code; they can be edited or disabled, but not deleted, and their event cannot change.
 
 | Event | When |
 |---|---|
@@ -108,7 +108,7 @@ In the user's details:
 
 **Delivery history.** Every message with its status (*Sent*, *Pending*, *Failed*, *Suppressed*); **Retry** resends a failed one.
 
-**In-app notifications.** The bell beside **Help** in the top bar shows your unread notifications; **Mark all read** clears them. In-app notifications go to PATHOS users only, never to external addresses.
+**In-app notifications.** The bell beside **Help** in the top bar shows your unread notifications; **Mark all read** clears them. In-app notifications go to Governed Code users only, never to external addresses.
 
 ## Developer attribution
 
@@ -138,7 +138,7 @@ In the user's details:
 | Google API key | `generativelanguage.googleapis.com` |
 | Azure Storage key | `.blob.core.windows.net` |
 
-Every change of these settings (`secret_validation.settings.update`), every validation batch uploaded by a worker (`secret_validation.batch`, with the number of verdicts per provider and status, never a secret or identity) and every re-check (`secret_validation.recheck`) is in the audit log. With `PATHOS_OFFLINE=true` the page says so and nothing is validated.
+Every change of these settings (`secret_validation.settings.update`), every validation batch uploaded by a worker (`secret_validation.batch`, with the number of verdicts per provider and status, never a secret or identity) and every re-check (`secret_validation.recheck`) is in the audit log. With `GOVERNED_CODE_OFFLINE=true` the page says so and nothing is validated.
 
 ## Scanners and workers
 
@@ -147,7 +147,7 @@ Every change of these settings (`secret_validation.settings.update`), every vali
 - **Workers**: each registered worker with its status (*Online* with the number of running jobs, *Last seen*, or *Revoked*), family, agent version and the scanner versions it provides. With `scanners.manage` you can **Revoke** a worker (its token stops working and it cannot re-register until its record is deleted) or delete its record. If no worker is registered, start one with `docker compose up -d worker-core`. Workers never receive platform secrets or a Docker socket.
 - **Scanner catalog**: every scanner with category, license, availability and policy; see [Scanners](security-scanning.md#scanners) and [Scanner plugins](security-scanning.md#family-workers-and-scanner-plugins).
 
-Offline (air-gapped) operation is described in [Security scanning](security-scanning.md#offline-air-gapped-operation) and, for operators, in `docs/AIRGAP.md` in the PATHOS repository.
+Offline (air-gapped) operation is described in [Security scanning](security-scanning.md#offline-air-gapped-operation) and, for operators, in `docs/AIRGAP.md` in the Governed Code repository.
 
 ## Audit log
 
@@ -155,14 +155,14 @@ Offline (air-gapped) operation is described in [Security scanning](security-scan
 
 ## Organizations (multi-tenant installations)
 
-An installation can host several organizations that are completely separate: each has its own users, roles, repositories, findings, settings, integrations, secrets, AI configuration, risk model, workers and audit log, and nobody in one organization can see or change anything of another. Multi-tenancy is off unless your operator enabled it (`docs/MULTI_TENANCY.md` and `docs/OPERATIONS.md` in the PATHOS repository); on a single-organization installation nothing in this section appears.
+An installation can host several organizations that are completely separate: each has its own users, roles, repositories, findings, settings, integrations, secrets, AI configuration, risk model, workers and audit log, and nobody in one organization can see or change anything of another. Multi-tenancy is off unless your operator enabled it (`docs/MULTI_TENANCY.md` and `docs/OPERATIONS.md` in the Governed Code repository); on a single-organization installation nothing in this section appears.
 
 **Belonging to several organizations.** You can be a member of more than one organization, with different roles in each. The organization switcher in the header shows the active organization; choose another one to switch. Switching starts a new session in that organization and reloads the page. API tokens and MCP tokens belong to the organization they were created in.
 
 **How people join an organization:**
 
 - an administrator of the organization invites them (**Administration → Users → Invite user**); the invitation is linked when they sign in with that email address, if the identity provider confirms the address;
-- or the identity provider puts them in the organization's group (Keycloak: group `/pathos/<slug>`); they become a member without roles at their next sign-in, and an administrator grants roles as usual.
+- or the identity provider puts them in the organization's group (Keycloak: group `/governedcode/<slug>`); they become a member without roles at their next sign-in, and an administrator grants roles as usual.
 
 Removing someone from the identity-provider group does **not** remove their membership: deactivate the user in **Administration → Users** of that organization.
 
@@ -181,12 +181,12 @@ The default organization (the first one) can be neither suspended nor deleted. B
 
 ## Feature flags
 
-New PATHOS 3.0 modules (connectors, onboarding, CodeGraph, threat models, reverse engineering, remediation workspace, continuous monitoring, lifecycle overview, and the Quick, Standard and Comprehensive scan profiles: `scan_profile_tiers`) are switched on per organization and are **off by default** until their release is approved. Administrators with `settings.manage` list and change them with `GET`/`PUT /api/v1/admin/feature-flags` ([API reference](../api-reference/diagnostics.md#feature-flags)); every change is recorded in the audit log as `feature_flag.update`. A module whose flag is off answers as not available (`PTH-PLAT-1007`).
+New Governed Code 3.0 modules (connectors, onboarding, CodeGraph, threat models, reverse engineering, remediation workspace, continuous monitoring, lifecycle overview, and the Quick, Standard and Comprehensive scan profiles: `scan_profile_tiers`) are switched on per organization and are **off by default** until their release is approved. Administrators with `settings.manage` list and change them with `GET`/`PUT /api/v1/admin/feature-flags` ([API reference](../api-reference/diagnostics.md#feature-flags)); every change is recorded in the audit log as `feature_flag.update`. A module whose flag is off answers as not available (`GC-PLAT-1007`).
 
 ### Troubleshooting
 
 | Code | Meaning | Fix |
 |---|---|---|
-| `PTH-PLAT-1007` | The module's feature flag is off for this organization | An administrator with `settings.manage` enables the flag |
-| `PTH-AUTH-1002` | You lack `settings.manage` | Ask an administrator for the permission |
+| `GC-PLAT-1007` | The module's feature flag is off for this organization | An administrator with `settings.manage` enables the flag |
+| `GC-AUTH-1002` | You lack `settings.manage` | Ask an administrator for the permission |
 

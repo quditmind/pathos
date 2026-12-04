@@ -9,11 +9,11 @@ summary: The Connectors hub API (behind the connectors flag) - the kinds catalog
 
 # Connectors
 
-Quditmind PATHOS · applies to v3.0 (unreleased) · status: Prototype (feature flag `connectors`, off by default)
+Quditmind Governed Code · applies to v3.0 (unreleased) · status: Prototype (feature flag `connectors`, off by default)
 
 All endpoints are under `/api/v1/connectors` and follow the [common conventions](index.md#authentication). Errors use the [error envelope](index.md#errors) (`error.error_code` is a catalogue code).
 
-**Feature flag.** While the organization's `connectors` flag is off, every endpoint answers `404` with `error.code` `feature_disabled` and `error.error_code` `PTH-PLAT-1007`. The existing endpoints (`/scm-connections`, `/ticket-connections`, `/notifications/webhooks`, `/notifications/smtp`, `/runtime/clusters`, `/runtime/registries`, `/ai/providers`) work as before whatever the flag.
+**Feature flag.** While the organization's `connectors` flag is off, every endpoint answers `404` with `error.code` `feature_disabled` and `error.error_code` `GC-PLAT-1007`. The existing endpoints (`/scm-connections`, `/ticket-connections`, `/notifications/webhooks`, `/notifications/smtp`, `/runtime/clusters`, `/runtime/registries`, `/ai/providers`) work as before whatever the flag.
 
 **Permissions.** There is no new permission. Each connector reuses the permissions of the page that manages it today:
 
@@ -60,8 +60,8 @@ A connector of a kind the caller cannot read is absent from lists and answers `4
 |---|---|
 | `status` | `existing`, `partial` (exists, part of the design missing; see `note`) or `planned` (not built) |
 | `docs_slug` | User-guide page and anchor: `/help/user-guide/connectors#github` |
-| `offline_ok` | The kind can work with `PATHOS_OFFLINE=true` (internal systems); per connection, an internet-only host is still disabled |
-| `direction` | `outbound` (PATHOS calls the system), `inbound` (it calls PATHOS: CLI, IDE, CI, MCP) or `platform` (part of the installation) |
+| `offline_ok` | The kind can work with `GOVERNED_CODE_OFFLINE=true` (internal systems); per connection, an internet-only host is still disabled |
+| `direction` | `outbound` (Governed Code calls the system), `inbound` (it calls Governed Code: CLI, IDE, CI, MCP) or `platform` (part of the installation) |
 | `managed_at` | The page that creates and edits connections of an existing kind until the Connectors page reaches parity |
 | `creatable` | `POST /api/v1/connectors` accepts the kind: `vault` (stored in the registry), `generic_git` and `bitbucket_data_center` (stored in `scm_connections` by the SCM service) |
 | `config_fields` | Creatable kinds only: the form of the Add connector dialog, `[{key, label, type, required, options?, help?}]`; `type` is `text`, `url`, `pem`, `textarea`, `secret_ref`, `select` or `boolean` |
@@ -103,7 +103,7 @@ A view over the existing connection tables plus the kinds stored in the registry
 
 | Field | Meaning |
 |---|---|
-| `status` | `healthy`, `degraded`, `failing`, `unknown` or `disabled`. Never `healthy` without a successful check; `unknown` when never checked or when the last check is older than twice the check interval (`PATHOS_CONNECTOR_CHECK_INTERVAL`, default 1 h); `disabled` when the connection is off, not configured, or needs the internet in offline mode (`last_error_code` `PTH-CONN-1015`) |
+| `status` | `healthy`, `degraded`, `failing`, `unknown` or `disabled`. Never `healthy` without a successful check; `unknown` when never checked or when the last check is older than twice the check interval (`GOVERNED_CODE_CONNECTOR_CHECK_INTERVAL`, default 1 h); `disabled` when the connection is off, not configured, or needs the internet in offline mode (`last_error_code` `GC-CONN-1015`) |
 | `last_error_code` | Catalogue code of the last failing or degraded check |
 | `last_sync_at` | From the source: last inventory re-sync (SCM), ticket status refresh, webhook delivery, e-mail sent, runtime sync, successful feed run |
 | `source` | `{table, id}` of the row behind the connector: an existing table (`scm_connections`, `ticket_connections`, `outbound_webhooks`, `runtime_clusters`, `registry_connections`, `ai_providers`, `smtp_settings`, `intel_feeds` with the feed name as id, `secret_validation_settings`, `installation_object_store`, `installation_egress_proxy`) or `connectors` for kinds stored in the registry. Singletons have `id` `""` |
@@ -128,19 +128,19 @@ The list item plus:
     "trigger": "user",
     "checked_at": "2026-11-20T10:00:00Z",
     "duration_ms": 412,
-    "steps": [{ "check": "authentication", "status": "fail", "error_code": "PTH-CONN-1007", "detail": "scm: authentication failed (HTTP 401 from api.github.com)" }],
+    "steps": [{ "check": "authentication", "status": "fail", "error_code": "GC-CONN-1007", "detail": "scm: authentication failed (HTTP 401 from api.github.com)" }],
     "observed": { "api_version": "REST 2022-11-28" },
     "error": {
       "code": "connector_check_failing",
       "message": "scm: authentication failed (HTTP 401 from api.github.com)",
-      "error_code": "PTH-CONN-1007",
+      "error_code": "GC-CONN-1007",
       "title": "Provider rejected the credential",
       "cause": { "confirmed": true, "text": "The provider rejected the connection's credential (HTTP 401)." },
       "probable_causes": ["…"],
       "impact": "…",
       "actions": ["…"],
       "verify": ["…"],
-      "docs_url": "/help/troubleshooting/conn#PTH-CONN-1007",
+      "docs_url": "/help/troubleshooting/conn#GC-CONN-1007",
       "ai_help": true,
       "request_id": "…"
     }
@@ -148,7 +148,7 @@ The list item plus:
 }
 ```
 
-- `metadata` is the non-secret description of the connection: host (scheme and host only), authentication method name, API version, `allow_private`, and kind-specific facts (for example `webhook_verification` for GitLab, `token_type` for Jira, `trigger_auth` for Teams). `ca_bundle_set` (`yes`/`no`) says whether an SCM connection, registry connection, outbound webhook or ticket connection has a private CA bundle; the PEM and its certificates stay on the connection's own API. A check of a registry or ticket connection that fails on an untrusted certificate reports `PTH-CONN-1702`.
+- `metadata` is the non-secret description of the connection: host (scheme and host only), authentication method name, API version, `allow_private`, and kind-specific facts (for example `webhook_verification` for GitLab, `token_type` for Jira, `trigger_auth` for Teams). `ca_bundle_set` (`yes`/`no`) says whether an SCM connection, registry connection, outbound webhook or ticket connection has a private CA bundle; the PEM and its certificates stay on the connection's own API. A check of a registry or ticket connection that fails on an untrusted certificate reports `GC-CONN-1702`.
 - `config` is the stored configuration of a kind stored in the registry (`{}` for existing kinds).
 - `credential.set` says whether a credential is stored (registry kinds); the value is never returned.
 - `last_check.error` is the full [error envelope](index.md#errors) of a failing or degraded check, `null` when the check passed. `steps[].status` is `pass`, `warn`, `fail` or `skipped`. Messages are redacted: URLs are reduced to scheme and host, e-mail addresses and token-shaped strings removed.
@@ -220,20 +220,20 @@ All three are audited (`connector.create`, `connector.update`, `connector.delete
 Use [`POST /api/v1/diagnostics/troubleshoot`](diagnostics.md) with a subject; the server builds the context:
 
 ```json
-{ "code": "PTH-CONN-1007", "subject": { "kind": "connector", "id": "0193…" } }
+{ "code": "GC-CONN-1007", "subject": { "kind": "connector", "id": "0193…" } }
 ```
 
-With a subject, client-supplied `context` and `message` are ignored. The server sends the connector's kind and category, its non-secret metadata (host without path or query, authentication method name, API version, `allow_private`, token type), the last check's status, error code, redacted message and steps, the PATHOS version and whether offline mode is on. It never sends the credential, a webhook URL (only its host), a request or response body, an e-mail address or source code. The caller needs read permission on the connector and the `connectors` flag (`404` otherwise; `422` for an unknown subject kind).
+With a subject, client-supplied `context` and `message` are ignored. The server sends the connector's kind and category, its non-secret metadata (host without path or query, authentication method name, API version, `allow_private`, token type), the last check's status, error code, redacted message and steps, the Governed Code version and whether offline mode is on. It never sends the credential, a webhook URL (only its host), a request or response body, an e-mail address or source code. The caller needs read permission on the connector and the `connectors` flag (`404` otherwise; `422` for an unknown subject kind).
 
 ## Related changes to existing endpoints
 
 | Endpoint | Change |
 |---|---|
-| `POST /api/webhooks/{github,gitlab,bitbucket,azure-devops}/{id}` | The body limit is 25 MB (was 5 MiB); larger deliveries answer `413` with `PTH-CONN-1106` |
+| `POST /api/webhooks/{github,gitlab,bitbucket,azure-devops}/{id}` | The body limit is 25 MB (was 5 MiB); larger deliveries answer `413` with `GC-CONN-1106` |
 | `POST /api/webhooks/gitlab/{id}` | With a signing token set, a valid `webhook-signature` (Standard Webhooks HMAC-SHA256 over `webhook-id.webhook-timestamp.body`, timestamp within 5 minutes) is required and `X-Gitlab-Token` alone is refused. Without one, `X-Gitlab-Token` is checked as before |
 | `PUT /api/v1/scm-connections/{id}/webhook-signing-token` | New (`scm.manage`). Body `{"token": "whsec_…"}` (the token GitLab generated). `200 {"webhook_signed": true}`. `400` for a non-GitLab connection, `422` for a malformed token. Audited `scm_connection.set_webhook_signing_token` |
 | `DELETE /api/v1/scm-connections/{id}/webhook-signing-token` | New (`scm.manage`). Back to the legacy token. `200 {"webhook_signed": false}`. Audited `scm_connection.remove_webhook_signing_token` |
 | `GET /api/v1/scm-connections…` | Adds `webhook_signed` (boolean) |
 | `POST`/`PUT /api/v1/ticket-connections…` (Jira) | `config.token_type` (`unscoped`, default, or `scoped`) and `config.cloud_id` (optional UUID; looked up from the site when empty). A scoped token uses basic authentication and is called through `https://api.atlassian.com/ex/jira/{cloudId}` |
-| `POST`/`PUT /api/v1/notifications/webhooks…` (Teams) | `trigger_auth: {tenant_id, client_id, client_secret, audience}` (client secret write-only; omit to keep, `tenant_id: ""` to remove). Responses add `trigger_auth: {tenant_id, client_id, audience}` or `null`. Office 365 connector URLs (`webhook.office.com`) are refused with `400` `PTH-CONN-1310` |
+| `POST`/`PUT /api/v1/notifications/webhooks…` (Teams) | `trigger_auth: {tenant_id, client_id, client_secret, audience}` (client secret write-only; omit to keep, `tenant_id: ""` to remove). Responses add `trigger_auth: {tenant_id, client_id, audience}` or `null`. Office 365 connector URLs (`webhook.office.com`) are refused with `400` `GC-CONN-1310` |
 | SCM read calls (listing, discovery, re-sync) | A rate-limited answer (`429`, or `403` with rate-limit headers) with `Retry-After` up to 60 s is waited for and retried at most twice; writes are never retried this way |

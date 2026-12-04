@@ -12,9 +12,9 @@ summary: The repository record, its permanent Repository ID, URLs, branch, owner
 
 ## What a repository is
 
-In PATHOS a **repository** is one code base under management. It comes from one of two sources:
+In Governed Code a **repository** is one code base under management. It comes from one of two sources:
 
-| Source | Where it comes from | What PATHOS stores |
+| Source | Where it comes from | What Governed Code stores |
 |---|---|---|
 | **Git provider** (`scm`) | A repository discovered through an [SCM connection](provider-integrations.md) to GitHub, GitHub Enterprise Server, GitLab, Bitbucket Cloud, Azure DevOps Services or Azure DevOps Server | Provider, organization / project, default and scan branch, latest commit, visibility, languages. Source code is fetched only by scan workers, at scan time |
 | **Local upload** (`upload`) | A ZIP, TAR or TAR.GZ archive or a folder uploaded from a local computer | An encrypted, normalized **source snapshot** with its SHA-256, file count, languages and detected manifests. New versions are added as further snapshots |
@@ -57,12 +57,12 @@ The internal UUID remains the technical key used in API paths; the Repository ID
 
 These are different things and are stored separately:
 
-- The **repository URL** (clone URL) is where the *source code* lives at the provider. PATHOS derives it from the provider and uses it only for scanning. Uploaded repositories have none.
+- The **repository URL** (clone URL) is where the *source code* lives at the provider. Governed Code derives it from the provider and uses it only for scanning. Uploaded repositories have none.
 - The **Staging URL** and **Production URL** are where the *running application* built from this code is reachable, for example `https://staging.payments.example.com` and `https://payments.example.com`. They are optional absolute `http://` or `https://` URLs without user names or passwords, entered in the **General** step of the wizard.
 
-Application URLs are **metadata only**. PATHOS never fetches, resolves or scans them. They exist so that you can find the repository behind a URL (filters *Production URL contains* and *Staging URL contains*) and report on repositories that are missing a production URL.
+Application URLs are **metadata only**. Governed Code never fetches, resolves or scans them. They exist so that you can find the repository behind a URL (filters *Production URL contains* and *Staging URL contains*) and report on repositories that are missing a production URL.
 
-> Application URLs and public exposure are recorded **per repository**. An application in PATHOS has no URL fields of its own. See [Applications](applications.md).
+> Application URLs and public exposure are recorded **per repository**. An application in Governed Code has no URL fields of its own. See [Applications](applications.md).
 
 ## Verify declared public endpoints
 
@@ -78,9 +78,9 @@ It is **opt-in** and limited in scope:
 
 1. Someone with repository management permission selects **Enable**, confirms **I am authorized to test these endpoints** (optionally with a reference such as a change ticket) and sets the request rate (1–10 per second, default 2). Name and time are recorded and audited.
 2. The statement covers the endpoints listed at that moment. Endpoints declared later are shown as *not authorized* and skipped until someone confirms the list again; turning on Nuclei also needs a new confirmation.
-3. **Verify now** queues the check on a worker (never on the PATHOS server). Only the declared hosts are contacted, through the egress proxy: add them to `deploy/egress/allowlist.txt`, otherwise they are reported as **Blocked by egress proxy**. Redirects to other hosts are not followed. Wildcard domains cannot be checked.
+3. **Verify now** queues the check on a worker (never on the Governed Code server). Only the declared hosts are contacted, through the egress proxy: add them to `deploy/egress/allowlist.txt`, otherwise they are reported as **Blocked by egress proxy**. Redirects to other hosts are not followed. Wildcard domains cannot be checked.
 
-Each endpoint then shows **Verified**, **Unreachable**, **DNS failure**, **Blocked by egress proxy** or **Skipped**, with the TLS protocol, certificate expiry and any legacy protocol. Problems become findings of the repository (type *Web and API (DAST)*, asset *Declared public endpoints*), resolved automatically when a later check no longer sees them. Verification is disabled in offline mode (`PATHOS_OFFLINE=true`). The check also appears in **Scanning → Scan targets** as a *Declared public endpoints* target.
+Each endpoint then shows **Verified**, **Unreachable**, **DNS failure**, **Blocked by egress proxy** or **Skipped**, with the TLS protocol, certificate expiry and any legacy protocol. Problems become findings of the repository (type *Web and API (DAST)*, asset *Declared public endpoints*), resolved automatically when a later check no longer sees them. Verification is disabled in offline mode (`GOVERNED_CODE_OFFLINE=true`). The check also appears in **Scanning → Scan targets** as a *Declared public endpoints* target.
 
 ## Branch selection
 
@@ -97,7 +97,7 @@ Each endpoint then shows **Verified**, **Unreachable**, **DNS failure**, **Block
 | Technical owner | Person responsible for the code and its fixes. Required by default |
 | Application owner | Person responsible for the application the code belongs to |
 | Business unit / Department | Organizational placement. Business unit is **always required**; Department is a sub-unit of it |
-| Responsible team / Supporting team | Teams known to PATHOS, chosen with a search field. If no teams appear, none have been set up for your organization yet |
+| Responsible team / Supporting team | Teams known to Governed Code, chosen with a search field. If no teams appear, none have been set up for your organization yet |
 | Cost centre | Free text, for example `CC-4711` |
 
 Being the business, technical or application owner of a repository (or a member of its responsible team) lets you edit that repository's descriptive and ownership metadata even without `repos.manage`. Changing the **business unit, department or country** (the placement that drives access control) requires `repos.manage`.
@@ -110,7 +110,7 @@ A repository has several independent status values:
 |---|---|---|
 | **Lifecycle status** | From the *Lifecycle status* catalog in Asset settings (default entries: Planned, In development, Active, Maintenance only, Deprecated, Retired), plus optional go-live and retirement dates | You, in the wizard or by editing |
 | **Archived** | Active or Archived | A user with `repos.manage` (**Archive** / **Unarchive**). Archived repositories are not scanned and are hidden from the default list; findings and history are kept |
-| **Sync status** | Never synced, In sync, Sync failed, Missing upstream, No access, Archived upstream | PATHOS, when it checks the provider (nightly, on **Sync now**, on **Re-sync metadata** and on webhooks) |
+| **Sync status** | Never synced, In sync, Sync failed, Missing upstream, No access, Archived upstream | Governed Code, when it checks the provider (nightly, on **Sync now**, on **Re-sync metadata** and on webhooks) |
 | **Archived at the provider** | Shown as a warning in the details | The provider |
 
 Sync only reads metadata and the latest commit; it never downloads source code. Uploaded repositories always show **Never synced**; you add a new version with **Upload new version** instead.

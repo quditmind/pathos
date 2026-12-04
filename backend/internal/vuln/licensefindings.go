@@ -9,8 +9,8 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"pathos/internal/platform/db"
-	"pathos/internal/scanners"
+	"governedcode/internal/platform/db"
+	"governedcode/internal/scanners"
 )
 
 // Licence policy violations as findings.
@@ -133,18 +133,18 @@ func SyncLicenseFindings(ctx context.Context, tx pgx.Tx, orgID uuid.UUID, repoID
 	}
 	rows, err := tx.Query(ctx, `
 		SELECT c.repository_id, 'component', c.name, c.version, max(c.purl), '', NULL::int, c.spdx, min(c.decision), ''
-		FROM (SELECT sc.repository_id, sc.name, sc.version, sc.purl, l.spdx, pathos_license_decision(sc.organization_id, l.spdx) AS decision
+		FROM (SELECT sc.repository_id, sc.name, sc.version, sc.purl, l.spdx, governedcode_license_decision(sc.organization_id, l.spdx) AS decision
 		      FROM sbom_components sc CROSS JOIN LATERAL unnest(sc.licenses) AS l(spdx)
 		      WHERE sc.organization_id = $1 AND ($2::uuid IS NULL OR sc.repository_id = $2)) c
 		WHERE c.decision IS NOT NULL
 		GROUP BY c.repository_id, c.name, c.version, c.spdx
 		UNION ALL
 		SELECT f.repository_id, 'file', '', '', '', f.file_path, f.line, f.spdx_id, f.decision, f.method
-		FROM (SELECT fl.*, pathos_license_decision(fl.organization_id, fl.spdx_id) AS decision
+		FROM (SELECT fl.*, governedcode_license_decision(fl.organization_id, fl.spdx_id) AS decision
 		      FROM repository_file_licenses fl WHERE fl.organization_id = $1 AND ($2::uuid IS NULL OR fl.repository_id = $2)) f
 		WHERE f.decision IS NOT NULL
 		  -- an "OR" choice conflicts only if no alternative is allowed
-		  AND NOT EXISTS (SELECT 1 FROM unnest(f.alternatives) a WHERE pathos_license_decision($1, a) IS NULL)
+		  AND NOT EXISTS (SELECT 1 FROM unnest(f.alternatives) a WHERE governedcode_license_decision($1, a) IS NULL)
 		`, orgID, repoID)
 	if err != nil {
 		return 0, 0, err

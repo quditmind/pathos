@@ -93,7 +93,7 @@ CREATE TABLE pr_findings (
 );
 CREATE INDEX pr_findings_new_idx ON pr_findings (pr_check_id) WHERE is_new;
 
-SELECT pathos_apply_app_grants();
+SELECT governedcode_apply_app_grants();
 
 -- +goose Down
 DROP TABLE IF EXISTS pr_findings;

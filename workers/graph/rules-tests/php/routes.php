@@ -1,5 +1,5 @@
 <?php
-// Test fixture for the PATHOS graph rules (example code, not executed).
+// Test fixture for the Governed Code graph rules (example code, not executed).
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\DB;
 use App\Models\Invoice;

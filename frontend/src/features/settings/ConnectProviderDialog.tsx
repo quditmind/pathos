@@ -103,7 +103,7 @@ export function ConnectProviderDialog({
       size="lg"
       title="Connect a provider"
       description={
-        step === "provider" ? "Choose where your repositories live." : step === "method" ? `How PATHOS authenticates to ${provider?.label}.` : `${provider?.label} · ${method?.label}`
+        step === "provider" ? "Choose where your repositories live." : step === "method" ? `How Governed Code authenticates to ${provider?.label}.` : `${provider?.label} · ${method?.label}`
       }
       footer={
         <>
@@ -250,7 +250,7 @@ export function ConnectProviderDialog({
                 </FormField>
               )}
               <AuthFields fields={extraFields} values={values} onChange={(n, v) => setValues((x) => ({ ...x, [n]: v }))} errors={fieldErrors} />
-              <p className="text-[12px] text-muted-foreground">Use a read-only credential: PATHOS only lists repositories and branches and clones code. Secrets are encrypted at rest and never shown again.</p>
+              <p className="text-[12px] text-muted-foreground">Use a read-only credential: Governed Code only lists repositories and branches and clones code. Secrets are encrypted at rest and never shown again.</p>
             </>
           )}
         </div>

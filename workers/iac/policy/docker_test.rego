@@ -1,8 +1,8 @@
-package pathos.docker_test
+package governedcode.docker_test
 
 import rego.v1
 
-import data.pathos.docker
+import data.governedcode.docker
 
 ids(set) := {r.id | some r in set}
 
@@ -12,13 +12,13 @@ test_root_user_and_remote_add if {
 		{"Cmd": "add", "Value": ["https://example.com/t.tgz", "/opt/"], "Flags": []},
 		{"Cmd": "user", "Value": ["root"], "Flags": []},
 	]
-	ids(docker.deny) with input as df == {"PATHOS-DOCKER-001", "PATHOS-DOCKER-003"}
-	ids(docker.warn) with input as df == {"PATHOS-DOCKER-004"}
+	ids(docker.deny) with input as df == {"GOVERNEDCODE-DOCKER-001", "GOVERNEDCODE-DOCKER-003"}
+	ids(docker.warn) with input as df == {"GOVERNEDCODE-DOCKER-004"}
 }
 
 test_no_user if {
 	df := [{"Cmd": "from", "Value": ["debian:13@sha256:00"], "Flags": []}]
-	ids(docker.warn) with input as df == {"PATHOS-DOCKER-002"}
+	ids(docker.warn) with input as df == {"GOVERNEDCODE-DOCKER-002"}
 	count(docker.deny) == 0 with input as df
 }
 

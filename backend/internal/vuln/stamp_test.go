@@ -6,14 +6,14 @@ import (
 	"testing"
 	"time"
 
-	"pathos/internal/platform/buildinfo"
+	"governedcode/internal/platform/buildinfo"
 )
 
 func TestExportsAreVersionStamped(t *testing.T) {
 	now := time.Date(2026, 11, 20, 10, 0, 0, 0, time.UTC)
 	comps := []invComponent{{Ref: "a", Name: "lib", Version: "1.0", PURL: "pkg:npm/lib@1.0"}}
 	stamp := buildinfo.Stamp(now)
-	if !strings.HasPrefix(stamp, "Quditmind PATHOS v") || !strings.Contains(stamp, " · build ") || !strings.HasSuffix(stamp, "generated 2026-11-20T10:00:00Z") {
+	if !strings.HasPrefix(stamp, "Quditmind Governed Code v") || !strings.Contains(stamp, " · build ") || !strings.HasSuffix(stamp, "generated 2026-11-20T10:00:00Z") {
 		t.Fatalf("stamp %q", stamp)
 	}
 
@@ -30,7 +30,7 @@ func TestExportsAreVersionStamped(t *testing.T) {
 	if err := json.Unmarshal(raw, &cdx); err != nil {
 		t.Fatal(err)
 	}
-	if len(cdx.Metadata.Tools) != 1 || cdx.Metadata.Tools[0]["vendor"] != "Quditmind" || cdx.Metadata.Tools[0]["name"] != "PATHOS" || cdx.Metadata.Tools[0]["version"] != buildinfo.Version {
+	if len(cdx.Metadata.Tools) != 1 || cdx.Metadata.Tools[0]["vendor"] != "Quditmind" || cdx.Metadata.Tools[0]["name"] != "Governed Code" || cdx.Metadata.Tools[0]["version"] != buildinfo.Version {
 		t.Errorf("CycloneDX metadata.tools: %v", cdx.Metadata.Tools)
 	}
 	if len(cdx.Metadata.Properties) == 0 || cdx.Metadata.Properties[0]["value"] != stamp {
@@ -50,7 +50,7 @@ func TestExportsAreVersionStamped(t *testing.T) {
 	if err := json.Unmarshal(raw, &spdx); err != nil {
 		t.Fatal(err)
 	}
-	if len(spdx.CreationInfo.Creators) != 1 || spdx.CreationInfo.Creators[0] != "Tool: PATHOS-"+buildinfo.Version || spdx.CreationInfo.Comment != stamp {
+	if len(spdx.CreationInfo.Creators) != 1 || spdx.CreationInfo.Creators[0] != "Tool: GovernedCode-"+buildinfo.Version || spdx.CreationInfo.Comment != stamp {
 		t.Errorf("SPDX creationInfo: %+v", spdx.CreationInfo)
 	}
 }

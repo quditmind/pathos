@@ -11,8 +11,8 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"pathos/internal/platform/db"
-	"pathos/internal/secrets"
+	"governedcode/internal/platform/db"
+	"governedcode/internal/secrets"
 )
 
 type systemRule struct {
@@ -62,7 +62,7 @@ var systemRules = []systemRule{
 		Recipients{Dynamic: []string{"assignee"}}},
 	{"secret_pushed", "Secrets pushed to repositories", "secret.pushed", "",
 		Recipients{Roles: []string{"security_manager"}, Dynamic: []string{"owners"}}},
-	// PATHOS 3.0 M9 feedback loops (events emitted only with the
+	// Governed Code 3.0 M9 feedback loops (events emitted only with the
 	// continuous_monitoring flag; drift alerts also need the setting on).
 	{"gate_failed", "Failed security gates (developer feedback)", "gate.failed", "",
 		Recipients{Dynamic: []string{"requester", "owners"}}},
@@ -71,7 +71,7 @@ var systemRules = []systemRule{
 }
 
 // EnsureDefaults seeds built-in rules and, on first run, SMTP settings from
-// the environment (PATHOS_SMTP_*; the same variables Keycloak uses). After
+// the environment (GOVERNED_CODE_SMTP_*; the same variables Keycloak uses). After
 // that, settings are managed in the UI and the environment is ignored.
 func EnsureDefaults(ctx context.Context, pool *pgxpool.Pool, store *secrets.Store, orgID uuid.UUID) error {
 	return db.InTx(ctx, pool, func(tx pgx.Tx) error {
@@ -92,28 +92,28 @@ func EnsureDefaults(ctx context.Context, pool *pgxpool.Pool, store *secrets.Stor
 		if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM smtp_settings WHERE organization_id = $1)`, orgID).Scan(&exists); err != nil || exists {
 			return err
 		}
-		host := strings.TrimSpace(os.Getenv("PATHOS_SMTP_HOST"))
+		host := strings.TrimSpace(os.Getenv("GOVERNED_CODE_SMTP_HOST"))
 		if host == "" {
 			return nil
 		}
-		port, err := strconv.Atoi(os.Getenv("PATHOS_SMTP_PORT"))
+		port, err := strconv.Atoi(os.Getenv("GOVERNED_CODE_SMTP_PORT"))
 		if err != nil || port < 1 || port > 65535 {
 			port = 587
 		}
 		mode := "none"
-		if strings.EqualFold(os.Getenv("PATHOS_SMTP_STARTTLS"), "true") {
+		if strings.EqualFold(os.Getenv("GOVERNED_CODE_SMTP_STARTTLS"), "true") {
 			mode = "starttls"
 		}
-		if strings.EqualFold(os.Getenv("PATHOS_SMTP_SSL"), "true") {
+		if strings.EqualFold(os.Getenv("GOVERNED_CODE_SMTP_SSL"), "true") {
 			mode = "tls"
 		}
-		from := strings.TrimSpace(os.Getenv("PATHOS_SMTP_FROM"))
+		from := strings.TrimSpace(os.Getenv("GOVERNED_CODE_SMTP_FROM"))
 		user := ""
-		if strings.EqualFold(os.Getenv("PATHOS_SMTP_AUTH"), "true") {
-			user = strings.TrimSpace(os.Getenv("PATHOS_SMTP_USER"))
+		if strings.EqualFold(os.Getenv("GOVERNED_CODE_SMTP_AUTH"), "true") {
+			user = strings.TrimSpace(os.Getenv("GOVERNED_CODE_SMTP_USER"))
 		}
 		var secretID *uuid.UUID
-		if pw := os.Getenv("PATHOS_SMTP_PASSWORD"); user != "" && pw != "" && store != nil {
+		if pw := os.Getenv("GOVERNED_CODE_SMTP_PASSWORD"); user != "" && pw != "" && store != nil {
 			id, err := store.Create(ctx, tx, orgID, secrets.KindSMTP, "smtp", []byte(pw), nil)
 			if err != nil {
 				return err

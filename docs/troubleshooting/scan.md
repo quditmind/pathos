@@ -4,34 +4,34 @@ section: troubleshooting
 order: 110
 version: "1.0"
 updated: 2026-11-20
-summary: Scan execution, result and SBOM imports, artifacts and custom rules (11 codes, PTH-SCAN-*)
+summary: Scan execution, result and SBOM imports, artifacts and custom rules (11 codes, GC-SCAN-*)
 ---
 
 # Troubleshooting: Scanning
 
-Quditmind PATHOS · status: Production-ready
+Quditmind Governed Code · status: Production-ready
 
-> Generated from the PATHOS error catalogue (`backend/internal/platform/diag`) by `make docs-errors`. Do not edit by hand; change the catalogue and regenerate.
+> Generated from the Governed Code error catalogue (`backend/internal/platform/diag`) by `make docs-errors`. Do not edit by hand; change the catalogue and regenerate.
 
 Scan execution, result and SBOM imports, artifacts and custom rules.
 
 | Code | Title | Severity |
 |---|---|---|
-| [PTH-SCAN-1001](#PTH-SCAN-1001) | Clone credential could not be obtained | error |
-| [PTH-SCAN-1002](#PTH-SCAN-1002) | Scan failed: worker lease expired repeatedly | error |
-| [PTH-SCAN-1003](#PTH-SCAN-1003) | Scan result could not be ingested | error |
-| [PTH-SCAN-1004](#PTH-SCAN-1004) | Imported report not recognised | warning |
-| [PTH-SCAN-1005](#PTH-SCAN-1005) | SBOM not recognised | warning |
-| [PTH-SCAN-1006](#PTH-SCAN-1006) | Malware detected in the upload | critical |
-| [PTH-SCAN-1007](#PTH-SCAN-1007) | Malware scanner unavailable | error |
-| [PTH-SCAN-1008](#PTH-SCAN-1008) | Source snapshot not available | warning |
-| [PTH-SCAN-1009](#PTH-SCAN-1009) | Custom rules invalid | warning |
-| [PTH-SCAN-1010](#PTH-SCAN-1010) | No SBOM or component inventory yet | info |
-| [PTH-SCAN-1101](#PTH-SCAN-1101) | Profile tools did not run: no worker has them | warning |
+| [GC-SCAN-1001](#GC-SCAN-1001) | Clone credential could not be obtained | error |
+| [GC-SCAN-1002](#GC-SCAN-1002) | Scan failed: worker lease expired repeatedly | error |
+| [GC-SCAN-1003](#GC-SCAN-1003) | Scan result could not be ingested | error |
+| [GC-SCAN-1004](#GC-SCAN-1004) | Imported report not recognised | warning |
+| [GC-SCAN-1005](#GC-SCAN-1005) | SBOM not recognised | warning |
+| [GC-SCAN-1006](#GC-SCAN-1006) | Malware detected in the upload | critical |
+| [GC-SCAN-1007](#GC-SCAN-1007) | Malware scanner unavailable | error |
+| [GC-SCAN-1008](#GC-SCAN-1008) | Source snapshot not available | warning |
+| [GC-SCAN-1009](#GC-SCAN-1009) | Custom rules invalid | warning |
+| [GC-SCAN-1010](#GC-SCAN-1010) | No SBOM or component inventory yet | info |
+| [GC-SCAN-1101](#GC-SCAN-1101) | Profile tools did not run: no worker has them | warning |
 
-<a id="PTH-SCAN-1001"></a>
+<a id="GC-SCAN-1001"></a>
 
-## PTH-SCAN-1001: Clone credential could not be obtained
+## GC-SCAN-1001: Clone credential could not be obtained
 
 | | |
 |---|---|
@@ -55,7 +55,7 @@ Scan execution, result and SBOM imports, artifacts and custom rules.
 
 **How to fix**
 
-1. Test the repository's SCM connection and fix it (see PTH-CONN codes).
+1. Test the repository's SCM connection and fix it (see GC-CONN codes).
 2. Start the scan again.
 
 **Verify**
@@ -63,9 +63,9 @@ Scan execution, result and SBOM imports, artifacts and custom rules.
 1. The new scan reaches "running".
 
 
-<a id="PTH-SCAN-1002"></a>
+<a id="GC-SCAN-1002"></a>
 
-## PTH-SCAN-1002: Scan failed: worker lease expired repeatedly
+## GC-SCAN-1002: Scan failed: worker lease expired repeatedly
 
 | | |
 |---|---|
@@ -98,9 +98,9 @@ Scan execution, result and SBOM imports, artifacts and custom rules.
 1. The scan completes.
 
 
-<a id="PTH-SCAN-1003"></a>
+<a id="GC-SCAN-1003"></a>
 
-## PTH-SCAN-1003: Scan result could not be ingested
+## GC-SCAN-1003: Scan result could not be ingested
 
 | | |
 |---|---|
@@ -131,9 +131,9 @@ Scan execution, result and SBOM imports, artifacts and custom rules.
 1. A new scan shows the tool's results.
 
 
-<a id="PTH-SCAN-1004"></a>
+<a id="GC-SCAN-1004"></a>
 
-## PTH-SCAN-1004: Imported report not recognised
+## GC-SCAN-1004: Imported report not recognised
 
 | | |
 |---|---|
@@ -166,9 +166,9 @@ Scan execution, result and SBOM imports, artifacts and custom rules.
 1. The import shows the number of imported findings.
 
 
-<a id="PTH-SCAN-1005"></a>
+<a id="GC-SCAN-1005"></a>
 
-## PTH-SCAN-1005: SBOM not recognised
+## GC-SCAN-1005: SBOM not recognised
 
 | | |
 |---|---|
@@ -199,9 +199,9 @@ Scan execution, result and SBOM imports, artifacts and custom rules.
 1. The repository's SBOM tab lists components.
 
 
-<a id="PTH-SCAN-1006"></a>
+<a id="GC-SCAN-1006"></a>
 
-## PTH-SCAN-1006: Malware detected in the upload
+## GC-SCAN-1006: Malware detected in the upload
 
 | | |
 |---|---|
@@ -233,9 +233,9 @@ Scan execution, result and SBOM imports, artifacts and custom rules.
 1. A clean upload is accepted.
 
 
-<a id="PTH-SCAN-1007"></a>
+<a id="GC-SCAN-1007"></a>
 
-## PTH-SCAN-1007: Malware scanner unavailable
+## GC-SCAN-1007: Malware scanner unavailable
 
 | | |
 |---|---|
@@ -246,14 +246,14 @@ Scan execution, result and SBOM imports, artifacts and custom rules.
 | Short codes | `malware_scanner_unavailable`, `import:malware_scan_too_large` |
 | Raised in | internal/scans/targets.go, internal/repos/import_worker.go |
 
-**What it means.** Uploads must be scanned by ClamAV (PATHOS_CLAMAV_REQUIRED) but the scanner did not answer, or the upload is too large for it.
+**What it means.** Uploads must be scanned by ClamAV (GOVERNED_CODE_CLAMAV_REQUIRED) but the scanner did not answer, or the upload is too large for it.
 
 **Confirmed cause.** The required malware scan could not run. Shown as confirmed only when the failing check proves it; otherwise use the probable causes.
 
 **Probable causes**
 
 1. The clamav container is starting (signature download) or stopped
-2. PATHOS_CLAMAV_ADDRESS is wrong
+2. GOVERNED_CODE_CLAMAV_ADDRESS is wrong
 3. The file exceeds ClamAV's stream limit
 
 **Impact.** Uploads are refused while the scanner is unavailable.
@@ -268,9 +268,9 @@ Scan execution, result and SBOM imports, artifacts and custom rules.
 1. The upload is accepted.
 
 
-<a id="PTH-SCAN-1008"></a>
+<a id="GC-SCAN-1008"></a>
 
-## PTH-SCAN-1008: Source snapshot not available
+## GC-SCAN-1008: Source snapshot not available
 
 | | |
 |---|---|
@@ -301,9 +301,9 @@ Scan execution, result and SBOM imports, artifacts and custom rules.
 1. The new scan runs.
 
 
-<a id="PTH-SCAN-1009"></a>
+<a id="GC-SCAN-1009"></a>
 
-## PTH-SCAN-1009: Custom rules invalid
+## GC-SCAN-1009: Custom rules invalid
 
 | | |
 |---|---|
@@ -334,9 +334,9 @@ Scan execution, result and SBOM imports, artifacts and custom rules.
 1. The rule saves and appears in the next scan's configuration.
 
 
-<a id="PTH-SCAN-1010"></a>
+<a id="GC-SCAN-1010"></a>
 
-## PTH-SCAN-1010: No SBOM or component inventory yet
+## GC-SCAN-1010: No SBOM or component inventory yet
 
 | | |
 |---|---|
@@ -367,9 +367,9 @@ Scan execution, result and SBOM imports, artifacts and custom rules.
 1. The SBOM export downloads.
 
 
-<a id="PTH-SCAN-1101"></a>
+<a id="GC-SCAN-1101"></a>
 
-## PTH-SCAN-1101: Profile tools did not run: no worker has them
+## GC-SCAN-1101: Profile tools did not run: no worker has them
 
 | | |
 |---|---|

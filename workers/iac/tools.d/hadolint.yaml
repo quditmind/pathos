@@ -9,7 +9,7 @@ license_spdx: GPL-3.0-only
 homepage: https://github.com/hadolint/hadolint
 family: iac
 targets: [repository]
-command: /opt/pathos/iac/bin/hadolint-tree
+command: /opt/governedcode/iac/bin/hadolint-tree
 version_args: ["--version"]
 args: ["{source}"]
 ok_exit_codes: [0]

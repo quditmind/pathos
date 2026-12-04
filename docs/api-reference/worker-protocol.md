@@ -9,23 +9,23 @@ summary: The internal /internal/worker/v1 API that scan workers use to register,
 
 # Worker protocol (internal)
 
-> **Internal API.** These endpoints are used only by the PATHOS scan worker agent (`pathos-worker`). They are not part of the public API, are not reachable through the edge proxy, and do not accept sessions or REST API tokens. They are described here for operators and for people building or debugging workers. To manage workers, use [`/api/v1/workers`](administration.md#scan-workers).
+> **Internal API.** These endpoints are used only by the Governed Code scan worker agent (`governedcode-worker`). They are not part of the public API, are not reachable through the edge proxy, and do not accept sessions or REST API tokens. They are described here for operators and for people building or debugging workers. To manage workers, use [`/api/v1/workers`](administration.md#scan-workers).
 
 ## Where it runs
 
-The API serves the worker API on a separate listener, `PATHOS_WORKER_API_ADDR` (default `:8081`), on the internal `worker-api` network. Worker containers reach only this listener and the egress proxy (see `docs/SECURITY.md` and `docs/ARCHITECTURE.md`). The worker finds it through `PATHOS_API_URL` (for example `http://api:8081`).
+The API serves the worker API on a separate listener, `GOVERNED_CODE_WORKER_API_ADDR` (default `:8081`), on the internal `worker-api` network. Worker containers reach only this listener and the egress proxy (see `docs/SECURITY.md` and `docs/ARCHITECTURE.md`). The worker finds it through `GOVERNED_CODE_API_URL` (for example `http://api:8081`).
 
-Since 3.0.3 the listener always runs. Without `PATHOS_WORKER_BOOTSTRAP_TOKEN` on the API only organization registration tokens can register workers.
+Since 3.0.3 the listener always runs. Without `GOVERNED_CODE_WORKER_BOOTSTRAP_TOKEN` on the API only organization registration tokens can register workers.
 
 ## Authentication
 
-1. **Registration.** The worker calls `POST /internal/worker/v1/register` with `Authorization: Bearer <registration token>` (the worker's `PATHOS_WORKER_BOOTSTRAP_TOKEN`). That is either an organization registration token (`pwreg_…`, created with `pathosctl worker-tokens create` or [`POST /api/v1/worker-registration-tokens`](administration.md#worker-registration-tokens)), which registers workers of its organization only, or the installation token (the API's `PATHOS_WORKER_BOOTSTRAP_TOKEN`), which registers workers of the default organization only. A worker that names another organization in `organization` gets `403 worker_token_other_organization` (`PTH-WORK-1007`); an unknown, revoked or expired token gets `401` (`PTH-WORK-1003`). The worker removes the variable from its environment so scanner processes never see it.
-2. **Per-worker token.** Registration returns a random worker token. Every other call sends `Authorization: Bearer <worker token>`. PATHOS stores only its SHA-256 hash and updates the worker's `last_seen_at` on each call.
+1. **Registration.** The worker calls `POST /internal/worker/v1/register` with `Authorization: Bearer <registration token>` (the worker's `GOVERNED_CODE_WORKER_BOOTSTRAP_TOKEN`). That is either an organization registration token (`pwreg_…`, created with `governedcodectl worker-tokens create` or [`POST /api/v1/worker-registration-tokens`](administration.md#worker-registration-tokens)), which registers workers of its organization only, or the installation token (the API's `GOVERNED_CODE_WORKER_BOOTSTRAP_TOKEN`), which registers workers of the default organization only. A worker that names another organization in `organization` gets `403 worker_token_other_organization` (`GC-WORK-1007`); an unknown, revoked or expired token gets `401` (`GC-WORK-1003`). The worker removes the variable from its environment so scanner processes never see it.
+2. **Per-worker token.** Registration returns a random worker token. Every other call sends `Authorization: Bearer <worker token>`. Governed Code stores only its SHA-256 hash and updates the worker's `last_seen_at` on each call.
 3. A missing, unknown or revoked token returns `401 unauthenticated`. The worker agent then registers again. Registering again with the same name issues a new token and invalidates the old one.
 
 A worker [revoked by an administrator](administration.md#scan-workers) gets `403 worker_revoked` on registration and stops; it can register again only after its record is deleted.
 
-**Organizations (multi-tenancy).** A worker belongs to exactly one organization: the organization of its registration token (`organization` at registration, from `PATHOS_WORKER_ORGANIZATION`, is optional and must name the same organization). Every call with its token is scoped to that organization: it leases only that organization's jobs, and another organization's job ids answer `404`. A worker of a suspended organization gets `403 organization_suspended`. Workers are never shared between organizations.
+**Organizations (multi-tenancy).** A worker belongs to exactly one organization: the organization of its registration token (`organization` at registration, from `GOVERNED_CODE_WORKER_ORGANIZATION`, is optional and must name the same organization). Every call with its token is scoped to that organization: it leases only that organization's jobs, and another organization's job ids answer `404`. A worker of a suspended organization gets `403 organization_suspended`. Workers are never shared between organizations.
 
 ## Endpoints
 
@@ -69,7 +69,7 @@ Every `/internal/worker/v1/jobs/{id}/…` call must come from the worker that ho
 }
 ```
 
-`organization` (optional) is the slug of the organization the worker serves; an unknown or suspended organization returns `400`. The agent sends it only when `PATHOS_WORKER_ORGANIZATION` is set. `name` is 1–100 characters of letters, digits, `.`, `_` and `-` (defaults to the host name in the agent, `PATHOS_WORKER_NAME`), unique within the organization; `family` 1–40 characters (`PATHOS_WORKER_FAMILY`, default `core`); at most 700 scanners. `tools` describes the [tool manifests](scan-types-and-tools.md#tool-manifests) among `scanners` (metadata only, never commands): first-party manifests of family images (catalog keys that are not built into the core image) and operator plugins (`plugin-<category>-<name>`). Invalid entries (a first-party claim for a core tool or a plugin key, a category that does not match the key, an unknown scan type or target) are dropped. `plugins` is the PATHOS 1.x form (name and homepage of SARIF plugins) and is still accepted. Unknown scanner keys are dropped. Plugins become selectable in scan profiles or on scan targets, with the declared scan types, targets, network and intrusive flags. Response `200`: `{ "worker_id": "<uuid>", "token": "<worker token>" }`. Jobs still leased by a previous run of the same worker are returned to the queue. Audited as `worker.register`.
+`organization` (optional) is the slug of the organization the worker serves; an unknown or suspended organization returns `400`. The agent sends it only when `GOVERNED_CODE_WORKER_ORGANIZATION` is set. `name` is 1–100 characters of letters, digits, `.`, `_` and `-` (defaults to the host name in the agent, `GOVERNED_CODE_WORKER_NAME`), unique within the organization; `family` 1–40 characters (`GOVERNED_CODE_WORKER_FAMILY`, default `core`); at most 700 scanners. `tools` describes the [tool manifests](scan-types-and-tools.md#tool-manifests) among `scanners` (metadata only, never commands): first-party manifests of family images (catalog keys that are not built into the core image) and operator plugins (`plugin-<category>-<name>`). Invalid entries (a first-party claim for a core tool or a plugin key, a category that does not match the key, an unknown scan type or target) are dropped. `plugins` is the Governed Code 1.x form (name and homepage of SARIF plugins) and is still accepted. Unknown scanner keys are dropped. Plugins become selectable in scan profiles or on scan targets, with the declared scan types, targets, network and intrusive flags. Response `200`: `{ "worker_id": "<uuid>", "token": "<worker token>" }`. Jobs still leased by a previous run of the same worker are returned to the queue. Audited as `worker.register`.
 
 ### Lease a job
 
@@ -173,13 +173,13 @@ Only for jobs whose lease carried `secret_validation`. After the scanners, the a
 | `output_gzip` | The raw tool output, gzip-compressed and base64-encoded. |
 | `parser` | Manifest tools whose output is not SARIF: `{ "kind": "import", "format": "bandit" }` or `{ "kind": "jsonmap", "jsonmap": { … } }` ([jsonmap](scan-types-and-tools.md#jsonmap)). Refused (`400`) for built-in tools and for invalid parsers. |
 
-A `failed` or `timed_out` result may carry `output_gzip` too (2.2.2): the findings of such a partial report are stored, the result keeps its status, the execution is `partial`, and nothing the tool covers is auto-resolved. A `skipped` result whose `error` starts with `scanner not available in this worker image` makes the execution `partial` (`failed` when nothing ran) with `PTH-SCAN-1101`.
+A `failed` or `timed_out` result may carry `output_gzip` too (2.2.2): the findings of such a partial report are stored, the result keeps its status, the execution is `partial`, and nothing the tool covers is auto-resolved. A `skipped` result whose `error` starts with `scanner not available in this worker image` makes the execution `partial` (`failed` when nothing ran) with `GC-SCAN-1101`.
 
 The output is parsed into findings at once; the tool's original output is stored with its parser, so findings can be located in it later. Response `{ "findings": n }`. A decompressed output over the size limit returns `413 too_large`.
 
 ### Complete
 
-`POST /internal/worker/v1/jobs/{id}/complete` with `{ status: "succeeded" | "failed", error, commit_sha }`. `commit_sha` (the commit actually scanned) is stored when it is a full SHA. PATHOS finalizes the job (new and fixed findings, security gate, policies), then posts pull request statuses or starts follow-up work (AI review, Human Eye queue). Response `{ "status": "<final job status>" }`.
+`POST /internal/worker/v1/jobs/{id}/complete` with `{ status: "succeeded" | "failed", error, commit_sha }`. `commit_sha` (the commit actually scanned) is stored when it is a full SHA. Governed Code finalizes the job (new and fixed findings, security gate, policies), then posts pull request statuses or starts follow-up work (AI review, Human Eye queue). Response `{ "status": "<final job status>" }`.
 
 ### Release (2.2.2)
 
@@ -205,13 +205,13 @@ These verify [AI-proposed fixes](ai-and-mcp.md#ai-proposed-fixes). The agent ask
 `POST /internal/worker/v1/ai-fix-lease` (empty JSON object) returns `204` or `200` with `{ fix_id, phase, full_name, clone_url, ref, commit_sha, credential, public, scanner_key, scanner_config, rule_id, file_path, start_line, diff, test_runner, timeout_seconds }`. Phase `verify` goes to a worker that registered `scanner_key`; phase `test` only to a worker of family `fuzz`. The lease lasts 20 minutes; an expired lease returns the job to its queue, at most 3 attempts.
 
 - **verify:** clone `ref` at `commit_sha` (hardened as for scans), check the diff against the policy, apply it, run the scanner on the changed files before and after, compare. Result: `{ "phase": "verify", "status": "passed"|"failed", "failure_reason", "base_commit", "steps": [{ "key": "apply"|"scan", "status", "detail" }], "scan_evidence", "before_report_gzip", "after_report_gzip", "files": [{ "path", "content_base64" }] }`. `files` are the fixed files; the API accepts only paths the diff changes.
-- **test:** clone `commit_sha` (the verified commit), apply the diff and run `pathos-fixtest <runner>` through the sandbox runner without and with the fix. Result: `{ "phase": "test", "status", "failure_reason", "steps": [{ "key": "tests", … }], "test_log" }` (the API keeps at most 256 KiB of the log, redacted).
+- **test:** clone `commit_sha` (the verified commit), apply the diff and run `governedcode-fixtest <runner>` through the sandbox runner without and with the fix. Result: `{ "phase": "test", "status", "failure_reason", "steps": [{ "key": "tests", … }], "test_log" }` (the API keeps at most 256 KiB of the log, redacted).
 
 `POST /internal/worker/v1/ai-fix-jobs/{id}/result` → `204`. A result for the wrong phase is `400`; another worker gets `409 lease_lost`. The worker never pushes.
 
 ### Fix verification jobs (remediation)
 
-These verify the fix of a [remediation item](remediation-and-gates.md#fix-verification) with a targeted rescan (PATHOS 3.0 M8, flag `remediation_workspace`). The agent asks for one after the AI fix lease returned `204`.
+These verify the fix of a [remediation item](remediation-and-gates.md#fix-verification) with a targeted rescan (Governed Code 3.0 M8, flag `remediation_workspace`). The agent asks for one after the AI fix lease returned `204`.
 
 `POST /internal/worker/v1/remediation-lease` (empty JSON object) returns `204` or `200` with `{ verification_id, full_name, clone_url, ref, before_commit, credential, public, scanners: { "<key>": <config> }, files: ["app/db.go"], timeout_seconds }`. Only a worker that registered **every** scanner in `scanners` gets the job; the lease lasts 20 minutes, an expired lease returns it to the queue, at most 3 attempts (then `failed`).
 

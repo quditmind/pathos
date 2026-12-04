@@ -4,44 +4,44 @@ section: troubleshooting
 order: 112
 version: "1.0"
 updated: 2026-11-20
-summary: AI providers and configurations: review, assistance, fixes and reports (21 codes, PTH-AI-*)
+summary: AI providers and configurations: review, assistance, fixes and reports (21 codes, GC-AI-*)
 ---
 
 # Troubleshooting: AI
 
-Quditmind PATHOS · status: Production-ready
+Quditmind Governed Code · status: Production-ready
 
-> Generated from the PATHOS error catalogue (`backend/internal/platform/diag`) by `make docs-errors`. Do not edit by hand; change the catalogue and regenerate.
+> Generated from the Governed Code error catalogue (`backend/internal/platform/diag`) by `make docs-errors`. Do not edit by hand; change the catalogue and regenerate.
 
 AI providers and configurations: review, assistance, fixes and reports.
 
 | Code | Title | Severity |
 |---|---|---|
-| [PTH-AI-1001](#PTH-AI-1001) | No AI configuration | info |
-| [PTH-AI-1002](#PTH-AI-1002) | AI assistance disabled | info |
-| [PTH-AI-1003](#PTH-AI-1003) | AI provider rejected the API key | error |
-| [PTH-AI-1004](#PTH-AI-1004) | AI provider rate limit reached | warning |
-| [PTH-AI-1005](#PTH-AI-1005) | AI model declined to answer | info |
-| [PTH-AI-1006](#PTH-AI-1006) | AI request failed | error |
-| [PTH-AI-1007](#PTH-AI-1007) | AI service not available on this server | warning |
-| [PTH-AI-1008](#PTH-AI-1008) | AI daily limit reached | info |
-| [PTH-AI-1009](#PTH-AI-1009) | AI patch could not be applied | warning |
-| [PTH-AI-1010](#PTH-AI-1010) | AI request needs more context | info |
-| [PTH-AI-1011](#PTH-AI-1011) | AI request too large | warning |
-| [PTH-AI-1101](#PTH-AI-1101) | Source code may not be sent to this AI configuration | info |
-| [PTH-AI-1102](#PTH-AI-1102) | Invalid AI task assignment, evidence setting or review | info |
-| [PTH-AI-1103](#PTH-AI-1103) | AI conclusion already decided or not reviewable | info |
-| [PTH-AI-1201](#PTH-AI-1201) | Replay impossible: the model's configuration or provider is gone | warning |
-| [PTH-AI-1202](#PTH-AI-1202) | Replay impossible: the prompt is no longer stored | info |
-| [PTH-AI-1203](#PTH-AI-1203) | Replay limit reached | info |
-| [PTH-AI-1204](#PTH-AI-1204) | Replay impossible: produced outside PATHOS | info |
-| [PTH-AI-1205](#PTH-AI-1205) | AI evidence retention job failed | error |
-| [PTH-AI-1301](#PTH-AI-1301) | No diagram to suggest threats from | info |
-| [PTH-AI-1302](#PTH-AI-1302) | AI-suggested threats await a decision | info |
+| [GC-AI-1001](#GC-AI-1001) | No AI configuration | info |
+| [GC-AI-1002](#GC-AI-1002) | AI assistance disabled | info |
+| [GC-AI-1003](#GC-AI-1003) | AI provider rejected the API key | error |
+| [GC-AI-1004](#GC-AI-1004) | AI provider rate limit reached | warning |
+| [GC-AI-1005](#GC-AI-1005) | AI model declined to answer | info |
+| [GC-AI-1006](#GC-AI-1006) | AI request failed | error |
+| [GC-AI-1007](#GC-AI-1007) | AI service not available on this server | warning |
+| [GC-AI-1008](#GC-AI-1008) | AI daily limit reached | info |
+| [GC-AI-1009](#GC-AI-1009) | AI patch could not be applied | warning |
+| [GC-AI-1010](#GC-AI-1010) | AI request needs more context | info |
+| [GC-AI-1011](#GC-AI-1011) | AI request too large | warning |
+| [GC-AI-1101](#GC-AI-1101) | Source code may not be sent to this AI configuration | info |
+| [GC-AI-1102](#GC-AI-1102) | Invalid AI task assignment, evidence setting or review | info |
+| [GC-AI-1103](#GC-AI-1103) | AI conclusion already decided or not reviewable | info |
+| [GC-AI-1201](#GC-AI-1201) | Replay impossible: the model's configuration or provider is gone | warning |
+| [GC-AI-1202](#GC-AI-1202) | Replay impossible: the prompt is no longer stored | info |
+| [GC-AI-1203](#GC-AI-1203) | Replay limit reached | info |
+| [GC-AI-1204](#GC-AI-1204) | Replay impossible: produced outside Governed Code | info |
+| [GC-AI-1205](#GC-AI-1205) | AI evidence retention job failed | error |
+| [GC-AI-1301](#GC-AI-1301) | No diagram to suggest threats from | info |
+| [GC-AI-1302](#GC-AI-1302) | AI-suggested threats await a decision | info |
 
-<a id="PTH-AI-1001"></a>
+<a id="GC-AI-1001"></a>
 
-## PTH-AI-1001: No AI configuration
+## GC-AI-1001: No AI configuration
 
 | | |
 |---|---|
@@ -72,9 +72,9 @@ AI providers and configurations: review, assistance, fixes and reports.
 1. Request an AI review; it is queued.
 
 
-<a id="PTH-AI-1002"></a>
+<a id="GC-AI-1002"></a>
 
-## PTH-AI-1002: AI assistance disabled
+## GC-AI-1002: AI assistance disabled
 
 | | |
 |---|---|
@@ -104,9 +104,9 @@ AI providers and configurations: review, assistance, fixes and reports.
 1. The AI assist panel appears on a review.
 
 
-<a id="PTH-AI-1003"></a>
+<a id="GC-AI-1003"></a>
 
-## PTH-AI-1003: AI provider rejected the API key
+## GC-AI-1003: AI provider rejected the API key
 
 | | |
 |---|---|
@@ -136,9 +136,9 @@ AI providers and configurations: review, assistance, fixes and reports.
 1. Test reports "credentials accepted".
 
 
-<a id="PTH-AI-1004"></a>
+<a id="GC-AI-1004"></a>
 
-## PTH-AI-1004: AI provider rate limit reached
+## GC-AI-1004: AI provider rate limit reached
 
 | | |
 |---|---|
@@ -169,9 +169,9 @@ AI providers and configurations: review, assistance, fixes and reports.
 1. New AI reviews complete.
 
 
-<a id="PTH-AI-1005"></a>
+<a id="GC-AI-1005"></a>
 
-## PTH-AI-1005: AI model declined to answer
+## GC-AI-1005: AI model declined to answer
 
 | | |
 |---|---|
@@ -201,9 +201,9 @@ AI providers and configurations: review, assistance, fixes and reports.
 1. Not applicable.
 
 
-<a id="PTH-AI-1006"></a>
+<a id="GC-AI-1006"></a>
 
-## PTH-AI-1006: AI request failed
+## GC-AI-1006: AI request failed
 
 | | |
 |---|---|
@@ -237,9 +237,9 @@ AI providers and configurations: review, assistance, fixes and reports.
 1. A retried request returns a result.
 
 
-<a id="PTH-AI-1007"></a>
+<a id="GC-AI-1007"></a>
 
-## PTH-AI-1007: AI service not available on this server
+## GC-AI-1007: AI service not available on this server
 
 | | |
 |---|---|
@@ -269,9 +269,9 @@ AI providers and configurations: review, assistance, fixes and reports.
 1. The AI assist panel works.
 
 
-<a id="PTH-AI-1008"></a>
+<a id="GC-AI-1008"></a>
 
-## PTH-AI-1008: AI daily limit reached
+## GC-AI-1008: AI daily limit reached
 
 | | |
 |---|---|
@@ -301,9 +301,9 @@ AI providers and configurations: review, assistance, fixes and reports.
 1. A new request is accepted.
 
 
-<a id="PTH-AI-1009"></a>
+<a id="GC-AI-1009"></a>
 
-## PTH-AI-1009: AI patch could not be applied
+## GC-AI-1009: AI patch could not be applied
 
 | | |
 |---|---|
@@ -334,9 +334,9 @@ AI providers and configurations: review, assistance, fixes and reports.
 1. A new suggestion includes an applicable patch.
 
 
-<a id="PTH-AI-1010"></a>
+<a id="GC-AI-1010"></a>
 
-## PTH-AI-1010: AI request needs more context
+## GC-AI-1010: AI request needs more context
 
 | | |
 |---|---|
@@ -368,9 +368,9 @@ AI providers and configurations: review, assistance, fixes and reports.
 1. The AI action runs.
 
 
-<a id="PTH-AI-1011"></a>
+<a id="GC-AI-1011"></a>
 
-## PTH-AI-1011: AI request too large
+## GC-AI-1011: AI request too large
 
 | | |
 |---|---|
@@ -380,7 +380,7 @@ AI providers and configurations: review, assistance, fixes and reports.
 | AI help | not offered |
 | Raised in | internal/ai/generate.go |
 
-**What it means.** The redacted request payload exceeds the size PATHOS sends to a model.
+**What it means.** The redacted request payload exceeds the size Governed Code sends to a model.
 
 **Confirmed cause.** The payload after redaction is above the limit. Confirmed automatically when this code is raised.
 
@@ -400,9 +400,9 @@ AI providers and configurations: review, assistance, fixes and reports.
 1. The narrower request completes.
 
 
-<a id="PTH-AI-1101"></a>
+<a id="GC-AI-1101"></a>
 
-## PTH-AI-1101: Source code may not be sent to this AI configuration
+## GC-AI-1101: Source code may not be sent to this AI configuration
 
 | | |
 |---|---|
@@ -413,7 +413,7 @@ AI providers and configurations: review, assistance, fixes and reports.
 | Short codes | `ai_code_not_allowed` |
 | Raised in | internal/ai/evidence.go (invoke), internal/ai/fix.go, internal/ai/evidence_api.go |
 
-**What it means.** The request needs source code, and the AI configuration chosen for the task does not allow sending code ("Send code context" is off). For a cloud model this is the administrator's explicit permission; PATHOS never sends code to a cloud model without it. The refusal is recorded as an AI evidence record with status disabled.
+**What it means.** The request needs source code, and the AI configuration chosen for the task does not allow sending code ("Send code context" is off). For a cloud model this is the administrator's explicit permission; Governed Code never sends code to a cloud model without it. The refusal is recorded as an AI evidence record with status disabled.
 
 **Confirmed cause.** The task's AI configuration has send code context off. Confirmed automatically when this code is raised.
 
@@ -436,9 +436,9 @@ AI providers and configurations: review, assistance, fixes and reports.
 2. The request runs.
 
 
-<a id="PTH-AI-1102"></a>
+<a id="GC-AI-1102"></a>
 
-## PTH-AI-1102: Invalid AI task assignment, evidence setting or review
+## GC-AI-1102: Invalid AI task assignment, evidence setting or review
 
 | | |
 |---|---|
@@ -470,9 +470,9 @@ AI providers and configurations: review, assistance, fixes and reports.
 1. Saving succeeds and Model per task shows the new assignment.
 
 
-<a id="PTH-AI-1103"></a>
+<a id="GC-AI-1103"></a>
 
-## PTH-AI-1103: AI conclusion already decided or not reviewable
+## GC-AI-1103: AI conclusion already decided or not reviewable
 
 | | |
 |---|---|
@@ -504,9 +504,9 @@ AI providers and configurations: review, assistance, fixes and reports.
 1. The record shows the reviewer and decision.
 
 
-<a id="PTH-AI-1201"></a>
+<a id="GC-AI-1201"></a>
 
-## PTH-AI-1201: Replay impossible: the model's configuration or provider is gone
+## GC-AI-1201: Replay impossible: the model's configuration or provider is gone
 
 | | |
 |---|---|
@@ -536,9 +536,9 @@ AI providers and configurations: review, assistance, fixes and reports.
 1. Not applicable.
 
 
-<a id="PTH-AI-1202"></a>
+<a id="GC-AI-1202"></a>
 
-## PTH-AI-1202: Replay impossible: the prompt is no longer stored
+## GC-AI-1202: Replay impossible: the prompt is no longer stored
 
 | | |
 |---|---|
@@ -570,9 +570,9 @@ AI providers and configurations: review, assistance, fixes and reports.
 1. New records show Reproduce.
 
 
-<a id="PTH-AI-1203"></a>
+<a id="GC-AI-1203"></a>
 
-## PTH-AI-1203: Replay limit reached
+## GC-AI-1203: Replay limit reached
 
 | | |
 |---|---|
@@ -601,9 +601,9 @@ AI providers and configurations: review, assistance, fixes and reports.
 1. A new replay is accepted.
 
 
-<a id="PTH-AI-1204"></a>
+<a id="GC-AI-1204"></a>
 
-## PTH-AI-1204: Replay impossible: produced outside PATHOS
+## GC-AI-1204: Replay impossible: produced outside Governed Code
 
 | | |
 |---|---|
@@ -613,7 +613,7 @@ AI providers and configurations: review, assistance, fixes and reports.
 | AI help | not offered |
 | Raised in | internal/ai/evidence_api.go |
 
-**What it means.** The record holds an AI review a person submitted through the MCP server with their own assistant. PATHOS never saw the prompt, so it cannot replay it.
+**What it means.** The record holds an AI review a person submitted through the MCP server with their own assistant. Governed Code never saw the prompt, so it cannot replay it.
 
 **Confirmed cause.** The record's provider is the person's own assistant (location user). Confirmed automatically when this code is raised.
 
@@ -625,16 +625,16 @@ AI providers and configurations: review, assistance, fixes and reports.
 
 **How to fix**
 
-1. Request an AI review in PATHOS for a replayable record, or decide the finding manually.
+1. Request an AI review in Governed Code for a replayable record, or decide the finding manually.
 
 **Verify**
 
 1. Not applicable.
 
 
-<a id="PTH-AI-1205"></a>
+<a id="GC-AI-1205"></a>
 
-## PTH-AI-1205: AI evidence retention job failed
+## GC-AI-1205: AI evidence retention job failed
 
 | | |
 |---|---|
@@ -642,7 +642,7 @@ AI providers and configurations: review, assistance, fixes and reports.
 | Category | retention |
 | HTTP status | none (background work and logs) |
 | AI help | not offered |
-| Raised in | cmd/pathos/main.go (runJobs), internal/ai/tasks.go (Retain) |
+| Raised in | cmd/governedcode/main.go (runJobs), internal/ai/tasks.go (Retain) |
 
 **What it means.** The background job that deletes redacted AI prompts and responses past the organization's retention failed; payloads past retention stay until the next successful run.
 
@@ -662,12 +662,12 @@ AI providers and configurations: review, assistance, fixes and reports.
 
 **Verify**
 
-1. The jobs log shows no PTH-AI-1205 and old records show "prompt deleted (retention)".
+1. The jobs log shows no GC-AI-1205 and old records show "prompt deleted (retention)".
 
 
-<a id="PTH-AI-1301"></a>
+<a id="GC-AI-1301"></a>
 
-## PTH-AI-1301: No diagram to suggest threats from
+## GC-AI-1301: No diagram to suggest threats from
 
 | | |
 |---|---|
@@ -698,9 +698,9 @@ AI providers and configurations: review, assistance, fixes and reports.
 1. Suggest threats adds AI-inferred threats to the draft.
 
 
-<a id="PTH-AI-1302"></a>
+<a id="GC-AI-1302"></a>
 
-## PTH-AI-1302: AI-suggested threats await a decision
+## GC-AI-1302: AI-suggested threats await a decision
 
 | | |
 |---|---|

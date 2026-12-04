@@ -43,7 +43,7 @@ export function ApplicationVersionsPage({ appId, embedded = false }: { appId: st
       <Card>
         {versions.isPending ? <Skeleton className="h-32" /> : !data?.items.length ? (
           <EmptyState icon={<Milestone />} title="No versions yet">
-            Create a version when you release: PATHOS records the latest successful scan of each repository of the application.
+            Create a version when you release: Governed Code records the latest successful scan of each repository of the application.
           </EmptyState>
         ) : (
           <Table>

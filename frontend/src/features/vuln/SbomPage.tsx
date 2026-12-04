@@ -36,7 +36,7 @@ export function SbomPage() {
     <>
       <PageHeader title="SBOM inventory" description="Components from the latest Syft SBOM of each repository, with license policy and open vulnerabilities. Download a repository's CycloneDX SBOM from its detail panel." />
       <Card>
-        <DataTable tableId="sbom" exportName="pathos-sbom-components" columns={columns} rows={comps.data ?? []} rowKey={(c) => `${c.name}@${c.version}`}
+        <DataTable tableId="sbom" exportName="governedcode-sbom-components" columns={columns} rows={comps.data ?? []} rowKey={(c) => `${c.name}@${c.version}`}
           isPending={comps.isPending} error={comps.error}
           empty={<EmptyState icon={<Package />} title="No components">SBOMs are generated when a scan profile has SBOM enabled.</EmptyState>}
           toolbar={<>

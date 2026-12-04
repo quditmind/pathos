@@ -2,7 +2,7 @@
 
 package integration
 
-// PATHOS 3.0 M8: remediation workspace, fix verification (closes only on
+// Governed Code 3.0 M8: remediation workspace, fix verification (closes only on
 // proof, regression report) and the "fix merged → targeted rescan" loop.
 
 import (
@@ -12,8 +12,8 @@ import (
 
 	"github.com/google/uuid"
 
-	"pathos/internal/authz"
-	"pathos/internal/platform/db"
+	"governedcode/internal/authz"
+	"governedcode/internal/platform/db"
 )
 
 // seedScan records a finished scan of the scan branch with a commit and
@@ -61,7 +61,7 @@ func TestM8RemediationWorkspace(t *testing.T) {
 
 	// Flag off: absent.
 	setFlag(t, "remediation_workspace", false)
-	if code, out := h.user(admin, "GET", "/api/v1/remediation/items", nil); code != 404 || errCode(out) != "PTH-PLAT-1007" {
+	if code, out := h.user(admin, "GET", "/api/v1/remediation/items", nil); code != 404 || errCode(out) != "GC-PLAT-1007" {
 		t.Fatalf("flag off: %d %v", code, out)
 	}
 	setFlag(t, "remediation_workspace", true)
@@ -83,7 +83,7 @@ func TestM8RemediationWorkspace(t *testing.T) {
 	if sqliItem == nil || depItem == nil || sqliItem["priority"] != "critical" || depItem["due_source"] != "sla" || depItem["due_at"] == nil {
 		t.Fatalf("items: %v", out)
 	}
-	if code, out := h.user(admin, "POST", "/api/v1/remediation/items", map[string]any{"finding_ids": []uuid.UUID{sqli}}); code != 409 || errCode(out) != "PTH-REM-1103" {
+	if code, out := h.user(admin, "POST", "/api/v1/remediation/items", map[string]any{"finding_ids": []uuid.UUID{sqli}}); code != 409 || errCode(out) != "GC-REM-1103" {
 		t.Errorf("finding already tracked: %d %v", code, out)
 	}
 	code, out = h.user(admin, "POST", "/api/v1/remediation/items", map[string]any{"finding_ids": []uuid.UUID{xss, hash}, "mode": "group",
@@ -136,7 +136,7 @@ func TestM8RemediationWorkspace(t *testing.T) {
 	}
 
 	// --- closing needs proof ------------------------------------------------------
-	if code, out := h.user(owner, "PATCH", "/api/v1/remediation/items/"+sqliItem["id"].(string), map[string]any{"status": "closed"}); code != 409 || errCode(out) != "PTH-REM-1101" {
+	if code, out := h.user(owner, "PATCH", "/api/v1/remediation/items/"+sqliItem["id"].(string), map[string]any{"status": "closed"}); code != 409 || errCode(out) != "GC-REM-1101" {
 		t.Errorf("close by hand: %d %v", code, out)
 	}
 	if _, err := appPool.Exec(ctx, `UPDATE remediation_items SET status = 'closed', closed_at = now() WHERE id = $1`, sqliItem["id"]); err == nil || !db.IsCheckViolation(err) {
@@ -164,7 +164,7 @@ func TestM8RemediationWorkspace(t *testing.T) {
 	if code, _ := h.user(owner, "POST", "/api/v1/remediation/items/"+impItem["id"].(string)+"/verify", nil); code != 403 {
 		t.Errorf("developer without scans.run verifies: %d", code)
 	}
-	if code, out := h.user(engineer, "POST", "/api/v1/remediation/items/"+impItem["id"].(string)+"/verify", nil); code != 409 || errCode(out) != "PTH-REM-1102" {
+	if code, out := h.user(engineer, "POST", "/api/v1/remediation/items/"+impItem["id"].(string)+"/verify", nil); code != 409 || errCode(out) != "GC-REM-1102" {
 		t.Errorf("verify imported: %d %v", code, out)
 	}
 
@@ -221,7 +221,7 @@ func TestM8RemediationWorkspace(t *testing.T) {
 	if itemStatus(webItem) != "verifying" {
 		t.Errorf("status while verifying: %s", itemStatus(webItem))
 	}
-	if code, out := h.user(engineer, "POST", "/api/v1/remediation/items/"+webItem["id"].(string)+"/verify", nil); code != 409 || errCode(out) != "PTH-REM-1104" {
+	if code, out := h.user(engineer, "POST", "/api/v1/remediation/items/"+webItem["id"].(string)+"/verify", nil); code != 409 || errCode(out) != "GC-REM-1104" {
 		t.Errorf("second verification: %d %v", code, out)
 	}
 	if code, _ := h.user(owner, "PATCH", "/api/v1/remediation/items/"+webItem["id"].(string), map[string]any{"status": "open"}); code != 409 {

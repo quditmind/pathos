@@ -6,11 +6,11 @@ import (
 
 	"github.com/google/uuid"
 
-	"pathos/internal/authz"
-	"pathos/internal/platform/httpx"
+	"governedcode/internal/authz"
+	"governedcode/internal/platform/httpx"
 )
 
-// UnmanagedRepo is a repository in PATHOS with a governance gap.
+// UnmanagedRepo is a repository in Governed Code with a governance gap.
 type UnmanagedRepo struct {
 	ID          uuid.UUID  `json:"id"`
 	Name        string     `json:"name"`
@@ -22,7 +22,7 @@ type UnmanagedRepo struct {
 	Criticality string     `json:"criticality"`
 }
 
-// ShadowRepo is a repository an SCM connection sees that is not in PATHOS.
+// ShadowRepo is a repository an SCM connection sees that is not in Governed Code.
 type ShadowRepo struct {
 	ConnectionID   uuid.UUID  `json:"scm_connection_id"`
 	ConnectionName string     `json:"scm_connection_name"`
@@ -43,7 +43,7 @@ var issueLabels = map[string]string{
 	"stale_scan":        "Not scanned successfully recently",
 	"scanning_disabled": "Scanning disabled",
 	"sync_failing":      "SCM synchronization failing (missing, no permission or error)",
-	"archived_in_scm":   "Archived in the SCM but active in PATHOS",
+	"archived_in_scm":   "Archived in the SCM but active in Governed Code",
 }
 
 func (s *Service) unmanaged(w http.ResponseWriter, r *http.Request) {

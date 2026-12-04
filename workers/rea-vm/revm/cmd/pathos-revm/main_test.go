@@ -142,9 +142,9 @@ func TestDeadlineCoversGuestBudget(t *testing.T) {
 }
 
 func TestConsoleLines(t *testing.T) {
-	in := "\x1bc\x1b[?7l\x1b[2JSeaBIOS\r\nBooting\r\n\r\npathos-guest: qiling: start\r\n"
+	in := "\x1bc\x1b[?7l\x1b[2JSeaBIOS\r\nBooting\r\n\r\ngovernedcode-guest: qiling: start\r\n"
 	got := consoleLines(in, 2)
-	if len(got) != 2 || got[0] != "Booting" || got[1] != "pathos-guest: qiling: start" {
+	if len(got) != 2 || got[0] != "Booting" || got[1] != "governedcode-guest: qiling: start" {
 		t.Fatalf("%q", got)
 	}
 }

@@ -4,7 +4,7 @@
 # files pip selected for linux/amd64 (CPython 3.13).
 #
 # garak declares PyTorch, Transformers, provider SDKs and cloud clients
-# (several GB). PATHOS runs garak only with its REST generator and probes
+# (several GB). Governed Code runs garak only with its REST generator and probes
 # whose detectors match strings, so only the modules those import are
 # installed: probes and detectors that need a local model or a dataset
 # download are not available in this image (docs/SCANNER_CATALOG.md).

@@ -38,7 +38,7 @@ export function AttributionSettingsPage() {
             </p>
             <ul className="list-disc space-y-1 pl-5 text-[12.5px] text-muted-foreground">
               <li>It is off by default: data about people needs a deliberate decision and, in many places, an information duty towards employees.</li>
-              <li>While it is on, workers send the commit author <em>names</em> of the commits between two scans; PATHOS never stores author e-mail addresses.</li>
+              <li>While it is on, workers send the commit author <em>names</em> of the commits between two scans; Governed Code never stores author e-mail addresses.</li>
               <li>Results are visible only to users with the organization-wide insights.people permission.</li>
               <li>Turning it off erases every stored author name, attribution and identity link immediately.</li>
             </ul>
@@ -85,9 +85,9 @@ function IdentityLinks() {
 
   return (
     <Card className="space-y-3 p-4 text-[13px]">
-      <h2 className="text-[14px] font-semibold">Git authors and PATHOS users</h2>
+      <h2 className="text-[14px] font-semibold">Git authors and Governed Code users</h2>
       <p className="text-[12.5px] text-muted-foreground">
-        Link a git author name to a PATHOS user to group attribution per user and team. Names are matched case-insensitively. Nothing is linked
+        Link a git author name to a Governed Code user to group attribution per user and team. Names are matched case-insensitively. Nothing is linked
         automatically.
       </p>
       {q.isError ? (
@@ -114,7 +114,7 @@ function IdentityLinks() {
               </Select>
             </div>
             <div>
-              <Label htmlFor="ident-user">PATHOS user</Label>
+              <Label htmlFor="ident-user">Governed Code user</Label>
               <Combobox id="ident-user" value={user} onChange={setUser} load={loadUsers} queryKey="ident-users" placeholder="Search users…" />
             </div>
             <Button type="submit" disabled={!author || !user || link.isPending}>
@@ -129,7 +129,7 @@ function IdentityLinks() {
               <thead>
                 <tr>
                   <Th>Git author name</Th>
-                  <Th>PATHOS user</Th>
+                  <Th>Governed Code user</Th>
                   <Th>Linked</Th>
                   <Th><span className="sr-only">Actions</span></Th>
                 </tr>

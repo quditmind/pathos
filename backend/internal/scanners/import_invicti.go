@@ -8,7 +8,7 @@ import (
 	"strconv"
 	"strings"
 
-	"pathos/internal/platform/logging"
+	"governedcode/internal/platform/logging"
 )
 
 // Invicti (formerly Netsparker) Enterprise and Standard reports: the JSON

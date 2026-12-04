@@ -263,7 +263,7 @@ export function navGroupsFor(installationAdmin: boolean): NavGroup[] {
 function useTheme() {
   const [dark, setDark] = useState(() => {
     try {
-      const saved = localStorage.getItem("pathos-theme");
+      const saved = localStorage.getItem("governedcode-theme");
       if (saved) return saved === "dark";
     } catch {
       /* storage unavailable */
@@ -273,7 +273,7 @@ function useTheme() {
   useEffect(() => {
     document.documentElement.classList.toggle("dark", dark);
     try {
-      localStorage.setItem("pathos-theme", dark ? "dark" : "light");
+      localStorage.setItem("governedcode-theme", dark ? "dark" : "light");
     } catch {
       /* storage unavailable */
     }

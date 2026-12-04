@@ -154,7 +154,7 @@ export function CABundleSection({ c, manage, onNotice }: { c: ScmConnection; man
         error={update.error?.message}
         onConfirm={() => save("", () => setRemoving(false))}
       >
-        <p>The connection then trusts only the system certificate authorities; if the server's certificate comes from a private CA, its checks and clones fail with PTH-CONN-1004.</p>
+        <p>The connection then trusts only the system certificate authorities; if the server's certificate comes from a private CA, its checks and clones fail with GC-CONN-1004.</p>
       </ConfirmDialog>
     </section>
   );

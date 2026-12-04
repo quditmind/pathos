@@ -4,37 +4,37 @@ section: troubleshooting
 order: 108
 version: "1.0"
 updated: 2026-11-20
-summary: Threat models and attack paths (14 codes, PTH-TM-*)
+summary: Threat models and attack paths (14 codes, GC-TM-*)
 ---
 
 # Troubleshooting: Threat modelling
 
-Quditmind PATHOS · status: Production-ready
+Quditmind Governed Code · status: Production-ready
 
-> Generated from the PATHOS error catalogue (`backend/internal/platform/diag`) by `make docs-errors`. Do not edit by hand; change the catalogue and regenerate.
+> Generated from the Governed Code error catalogue (`backend/internal/platform/diag`) by `make docs-errors`. Do not edit by hand; change the catalogue and regenerate.
 
 Threat models and attack paths.
 
 | Code | Title | Severity |
 |---|---|---|
-| [PTH-TM-1001](#PTH-TM-1001) | The threat model's status does not allow this action | warning |
-| [PTH-TM-1002](#PTH-TM-1002) | No ready CodeGraph snapshot for the application | warning |
-| [PTH-TM-1003](#PTH-TM-1003) | Evidence reference not found | warning |
-| [PTH-TM-1004](#PTH-TM-1004) | Threats without a mitigation | warning |
-| [PTH-TM-1005](#PTH-TM-1005) | The approver is the author | warning |
-| [PTH-TM-1006](#PTH-TM-1006) | Threats not linked to evidence | warning |
-| [PTH-TM-1007](#PTH-TM-1007) | A reason is required | info |
-| [PTH-TM-1008](#PTH-TM-1008) | A threat model already exists | info |
-| [PTH-TM-1009](#PTH-TM-1009) | Generated threats cannot be deleted | info |
-| [PTH-TM-1010](#PTH-TM-1010) | Threat generation could not be stored | error |
-| [PTH-TM-1011](#PTH-TM-1011) | The threat-model request is invalid | info |
-| [PTH-TM-1101](#PTH-TM-1101) | The import file could not be parsed | warning |
-| [PTH-TM-1102](#PTH-TM-1102) | The import format is not supported | info |
-| [PTH-TM-1103](#PTH-TM-1103) | The import file is too large | warning |
+| [GC-TM-1001](#GC-TM-1001) | The threat model's status does not allow this action | warning |
+| [GC-TM-1002](#GC-TM-1002) | No ready CodeGraph snapshot for the application | warning |
+| [GC-TM-1003](#GC-TM-1003) | Evidence reference not found | warning |
+| [GC-TM-1004](#GC-TM-1004) | Threats without a mitigation | warning |
+| [GC-TM-1005](#GC-TM-1005) | The approver is the author | warning |
+| [GC-TM-1006](#GC-TM-1006) | Threats not linked to evidence | warning |
+| [GC-TM-1007](#GC-TM-1007) | A reason is required | info |
+| [GC-TM-1008](#GC-TM-1008) | A threat model already exists | info |
+| [GC-TM-1009](#GC-TM-1009) | Generated threats cannot be deleted | info |
+| [GC-TM-1010](#GC-TM-1010) | Threat generation could not be stored | error |
+| [GC-TM-1011](#GC-TM-1011) | The threat-model request is invalid | info |
+| [GC-TM-1101](#GC-TM-1101) | The import file could not be parsed | warning |
+| [GC-TM-1102](#GC-TM-1102) | The import format is not supported | info |
+| [GC-TM-1103](#GC-TM-1103) | The import file is too large | warning |
 
-<a id="PTH-TM-1001"></a>
+<a id="GC-TM-1001"></a>
 
-## PTH-TM-1001: The threat model's status does not allow this action
+## GC-TM-1001: The threat model's status does not allow this action
 
 | | |
 |---|---|
@@ -67,9 +67,9 @@ Threat models and attack paths.
 1. The action succeeds on the draft version.
 
 
-<a id="PTH-TM-1002"></a>
+<a id="GC-TM-1002"></a>
 
-## PTH-TM-1002: No ready CodeGraph snapshot for the application
+## GC-TM-1002: No ready CodeGraph snapshot for the application
 
 | | |
 |---|---|
@@ -102,9 +102,9 @@ Threat models and attack paths.
 1. Generate answers 200 and the model lists generated threats.
 
 
-<a id="PTH-TM-1003"></a>
+<a id="GC-TM-1003"></a>
 
-## PTH-TM-1003: Evidence reference not found
+## GC-TM-1003: Evidence reference not found
 
 | | |
 |---|---|
@@ -137,9 +137,9 @@ Threat models and attack paths.
 1. The threat shows the evidence label verified.
 
 
-<a id="PTH-TM-1004"></a>
+<a id="GC-TM-1004"></a>
 
-## PTH-TM-1004: Threats without a mitigation
+## GC-TM-1004: Threats without a mitigation
 
 | | |
 |---|---|
@@ -171,9 +171,9 @@ Threat models and attack paths.
 1. Submit moves the model to in review.
 
 
-<a id="PTH-TM-1005"></a>
+<a id="GC-TM-1005"></a>
 
-## PTH-TM-1005: The approver is the author
+## GC-TM-1005: The approver is the author
 
 | | |
 |---|---|
@@ -203,9 +203,9 @@ Threat models and attack paths.
 1. The other approver's decision appears in the Versions tab.
 
 
-<a id="PTH-TM-1006"></a>
+<a id="GC-TM-1006"></a>
 
-## PTH-TM-1006: Threats not linked to evidence
+## GC-TM-1006: Threats not linked to evidence
 
 | | |
 |---|---|
@@ -237,9 +237,9 @@ Threat models and attack paths.
 1. No threat shows the label unverified; submit succeeds.
 
 
-<a id="PTH-TM-1007"></a>
+<a id="GC-TM-1007"></a>
 
-## PTH-TM-1007: A reason is required
+## GC-TM-1007: A reason is required
 
 | | |
 |---|---|
@@ -269,9 +269,9 @@ Threat models and attack paths.
 1. The threat's history shows the change and its reason.
 
 
-<a id="PTH-TM-1008"></a>
+<a id="GC-TM-1008"></a>
 
-## PTH-TM-1008: A threat model already exists
+## GC-TM-1008: A threat model already exists
 
 | | |
 |---|---|
@@ -302,9 +302,9 @@ Threat models and attack paths.
 1. The list shows one model for the scope.
 
 
-<a id="PTH-TM-1009"></a>
+<a id="GC-TM-1009"></a>
 
-## PTH-TM-1009: Generated threats cannot be deleted
+## GC-TM-1009: Generated threats cannot be deleted
 
 | | |
 |---|---|
@@ -334,9 +334,9 @@ Threat models and attack paths.
 1. The threat shows not applicable; a regeneration keeps that status.
 
 
-<a id="PTH-TM-1010"></a>
+<a id="GC-TM-1010"></a>
 
-## PTH-TM-1010: Threat generation could not be stored
+## GC-TM-1010: Threat generation could not be stored
 
 | | |
 |---|---|
@@ -355,7 +355,7 @@ Threat models and attack paths.
 
 1. The database is unavailable or out of space
 2. A very large graph exceeded a size limit
-3. A PATHOS bug (a threat without its rule or evidence)
+3. A Governed Code bug (a threat without its rule or evidence)
 
 **Impact.** The model is unchanged (the transaction was rolled back).
 
@@ -370,9 +370,9 @@ Threat models and attack paths.
 1. Generate answers 200.
 
 
-<a id="PTH-TM-1011"></a>
+<a id="GC-TM-1011"></a>
 
-## PTH-TM-1011: The threat-model request is invalid
+## GC-TM-1011: The threat-model request is invalid
 
 | | |
 |---|---|
@@ -405,9 +405,9 @@ Threat models and attack paths.
 1. The request succeeds.
 
 
-<a id="PTH-TM-1101"></a>
+<a id="GC-TM-1101"></a>
 
-## PTH-TM-1101: The import file could not be parsed
+## GC-TM-1101: The import file could not be parsed
 
 | | |
 |---|---|
@@ -418,7 +418,7 @@ Threat models and attack paths.
 | Short codes | `threat_import_parse` |
 | Raised in | internal/threatmodel/importexport.go |
 
-**What it means.** The uploaded document is not valid JSON of the chosen format (OWASP Threat Dragon v2 or a PATHOS export), or a required field is missing.
+**What it means.** The uploaded document is not valid JSON of the chosen format (OWASP Threat Dragon v2 or a Governed Code export), or a required field is missing.
 
 **Confirmed cause.** Parsing failed at the position or field the message names. Confirmed automatically when this code is raised.
 
@@ -432,7 +432,7 @@ Threat models and attack paths.
 
 **How to fix**
 
-1. Open the file in Threat Dragon 2 and save it again, or export it again from PATHOS.
+1. Open the file in Threat Dragon 2 and save it again, or export it again from Governed Code.
 2. Choose the format that matches the file.
 
 **Verify**
@@ -440,9 +440,9 @@ Threat models and attack paths.
 1. The import creates a draft model.
 
 
-<a id="PTH-TM-1102"></a>
+<a id="GC-TM-1102"></a>
 
-## PTH-TM-1102: The import format is not supported
+## GC-TM-1102: The import format is not supported
 
 | | |
 |---|---|
@@ -453,9 +453,9 @@ Threat models and attack paths.
 | Short codes | `threat_import_format` |
 | Raised in | internal/threatmodel/importexport.go |
 
-**What it means.** PATHOS imports OWASP Threat Dragon v2 JSON and PATHOS threat-model exports. pytm models are Python programs, which PATHOS never runs, so they can be exported but not imported.
+**What it means.** Governed Code imports OWASP Threat Dragon v2 JSON and Governed Code threat-model exports. pytm models are Python programs, which Governed Code never runs, so they can be exported but not imported.
 
-**Confirmed cause.** The format is not threat_dragon or pathos. Confirmed automatically when this code is raised.
+**Confirmed cause.** The format is not threat_dragon or governedcode. Confirmed automatically when this code is raised.
 
 **Probable causes**
 
@@ -472,9 +472,9 @@ Threat models and attack paths.
 1. The import creates a draft model.
 
 
-<a id="PTH-TM-1103"></a>
+<a id="GC-TM-1103"></a>
 
-## PTH-TM-1103: The import file is too large
+## GC-TM-1103: The import file is too large
 
 | | |
 |---|---|

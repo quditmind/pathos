@@ -2,7 +2,7 @@ import { mkdirSync } from "node:fs";
 import type { Page } from "@playwright/test";
 import { test, expect } from "@playwright/test";
 
-// Light and dark screenshots of the Connectors hub (PATHOS 3.0 M2): the four
+// Light and dark screenshots of the Connectors hub (Governed Code 3.0 M2): the four
 // tabs, a selected connector with its health history, the embedded SCM
 // connections and Integrations pages, the Add connector dialog (Generic Git
 // with a Vault reference, and Vault/OpenBao) and the
@@ -51,7 +51,7 @@ async function setTheme(page: Page, theme: (typeof themes)[number]) {
   await page.emulateMedia({ colorScheme: theme, reducedMotion: "reduce" });
   await page.addInitScript((t) => {
     try {
-      localStorage.setItem("pathos-theme", t);
+      localStorage.setItem("governedcode-theme", t);
     } catch {
       /* ignore */
     }
@@ -118,7 +118,7 @@ for (const theme of themes) {
     await dlg.getByLabel("Name", { exact: true }).fill("Example Git server (screenshot)");
     await dlg.getByLabel(/Repository URL/).fill("https://git.example.com/team/app.git");
     await dlg.getByLabel(/Reference a secret in Vault or OpenBao/).check();
-    await dlg.getByLabel(/Secret reference/).fill("vault:secret/pathos/git#token");
+    await dlg.getByLabel(/Secret reference/).fill("vault:secret/governedcode/git#token");
     await shot(page, "09-add-connector", theme);
     await dlg.getByLabel("Kind").selectOption("vault");
     await dlg.getByLabel("Name", { exact: true }).fill("Example Vault (screenshot)");

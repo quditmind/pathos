@@ -1,32 +1,32 @@
 # syntax=docker/dockerfile:1
-# PATHOS worker-mobile: the core worker image plus the mobile application
-# security tools mobsfscan, APKLeaks, Quark-Engine and the PATHOS mobile app
+# Governed Code worker-mobile: the core worker image plus the mobile application
+# security tools mobsfscan, APKLeaks, Quark-Engine and the Governed Code mobile app
 # checks (androguard), with jadx (decompiler) on a Temurin JRE. The tools
 # are defined only by manifests (workers/mobile/tools.d, installed
-# read-only at /opt/pathos/tools.d) and run for mobile app targets
+# read-only at /opt/governedcode/tools.d) and run for mobile app targets
 # (uploaded APK, AAB or IPA packages). Build context: repository root.
 #
 # The family image extends the core image (CORE_IMAGE, the worker-core
-# image of the same PATHOS version), so it also runs every core tool.
+# image of the same Governed Code version), so it also runs every core tool.
 #
 # Every download is pinned: Python packages by version and SHA-256 (pip
 # --require-hashes), the JRE and jadx by version and SHA-256. Nothing from a
 # scanned package is executed: jadx and androguard read it.
 
-ARG CORE_IMAGE=pathos-worker-core:dev
+ARG CORE_IMAGE=governedcode-worker-core:dev
 
 # mobsfscan (with Semgrep CE), APKLeaks, Quark-Engine and androguard in
 # their own virtual environment (CPython 3.13, the core image's interpreter).
 FROM python:3.13-slim-trixie@sha256:e48f59cdba69a3cbd9ed2cf0f348d90d45a8d350d98134cf1070bc106ee9ed90 AS python-tools
 COPY workers/mobile/requirements.txt /tmp/requirements.txt
 RUN --mount=type=cache,target=/root/.cache/pip set -eux; \
-    python -m venv /opt/pathos/mobile; \
-    /opt/pathos/mobile/bin/pip install --no-compile --require-hashes --no-deps -r /tmp/requirements.txt; \
-    /opt/pathos/mobile/bin/mobsfscan --version; \
-    /opt/pathos/mobile/bin/python -c "import androguard, apkleaks, quark"; \
+    python -m venv /opt/governedcode/mobile; \
+    /opt/governedcode/mobile/bin/pip install --no-compile --require-hashes --no-deps -r /tmp/requirements.txt; \
+    /opt/governedcode/mobile/bin/mobsfscan --version; \
+    /opt/governedcode/mobile/bin/python -c "import androguard, apkleaks, quark"; \
     # pip is only needed to build the image.
-    /opt/pathos/mobile/bin/python -m pip uninstall -y pip; \
-    find /opt/pathos/mobile -name '__pycache__' -prune -exec rm -rf {} +
+    /opt/governedcode/mobile/bin/python -m pip uninstall -y pip; \
+    find /opt/governedcode/mobile -name '__pycache__' -prune -exec rm -rf {} +
 
 # Eclipse Temurin JRE 21 and jadx: release archives, hashes computed when
 # the versions were pinned.
@@ -61,22 +61,22 @@ RUN set -eux; \
 
 FROM ${CORE_IMAGE}
 USER root
-COPY --from=python-tools /opt/pathos/mobile/ /opt/pathos/mobile/
-COPY --from=java /out/jre/ /opt/pathos/mobile/jre/
-COPY --from=java /out/jadx/ /opt/pathos/mobile/jadx/
-COPY --chmod=0755 workers/mobile/bin/pathos-mobile /opt/pathos/mobile/bin/pathos-mobile
-COPY workers/mobile/bin/pathos_mobile_checks.py /opt/pathos/mobile/share/pathos_mobile_checks.py
-COPY workers/mobile/quark-rules/ /opt/pathos/mobile/quark-rules/
-COPY workers/mobile/tools.d/ /opt/pathos/tools.d/
+COPY --from=python-tools /opt/governedcode/mobile/ /opt/governedcode/mobile/
+COPY --from=java /out/jre/ /opt/governedcode/mobile/jre/
+COPY --from=java /out/jadx/ /opt/governedcode/mobile/jadx/
+COPY --chmod=0755 workers/mobile/bin/governedcode-mobile /opt/governedcode/mobile/bin/governedcode-mobile
+COPY workers/mobile/bin/governedcode_mobile_checks.py /opt/governedcode/mobile/share/governedcode_mobile_checks.py
+COPY workers/mobile/quark-rules/ /opt/governedcode/mobile/quark-rules/
+COPY workers/mobile/tools.d/ /opt/governedcode/tools.d/
 RUN set -eux; \
     # APKLeaks looks for jadx on PATH (it would download one otherwise).
-    ln -s /opt/pathos/mobile/jadx/bin/jadx /usr/local/bin/jadx; \
-    chmod -R go-w /opt/pathos/mobile /opt/pathos/tools.d; \
-    for t in /opt/pathos/mobile/bin/pathos-mobile /opt/pathos/mobile/bin/mobsfscan /opt/pathos/mobile/bin/apkleaks /opt/pathos/mobile/bin/quark; do test -x "$t"; done; \
-    for t in mobsfscan apkleaks quark checks; do /opt/pathos/mobile/bin/pathos-mobile version "$t"; done
+    ln -s /opt/governedcode/mobile/jadx/bin/jadx /usr/local/bin/jadx; \
+    chmod -R go-w /opt/governedcode/mobile /opt/governedcode/tools.d; \
+    for t in /opt/governedcode/mobile/bin/governedcode-mobile /opt/governedcode/mobile/bin/mobsfscan /opt/governedcode/mobile/bin/apkleaks /opt/governedcode/mobile/bin/quark; do test -x "$t"; done; \
+    for t in mobsfscan apkleaks quark checks; do /opt/governedcode/mobile/bin/governedcode-mobile version "$t"; done
 USER 10001:10001
 # The virtual environment comes last on PATH, so it never shadows the core
 # image's commands (libsast runs "semgrep" from PATH).
-ENV PATHOS_WORKER_FAMILY=mobile PATHOS_TOOLS_DIR=/opt/pathos/tools.d JAVA_HOME=/opt/pathos/mobile/jre \
-    PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/opt/pathos/mobile/bin
-ENTRYPOINT ["/usr/local/bin/pathos-worker"]
+ENV GOVERNED_CODE_WORKER_FAMILY=mobile GOVERNED_CODE_TOOLS_DIR=/opt/governedcode/tools.d JAVA_HOME=/opt/governedcode/mobile/jre \
+    PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/opt/governedcode/mobile/bin
+ENTRYPOINT ["/usr/local/bin/governedcode-worker"]

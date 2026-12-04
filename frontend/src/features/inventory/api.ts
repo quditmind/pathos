@@ -386,7 +386,7 @@ export const saveClassification = (id: string, body: ClassificationPatch) =>
 
 /**
  * Save to inventory. Repositories that belong to another application must be
- * listed as moved or kept; the server refuses silent moves (PTH-ONB-1012).
+ * listed as moved or kept; the server refuses silent moves (GC-ONB-1012).
  */
 export const completeOnboarding = (id: string, body: { move_repositories: string[]; keep_repositories: string[] } = { move_repositories: [], keep_repositories: [] }) =>
   api<Onboarding>(`/api/v1/applications/${id}/onboarding/complete`, { method: "POST", body });
@@ -403,7 +403,7 @@ export function moveDecision(sources: OnboardingSource[], move: Set<string>) {
 export const startDiscovery = (id: string, importJobId?: string) =>
   api<Onboarding>(`/api/v1/applications/${id}/onboarding/discovery`, { method: "POST", body: importJobId ? { import_job_id: importJobId } : {} });
 
-/** The application ID named by an onboarding conflict (PTH-ONB-1008/1011), when the caller may see it. */
+/** The application ID named by an onboarding conflict (GC-ONB-1008/1011), when the caller may see it. */
 export function conflictApplication(e: unknown): string | undefined {
   if (!(e instanceof ApiError)) return undefined;
   const d = e.details?.details as { application_id?: string } | undefined;

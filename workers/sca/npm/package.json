@@ -1,7 +1,7 @@
 {
-  "name": "pathos-worker-sca-tools",
+  "name": "governedcode-worker-sca-tools",
   "private": true,
-  "description": "Node.js tools of the PATHOS worker-sca image (installed with npm ci --ignore-scripts from package-lock.json); npm replaces the copy bundled with Node.js",
+  "description": "Node.js tools of the Governed Code worker-sca image (installed with npm ci --ignore-scripts from package-lock.json); npm replaces the copy bundled with Node.js",
   "license": "Apache-2.0",
   "dependencies": {
     "@cyclonedx/cdxgen": "12.9.2",

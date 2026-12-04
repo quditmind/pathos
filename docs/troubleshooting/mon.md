@@ -4,31 +4,31 @@ section: troubleshooting
 order: 116
 version: "1.0"
 updated: 2026-11-20
-summary: Runtime context, SLA detection and notification dispatch (8 codes, PTH-MON-*)
+summary: Runtime context, SLA detection and notification dispatch (8 codes, GC-MON-*)
 ---
 
 # Troubleshooting: Monitoring
 
-Quditmind PATHOS · status: Production-ready
+Quditmind Governed Code · status: Production-ready
 
-> Generated from the PATHOS error catalogue (`backend/internal/platform/diag`) by `make docs-errors`. Do not edit by hand; change the catalogue and regenerate.
+> Generated from the Governed Code error catalogue (`backend/internal/platform/diag`) by `make docs-errors`. Do not edit by hand; change the catalogue and regenerate.
 
 Runtime context, SLA detection and notification dispatch.
 
 | Code | Title | Severity |
 |---|---|---|
-| [PTH-MON-1001](#PTH-MON-1001) | Runtime sync failed | error |
-| [PTH-MON-1002](#PTH-MON-1002) | SLA breach detection failed | error |
-| [PTH-MON-1003](#PTH-MON-1003) | Notification dispatch failed | error |
-| [PTH-MON-1101](#PTH-MON-1101) | Invalid monitoring filter | info |
-| [PTH-MON-1102](#PTH-MON-1102) | Invalid monitoring settings | info |
-| [PTH-MON-1103](#PTH-MON-1103) | Architecture drift could not be computed | warning |
-| [PTH-MON-1104](#PTH-MON-1104) | A feedback loop step failed | warning |
-| [PTH-MON-1105](#PTH-MON-1105) | Monitoring event not recorded | warning |
+| [GC-MON-1001](#GC-MON-1001) | Runtime sync failed | error |
+| [GC-MON-1002](#GC-MON-1002) | SLA breach detection failed | error |
+| [GC-MON-1003](#GC-MON-1003) | Notification dispatch failed | error |
+| [GC-MON-1101](#GC-MON-1101) | Invalid monitoring filter | info |
+| [GC-MON-1102](#GC-MON-1102) | Invalid monitoring settings | info |
+| [GC-MON-1103](#GC-MON-1103) | Architecture drift could not be computed | warning |
+| [GC-MON-1104](#GC-MON-1104) | A feedback loop step failed | warning |
+| [GC-MON-1105](#GC-MON-1105) | Monitoring event not recorded | warning |
 
-<a id="PTH-MON-1001"></a>
+<a id="GC-MON-1001"></a>
 
-## PTH-MON-1001: Runtime sync failed
+## GC-MON-1001: Runtime sync failed
 
 | | |
 |---|---|
@@ -60,9 +60,9 @@ Runtime context, SLA detection and notification dispatch.
 1. Sync now succeeds.
 
 
-<a id="PTH-MON-1002"></a>
+<a id="GC-MON-1002"></a>
 
-## PTH-MON-1002: SLA breach detection failed
+## GC-MON-1002: SLA breach detection failed
 
 | | |
 |---|---|
@@ -91,9 +91,9 @@ Runtime context, SLA detection and notification dispatch.
 1. The next run logs no error.
 
 
-<a id="PTH-MON-1003"></a>
+<a id="GC-MON-1003"></a>
 
-## PTH-MON-1003: Notification dispatch failed
+## GC-MON-1003: Notification dispatch failed
 
 | | |
 |---|---|
@@ -123,9 +123,9 @@ Runtime context, SLA detection and notification dispatch.
 1. Pending notifications are delivered.
 
 
-<a id="PTH-MON-1101"></a>
+<a id="GC-MON-1101"></a>
 
-## PTH-MON-1101: Invalid monitoring filter
+## GC-MON-1101: Invalid monitoring filter
 
 | | |
 |---|---|
@@ -138,7 +138,7 @@ Runtime context, SLA detection and notification dispatch.
 
 **What it means.** A filter of the monitoring feed or drift timeline is not valid (event type, severity, loop, time, limit or cursor).
 
-**Confirmed cause.** The request carries a filter value PATHOS does not accept (named in the message). Confirmed automatically when this code is raised.
+**Confirmed cause.** The request carries a filter value Governed Code does not accept (named in the message). Confirmed automatically when this code is raised.
 
 **Probable causes**
 
@@ -157,9 +157,9 @@ Runtime context, SLA detection and notification dispatch.
 1. The feed loads with the filters applied.
 
 
-<a id="PTH-MON-1102"></a>
+<a id="GC-MON-1102"></a>
 
-## PTH-MON-1102: Invalid monitoring settings
+## GC-MON-1102: Invalid monitoring settings
 
 | | |
 |---|---|
@@ -188,9 +188,9 @@ Runtime context, SLA detection and notification dispatch.
 1. The dialog shows the saved settings.
 
 
-<a id="PTH-MON-1103"></a>
+<a id="GC-MON-1103"></a>
 
-## PTH-MON-1103: Architecture drift could not be computed
+## GC-MON-1103: Architecture drift could not be computed
 
 | | |
 |---|---|
@@ -221,9 +221,9 @@ Runtime context, SLA detection and notification dispatch.
 1. The next snapshot appears in the drift timeline.
 
 
-<a id="PTH-MON-1104"></a>
+<a id="GC-MON-1104"></a>
 
-## PTH-MON-1104: A feedback loop step failed
+## GC-MON-1104: A feedback loop step failed
 
 | | |
 |---|---|
@@ -240,7 +240,7 @@ Runtime context, SLA detection and notification dispatch.
 **Probable causes**
 
 1. A database error
-2. A threat model generation error (see PTH-TM codes)
+2. A threat model generation error (see GC-TM codes)
 
 **Impact.** The source event happened, but its follow-up did not run this time; the next event of the same kind runs it again.
 
@@ -254,9 +254,9 @@ Runtime context, SLA detection and notification dispatch.
 1. The next feed event of the loop shows the follow-up without the failure note.
 
 
-<a id="PTH-MON-1105"></a>
+<a id="GC-MON-1105"></a>
 
-## PTH-MON-1105: Monitoring event not recorded
+## GC-MON-1105: Monitoring event not recorded
 
 | | |
 |---|---|
@@ -264,7 +264,7 @@ Runtime context, SLA detection and notification dispatch.
 | Category | internal |
 | HTTP status | none (background work and logs) |
 | AI help | offered |
-| Raised in | internal/monitoring, internal/codegraph, internal/feedback, cmd/pathos (jobs role) |
+| Raised in | internal/monitoring, internal/codegraph, internal/feedback, cmd/governedcode (jobs role) |
 
 **What it means.** A module could not add an event to the monitoring feed, or the yearly feed retention failed.
 

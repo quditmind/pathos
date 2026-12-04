@@ -252,8 +252,8 @@ describe("GraphExplorer", () => {
     expect(await screen.findByRole("button", { name: /^POST \/example\/payments, Route/ })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "example-db, Data store" })).toBeInTheDocument();
     expect(container.querySelector("[data-trust-boundary]")).not.toBeNull();
-    await waitFor(() => expect(container.querySelectorAll(".pathos-evidence-edge").length).toBe(7));
-    const edge = (ev: string) => container.querySelector<SVGPathElement>(`.pathos-evidence-edge[data-evidence="${ev}"]`)!;
+    await waitFor(() => expect(container.querySelectorAll(".governedcode-evidence-edge").length).toBe(7));
+    const edge = (ev: string) => container.querySelector<SVGPathElement>(`.governedcode-evidence-edge[data-evidence="${ev}"]`)!;
     expect(edge("ai_inferred").style.strokeDasharray).toBe("2 3");
     expect(edge("observed").style.strokeDasharray).toBe("6 3");
     expect(edge("verified").style.strokeDasharray).toBe("");
@@ -307,9 +307,9 @@ describe("GraphExplorer", () => {
     await userEvent.click(screen.getByRole("button", { name: "Trace out" }));
     expect(await screen.findByText(/Tracing out of POST \/example\/payments: 5 nodes, 5 edges/)).toBeInTheDocument();
     await waitFor(() => {
-      const e1 = container.querySelector<SVGPathElement>('.pathos-evidence-edge[id="e1"]') ?? container.querySelectorAll<SVGPathElement>(".pathos-evidence-edge")[0]!;
+      const e1 = container.querySelector<SVGPathElement>('.governedcode-evidence-edge[id="e1"]') ?? container.querySelectorAll<SVGPathElement>(".governedcode-evidence-edge")[0]!;
       expect(e1).toBeDefined();
-      const widths = [...container.querySelectorAll<SVGPathElement>(".pathos-evidence-edge")].map((p) => p.style.strokeWidth);
+      const widths = [...container.querySelectorAll<SVGPathElement>(".governedcode-evidence-edge")].map((p) => p.style.strokeWidth);
       expect(widths.filter((w) => w === "3")).toHaveLength(5);
     });
     await userEvent.click(screen.getByRole("button", { name: "Clear the path trace" }));

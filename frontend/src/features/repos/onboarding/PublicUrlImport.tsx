@@ -65,7 +65,7 @@ export function PublicUrlImport({ canManage }: { canManage: boolean }) {
             Public repository by URL <Badge tone="warning">Anonymous · no token</Badge>
           </div>
           <div className="text-[12px] text-muted-foreground">
-            GitHub, GitLab.com, Bitbucket Cloud, Azure DevOps public projects or any HTTPS git URL. Read-only: PATHOS clones it without credentials,
+            GitHub, GitLab.com, Bitbucket Cloud, Azure DevOps public projects or any HTTPS git URL. Read-only: Governed Code clones it without credentials,
             so private repositories are refused. Pull request checks, fix pull requests and the source view need an SCM connection.
           </div>
           <form

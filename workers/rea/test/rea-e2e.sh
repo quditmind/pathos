@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # End-to-end test of the worker-rea image (reverse engineering, static tier).
 #
-#   workers/rea/test/rea-e2e.sh [image]   (default pathos-worker-rea:dev)
+#   workers/rea/test/rea-e2e.sh [image]   (default governedcode-worker-rea:dev)
 #
 # Builds the fixtures (workers/rea/test/fixtures: a tiny C program and a Go
 # service with a planted net/http/pprof import, compiled in throw-away
@@ -23,7 +23,7 @@
 # (see workers/fuzz/test/sandbox-e2e.sh).
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/../../.." && pwd)"
-IMAGE="${1:-pathos-worker-rea:dev}"
+IMAGE="${1:-governedcode-worker-rea:dev}"
 P="${REA_E2E_PREFIX:-m10-rea-e2e}-$$"
 WORK="$ROOT/.rea-e2e-$$"
 mkdir -p "$WORK/bin"
@@ -78,14 +78,14 @@ docker volume create --driver local --opt type=tmpfs --opt device=tmpfs \
 echo "== sandbox runner"
 docker run -d --name "$P-runner" --network none --ipc none --read-only --cap-drop ALL \
   --security-opt no-new-privileges:true --user 10002:10001 --pids-limit 256 --memory 3g --memory-swap 3g --cpus 2 \
-  -e PATHOS_SANDBOX_DIR=/sandbox -v "$P-sandbox:/sandbox" "$IMAGE" sandbox-runner >/dev/null
+  -e GOVERNED_CODE_SANDBOX_DIR=/sandbox -v "$P-sandbox:/sandbox" "$IMAGE" sandbox-runner >/dev/null
 
 echo "== worker (runs TestREAE2E)"
 docker create --name "$P-worker" --network "$P-scan" --read-only --cap-drop ALL --security-opt no-new-privileges:true \
   --user 10001:10001 --pids-limit 1024 --memory 1g \
   --tmpfs /work:size=1g,mode=0700,uid=10001,gid=10001 --tmpfs /tmp:size=512m,mode=1777 \
-  -e PATHOS_WORKER_BOOTSTRAP_TOKEN="rea-e2e-marker-$$-not-a-real-token" -e PATHOS_API_URL=http://api:8081 \
-  -e PATHOS_SANDBOX_DIR=/sandbox -e E2E_TEST_DIR=/e2e/bin -e TMPDIR=/work -e HOME=/tmp \
+  -e GOVERNED_CODE_WORKER_BOOTSTRAP_TOKEN="rea-e2e-marker-$$-not-a-real-token" -e GOVERNED_CODE_API_URL=http://api:8081 \
+  -e GOVERNED_CODE_SANDBOX_DIR=/sandbox -e E2E_TEST_DIR=/e2e/bin -e TMPDIR=/work -e HOME=/tmp \
   -v "$P-sandbox:/sandbox" -v "$WORK/worker.test:/e2e/worker.test:ro" -v "$WORK/bin:/e2e/bin:ro" \
   --entrypoint /e2e/worker.test "$IMAGE" -test.run '^TestREAE2E$' -test.v -test.timeout 40m >/dev/null
 docker network connect "$P-api" "$P-worker"

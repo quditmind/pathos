@@ -21,15 +21,15 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"golang.org/x/oauth2"
 
-	"pathos/internal/audit"
-	"pathos/internal/authz"
-	"pathos/internal/identity"
-	"pathos/internal/platform/config"
-	"pathos/internal/platform/db"
-	"pathos/internal/platform/diag"
-	"pathos/internal/platform/httpx"
-	"pathos/internal/platform/tenant"
-	"pathos/internal/tenancy"
+	"governedcode/internal/audit"
+	"governedcode/internal/authz"
+	"governedcode/internal/identity"
+	"governedcode/internal/platform/config"
+	"governedcode/internal/platform/db"
+	"governedcode/internal/platform/diag"
+	"governedcode/internal/platform/httpx"
+	"governedcode/internal/platform/tenant"
+	"governedcode/internal/tenancy"
 )
 
 // Service wires OIDC login, sessions and request authentication.
@@ -38,7 +38,7 @@ type Service struct {
 	DB       *pgxpool.Pool
 	Sessions *SessionStore
 	Log      *slog.Logger
-	// OrgID is the default organization (PATHOS_ORG_SLUG): the only one
+	// OrgID is the default organization (GOVERNED_CODE_ORG_SLUG): the only one
 	// in a single-organization install.
 	OrgID uuid.UUID
 	// MultiTenant maps logins to organizations from memberships,
@@ -59,16 +59,16 @@ func (s *Service) secureCookies() bool { return s.Cfg.PublicURL.Scheme == "https
 // cookie to this host, path / and Secure.
 func (s *Service) SessionCookieName() string {
 	if s.secureCookies() {
-		return "__Host-pathos_session"
+		return "__Host-governedcode_session"
 	}
-	return "pathos_session"
+	return "governedcode_session"
 }
 
 func (s *Service) flowCookieName() string {
 	if s.secureCookies() {
-		return "__Host-pathos_oidc"
+		return "__Host-governedcode_oidc"
 	}
-	return "pathos_oidc"
+	return "governedcode_oidc"
 }
 
 func (s *Service) redirectURL() string { return s.Cfg.PublicURL.String() + "/api/auth/callback" }
@@ -166,7 +166,7 @@ type idClaims struct {
 }
 
 // loginFailed sends the browser back to the login page with the reason
-// and its error catalogue code (?error=<reason>&code=PTH-AUTH-…).
+// and its error catalogue code (?error=<reason>&code=GC-AUTH-…).
 func (s *Service) loginFailed(w http.ResponseWriter, r *http.Request, reason string) {
 	code := diag.ForLegacy("login:" + reason)
 	if code == "" {
@@ -254,7 +254,7 @@ func (s *Service) HandleCallback(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if s.MultiTenant && s.Cfg.InstallationAdminEmail != "" && cl.EmailVerified && strings.EqualFold(cl.Email, s.Cfg.InstallationAdminEmail) {
-		if granted, err := tenancy.GrantInstallationAdmin(ctx, s.DB, idt.Subject, cl.Email, "PATHOS_INSTALLATION_ADMIN_EMAIL"); err != nil {
+		if granted, err := tenancy.GrantInstallationAdmin(ctx, s.DB, idt.Subject, cl.Email, "GOVERNED_CODE_INSTALLATION_ADMIN_EMAIL"); err != nil {
 			s.Log.Error("installation administrator bootstrap failed", "err", err)
 		} else if granted {
 			_ = tenancy.WriteInstallationAudit(ctx, s.DB, tenancy.InstallationAuditEntry{ActorSubject: idt.Subject, ActorEmail: strings.ToLower(cl.Email),
@@ -400,7 +400,7 @@ func (s *Service) setSessionCookie(w http.ResponseWriter, token string) {
 	})
 }
 
-// HandleLogout ends the PATHOS session and returns the IdP logout URL the
+// HandleLogout ends the Governed Code session and returns the IdP logout URL the
 // browser should navigate to.
 func (s *Service) HandleLogout(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
@@ -599,8 +599,15 @@ func (s *Service) RequireAuth(next http.Handler) http.Handler {
 const (
 	TokenScopeRead  = "api:read"
 	TokenScopeWrite = "api:write"
-	tokenPrefix     = "pathos_pat_"
+	tokenPrefix     = "governedcode_pat_"
+	// legacyTokenPrefix: tokens created by PATHOS 3.x stay valid
+	// (GC-PLAT-1402; rotate them with POST /api/v1/me/tokens/{id}/rotate).
+	legacyTokenPrefix = "pathos_pat_"
 )
+
+// legacyTokensLogged: legacy-prefix tokens already reported (once per
+// token and process).
+var legacyTokensLogged sync.Map
 
 // tokenDenied lists API areas a token can never use: a token must not be
 // able to mint tokens, change sign-in or MFA, or end sessions.
@@ -612,7 +619,7 @@ var tokenDenied = []string{"/api/v1/me/tokens", "/api/auth/", "/api/v1/me/recove
 // working at once.
 func (s *Service) tokenPrincipal(ctx context.Context, tok string, r *http.Request) (*authz.Principal, uuid.UUID, error) {
 	bad := httpx.E(http.StatusUnauthorized, "invalid_token", "invalid, expired or revoked API token")
-	if !strings.HasPrefix(tok, tokenPrefix) || len(tok) > 200 {
+	if !(strings.HasPrefix(tok, tokenPrefix) || strings.HasPrefix(tok, legacyTokenPrefix)) || len(tok) > 200 {
 		return nil, uuid.Nil, bad
 	}
 	for _, p := range tokenDenied {
@@ -632,6 +639,11 @@ func (s *Service) tokenPrincipal(ctx context.Context, tok string, r *http.Reques
 		Scan(&tokenID, &userID, &orgID, &scopes)
 	if err != nil {
 		return nil, uuid.Nil, bad
+	}
+	if strings.HasPrefix(tok, legacyTokenPrefix) {
+		if _, seen := legacyTokensLogged.LoadOrStore(tokenID, true); !seen && s.Log != nil {
+			s.Log.Info("API token with the PATHOS 3.x prefix used; rotate it", "error_code", "GC-PLAT-1402", "token_id", tokenID)
+		}
 	}
 	if !safeMethod(r.Method) && !slices.Contains(scopes, TokenScopeWrite) {
 		return nil, uuid.Nil, httpx.E(http.StatusForbidden, "token_read_only", "this API token is read-only")

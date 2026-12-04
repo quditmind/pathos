@@ -9,13 +9,13 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"pathos/internal/featureflags"
-	"pathos/internal/monitoring"
-	"pathos/internal/platform/db"
-	"pathos/internal/platform/httpx"
-	"pathos/internal/platform/tenant"
-	"pathos/internal/scanners"
-	"pathos/internal/scans"
+	"governedcode/internal/featureflags"
+	"governedcode/internal/monitoring"
+	"governedcode/internal/platform/db"
+	"governedcode/internal/platform/httpx"
+	"governedcode/internal/platform/tenant"
+	"governedcode/internal/scanners"
+	"governedcode/internal/scans"
 )
 
 // SystemProfileName names the per-organization system profile of
@@ -79,7 +79,7 @@ func ensureSystemProfile(ctx context.Context, tx pgx.Tx, orgID uuid.UUID) (uuid.
 		return uuid.Nil, err
 	}
 	if _, err := tx.Exec(ctx, `INSERT INTO profile_scanners (profile_version_id, scanner_key, config)
-		SELECT $1, key, '{}'::jsonb FROM scanner_catalog WHERE mandatory OR key = $2`, vid, scanners.PathosGraph); err != nil {
+		SELECT $1, key, '{}'::jsonb FROM scanner_catalog WHERE mandatory OR key = $2`, vid, scanners.GovernedCodeGraph); err != nil {
 		return uuid.Nil, err
 	}
 	if _, err := tx.Exec(ctx, `UPDATE scan_profiles SET current_version_id = $2 WHERE id = $1`, pid, vid); err != nil {
@@ -93,7 +93,7 @@ func ensureSystemProfile(ctx context.Context, tx pgx.Tx, orgID uuid.UUID) (uuid.
 func graphWorkerOnline(ctx context.Context, q db.Querier, orgID uuid.UUID) (bool, error) {
 	var ok bool
 	err := q.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM workers WHERE organization_id = $1 AND revoked_at IS NULL
-		AND last_seen_at > now() - $2::interval AND scanners ? $3)`, orgID, scans.WorkerOnlineWindow.String(), scanners.PathosGraph).Scan(&ok)
+		AND last_seen_at > now() - $2::interval AND scanners ? $3)`, orgID, scans.WorkerOnlineWindow.String(), scanners.GovernedCodeGraph).Scan(&ok)
 	return ok, err
 }
 

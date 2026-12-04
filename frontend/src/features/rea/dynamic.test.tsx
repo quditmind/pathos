@@ -9,7 +9,7 @@ import { eventText, hideDynamicToolNames, type Behaviour, type DynamicRun, type 
 // Example data for tests only (labelled): no real artifact, run or worker.
 const T1 = "0190c000-0000-7000-8000-000000000001";
 const RUN = "0190c000-0000-7000-8000-0000000000d1";
-const meta = (sandbox: boolean) => () => ({ product: "PATHOS", version: "3.1.0-test", feature_flags: { reverse_engineering: true, reverse_engineering_sandbox: sandbox } });
+const meta = (sandbox: boolean) => () => ({ product: "Governed Code", version: "3.1.0-test", feature_flags: { reverse_engineering: true, reverse_engineering_sandbox: sandbox } });
 
 const analysis: Analysis = {
   id: "a1",
@@ -167,16 +167,16 @@ describe("dynamic analysis (sandbox tier)", () => {
   });
 
   it("hides the start button without rea.execute and shows why the sandbox is not ready", async () => {
-    mockApi({ ...routes(), "GET /api/v1/rea/sandbox/health": () => health({ kvm: "no", kvm_available: false, ready: false, problem: "no usable KVM device", problem_code: "PTH-REA-1013" }) });
+    mockApi({ ...routes(), "GET /api/v1/rea/sandbox/health": () => health({ kvm: "no", kvm_available: false, ready: false, problem: "no usable KVM device", problem_code: "GC-REA-1013" }) });
     renderApp(<RuntimeTab analysis={analysis} />, { permissions: ["findings.read", "scans.run", "rea.run"] });
-    expect(await screen.findByText(/Sandbox not ready \(PTH-REA-1013\)/)).toBeInTheDocument();
+    expect(await screen.findByText(/Sandbox not ready \(GC-REA-1013\)/)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Run dynamic analysis" })).toBeNull();
   });
 
   it("shows the failure code of a failed run", async () => {
-    mockApi({ ...routes(), [`GET /api/v1/rea/dynamic-runs/${RUN}`]: () => run({ status: "failed", error_code: "PTH-REA-1013", error: "KVM is not available", runs: [] }) });
+    mockApi({ ...routes(), [`GET /api/v1/rea/dynamic-runs/${RUN}`]: () => run({ status: "failed", error_code: "GC-REA-1013", error: "KVM is not available", runs: [] }) });
     renderApp(<RuntimeTab analysis={analysis} />, { permissions: perms });
-    expect(await screen.findByText(/The dynamic analysis failed \(PTH-REA-1013\)/)).toBeInTheDocument();
+    expect(await screen.findByText(/The dynamic analysis failed \(GC-REA-1013\)/)).toBeInTheDocument();
   });
 
   it("shows sandbox health and saves the settings on the configuration page", async () => {

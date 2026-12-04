@@ -14,10 +14,10 @@ import (
 
 	"github.com/google/uuid"
 
-	"pathos/internal/ai"
-	"pathos/internal/authz"
-	"pathos/internal/platform/buildinfo"
-	"pathos/internal/platform/httpx"
+	"governedcode/internal/ai"
+	"governedcode/internal/authz"
+	"governedcode/internal/platform/buildinfo"
+	"governedcode/internal/platform/httpx"
 )
 
 // stubAI records what it was sent; it never calls a real provider.
@@ -64,13 +64,13 @@ func do(t *testing.T, h http.Handler, method, path string, body any) (int, map[s
 
 func TestMetaUnauthenticated(t *testing.T) {
 	code, out := do(t, newService(nil, nil), "GET", "/api/v1/meta", nil)
-	if code != 200 || len(out) != 3 || out["product"] != "PATHOS" || out["vendor"] != "Quditmind" || out["version"] != buildinfo.Version {
+	if code != 200 || len(out) != 3 || out["product"] != "Governed Code" || out["vendor"] != "Quditmind" || out["version"] != buildinfo.Version {
 		t.Fatalf("unauthenticated meta must hold product, vendor and version only: %d %v", code, out)
 	}
 }
 
 func TestCodesNeedAuthentication(t *testing.T) {
-	if code, out := do(t, newService(nil, nil), "GET", "/api/v1/diagnostics/codes", nil); code != 401 || out["error"].(map[string]any)["error_code"] != "PTH-AUTH-1001" {
+	if code, out := do(t, newService(nil, nil), "GET", "/api/v1/diagnostics/codes", nil); code != 401 || out["error"].(map[string]any)["error_code"] != "GC-AUTH-1001" {
 		t.Fatalf("codes without a principal: %d %v", code, out)
 	}
 	p := &authz.Principal{UserID: uuid.New(), OrganizationID: uuid.New()}
@@ -92,10 +92,10 @@ func TestTroubleshootWithStubAI(t *testing.T) {
 		Actions: []string{"Install the CA bundle in the api container."}, Verify: []string{"Test the connection."}}}
 	h := newService(p, stub)
 	secret := "ghp_" + strings.Repeat("A", 36)
-	code, out := do(t, h, "POST", "/api/v1/diagnostics/troubleshoot", map[string]any{"code": "PTH-CONN-1004", "request_id": "abc",
+	code, out := do(t, h, "POST", "/api/v1/diagnostics/troubleshoot", map[string]any{"code": "GC-CONN-1004", "request_id": "abc",
 		"message": "x509: certificate signed by unknown authority token=" + secret,
 		"context": map[string]string{"connection_kind": "github", "log": "Authorization: Bearer " + secret + "\n```go\nfunc main() {}\n```", "BAD KEY": "dropped"}})
-	if code != 200 || out["source"] != "ai" || out["error_code"] != "PTH-CONN-1004" || out["request_id"] != "abc" || out["model"] != "local-test-model" {
+	if code != 200 || out["source"] != "ai" || out["error_code"] != "GC-CONN-1004" || out["request_id"] != "abc" || out["model"] != "local-test-model" {
 		t.Fatalf("ai answer: %d %v", code, out)
 	}
 	cause := out["cause"].(map[string]any)
@@ -128,7 +128,7 @@ func TestTroubleshootFallsBackToCatalogue(t *testing.T) {
 		"AI failed":         &stubAI{err: errors.New("connection refused")},
 	} {
 		t.Run(name, func(t *testing.T) {
-			code, out := do(t, newService(p, a), "POST", "/api/v1/diagnostics/troubleshoot", map[string]any{"code": "PTH-PLAT-1001"})
+			code, out := do(t, newService(p, a), "POST", "/api/v1/diagnostics/troubleshoot", map[string]any{"code": "GC-PLAT-1001"})
 			if code != 200 || out["source"] != "catalogue" || out["ai_unavailable"] == "" || len(out["actions"].([]any)) == 0 || out["title"] != "Database unreachable" {
 				t.Fatalf("catalogue fallback: %d %v", code, out)
 			}
@@ -136,7 +136,7 @@ func TestTroubleshootFallsBackToCatalogue(t *testing.T) {
 	}
 	// Codes without AI help never call the AI.
 	stub := &stubAI{}
-	if code, out := do(t, newService(p, stub), "POST", "/api/v1/diagnostics/troubleshoot", map[string]any{"code": "PTH-PLAT-0004"}); code != 200 || out["source"] != "catalogue" || len(stub.in) != 0 {
+	if code, out := do(t, newService(p, stub), "POST", "/api/v1/diagnostics/troubleshoot", map[string]any{"code": "GC-PLAT-0004"}); code != 200 || out["source"] != "catalogue" || len(stub.in) != 0 {
 		t.Fatalf("no AI help: %d %v %d", code, out, len(stub.in))
 	}
 }
@@ -144,13 +144,13 @@ func TestTroubleshootFallsBackToCatalogue(t *testing.T) {
 func TestTroubleshootValidation(t *testing.T) {
 	p := &authz.Principal{UserID: uuid.New(), OrganizationID: uuid.New()}
 	h := newService(p, nil)
-	if code, out := do(t, h, "POST", "/api/v1/diagnostics/troubleshoot", map[string]any{"code": "not_found"}); code != 422 || out["error"].(map[string]any)["error_code"] != "PTH-PLAT-0003" {
+	if code, out := do(t, h, "POST", "/api/v1/diagnostics/troubleshoot", map[string]any{"code": "not_found"}); code != 422 || out["error"].(map[string]any)["error_code"] != "GC-PLAT-0003" {
 		t.Errorf("legacy short codes are not accepted: %d %v", code, out)
 	}
-	if code, _ := do(t, h, "POST", "/api/v1/diagnostics/troubleshoot", map[string]any{"code": "PTH-PLAT-0001", "extra": 1}); code != 400 {
+	if code, _ := do(t, h, "POST", "/api/v1/diagnostics/troubleshoot", map[string]any{"code": "GC-PLAT-0001", "extra": 1}); code != 400 {
 		t.Errorf("unknown fields: %d", code)
 	}
-	if code, _ := do(t, newService(nil, nil), "POST", "/api/v1/diagnostics/troubleshoot", map[string]any{"code": "PTH-PLAT-0001"}); code != 401 {
+	if code, _ := do(t, newService(nil, nil), "POST", "/api/v1/diagnostics/troubleshoot", map[string]any{"code": "GC-PLAT-0001"}); code != 401 {
 		t.Errorf("unauthenticated: %d", code)
 	}
 }

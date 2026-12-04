@@ -15,26 +15,26 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"pathos/internal/platform/db"
-	"pathos/internal/platform/tenant"
-	"pathos/internal/scans"
+	"governedcode/internal/platform/db"
+	"governedcode/internal/platform/tenant"
+	"governedcode/internal/scans"
 )
 
 // Error codes raised by the build and ingest path (catalogue:
 // internal/platform/diag/catalogue_disc_graph.go).
 const (
-	CodeNoWorker       = "PTH-DISC-1001"
-	CodeToolFailed     = "PTH-DISC-1002"
-	CodeNoGraph        = "PTH-DISC-1003"
-	CodeInvalidDoc     = "PTH-DISC-1004"
-	CodeNoRepositories = "PTH-DISC-1005"
-	CodeNotBuildable   = "PTH-DISC-1006"
-	CodeTruncated      = "PTH-DISC-1007"
-	CodeNotReady       = "PTH-GRAPH-1001"
-	CodeStoreFailed    = "PTH-GRAPH-1002"
-	CodeBadQuery       = "PTH-GRAPH-1003"
-	CodeDiffMismatch   = "PTH-GRAPH-1004"
-	CodeArchived       = "PTH-GRAPH-1005"
+	CodeNoWorker       = "GC-DISC-1001"
+	CodeToolFailed     = "GC-DISC-1002"
+	CodeNoGraph        = "GC-DISC-1003"
+	CodeInvalidDoc     = "GC-DISC-1004"
+	CodeNoRepositories = "GC-DISC-1005"
+	CodeNotBuildable   = "GC-DISC-1006"
+	CodeTruncated      = "GC-DISC-1007"
+	CodeNotReady       = "GC-GRAPH-1001"
+	CodeStoreFailed    = "GC-GRAPH-1002"
+	CodeBadQuery       = "GC-GRAPH-1003"
+	CodeDiffMismatch   = "GC-GRAPH-1004"
+	CodeArchived       = "GC-GRAPH-1005"
 )
 
 // snapshotRef identifies the snapshot a discovery job builds.
@@ -196,7 +196,7 @@ func trimStats(st map[string]any) map[string]any {
 }
 
 // enrich turns the document into storable nodes and edges and adds what
-// only PATHOS knows: the application (ownership), runtime observations and
+// only Governed Code knows: the application (ownership), runtime observations and
 // the repository's open findings.
 func (s *Service) enrich(ctx context.Context, ref snapshotRef, d *Doc) ([]*node, []*edge, error) {
 	byKey := make(map[string]*node, len(d.Nodes)+16)
@@ -247,7 +247,7 @@ func (s *Service) enrich(ctx context.Context, ref snapshotRef, d *Doc) ([]*node,
 		link(byKey[de.Source], byKey[de.Target], de.Type, de.Evidence, de.EvidenceRefs)
 	}
 
-	// Ownership: the application owns the repository (PATHOS inventory).
+	// Ownership: the application owns the repository (Governed Code inventory).
 	var repoName, appName, criticality, bu string
 	if err := s.DB.QueryRow(ctx, `SELECT COALESCE(NULLIF(r.display_name, ''), r.full_name), a.name, a.criticality,
 		COALESCE((SELECT b.name FROM business_units b WHERE b.id = a.business_unit_id), '')
@@ -262,7 +262,7 @@ func (s *Service) enrich(ctx context.Context, ref snapshotRef, d *Doc) ([]*node,
 			// The existing context graph is the full ownership layer.
 			"context_graph": "/posture/graph"}})
 	link(app, repoNode, "owns", EvidenceVerified, []EvidenceRef{{Kind: "registry", Ref: "applications/" + ref.AppID.String(),
-		Detail: "repository assigned to this application in the PATHOS inventory"}})
+		Detail: "repository assigned to this application in the Governed Code inventory"}})
 
 	// Runtime (observed): workloads running an image linked to this
 	// repository, and their internet exposure.

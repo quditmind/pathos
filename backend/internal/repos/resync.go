@@ -9,10 +9,10 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"pathos/internal/audit"
-	"pathos/internal/authz"
-	"pathos/internal/platform/httpx"
-	"pathos/internal/scm"
+	"governedcode/internal/audit"
+	"governedcode/internal/authz"
+	"governedcode/internal/platform/httpx"
+	"governedcode/internal/scm"
 )
 
 // ResyncResult summarizes a metadata re-sync of one connection.
@@ -26,7 +26,7 @@ type ResyncResult struct {
 // Resync reconciles every repository of a connection with the provider
 // (scheduled synchronization): metadata, head commit of the tracked branch,
 // and deletion / archive / permission changes. Placement, classification and
-// tags are PATHOS data and are never touched. Source code is not
+// tags are Governed Code data and are never touched. Source code is not
 // downloaded; head commits are only looked up when the listing shows a
 // push since the last known commit. Sync runs are recorded when something
 // changed or failed.
@@ -75,7 +75,7 @@ func (s *Service) Resync(ctx context.Context, orgID, connID uuid.UUID) (ResyncRe
 			serr = s.syncWith(rctx, cl, t, &run, nil)
 			if serr != nil {
 				res.Missing++
-				s.Log.Info("repository no longer visible to the connection", "repository_id", id, "error_code", "PTH-SYNC-1002", "err", serr)
+				s.Log.Info("repository no longer visible to the connection", "repository_id", id, "error_code", "GC-SYNC-1002", "err", serr)
 			}
 		}
 		cancel()
@@ -167,5 +167,5 @@ func resyncCode(err error) string {
 	if c := scm.DiagCode(err); c != "" {
 		return c
 	}
-	return "PTH-CONN-1012"
+	return "GC-CONN-1012"
 }

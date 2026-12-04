@@ -12,7 +12,7 @@ import (
 // It keeps an installation's data readable when object storage is enabled
 // after the start: uploads, source snapshots and Human Eye evidence written
 // before then stay in the encrypted directory store (the `sources` volume),
-// while PATHOS_S3_BUCKET switches every new object to S3. Without the
+// while GOVERNED_CODE_S3_BUCKET switches every new object to S3. Without the
 // fallback, every repository imported before the switch failed to scan
 // ("snapshot download failed: worker API returned 500", sourcestore: object
 // not found). Objects keep their key in both stores, and each store

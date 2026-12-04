@@ -8,7 +8,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"pathos/internal/platform/db"
+	"governedcode/internal/platform/db"
 )
 
 // skeleton is the compact in-memory form of a ready snapshot used by the

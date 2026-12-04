@@ -20,7 +20,7 @@ const fallbackFields = (k: ConnectorKind | undefined): ConfigField[] => [
   ...(k?.secret_refs ? [{ key: "credential_ref", label: "Credential as a Vault/OpenBao reference", type: "secret_ref" as const, required: false }] : []),
 ];
 
-/** Auth methods that need no credential in PATHOS (Vault Kubernetes auth uses the pod's service-account token). */
+/** Auth methods that need no credential in Governed Code (Vault Kubernetes auth uses the pod's service-account token). */
 const noCredentialMethods = new Set(["kubernetes", "none"]);
 
 /** Label of the write-only credential for an auth method. */
@@ -188,7 +188,7 @@ export function ConnectorDialog({
               value={str(v)}
               onChange={(e) => set(f.key, e.target.value)}
               inputMode={f.type === "url" ? "url" : undefined}
-              placeholder={f.type === "secret_ref" ? "vault:secret/pathos/app#token" : f.type === "url" ? "https://" : undefined}
+              placeholder={f.type === "secret_ref" ? "vault:secret/governedcode/app#token" : f.type === "url" ? "https://" : undefined}
               aria-required={f.required || undefined}
             />
           </div>
@@ -202,7 +202,7 @@ export function ConnectorDialog({
       onOpenChange={onOpenChange}
       size="lg"
       title={editing ? `Edit ${editing.name}` : "Add connector"}
-      description="Credentials are write-only: PATHOS encrypts them and never shows them again."
+      description="Credentials are write-only: Governed Code encrypts them and never shows them again."
       footer={
         <>
           <Button variant="secondary" onClick={() => onOpenChange(false)}>
@@ -249,7 +249,7 @@ export function ConnectorDialog({
             {refField && method !== "ssh_key" && (
               <div className="flex flex-wrap gap-4 text-[13px]" role="radiogroup" aria-label="Where the credential is kept">
                 <label className="flex items-center gap-1.5">
-                  <input type="radio" name="cx-cred" checked={mode === "stored"} onChange={() => setMode("stored")} /> Store in PATHOS (encrypted)
+                  <input type="radio" name="cx-cred" checked={mode === "stored"} onChange={() => setMode("stored")} /> Store in Governed Code (encrypted)
                 </label>
                 <label className="flex items-center gap-1.5">
                   <input type="radio" name="cx-cred" checked={mode === "ref"} onChange={() => setMode("ref")} /> Reference a secret in Vault or OpenBao
@@ -265,12 +265,12 @@ export function ConnectorDialog({
                   id="cx-ref"
                   value={ref}
                   onChange={(e) => set("credential_ref", e.target.value)}
-                  placeholder="vault:secret/pathos/git#token"
+                  placeholder="vault:secret/governedcode/git#token"
                   aria-invalid={(ref !== "" && refInvalid) || undefined}
                 />
                 {ref !== "" && refInvalid && <p className="mt-1 text-[12px] text-danger">Use vault:&lt;mount&gt;/&lt;path&gt;#&lt;key&gt;.</p>}
                 <p className="mt-1 text-[12px] text-muted-foreground">
-                  PATHOS stores only the reference and reads the secret when it connects. The Vault/OpenBao connection itself is a connector under IAM &amp; Secrets.
+                  Governed Code stores only the reference and reads the secret when it connects. The Vault/OpenBao connection itself is a connector under IAM &amp; Secrets.
                 </p>
               </div>
             ) : needsCredential ? (

@@ -1,5 +1,5 @@
-// Package connectors is the Connectors hub of PATHOS 3.0 (milestone M2): one
-// catalogue of connector kinds, one list over every connection PATHOS
+// Package connectors is the Connectors hub of Governed Code 3.0 (milestone M2): one
+// catalogue of connector kinds, one list over every connection Governed Code
 // keeps (a registry that points at the existing connection tables, plus
 // kinds stored in the registry itself), real health checks with a stored
 // history, and AI troubleshooting with redacted context.
@@ -22,7 +22,7 @@ import (
 	"sort"
 	"sync"
 
-	"pathos/internal/authz"
+	"governedcode/internal/authz"
 )
 
 // Categories of the Connectors page, in display order.
@@ -60,8 +60,8 @@ const (
 
 // Direction of a kind.
 const (
-	Outbound = "outbound" // PATHOS calls the system
-	Inbound  = "inbound"  // the system calls PATHOS (CLI, IDE, CI templates, MCP)
+	Outbound = "outbound" // Governed Code calls the system
+	Inbound  = "inbound"  // the system calls Governed Code (CLI, IDE, CI templates, MCP)
 	Platform = "platform" // part of the installation (object storage, egress proxy)
 )
 
@@ -75,7 +75,7 @@ type Kind struct {
 	// DocsSlug is the user-guide anchor ("connectors#github"); the help
 	// route is /help/user-guide/<slug>.
 	DocsSlug string `json:"docs_slug"`
-	// OfflineOK: the kind can work with PATHOS_OFFLINE=true (internal
+	// OfflineOK: the kind can work with GOVERNED_CODE_OFFLINE=true (internal
 	// systems). Per connection, internet-only hosts are still disabled.
 	OfflineOK bool   `json:"offline_ok"`
 	Direction string `json:"direction"`

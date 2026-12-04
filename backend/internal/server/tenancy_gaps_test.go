@@ -95,10 +95,13 @@ func selectorCall(call *ast.CallExpr) (pkg, name string) {
 // installation-administrator check, or is background work that carries the
 // organization of every row it processes.
 var systemScopeAllowed = []string{
-	"cmd/pathos/main.go:runAPI",                                 // MFA enforcement across users (background)
-	"cmd/pathos/main.go:runJobs",                                // background jobs
-	"cmd/pathos/main.go:runScheduler",                           // scheduler
-	"cmd/pathos/main.go:tenancyStartup",                         // default organization lookup at startup
+	"internal/upgrade/reencrypt.go:GetStatus",                   // 4.0 upgrade: counts rows of every organization still under the 3.x label (installation command)
+	"internal/upgrade/reencrypt.go:Reencrypt",                   // 4.0 upgrade: background re-encryption of every organization's secrets (jobs)
+	"internal/upgrade/reencrypt.go:record",                      // 4.0 upgrade: installation audit entry of a re-encryption run
+	"cmd/governedcode/main.go:runAPI",                           // MFA enforcement across users (background)
+	"cmd/governedcode/main.go:runJobs",                          // background jobs
+	"cmd/governedcode/main.go:runScheduler",                     // scheduler
+	"cmd/governedcode/main.go:tenancyStartup",                   // default organization lookup at startup
 	"internal/auth/oidc.go:Service.tokenPrincipal",              // API token hash lookup, then the token's organization
 	"internal/identity/http.go:hasOtherMemberships",             // does the same person belong elsewhere (boolean only)
 	"internal/identity/http.go:sharedAccount",                   // is the same person's IdP account used by another organization (boolean only)
@@ -150,6 +153,8 @@ func TestSystemScopeUsesAreReviewed(t *testing.T) {
 // backgroundContextAllowed lists functions in request-serving packages
 // that start from context.Background() (which carries no organization).
 var backgroundContextAllowed = []string{
+	"internal/upgrade/dbrename.go:Apply",            // closing the superuser connections of the 4.0 database step (no request)
+	"internal/upgrade/reencrypt.go:Reencrypt",       // advisory unlock on return (no tenant table, no request)
 	"internal/schedule/scheduler.go:Scheduler.lead", // advisory unlock on shutdown (no tenant table)
 }
 

@@ -3,7 +3,7 @@ import { api } from "@/api/client";
 import { redactToolNames } from "@/lib/checkKinds";
 
 /**
- * AI security intelligence (PATHOS 3.0 M7, flag ai_intelligence): AI
+ * AI security intelligence (Governed Code 3.0 M7, flag ai_intelligence): AI
  * evidence records, replay, model per task, retention, cross-phase
  * correlation and AI threat suggestions.
  */
