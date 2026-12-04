@@ -14,6 +14,7 @@ import (
 	"governedcode/internal/connectors"
 	"governedcode/internal/eol"
 	"governedcode/internal/platform/buildinfo"
+	"governedcode/internal/platform/envcompat"
 	"governedcode/internal/platform/sourcestore"
 	"governedcode/internal/policy"
 	"governedcode/internal/pushprotect"
@@ -23,6 +24,7 @@ import (
 	"governedcode/internal/risk"
 	"governedcode/internal/rollup"
 	"governedcode/internal/tickets"
+	"governedcode/internal/upgrade"
 	"governedcode/internal/vault"
 	"log/slog"
 	"net/http"
@@ -69,6 +71,8 @@ func main() {
 		fmt.Println(buildinfo.Version)
 		return
 	}
+	// PATHOS_* variables are aliases of GOVERNED_CODE_* (docs/UPGRADING-4.0.md).
+	compat := envcompat.Apply()
 	cfg, err := config.Load()
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "configuration error:\n%v\n", err)
@@ -77,6 +81,7 @@ func main() {
 	log := logging.New(os.Stdout, cfg.LogLevel).With("service", "governedcode", "role", string(cfg.Role), "version", buildinfo.Version, "commit", buildinfo.ShortCommit())
 	slog.SetDefault(log)
 	rollup.SetEnabled(cfg.FindingRollups)
+	compat.Log(log)
 
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
@@ -328,6 +333,9 @@ func runJobs(ctx context.Context, cfg *config.Config, log *slog.Logger) error {
 	aiSvc := server.NewAIService(server.Deps{DB: pool, Log: log, Secrets: &secrets.Store{Keys: keys, Refs: vaultRefs(cfg)},
 		SCMNet: scm.NetPolicy{AllowPrivate: cfg.SCMAllowPrivate}}, az)
 	go aiSvc.RunWorker(ctx)
+	// 4.0 upgrade: re-encrypt credentials and AI evidence sealed by PATHOS
+	// 3.x under the new label (resumable; audited as upgrade.reencrypt).
+	go upgrade.RunBackground(ctx, pool, keys, log, time.Hour)
 
 	// Notifications: outbox dispatch, email delivery, SLA breach detection.
 	store := &secrets.Store{Keys: keys, Refs: vaultRefs(cfg)}

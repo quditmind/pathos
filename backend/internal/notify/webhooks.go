@@ -642,6 +642,13 @@ func slackEscape(s string) string {
 	return strings.NewReplacer("&", "&amp;", "<", "&lt;", ">", "&gt;").Replace(s)
 }
 
+// setBoth sets X-GovernedCode-<name> and its deprecated PATHOS 3.x alias
+// X-PATHOS-<name>.
+func setBoth(h http.Header, name, value string) {
+	h.Set("X-GovernedCode-"+name, value)
+	h.Set("X-PATHOS-"+name, value)
+}
+
 // Signature computes the X-GovernedCode-Signature value: HMAC-SHA256 of
 // "<timestamp>.<body>" with the endpoint's signing secret.
 func Signature(secret, timestamp string, body []byte) string {
@@ -673,11 +680,14 @@ func sendWebhook(ctx context.Context, c *http.Client, ep endpoint, deliveryID uu
 	}
 	if ep.format == "json" {
 		ts := strconv.FormatInt(time.Now().Unix(), 10)
-		req.Header.Set("X-GovernedCode-Event", key)
-		req.Header.Set("X-GovernedCode-Delivery", deliveryID.String())
-		req.Header.Set("X-GovernedCode-Timestamp", ts)
+		// Each header is also sent under its PATHOS 3.x name during the 4.x
+		// releases so receivers that verify X-PATHOS-Signature keep working
+		// (docs/UPGRADING-4.0.md). Same values; the signature is unchanged.
+		setBoth(req.Header, "Event", key)
+		setBoth(req.Header, "Delivery", deliveryID.String())
+		setBoth(req.Header, "Timestamp", ts)
 		if ep.signing != "" {
-			req.Header.Set("X-GovernedCode-Signature", Signature(ep.signing, ts, body))
+			setBoth(req.Header, "Signature", Signature(ep.signing, ts, body))
 		}
 	}
 	resp, err := c.Do(req)

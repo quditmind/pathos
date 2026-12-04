@@ -503,7 +503,7 @@ var monEntries = []Entry{
 }
 
 // catalogue is every entry.
-var catalogue = concat(platEntries, authEntries, connEntries, connM2Entries, connKindEntries, syncEntries, onbEntries, discEntries, graphEntries, tmEntries, reaEntries, scanEntries, workEntries,
+var catalogue = concat(platEntries, upgradeEntries, authEntries, connEntries, connM2Entries, connKindEntries, syncEntries, onbEntries, discEntries, graphEntries, tmEntries, reaEntries, scanEntries, workEntries,
 	gateEntries, aiEntries, remEntries, repEntries, monEntries, m9Entries, entries22x, keyRotationEntries)
 
 func concat(parts ...[]Entry) []Entry {

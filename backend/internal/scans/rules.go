@@ -86,8 +86,9 @@ func ValidateRules(content string) ([]string, error) {
 			return nil, fmt.Errorf("%s: id is required (letters, digits, '.', '_' and '-')", where)
 		}
 		where = fmt.Sprintf("rule %q", id)
-		if strings.HasPrefix(strings.ToLower(id), "governedcode.") {
-			return nil, fmt.Errorf("%s: the \"governedcode.\" prefix is reserved for built-in rules", where)
+		// "pathos." was the prefix of the built-in rules up to 3.x.
+		if lid := strings.ToLower(id); strings.HasPrefix(lid, "governedcode.") || strings.HasPrefix(lid, "pathos.") {
+			return nil, fmt.Errorf("%s: the \"governedcode.\" and \"pathos.\" prefixes are reserved for built-in rules", where)
 		}
 		if slices.Contains(ids, id) {
 			return nil, fmt.Errorf("%s: duplicate id", where)

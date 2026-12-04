@@ -38,6 +38,7 @@ import (
 
 	"governedcode/internal/ingest"
 	"governedcode/internal/platform/buildinfo"
+	"governedcode/internal/platform/envcompat"
 	"governedcode/internal/platform/logging"
 	"governedcode/internal/worker"
 )
@@ -53,6 +54,8 @@ func env(k, def string) string {
 const prSetDumpable = 4
 
 func main() {
+	// PATHOS_* variables are aliases of GOVERNED_CODE_* (docs/UPGRADING-4.0.md).
+	compat := envcompat.Apply()
 	// Hidden helper: starts a network: none tool in its own network
 	// namespace (internal/worker/netns.go). Never returns.
 	if len(os.Args) > 1 && strings.HasPrefix(os.Args[1], "__governedcode-netns-") {
@@ -75,6 +78,7 @@ func main() {
 		os.Exit(runLocal(os.Args[2:]))
 	}
 	log := logging.New(os.Stdout, env("GOVERNED_CODE_LOG_LEVEL", "info")).With("service", "governedcode-worker", "version", buildinfo.Version, "commit", buildinfo.ShortCommit())
+	compat.Log(log)
 	token := os.Getenv("GOVERNED_CODE_WORKER_BOOTSTRAP_TOKEN")
 	if token == "" {
 		fmt.Fprintln(os.Stderr, "GOVERNED_CODE_WORKER_BOOTSTRAP_TOKEN is required")

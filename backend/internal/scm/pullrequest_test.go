@@ -22,6 +22,8 @@ func TestValidFixBranch(t *testing.T) {
 	for b, want := range map[string]bool{
 		"governedcode/fix/npm-lodash-4.17.21": true,
 		"governedcode/fix/":                   false,
+		"pathos/fix/npm-lodash-4.17.21":       true,
+		"pathos/fix/":                         false,
 		"main":                                false,
 		"governedcode/fixes/x":                false,
 		"governedcode/fix/a..b":               false,

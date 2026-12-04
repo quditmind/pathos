@@ -77,11 +77,14 @@ func rewrapObject(key string, r io.Reader, keys *crypto.Keyring, dryRun bool, cr
 	if !slices.Contains(keys.Versions(), sealed.KeyVersion) {
 		return res, fmt.Errorf("%w (v%d)", ErrKeyUnavailable, sealed.KeyVersion)
 	}
-	aad := headerAAD(key)
-	next, err := keys.Rewrap(sealed, aad)
+	// A PATHOS 3.x object keeps its legacy label: only the header is
+	// re-sealed and its chunks are bound to the label family.
+	aads := [][]byte{headerAAD(key), legacyHeaderAAD(key)}
+	next, which, err := keys.RewrapAny(sealed, aads...)
 	if err != nil {
 		return res, fmt.Errorf("%w: %v", ErrCorrupt, err)
 	}
+	aad := aads[which]
 	// Prove the new header opens (DEK and its binding to the key).
 	dek, err := keys.Open(next, aad)
 	if err != nil {

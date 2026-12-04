@@ -204,7 +204,11 @@ func FormatFromContentType(ct string) string {
 	if err != nil {
 		return ""
 	}
-	return params["governedcode-format"]
+	if f := params["governedcode-format"]; f != "" {
+		return f
+	}
+	// Artifacts stored by PATHOS 3.x.
+	return params["pathos-format"]
 }
 
 // --- detection ---------------------------------------------------------------
@@ -451,9 +455,16 @@ type governedCodeEnvelope struct {
 		Report     json.RawMessage `json:"report"`
 		ReportText *string         `json:"report_text"`
 	} `json:"governedcode_reports"`
+	// LegacyReports: envelopes written by PATHOS 3.x workers (stored scan
+	// artifacts are parsed again, e.g. for Human Review).
+	LegacyReports []struct {
+		File       string          `json:"file"`
+		Report     json.RawMessage `json:"report"`
+		ReportText *string         `json:"report_text"`
+	} `json:"pathos_reports"`
 }
 
-var envelopePrefix = regexp.MustCompile(`^\s*\{\s*"governedcode_reports"\s*:`)
+var envelopePrefix = regexp.MustCompile(`^\s*\{\s*"(?:governedcode|pathos)_reports"\s*:`)
 
 // envelopeOf returns the envelope when raw is one.
 func envelopeOf(raw []byte) (*governedCodeEnvelope, error) {
@@ -463,6 +474,9 @@ func envelopeOf(raw []byte) (*governedCodeEnvelope, error) {
 	var e governedCodeEnvelope
 	if err := json.Unmarshal(bytes.TrimPrefix(raw, utf8BOM), &e); err != nil {
 		return nil, fmt.Errorf("Governed Code report envelope: %w", err)
+	}
+	if len(e.Reports) == 0 {
+		e.Reports = e.LegacyReports
 	}
 	return &e, nil
 }

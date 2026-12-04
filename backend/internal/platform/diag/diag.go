@@ -145,7 +145,12 @@ func (e Entry) check() error {
 }
 
 // Lookup returns the entry of code.
+// Codes written by PATHOS 3.x (PTH-<AREA>-<NNNN>) resolve to the same
+// entry (GC-<AREA>-<NNNN>).
 func Lookup(code string) (Entry, bool) {
+	if rest, ok := strings.CutPrefix(code, "PTH-"); ok {
+		code = "GC-" + rest
+	}
 	e, ok := byCode[code]
 	return e, ok
 }

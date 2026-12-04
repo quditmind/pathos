@@ -16,6 +16,7 @@ import (
 	"time"
 
 	"governedcode/internal/platform/buildinfo"
+	"governedcode/internal/platform/envcompat"
 )
 
 // The version, commit and build date are set at build time in
@@ -102,6 +103,11 @@ type app struct {
 }
 
 func main() {
+	// PATHOS_URL, PATHOS_TOKEN, ... still work (deprecated aliases of the
+	// GOVERNED_CODE_* names; docs/UPGRADING-4.0.md).
+	if r := envcompat.Apply(); len(r.Aliased) > 0 {
+		fmt.Fprintf(os.Stderr, "warning: %s are deprecated; use the GOVERNED_CODE_* names (%s)\n", strings.Join(r.Aliased, ", "), envcompat.Code)
+	}
 	os.Exit(run(os.Args[1:], os.Getenv, os.Stdout, os.Stderr))
 }
 
