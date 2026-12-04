@@ -4,6 +4,10 @@ All notable changes are listed here. Versions follow [Semantic Versioning](https
 
 ## [Unreleased]
 
+## [3.0.3] — 2026-12-04
+
+Security and quality release. It patches newly published vulnerabilities in four images, tightens worker isolation (per-organization worker registration tokens, separate scanner caches, enforced `network: none`, a command filter in front of clamd) and access scoping (exports, lifecycle, gates, Human Eye), fixes Keycloak client scopes, and makes aggregate pages fast at 10 million findings. Everyone running 3.0.x should upgrade. **Multi-tenant installations:** workers of organizations other than the default one need an organization worker registration token before their next restart (see docs/MULTI_TENANCY.md).
+
 
 ### Security
 - **Newly published vulnerabilities in bundled packages.** The proxy image updates OpenSSL (`libcrypto3`/`libssl3`, CVE-2026-124709) and BusyBox (CVE-2026-140044); worker-ai and worker-sast pin `cross-spawn` 7.1.0 (CVE-2026-137199) and worker-ai pins `engine.io` 6.6.12 (CVE-2026-137200) and `ws` 8.23.0 (CVE-2026-140009); worker-rea updates `libzstd1` (CVE-2026-124851). The image security gate had started failing on these after 3.0.2.
