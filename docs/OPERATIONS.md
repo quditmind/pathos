@@ -223,6 +223,50 @@ To check by hand in the admin console (`https://<host>/auth/admin`, realm `patho
 | Background jobs | `--scale jobs=N` | Notification, e-mail, webhook, AI review and import queues all use `SKIP LOCKED` claims |
 | API | Vertical first: one replica served 80 req/s at p95 < 500 ms with 100k findings (platform phase P8 load test) | Sessions are in Valkey, and rate limits are shared through Valkey. With 1 million findings the database is the limit, not the API: see [PERFORMANCE.md](PERFORMANCE.md) for measurements and sizing |
 
+## Aggregate pages
+
+The dashboard, executive report, posture pages, findings summary and lifecycle overview count findings across the organization. With millions of findings, counting the findings table on every request took 20–50 s ([PERFORMANCE.md](PERFORMANCE.md#aggregate-pages-at-10-million-findings)). Two mechanisms keep these pages fast and keep them from crowding out the rest of the API.
+
+### Finding rollups
+
+Migration 00072 adds pre-counted findings ("rollups"), kept exact by triggers on `findings`:
+
+| Table | Holds |
+|---|---|
+| `finding_rollup_repo` | Findings per repository, status and severity: count, KEV, secrets, risk ≥ 50 and ≥ 75, risk sum |
+| `finding_rollup_sla` | Open findings per repository and UTC month of their SLA due date |
+| `finding_rollup_daily` | Per organization, UTC day and severity: first seen, open-count changes (the trends), fixed, time to fix, fixed within SLA |
+| `finding_rollup_log` | Changes not folded into the tables above yet |
+
+- **Always current.** Every insert, update of a counted column (status, severity, category, KEV, risk score, first seen, resolved, SLA due date, repository) and delete of a finding appends its old and new state to `finding_rollup_log` in the same transaction. The pages add the log to the tables, so a change is counted as soon as it commits, whether or not it was folded yet. Updates of other columns (last seen, snippets, the risk re-scoring marker) do not touch the rollups.
+- **Folding.** The `jobs` service folds the log into the tables every 10 seconds (`pathos_compact_finding_rollups`). If `jobs` is stopped, the numbers stay right but the log grows and the pages slow down until it runs again.
+- **Same numbers as before.** Per-repository rollups are joined to `repositories` with the caller's scope and filters, exactly like the live queries, so scoped users and the business-unit/region/country filters see the same values. The per-day rollup covers every repository of an organization; it is used only for callers with organization-wide `findings.read` and no geo filter, with archived repositories' findings subtracted live, and only when the database session runs in UTC (the default of the PATHOS PostgreSQL image). Integration tests compare every page with the live queries for organization-wide, business-unit and repository-scoped callers, before and after folding and after a rebuild.
+- **Tenant isolation.** The rollup tables have `organization_id` and get the standard tenant policy ([MULTI_TENANCY.md](MULTI_TENANCY.md)); the `*_v` views read them with the caller's rights (`security_invoker`).
+- **Upgrade.** Migration 00072 fills the rollups from the findings table in its transaction (writes to `findings` wait): 29 s with 10 million findings on the test machine, a few seconds below a million. Migration 00073 builds five indexes concurrently (no write lock; about 2 minutes and 2.3 GB at 10 million findings). Migration 00074 makes autovacuum process `findings` after 2 % of its rows changed instead of 20 %: the aggregate pages use index-only scans, which slow down when many rows changed since the last vacuum.
+
+Commands (as the schema owner, like `migrate`):
+
+```bash
+docker compose run --rm --entrypoint pathosctl migrate rollups verify    # compare with the findings table (reads it once per rollup)
+docker compose run --rm --entrypoint pathosctl migrate rollups rebuild   # recompute from the findings table
+docker compose run --rm --entrypoint pathosctl migrate rollups compact   # fold the log now
+```
+
+`verify` read the 10 million test findings in 22 s to 7 minutes (cache state); `rebuild` took 29 s. `rebuild` takes a SHARE lock on `findings` (scans and triage wait until it commits; pages keep showing the previous rollups) and replaces every rollup. Run `verify` after restoring a backup taken with a tool that skips triggers, after manual SQL changes to findings with triggers disabled, or if a page shows numbers that differ from the findings list; `rebuild` if it reports differences. `PATHOS_FINDING_ROLLUPS=off` (api) makes the pages read the findings table again, for comparison or as a fallback.
+
+### Admission control
+
+At most `PATHOS_AGGREGATE_CONCURRENCY` aggregate requests (default 4) are computed at a time per API container: the dashboard, executive report, posture (aggregate, applications, benchmark, coverage, unmanaged), lifecycle overview, SBOM inventory, saved-report runs and report previews. Lists, details, search, scans and the worker API never wait for these slots.
+
+| Situation | Response |
+|---|---|
+| No slot free within `PATHOS_AGGREGATE_QUEUE_WAIT` (default 10 s) | `503`, `PTH-PLAT-1016`, `Retry-After` |
+| A database statement of the page runs longer than `PATHOS_AGGREGATE_TIMEOUT` (default 30 s; the limit is per statement, a page runs several) | PostgreSQL cancels it (`statement_timeout`); `503`, `PTH-PLAT-1017` |
+
+The timeout is set per connection checkout for these requests only and reset for the next user of the connection. `PATHOS_AGGREGATE_CONCURRENCY=0` removes the limit and `PATHOS_AGGREGATE_TIMEOUT=0` the timeout. Each dashboard request runs up to four queries at once, so the database sees up to four times `PATHOS_AGGREGATE_CONCURRENCY` connections from these pages; keep that well below the pool size. Several API replicas each have their own slots.
+
+Watch the API log for `error_code=PTH-PLAT-1016` and `PTH-PLAT-1017`: occasional ones under a burst are the limiter working; steady ones mean the database is undersized for the load or the rollups are off (see [PERFORMANCE.md](PERFORMANCE.md) for sizing).
+
 ## Monitoring
 
 - **Health:**
@@ -427,6 +471,8 @@ The Connectors page (feature flag `connectors`, [user guide](user-guide/connecto
 | `PATHOS_SESSION_IDLE_TTL`, `PATHOS_SESSION_ABSOLUTE_TTL` | api (*code only*) | `8h`, `24h` | Session lifetime |
 | `PATHOS_REQUIRE_MFA` | api | `false` | Enforce TOTP for everyone |
 | `PATHOS_RATE_LIMIT_SCALE` | api | `1` | Multiplies every rate limit; `0` disables |
+| `PATHOS_AGGREGATE_CONCURRENCY`, `PATHOS_AGGREGATE_QUEUE_WAIT`, `PATHOS_AGGREGATE_TIMEOUT` | api | `4`, `10s`, `30s` | [Aggregate pages](#admission-control): computed at a time per container (`0`: unlimited), wait for a slot before `PTH-PLAT-1016`, statement timeout (`0`: none) |
+| `PATHOS_FINDING_ROLLUPS` | api, jobs | `on` | `off`: aggregate pages read the findings table instead of the [finding rollups](#finding-rollups) (the rollups are still maintained) |
 | `PATHOS_SMTP_HOST`, `_PORT`, `_FROM`, `_STARTTLS`, `_AUTH`, `_USER`, `_PASSWORD` | keycloak, migrate (first run only) | Mailpit | Mail relay; afterwards PATHOS e-mail is managed in the UI |
 | `PATHOS_SCM_ALLOW_PRIVATE_NETWORKS` | api, jobs | `false` | Allow providers on private addresses |
 | `PATHOS_MULTI_TENANT_ALLOW_PRIVATE_NETWORKS` | api, jobs | `false` | Multi-tenancy only: let organizations' integrations (webhooks, ticketing, Kubernetes and registries, Vault, self-hosted AI, SMTP) reach private addresses when they choose "allow private network". Off: such destinations are refused, so an organization administrator cannot reach the platform's internal network. Without multi-tenancy the per-integration option applies as before |

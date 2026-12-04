@@ -16,6 +16,7 @@ import (
 	"pathos/internal/featureflags"
 	"pathos/internal/org"
 	"pathos/internal/platform/httpx"
+	"pathos/internal/rollup"
 )
 
 // Phase is one of the nine lifecycle phases of an application. HasData is
@@ -132,14 +133,29 @@ func lifecycleQuery(p *authz.Principal, where string, args []any) (string, []any
 		return "EXISTS (SELECT 1 FROM repositories r WHERE r.application_id = a.id AND r.archived_at IS NULL AND " + scopes[perm] + ")"
 	}
 	latest := "tm.version = (SELECT max(x.version) FROM threat_models x WHERE x.lineage_id = tm.lineage_id)"
-	q := `SELECT a.id, a.application_key, a.name, a.onboarding_status, a.criticality,
+	// Open and total findings per application: from the per-repository
+	// rollup in one pass over the applications selected by where (whose
+	// first argument is the organization), or live.
+	findingCounts := sub(authz.PermFindingsRead, "count(*) FILTER (WHERE f.status IN ('open', 'in_progress', 'needs_review'))", "findings f", "f.repository_id") + `,
+		` + sub(authz.PermFindingsRead, "count(*)", "findings f", "f.repository_id")
+	with, join := "", ""
+	if rollup.Enabled() {
+		with = `WITH fc AS (
+		  SELECT r.application_id, COALESCE(sum(v.n) FILTER (WHERE v.status IN ` + rollup.OpenStatuses + `), 0)::bigint AS open, sum(v.n)::bigint AS total
+		  FROM finding_rollup_repo_v v JOIN repositories r ON r.id = v.repository_id
+		  WHERE v.organization_id = $1 AND r.archived_at IS NULL AND ` + scopes[authz.PermFindingsRead] + `
+		    AND r.application_id IN (SELECT a.id FROM applications a WHERE ` + where + `)
+		  GROUP BY 1) `
+		join = " LEFT JOIN fc ON fc.application_id = a.id"
+		findingCounts = "COALESCE(fc.open, 0), COALESCE(fc.total, 0)"
+	}
+	q := with + `SELECT a.id, a.application_key, a.name, a.onboarding_status, a.criticality,
 		(SELECT count(*) FROM repositories r WHERE r.application_id = a.id AND r.archived_at IS NULL AND ` + scopes[authz.PermReposRead] + `),
 		(SELECT count(*) FROM asset_onboardings o WHERE o.application_id = a.id),
 		` + sub(authz.PermSBOMRead, "count(*)", "sbom_components c", "c.repository_id") + `,
 		` + sub(authz.PermScansRead, "count(*)", "scan_jobs j", "j.repository_id") + `,
 		` + sub(authz.PermScansRead, "max(j.finished_at)", "scan_jobs j", "j.repository_id") + `,
-		` + sub(authz.PermFindingsRead, "count(*) FILTER (WHERE f.status IN ('open', 'in_progress', 'needs_review'))", "findings f", "f.repository_id") + `,
-		` + sub(authz.PermFindingsRead, "count(*)", "findings f", "f.repository_id") + `,
+		` + findingCounts + `,
 		` + sub(authz.PermFindingsRead, "count(*)", "ai_reviews ar JOIN findings f ON f.id = ar.finding_id", "f.repository_id") + `,
 		` + sub(authz.PermFindingsRead, "count(*)", "ai_evidence_records e JOIN findings f ON f.id = e.finding_id", "f.repository_id") + `,
 		` + sub(authz.PermFindingsRead, "count(*)", "human_reviews h", "h.repository_id") + `,
@@ -162,7 +178,7 @@ func lifecycleQuery(p *authz.Principal, where string, args []any) (string, []any
 		(SELECT count(*) FROM monitoring_events me WHERE me.application_id = a.id AND me.created_at >= now() - interval '30 days' AND ` + bound(authz.PermFindingsRead, "me") + `),
 		(SELECT count(*) FROM architecture_drifts ad WHERE ad.application_id = a.id AND ad.has_changes AND ` + bound(authz.PermFindingsRead, "ad") + `),
 		` + can(authz.PermFindingsRead) + `, ` + can(authz.PermSBOMRead) + `, ` + can(authz.PermThreatsRead) + `, ` + can(authz.PermRemediationRead) + `
-		FROM applications a WHERE ` + where + ` AND ` + vis
+		FROM applications a` + join + ` WHERE ` + where + ` AND ` + vis
 	return q, all
 }
 

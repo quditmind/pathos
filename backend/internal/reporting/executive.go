@@ -17,6 +17,7 @@ import (
 	"pathos/internal/authz"
 	"pathos/internal/org"
 	"pathos/internal/platform/httpx"
+	"pathos/internal/rollup"
 )
 
 // Service serves reporting endpoints.
@@ -116,21 +117,62 @@ func (s *Service) executive(w http.ResponseWriter, r *http.Request) {
 	}
 	var c, h, m, l int
 	var mc, mh, mm, ml, sla *float64
-	// #nosec G202 -- cond is built from placeholders
-	err := s.DB.QueryRow(ctx, `SELECT
+	useRollups := rollup.Enabled()
+	useDaily := useRollups && f.All && rollup.UTCSession(ctx, s.DB)
+	// Windowed figures (new, fixed, mean days to fix: total seconds /
+	// count / 86400, fixed within SLA) and, without rollups, the open
+	// counts.
+	windowed := `count(*) FILTER (WHERE f.first_seen_at >= now() - make_interval(days => $2)),
+		  count(*) FILTER (WHERE f.status = 'fixed' AND f.resolved_at >= now() - make_interval(days => $2)),
+		  (sum(EXTRACT(EPOCH FROM (f.resolved_at - f.first_seen_at))) FILTER (WHERE f.status = 'fixed' AND f.resolved_at >= now() - make_interval(days => $2) AND f.severity = 'critical')
+		     / NULLIF(count(*) FILTER (WHERE f.status = 'fixed' AND f.resolved_at >= now() - make_interval(days => $2) AND f.severity = 'critical'), 0) / 86400)::float8,
+		  (sum(EXTRACT(EPOCH FROM (f.resolved_at - f.first_seen_at))) FILTER (WHERE f.status = 'fixed' AND f.resolved_at >= now() - make_interval(days => $2) AND f.severity = 'high')
+		     / NULLIF(count(*) FILTER (WHERE f.status = 'fixed' AND f.resolved_at >= now() - make_interval(days => $2) AND f.severity = 'high'), 0) / 86400)::float8,
+		  (sum(EXTRACT(EPOCH FROM (f.resolved_at - f.first_seen_at))) FILTER (WHERE f.status = 'fixed' AND f.resolved_at >= now() - make_interval(days => $2) AND f.severity = 'medium')
+		     / NULLIF(count(*) FILTER (WHERE f.status = 'fixed' AND f.resolved_at >= now() - make_interval(days => $2) AND f.severity = 'medium'), 0) / 86400)::float8,
+		  (sum(EXTRACT(EPOCH FROM (f.resolved_at - f.first_seen_at))) FILTER (WHERE f.status = 'fixed' AND f.resolved_at >= now() - make_interval(days => $2) AND f.severity = 'low')
+		     / NULLIF(count(*) FILTER (WHERE f.status = 'fixed' AND f.resolved_at >= now() - make_interval(days => $2) AND f.severity = 'low'), 0) / 86400)::float8,
+		  (100.0 * count(*) FILTER (WHERE f.status = 'fixed' AND f.resolved_at >= now() - make_interval(days => $2) AND (f.sla_due_at IS NULL OR f.resolved_at <= f.sla_due_at))
+		     / NULLIF(count(*) FILTER (WHERE f.status = 'fixed' AND f.resolved_at >= now() - make_interval(days => $2)), 0))::float8`
+	var err error
+	if !useRollups {
+		// #nosec G202 -- cond is built from placeholders
+		err = s.DB.QueryRow(ctx, `SELECT
 		  count(*) FILTER (WHERE `+openCond+` AND f.severity = 'critical'), count(*) FILTER (WHERE `+openCond+` AND f.severity = 'high'),
 		  count(*) FILTER (WHERE `+openCond+` AND f.severity = 'medium'), count(*) FILTER (WHERE `+openCond+` AND f.severity = 'low'),
 		  count(*) FILTER (WHERE `+openCond+` AND f.kev), count(*) FILTER (WHERE `+openCond+` AND f.risk_score >= 75),
-		  count(*) FILTER (WHERE `+openCond+` AND f.sla_due_at < now()),
-		  count(*) FILTER (WHERE f.first_seen_at >= now() - make_interval(days => $2)),
-		  count(*) FILTER (WHERE f.status = 'fixed' AND f.resolved_at >= now() - make_interval(days => $2)),
-		  (avg(EXTRACT(EPOCH FROM (f.resolved_at - f.first_seen_at)) / 86400) FILTER (WHERE f.status = 'fixed' AND f.resolved_at >= now() - make_interval(days => $2) AND f.severity = 'critical'))::float8,
-		  (avg(EXTRACT(EPOCH FROM (f.resolved_at - f.first_seen_at)) / 86400) FILTER (WHERE f.status = 'fixed' AND f.resolved_at >= now() - make_interval(days => $2) AND f.severity = 'high'))::float8,
-		  (avg(EXTRACT(EPOCH FROM (f.resolved_at - f.first_seen_at)) / 86400) FILTER (WHERE f.status = 'fixed' AND f.resolved_at >= now() - make_interval(days => $2) AND f.severity = 'medium'))::float8,
-		  (avg(EXTRACT(EPOCH FROM (f.resolved_at - f.first_seen_at)) / 86400) FILTER (WHERE f.status = 'fixed' AND f.resolved_at >= now() - make_interval(days => $2) AND f.severity = 'low'))::float8,
-		  (100.0 * avg(CASE WHEN f.sla_due_at IS NULL OR f.resolved_at <= f.sla_due_at THEN 1 ELSE 0 END)
-		     FILTER (WHERE f.status = 'fixed' AND f.resolved_at >= now() - make_interval(days => $2)))::float8`+from, args...).
-		Scan(&c, &h, &m, &l, &ex.OpenKEV, &ex.OpenCritRisk, &ex.Overdue, &ex.New, &ex.Fixed, &mc, &mh, &mm, &ml, &sla)
+		  count(*) FILTER (WHERE `+openCond+` AND f.sla_due_at < now()), `+windowed+from, args...).
+			Scan(&c, &h, &m, &l, &ex.OpenKEV, &ex.OpenCritRisk, &ex.Overdue, &ex.New, &ex.Fixed, &mc, &mh, &mm, &ml, &sla)
+	} else {
+		// Open counts from the per-repository rollups (any scope).
+		// #nosec G202 -- cond is built from placeholders
+		err = s.DB.QueryRow(ctx, `SELECT
+		  COALESCE(sum(v.n) FILTER (WHERE v.severity = 'critical'), 0)::bigint, COALESCE(sum(v.n) FILTER (WHERE v.severity = 'high'), 0)::bigint,
+		  COALESCE(sum(v.n) FILTER (WHERE v.severity = 'medium'), 0)::bigint, COALESCE(sum(v.n) FILTER (WHERE v.severity = 'low'), 0)::bigint,
+		  COALESCE(sum(v.kev), 0)::bigint, COALESCE(sum(v.risk75), 0)::bigint,
+		  (SELECT n FROM `+rollup.SLABreached("$1", "", "r.archived_at IS NULL AND $2::int > 0 AND "+cond)+` sla)
+		FROM finding_rollup_repo_v v JOIN repositories r ON r.id = v.repository_id
+		WHERE v.organization_id = $1 AND r.archived_at IS NULL AND $2::int > 0 AND v.status IN `+rollup.OpenStatuses+` AND `+cond, args...).
+			Scan(&c, &h, &m, &l, &ex.OpenKEV, &ex.OpenCritRisk, &ex.Overdue)
+		if err == nil && useDaily {
+			// Windowed figures from the per-day rollup (whole days after
+			// the window start, the rest of its first day live).
+			t := "now() - make_interval(days => $2)"
+			err = s.DB.QueryRow(ctx, `WITH fx AS `+rollup.FixedSince("$1", t)+`, tot AS (SELECT COALESCE(sum(fixed), 0)::bigint AS n, sum(in_sla)::bigint AS in_sla FROM fx)
+			SELECT (SELECT n FROM `+rollup.FirstSeenSince("$1", t)+` fs), tot.n,
+			  (SELECT (ttr / NULLIF(fixed, 0) / 86400)::float8 FROM fx WHERE severity = 'critical'),
+			  (SELECT (ttr / NULLIF(fixed, 0) / 86400)::float8 FROM fx WHERE severity = 'high'),
+			  (SELECT (ttr / NULLIF(fixed, 0) / 86400)::float8 FROM fx WHERE severity = 'medium'),
+			  (SELECT (ttr / NULLIF(fixed, 0) / 86400)::float8 FROM fx WHERE severity = 'low'),
+			  (100.0 * tot.in_sla / NULLIF(tot.n, 0))::float8
+			FROM tot`, p.OrganizationID, days).Scan(&ex.New, &ex.Fixed, &mc, &mh, &mm, &ml, &sla)
+		} else if err == nil {
+			// #nosec G202 -- cond is built from placeholders
+			err = s.DB.QueryRow(ctx, `SELECT `+windowed+from+` AND (f.first_seen_at >= now() - make_interval(days => $2)
+			  OR (f.status = 'fixed' AND f.resolved_at >= now() - make_interval(days => $2)))`, args...).
+				Scan(&ex.New, &ex.Fixed, &mc, &mh, &mm, &ml, &sla)
+		}
+	}
 	if err != nil {
 		s.fail(w, r, err)
 		return
@@ -154,11 +196,10 @@ func (s *Service) executive(w http.ResponseWriter, r *http.Request) {
 	// week first seen), with earlier weeks folded into the first one.
 	// TestExecutiveTrendMatchesDefinition checks it against the per-week
 	// definition.
-	// #nosec G202 -- cond is built from placeholders
-	rows, err := s.DB.Query(ctx, `WITH weeks AS (
+	trend := `WITH weeks AS (
 		  SELECT generate_series(date_trunc('week', now() - make_interval(days => $2)), date_trunc('week', now()), interval '1 week') AS w),
 		lo AS (SELECT min(w) AS w FROM weeks),
-		base AS (SELECT f.status, f.first_seen_at, f.resolved_at`+from+`),
+		base AS (SELECT f.status, f.first_seen_at, f.resolved_at` + from + `),
 		ev AS (
 		  SELECT date_trunc('week', b.first_seen_at) AS wk, 1 AS new, 0 AS fixed, 0 AS delta FROM base b
 		  UNION ALL
@@ -172,7 +213,24 @@ func (s *Service) executive(w http.ResponseWriter, r *http.Request) {
 		agg AS (SELECT wk, sum(new) AS new, sum(fixed) AS fixed, sum(delta) AS delta FROM ev GROUP BY wk)
 		SELECT to_char(weeks.w, 'YYYY-MM-DD'), COALESCE(a.new, 0)::bigint, COALESCE(a.fixed, 0)::bigint,
 		  (SELECT COALESCE(sum(x.delta), 0) FROM agg x WHERE x.wk <= weeks.w)::bigint
-		FROM weeks LEFT JOIN agg a ON a.wk = weeks.w ORDER BY weeks.w`, args...)
+		FROM weeks LEFT JOIN agg a ON a.wk = weeks.w ORDER BY weeks.w`
+	targs := args
+	if useDaily {
+		// The same weeks from the per-day rollup: new by the day first
+		// seen, fixed by the day resolved, and the running sum of the
+		// open deltas (days are UTC days; useDaily requires UTC sessions).
+		targs = []any{p.OrganizationID, days}
+		trend = `WITH weeks AS (
+		  SELECT generate_series(date_trunc('week', now() - make_interval(days => $2)), date_trunc('week', now()), interval '1 week') AS w),
+		agg AS (SELECT date_trunc('week', src.day::timestamptz) AS wk, sum(src.first_seen_n) AS new, sum(src.fixed_n) AS fixed,
+		          sum(src.active_plus - src.active_minus) AS delta
+		        FROM ` + rollup.DailySource("$1") + ` src GROUP BY 1)
+		SELECT to_char(weeks.w, 'YYYY-MM-DD'), COALESCE(a.new, 0)::bigint, COALESCE(a.fixed, 0)::bigint,
+		  (SELECT COALESCE(sum(x.delta), 0) FROM agg x WHERE x.wk <= weeks.w)::bigint
+		FROM weeks LEFT JOIN agg a ON a.wk = weeks.w ORDER BY weeks.w`
+	}
+	// #nosec G202 -- cond is built from placeholders
+	rows, err := s.DB.Query(ctx, trend, targs...)
 	if err != nil {
 		s.fail(w, r, err)
 		return
@@ -186,13 +244,32 @@ func (s *Service) executive(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	group := func(idExpr, nameExpr, join string) ([]GroupRisk, error) {
+		// Ties are ordered by name and id (both paths).
 		// #nosec G202 -- expressions are constants; cond is built from placeholders
-		rows, err := s.DB.Query(ctx, `SELECT `+idExpr+`::text, `+nameExpr+`,
+		sql := `SELECT ` + idExpr + `::text, ` + nameExpr + `,
 			  count(*) FILTER (WHERE f.severity = 'critical'), count(*) FILTER (WHERE f.severity = 'high'), count(*), count(*) FILTER (WHERE f.kev),
 			  round(max(f.risk_score))::int
-			FROM findings f JOIN repositories r ON r.id = f.repository_id `+join+`
-			WHERE f.organization_id = $1 AND r.archived_at IS NULL AND $2::int > 0 AND `+openCond+` AND `+cond+`
-			GROUP BY 1, 2 ORDER BY 3 DESC, 4 DESC, max(f.risk_score) DESC NULLS LAST LIMIT 10`, args...)
+			FROM findings f JOIN repositories r ON r.id = f.repository_id ` + join + `
+			WHERE f.organization_id = $1 AND r.archived_at IS NULL AND $2::int > 0 AND ` + openCond + ` AND ` + cond + `
+			GROUP BY 1, 2 ORDER BY 3 DESC, 4 DESC, max(f.risk_score) DESC NULLS LAST, 2, 1 LIMIT 10`
+		if useRollups {
+			// Counts from the per-repository rollup; the highest risk per
+			// repository from the open-findings risk index.
+			// #nosec G202 -- expressions are constants; cond is built from placeholders
+			sql = `WITH rv AS (
+			  SELECT r.id AS repo, ` + idExpr + `::text AS gid, ` + nameExpr + ` AS gname,
+			    sum(v.n) FILTER (WHERE v.severity = 'critical') AS c, sum(v.n) FILTER (WHERE v.severity = 'high') AS h,
+			    sum(v.n) AS n, sum(v.kev) AS kev
+			  FROM finding_rollup_repo_v v JOIN repositories r ON r.id = v.repository_id ` + join + `
+			  WHERE v.organization_id = $1 AND r.archived_at IS NULL AND $2::int > 0 AND v.status IN ` + rollup.OpenStatuses + ` AND ` + cond + `
+			  GROUP BY 1, 2, 3 HAVING sum(v.n) > 0),
+			mr AS (SELECT rv.*, (SELECT f.risk_score FROM findings f WHERE f.repository_id = rv.repo AND ` + openCond + `
+			          AND f.risk_score IS NOT NULL ORDER BY f.risk_score DESC NULLS LAST LIMIT 1) AS risk FROM rv)
+			SELECT gid, gname, COALESCE(sum(c), 0)::bigint, COALESCE(sum(h), 0)::bigint, sum(n)::bigint, COALESCE(sum(kev), 0)::bigint,
+			  round(max(risk))::int
+			FROM mr GROUP BY 1, 2 ORDER BY 3 DESC, 4 DESC, max(risk) DESC NULLS LAST, 2, 1 LIMIT 10`
+		}
+		rows, err := s.DB.Query(ctx, sql, args...)
 		if err != nil {
 			return nil, err
 		}

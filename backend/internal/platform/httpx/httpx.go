@@ -18,6 +18,8 @@ import (
 	"runtime/debug"
 	"strings"
 	"time"
+
+	"github.com/jackc/pgx/v5/pgconn"
 )
 
 // Error is an API error with an HTTP status and a stable code.
@@ -117,6 +119,13 @@ func WriteError(w http.ResponseWriter, r *http.Request, log *slog.Logger, err er
 			w.WriteHeader(499)
 			return
 		}
+		if isStatementTimeout(err) {
+			// statement_timeout of an aggregate page (internal/platform/admission).
+			e = E(http.StatusServiceUnavailable, "query_timeout", "the page took too long to compute; narrow the filters or retry later").WithDiag("PTH-PLAT-1017")
+			log.Warn("request failed", "code", e.Code, "path", r.URL.Path, "request_id", RequestID(r), "error_code", e.DiagCode())
+			WriteJSON(w, e.Status, Body(r, e))
+			return
+		}
 		e = E(http.StatusInternalServerError, "internal", "internal server error")
 		if errors.Is(err, crypto.ErrDecrypt) {
 			e.Diag = "PTH-PLAT-1013"
@@ -126,6 +135,14 @@ func WriteError(w http.ResponseWriter, r *http.Request, log *slog.Logger, err er
 		log.Warn("request failed", "code", e.Code, "path", r.URL.Path, "request_id", RequestID(r), "error_code", e.DiagCode())
 	}
 	WriteJSON(w, e.Status, Body(r, e))
+}
+
+// isStatementTimeout reports whether err is PostgreSQL cancelling a
+// statement because of statement_timeout (SQLSTATE 57014; a cancel
+// request has the same code with another message).
+func isStatementTimeout(err error) bool {
+	var pg *pgconn.PgError
+	return errors.As(err, &pg) && pg.Code == "57014" && strings.Contains(pg.Message, "statement timeout")
 }
 
 // DecodeJSON decodes a JSON body strictly (size-limited, no unknown fields).

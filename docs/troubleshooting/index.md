@@ -17,7 +17,7 @@ Every error PATHOS reports carries a code of the form `PTH-<AREA>-<NNNN>` and a 
 
 | Area | Page | Codes |
 |---|---|---|
-| `PLAT` | [Platform](plat.md) | 25 |
+| `PLAT` | [Platform](plat.md) | 27 |
 | `AUTH` | [Authentication and access](auth.md) | 19 |
 | `CONN` | [Connections](conn.md) | 62 |
 | `SYNC` | [Synchronisation](sync.md) | 7 |

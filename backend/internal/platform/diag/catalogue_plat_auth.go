@@ -307,6 +307,32 @@ var platEntries = []Entry{
 		AIHelp:         true,
 		Source:         "internal/platform/crypto/envelope.go (ErrDecrypt), internal/secrets",
 	},
+	{
+		Code: "PTH-PLAT-1016", Area: "PLAT", Category: "capacity", Severity: SevWarning, HTTPStatus: 503,
+		Title:          "Aggregate page busy",
+		Description:    "The API runs a limited number of aggregate requests (dashboard, executive report, posture, lifecycle overview, SBOM inventory, saved and preview reports) at a time; this request waited for a free slot longer than allowed and was turned away.",
+		ConfirmedCause: "Every slot for aggregate requests was in use for longer than the queue wait.",
+		Proven:         true,
+		ProbableCauses: []string{"Many users opened dashboards or reports at the same time", "Aggregate queries are slow on a large dataset or an undersized database", "PATHOS_AGGREGATE_CONCURRENCY is set low for the load"},
+		Impact:         "Only this page was not computed; lists, details and scans are not affected. The response carries Retry-After.",
+		Actions:        []string{"Reload the page after a few seconds.", "If it happens often, check the database load and the aggregate timings (docs/OPERATIONS.md, \"Aggregate pages\"), then raise PATHOS_AGGREGATE_CONCURRENCY or the database resources."},
+		Verify:         []string{"The page loads; the API log shows no further error_code=PTH-PLAT-1016 lines."},
+		Legacy:         []string{"aggregate_busy"},
+		Source:         "internal/platform/admission",
+	},
+	{
+		Code: "PTH-PLAT-1017", Area: "PLAT", Category: "capacity", Severity: SevWarning, HTTPStatus: 503,
+		Title:          "Aggregate query took too long",
+		Description:    "A database statement of an aggregate page ran longer than PATHOS_AGGREGATE_TIMEOUT and PostgreSQL cancelled it (statement_timeout).",
+		ConfirmedCause: "PostgreSQL cancelled a statement of this page after the aggregate timeout.",
+		Proven:         true,
+		ProbableCauses: []string{"The filters select a very large share of the findings", "The finding rollups are disabled (PATHOS_FINDING_ROLLUPS=off) on a large dataset", "The database is overloaded or short of memory"},
+		Impact:         "Only this page was not computed; nothing was changed.",
+		Actions:        []string{"Narrow the filters (shorter period, one business unit) and retry.", "Check that the finding rollups are on and the jobs service is running (docs/OPERATIONS.md, \"Aggregate pages\").", "Raise PATHOS_AGGREGATE_TIMEOUT or the database resources if the page is needed as is."},
+		Verify:         []string{"The page loads within the timeout."},
+		Legacy:         []string{"query_timeout"},
+		Source:         "internal/platform/httpx (statement_timeout from internal/platform/admission)",
+	},
 }
 
 var authEntries = []Entry{
