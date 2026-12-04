@@ -18,6 +18,20 @@ ALTER TABLE ai_evidence_payloads ALTER COLUMN aad_version SET DEFAULT 2;
 CREATE INDEX IF NOT EXISTS ai_evidence_payloads_aad_legacy_idx ON ai_evidence_payloads (record_id) WHERE aad_version = 1;
 
 
+-- The rollup fold (jobs service, governedcode_app) needs TEMPORARY on the
+-- database. Renaming the role in the upgrade step keeps its grants, but
+-- installations that applied 00072 before it granted TEMPORARY never got it;
+-- grant it here (idempotent) so every upgraded installation has it.
+-- +goose StatementBegin
+DO $grant$
+BEGIN
+    IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'governedcode_app') THEN
+        EXECUTE format('GRANT TEMPORARY ON DATABASE %I TO governedcode_app', current_database());
+    END IF;
+END
+$grant$;
+-- +goose StatementEnd
+
 -- +goose Down
 DROP INDEX IF EXISTS ai_evidence_payloads_aad_legacy_idx;
 DROP INDEX IF EXISTS secrets_aad_legacy_idx;
