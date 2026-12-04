@@ -10,6 +10,7 @@ import { cn, formatDateTime } from "@/lib/utils";
 import type { UnmanagedResponse } from "./api";
 import { When } from "./shared";
 import { ErrorPanel } from "@/components/ui/error-panel";
+import { safeHttpUrl } from "@/lib/url";
 
 const issueOrder = ["no_application", "no_owner", "never_scanned", "stale_scan", "scanning_disabled", "sync_failing", "archived_in_scm"];
 
@@ -147,8 +148,8 @@ export function UnmanagedPage() {
                     {q.data.shadow.map((s) => (
                       <tr key={s.scm_connection_id + s.external_id}>
                         <Td>
-                          {s.url ? (
-                            <a href={s.url} target="_blank" rel="noopener noreferrer" className="font-medium text-primary hover:underline">{s.full_name}</a>
+                          {safeHttpUrl(s.url) ? (
+                            <a href={safeHttpUrl(s.url)} target="_blank" rel="noopener noreferrer" className="font-medium text-primary hover:underline">{s.full_name}</a>
                           ) : (
                             <span className="font-medium">{s.full_name}</span>
                           )}

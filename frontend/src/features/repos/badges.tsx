@@ -3,6 +3,7 @@ import { Check, Cloud, Copy, ExternalLink, GitBranch, GitFork, GitMerge, GitPull
 import type { PublicExposure, SyncStatus } from "@/api/types";
 import { Badge } from "@/components/ui/primitives";
 import { providerLabels } from "@/features/settings/scmApi";
+import { safeHttpUrl } from "@/lib/url";
 import { cn } from "@/lib/utils";
 
 const icons: Record<string, typeof GitBranch> = {
@@ -66,9 +67,12 @@ export function PublicExposureBadge({ value }: { value: PublicExposure | "" | nu
   );
 }
 
-/** External application URL: opens in a new tab without referrer or opener. */
-export function ExternalUrl({ href, className }: { href: string; className?: string }) {
-  if (!href) return null;
+/** External application URL: opens in a new tab without referrer or opener; a non-http(s) value is shown as text. */
+export function ExternalUrl({ href: raw, className }: { href: string; className?: string }) {
+  if (!raw) return null;
+  const href = safeHttpUrl(raw);
+  // Only http(s) URLs become links; anything else is shown as plain text.
+  if (!href) return <span className={cn("truncate font-mono text-[12px]", className)} title={raw}>{raw}</span>;
   return (
     <a
       href={href}

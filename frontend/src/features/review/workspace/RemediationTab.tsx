@@ -9,6 +9,7 @@ import type { Priority, RemediationStatus, ReviewDetail } from "../types";
 import { textareaCls } from "./actions";
 import { KV, Panel, SaveBar, useSections } from "./section";
 import { ErrorPanel } from "@/components/ui/error-panel";
+import { safeHttpUrl } from "@/lib/url";
 
 function Tracking({ d }: { d: ReviewDetail }) {
   const reviewers = useReviewers(undefined, d.can.remediate);
@@ -36,7 +37,7 @@ function Tracking({ d }: { d: ReviewDetail }) {
           ["Owner", d.remediation_owner_name ?? "—"],
           ["Target date", formatDateTime(d.remediation_due_at)],
           ["Priority", d.remediation_priority ? priorityLabel[d.remediation_priority] : "—"],
-          ["Tracking link", d.remediation_link ? <a href={d.remediation_link} target="_blank" rel="noreferrer noopener" className="text-primary hover:underline">{d.remediation_link}</a> : "—"],
+          ["Tracking link", d.remediation_link ? (safeHttpUrl(d.remediation_link) ? <a href={safeHttpUrl(d.remediation_link)} target="_blank" rel="noreferrer noopener" className="text-primary hover:underline">{d.remediation_link}</a> : <span className="break-all">{d.remediation_link}</span>) : "—"],
         ]}
       />
     );
