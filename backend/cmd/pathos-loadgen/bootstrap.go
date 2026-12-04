@@ -58,7 +58,7 @@ func bootstrap(ctx context.Context, superDSN, adminEmail string) error {
 			return err
 		}
 		_, err = c.Exec(ctx, `REVOKE CREATE ON SCHEMA public FROM PUBLIC; ALTER SCHEMA public OWNER TO pathos_owner; CREATE EXTENSION IF NOT EXISTS pg_stat_statements`)
-		c.Close(ctx)
+		_ = c.Close(ctx)
 		if err != nil {
 			return err
 		}
