@@ -37,7 +37,11 @@ umask 077
 mkdir -p "$out"
 log "backing up to $out"
 
-for db in governedcode keycloak; do
+# Before the first 4.0 start of an upgraded installation the application
+# database is still "pathos": its dump keeps that name, so the backup is
+# restorable by PATHOS 3.x (rollback, docs/UPGRADING-4.0.md).
+appdb="$(app_db)"
+for db in "$appdb" keycloak; do
   log "dumping database $db"
   compose exec -T postgres pg_dump -U postgres -d "$db" -Fc --no-comments > "$out/$db.dump.partial"
   mv "$out/$db.dump.partial" "$out/$db.dump"
@@ -66,7 +70,9 @@ api_ctr="$(compose ps -q api 2>/dev/null || true)"
 proxy_img="$(docker inspect -f '{{.Config.Image}}' "$(compose ps -q proxy 2>/dev/null)" 2>/dev/null || true)"
 if [ -n "$api_ctr" ] && [ -n "$proxy_img" ]; then
   log "archiving source snapshots (encrypted)"
-  docker run --rm --volumes-from "$api_ctr" --entrypoint tar "$proxy_img" -C /var/lib/governedcode/sources -czf - . > "$out/sources.tgz"
+  # A PATHOS 3.x api container mounts the volume at /var/lib/pathos/sources.
+  docker run --rm --volumes-from "$api_ctr" --entrypoint sh "$proxy_img" -c \
+    'cd /var/lib/governedcode/sources 2>/dev/null || cd /var/lib/pathos/sources && tar -czf - .' > "$out/sources.tgz"
 else
   log "api or proxy not running; skipping source snapshots"
 fi
@@ -79,7 +85,11 @@ fi
 schema="$(schema_version)"
 version="$(app_version || true)"
 {
-  printf '{\n  "created_at": "%s",\n  "governedcode_version": "%s",\n  "schema_version": %s,\n  "files": {\n' "$ts" "${version:-unknown}" "$schema"
+  # "pathos_version" too while the database has the 3.x names, so a 3.x
+  # restore.sh can read the manifest (rollback).
+  extra=""
+  [ "$appdb" = pathos ] && extra="$(printf '\n  "pathos_version": "%s",' "${version:-unknown}")"
+  printf '{\n  "created_at": "%s",\n  "governedcode_version": "%s",%s\n  "schema_version": %s,\n  "files": {\n' "$ts" "${version:-unknown}" "$extra" "$schema"
   first=1
   for f in "$out"/*; do
     name="$(basename "$f")"

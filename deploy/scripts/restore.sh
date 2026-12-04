@@ -28,6 +28,10 @@ done
 [ -n "$src" ] && [ -f "$src/manifest.json" ] || die "usage: restore.sh <backup-dir> --yes  (no manifest.json in '$src')"
 [ "$yes" = 1 ] || die "this replaces all Governed Code and Keycloak data; re-run with --yes to confirm"
 
+if [ -f "$src/pathos.dump" ] && [ ! -f "$src/governedcode.dump" ]; then
+  die "$src was taken from PATHOS 3.x (or before the first 4.0 start). Restore it with PATHOS 3.x: deploy/scripts/rollback-to-3.sh, then check out the 3.x release and run its restore.sh (docs/UPGRADING-4.0.md, Rollback). Upgrade again afterwards."
+fi
+
 log "verifying checksums"
 for f in governedcode.dump keycloak.dump; do
   [ -f "$src/$f" ] || die "$src/$f missing"
@@ -40,7 +44,7 @@ for name, meta in m["files"].items():
     h = hashlib.sha256(open(os.path.join(d, name), "rb").read()).hexdigest()
     if h != meta["sha256"]:
         sys.exit(f"{name}: checksum mismatch")
-print(f"  ok: {len(m['files'])} files, schema {m['schema_version']}, Governed Code {m['governedcode_version']}")
+print(f"  ok: {len(m['files'])} files, schema {m['schema_version']}, Governed Code {m.get('governedcode_version', '?')}")
 PY
 
 backup_schema="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["schema_version"])' "$src/manifest.json")"

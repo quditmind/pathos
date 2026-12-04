@@ -23,14 +23,27 @@ die() { printf 'error: %s\n' "$*" >&2; exit 1; }
 # psql_admin DB SQL: run SQL as the postgres superuser (local socket).
 psql_admin() { compose exec -T postgres psql -v ON_ERROR_STOP=1 -U postgres -d "$1" -Atc "$2"; }
 
-schema_version() { psql_admin governedcode "SELECT COALESCE(max(version_id), 0) FROM goose_db_version WHERE is_applied" 2>/dev/null || echo 0; }
+# app_db: the application database. "pathos" until the first 4.0 start of an
+# installation upgraded from PATHOS 3.x has renamed it (docs/UPGRADING-4.0.md).
+app_db() {
+  if [ "$(psql_admin postgres "SELECT 1 FROM pg_database WHERE datname = 'pathos'" 2>/dev/null)" = 1 ] &&
+     [ "$(psql_admin postgres "SELECT 1 FROM pg_database WHERE datname = 'governedcode'" 2>/dev/null)" != 1 ]; then
+    echo pathos
+  else
+    echo governedcode
+  fi
+}
+
+schema_version() { psql_admin "$(app_db)" "SELECT COALESCE(max(version_id), 0) FROM goose_db_version WHERE is_applied" 2>/dev/null || echo 0; }
 
 # The version of the running api container; only when api is not running, the
 # version of the configured image. (Before a --pull upgrade the configured image
 # is already the new release, so asking it would report the target version.)
 app_version() {
   if compose ps --status running --services 2>/dev/null | grep -qx api; then
-    compose exec -T api /usr/local/bin/governedcode version 2>/dev/null | tail -1
+    # A PATHOS 3.x container has /usr/local/bin/pathos.
+    compose exec -T api /usr/local/bin/governedcode version 2>/dev/null | tail -1 ||
+      compose exec -T api /usr/local/bin/pathos version 2>/dev/null | tail -1
   else
     compose run --rm --no-deps -T --entrypoint /usr/local/bin/governedcode api version 2>/dev/null | tail -1
   fi

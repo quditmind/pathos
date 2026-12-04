@@ -1,5 +1,5 @@
 {
-  "realm": "governedcode",
+  "realm": "${GOVERNED_CODE_KEYCLOAK_REALM:governedcode}",
   "displayName": "Governed Code",
   "enabled": true,
   "sslRequired": "external",
@@ -37,7 +37,7 @@
   },
   "clients": [
     {
-      "clientId": "governedcode-web",
+      "clientId": "${GOVERNED_CODE_OIDC_CLIENT_ID:governedcode-web}",
       "name": "Governed Code Web (BFF)",
       "enabled": true,
       "protocol": "openid-connect",
@@ -77,7 +77,7 @@
       ]
     },
     {
-      "clientId": "governedcode-provisioner",
+      "clientId": "${GOVERNED_CODE_KEYCLOAK_PROVISIONER_CLIENT_ID:governedcode-provisioner}",
       "name": "Governed Code user provisioning (service account)",
       "enabled": true,
       "protocol": "openid-connect",
@@ -105,9 +105,9 @@
       "requiredActions": ["UPDATE_PASSWORD"]
     },
     {
-      "username": "service-account-governedcode-provisioner",
+      "username": "service-account-${GOVERNED_CODE_KEYCLOAK_PROVISIONER_CLIENT_ID:governedcode-provisioner}",
       "enabled": true,
-      "serviceAccountClientId": "governedcode-provisioner",
+      "serviceAccountClientId": "${GOVERNED_CODE_KEYCLOAK_PROVISIONER_CLIENT_ID:governedcode-provisioner}",
       "clientRoles": {
         "realm-management": ["manage-users", "view-users", "query-users"]
       }
