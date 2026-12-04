@@ -26,6 +26,23 @@ import (
 // ExportSchema is the Governed Code threat-model export schema.
 const ExportSchema = "governedcode.threatmodel/v1"
 
+// LegacyExportSchema is the schema of exports written by PATHOS 3.x; they
+// import unchanged.
+const LegacyExportSchema = "pathos.threatmodel/v1"
+
+// FormatNative is the stored and API value of the native exchange format.
+// It keeps its PATHOS 3.x spelling (threat_models.imported_format CHECK,
+// API clients); "governedcode" is accepted as an alias.
+const FormatNative = "pathos"
+
+// nativeFormat maps the "governedcode" alias to FormatNative.
+func nativeFormat(f string) string {
+	if f == "governedcode" {
+		return FormatNative
+	}
+	return f
+}
+
 // Import limits (GC-TM-1103).
 const (
 	maxImportElements = 2000
@@ -93,12 +110,12 @@ func (s *Service) export(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, r, err)
 		return
 	}
-	format := r.URL.Query().Get("format")
+	format := nativeFormat(r.URL.Query().Get("format"))
 	if format == "" {
 		format = "pathos"
 	}
 	if !slices.Contains([]string{"pathos", "threat_dragon", "pytm", "markdown"}, format) {
-		s.fail(w, r, httpx.BadRequest("format must be governedcode, threat_dragon, pytm or markdown"))
+		s.fail(w, r, httpx.BadRequest("format must be governedcode (or pathos), threat_dragon, pytm or markdown"))
 		return
 	}
 	id, err := pathUUID(r, "id")
@@ -527,7 +544,7 @@ func ParseGovernedCode(raw []byte) (*imported, error) {
 	if err := json.Unmarshal(raw, &ex); err != nil {
 		return nil, parseError("not a Governed Code threat-model export: " + jsonErr(raw, err))
 	}
-	if ex.Schema != ExportSchema {
+	if ex.Schema != ExportSchema && ex.Schema != LegacyExportSchema {
 		return nil, parseError(fmt.Sprintf("schema %q, want %q", ex.Schema, ExportSchema))
 	}
 	if len(ex.Elements) > maxImportElements {
@@ -631,6 +648,7 @@ func (s *Service) importModel(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, r, httpx.BadRequest("invalid JSON body: "+jsonErr(raw, err)))
 		return
 	}
+	in.Format = nativeFormat(in.Format)
 	var doc *imported
 	switch in.Format {
 	case "threat_dragon":
@@ -639,7 +657,7 @@ func (s *Service) importModel(w http.ResponseWriter, r *http.Request) {
 		doc, err = ParseGovernedCode(in.Document)
 	default:
 		err = httpx.E(http.StatusUnsupportedMediaType, "threat_import_format",
-			"format must be threat_dragon or governedcode (pytm models are Python programs, which Governed Code does not run)").WithDiag(CodeImportFormat)
+			"format must be threat_dragon or governedcode (or pathos) (pytm models are Python programs, which Governed Code does not run)").WithDiag(CodeImportFormat)
 	}
 	if err == nil && len(in.Document) == 0 {
 		err = parseError("document is missing")
