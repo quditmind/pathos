@@ -158,8 +158,11 @@ FROM scratch AS fixtures
 COPY --from=fixtures-build /out/ /
 
 FROM debian:trixie-slim@sha256:a72b4433de1cf7d6bae0c4cee74d0547f58601a643b3375f070c51600d63b6b2
+# Security updates of the runner's packages (QEMU runs here, next to the
+# VM boundary), as in worker-core.
 RUN set -eux; \
     apt-get update; \
+    apt-get upgrade -y; \
     apt-get install -y --no-install-recommends qemu-system-x86; \
     rm -rf /var/lib/apt/lists/* /usr/share/doc /usr/share/man; \
     test -f /usr/share/qemu/qboot.rom; \
