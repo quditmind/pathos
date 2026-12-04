@@ -14,11 +14,11 @@ import (
 )
 
 func TestParseRef(t *testing.T) {
-	r, err := ParseRef("vault:secret/pathos/github#token")
-	if err != nil || r.Mount != "secret" || r.Path != "pathos/github" || r.Key != "token" {
+	r, err := ParseRef("vault:secret/governedcode/github#token")
+	if err != nil || r.Mount != "secret" || r.Path != "governedcode/github" || r.Key != "token" {
 		t.Fatalf("%+v %v", r, err)
 	}
-	if r.String() != "vault:secret/pathos/github#token" {
+	if r.String() != "vault:secret/governedcode/github#token" {
 		t.Fatal(r.String())
 	}
 	for _, bad := range []string{"vault:secret#k", "vault:/p#k", "vault:secret/p", "vault:secret/../x#k", "vault:secret//x#k",
@@ -33,8 +33,8 @@ func TestParseRef(t *testing.T) {
 	if !IsRef([]byte("vault:kv/a/b#c")) || IsRef([]byte("ghp_abc")) {
 		t.Fatal("IsRef")
 	}
-	c := Config{PathPrefix: "secret/pathos"}
-	if !c.allowed(Ref{Mount: "secret", Path: "pathos/x"}) || c.allowed(Ref{Mount: "secret", Path: "pathosx/y"}) || c.allowed(Ref{Mount: "other", Path: "pathos/x"}) {
+	c := Config{PathPrefix: "secret/governedcode"}
+	if !c.allowed(Ref{Mount: "secret", Path: "governedcode/x"}) || c.allowed(Ref{Mount: "secret", Path: "governedcodex/y"}) || c.allowed(Ref{Mount: "other", Path: "governedcode/x"}) {
 		t.Fatal("prefix")
 	}
 }
@@ -76,7 +76,7 @@ func newFakeVault(t *testing.T) *fakeVault {
 			f.logins.Add(1)
 			_, _ = w.Write([]byte(`{"auth":{"client_token":"tok","lease_duration":3600}}`))
 		case r.URL.Path == "/v1/auth/k8s/login":
-			if body["role"] != "pathos" || body["jwt"] != "sa-jwt" {
+			if body["role"] != "governedcode" || body["jwt"] != "sa-jwt" {
 				fail(403, `service account name not authorized`)
 				return
 			}
@@ -88,7 +88,7 @@ func newFakeVault(t *testing.T) *fakeVault {
 				return
 			}
 			switch strings.TrimPrefix(r.URL.Path, "/v1/secret/data/") {
-			case "pathos/github":
+			case "governedcode/github":
 				_, _ = w.Write([]byte(`{"data":{"data":{"token":"ghp_from_vault"},"metadata":{"version":3}}}`))
 			case "forbidden/x":
 				fail(403, "1 error occurred:\n\t* permission denied\n\n")
@@ -105,40 +105,40 @@ func newFakeVault(t *testing.T) *fakeVault {
 }
 
 func approle(f *fakeVault) Config {
-	return Config{Address: f.URL, AuthMethod: AuthAppRole, AuthMount: "approle", RoleID: "rid", SecretID: "sid", PathPrefix: "secret/pathos"}
+	return Config{Address: f.URL, AuthMethod: AuthAppRole, AuthMount: "approle", RoleID: "rid", SecretID: "sid", PathPrefix: "secret/governedcode"}
 }
 
 func TestReadAppRole(t *testing.T) {
 	f := newFakeVault(t)
 	ctx := context.Background()
 	c, _ := NewClient(approle(f), f.Client(), true)
-	v, err := c.Read(ctx, Ref{Mount: "secret", Path: "pathos/github", Key: "token"})
+	v, err := c.Read(ctx, Ref{Mount: "secret", Path: "governedcode/github", Key: "token"})
 	if err != nil || string(v) != "ghp_from_vault" {
 		t.Fatalf("%q %v", v, err)
 	}
-	_, _ = c.Read(ctx, Ref{Mount: "secret", Path: "pathos/github", Key: "token"})
+	_, _ = c.Read(ctx, Ref{Mount: "secret", Path: "governedcode/github", Key: "token"})
 	if f.logins.Load() != 1 {
 		t.Fatalf("the client token must be reused in memory, logins=%d", f.logins.Load())
 	}
-	if _, err := c.Read(ctx, Ref{Mount: "secret", Path: "pathos/github", Key: "nope"}); DiagCode(err) != "PTH-CONN-1606" {
+	if _, err := c.Read(ctx, Ref{Mount: "secret", Path: "governedcode/github", Key: "nope"}); DiagCode(err) != "GC-CONN-1606" {
 		t.Fatalf("missing key: %s %v", DiagCode(err), err)
 	}
-	if _, err := c.Read(ctx, Ref{Mount: "secret", Path: "pathos/none", Key: "k"}); DiagCode(err) != "PTH-CONN-1606" {
+	if _, err := c.Read(ctx, Ref{Mount: "secret", Path: "governedcode/none", Key: "k"}); DiagCode(err) != "GC-CONN-1606" {
 		t.Fatalf("missing secret: %s %v", DiagCode(err), err)
 	}
-	if _, err := c.Read(ctx, Ref{Mount: "secret", Path: "other/x", Key: "k"}); DiagCode(err) != "PTH-CONN-1607" {
+	if _, err := c.Read(ctx, Ref{Mount: "secret", Path: "other/x", Key: "k"}); DiagCode(err) != "GC-CONN-1607" {
 		t.Fatalf("outside the prefix: %s %v", DiagCode(err), err)
 	}
 	open := approle(f)
 	open.PathPrefix = ""
 	c2, _ := NewClient(open, f.Client(), true)
-	if _, err := c2.Read(ctx, Ref{Mount: "secret", Path: "forbidden/x", Key: "k"}); DiagCode(err) != "PTH-CONN-1602" {
+	if _, err := c2.Read(ctx, Ref{Mount: "secret", Path: "forbidden/x", Key: "k"}); DiagCode(err) != "GC-CONN-1602" {
 		t.Fatalf("policy denies: %s %v", DiagCode(err), err)
 	}
 	bad := approle(f)
 	bad.SecretID = "sid-SENSITIVE-9"
 	c3, _ := NewClient(bad, f.Client(), true)
-	if _, err := c3.Read(ctx, Ref{Mount: "secret", Path: "pathos/github", Key: "token"}); DiagCode(err) != "PTH-CONN-1601" {
+	if _, err := c3.Read(ctx, Ref{Mount: "secret", Path: "governedcode/github", Key: "token"}); DiagCode(err) != "GC-CONN-1601" {
 		t.Fatalf("bad secret ID: %s %v", DiagCode(err), err)
 	}
 	if strings.Contains(errString(c3, ctx), "SENSITIVE") {
@@ -147,7 +147,7 @@ func TestReadAppRole(t *testing.T) {
 }
 
 func errString(c *Client, ctx context.Context) string {
-	_, err := c.Read(ctx, Ref{Mount: "secret", Path: "pathos/github", Key: "token"})
+	_, err := c.Read(ctx, Ref{Mount: "secret", Path: "governedcode/github", Key: "token"})
 	if err == nil {
 		return ""
 	}
@@ -157,7 +157,7 @@ func errString(c *Client, ctx context.Context) string {
 func TestKubernetesAuthAndHealth(t *testing.T) {
 	f := newFakeVault(t)
 	ctx := context.Background()
-	cfg := Config{Address: f.URL, AuthMethod: AuthKubernetes, AuthMount: "k8s", KubernetesRole: "pathos", CanaryRef: "vault:secret/pathos/github#token"}
+	cfg := Config{Address: f.URL, AuthMethod: AuthKubernetes, AuthMount: "k8s", KubernetesRole: "governedcode", CanaryRef: "vault:secret/governedcode/github#token"}
 	c, _ := NewClient(cfg, f.Client(), true)
 	c.readFile = func(string) ([]byte, error) { return []byte("sa-jwt\n"), nil }
 	res, err := c.Check(ctx)
@@ -167,22 +167,22 @@ func TestKubernetesAuthAndHealth(t *testing.T) {
 	cfg.KubernetesRole = "other"
 	c, _ = NewClient(cfg, f.Client(), true)
 	c.readFile = func(string) ([]byte, error) { return []byte("sa-jwt"), nil }
-	if _, err := c.Check(ctx); DiagCode(err) != "PTH-CONN-1605" {
+	if _, err := c.Check(ctx); DiagCode(err) != "GC-CONN-1605" {
 		t.Fatalf("role mismatch: %s %v", DiagCode(err), err)
 	}
 	c.readFile = func(string) ([]byte, error) { return nil, errors.New("no file") }
-	if _, err := c.login(ctx); DiagCode(err) != "PTH-CONN-1605" {
+	if _, err := c.login(ctx); DiagCode(err) != "GC-CONN-1605" {
 		t.Fatalf("no token file: %s %v", DiagCode(err), err)
 	}
 	f.sealed = true
-	if _, err := c.Check(ctx); DiagCode(err) != "PTH-CONN-1604" {
+	if _, err := c.Check(ctx); DiagCode(err) != "GC-CONN-1604" {
 		t.Fatalf("sealed: %s %v", DiagCode(err), err)
 	}
 	f.sealed = false
 	ns := approle(f)
 	ns.Namespace = "team-a"
 	c, _ = NewClient(ns, f.Client(), true)
-	if _, err := c.Read(ctx, Ref{Mount: "secret", Path: "pathos/github", Key: "token"}); DiagCode(err) != "PTH-CONN-1603" {
+	if _, err := c.Read(ctx, Ref{Mount: "secret", Path: "governedcode/github", Key: "token"}); DiagCode(err) != "GC-CONN-1603" {
 		t.Fatalf("namespace: %s %v", DiagCode(err), err)
 	}
 }
@@ -198,14 +198,14 @@ func TestResolver(t *testing.T) {
 		}
 		return approle(f), nil
 	}}
-	v, err := r.Resolve(context.Background(), org, "vault:secret/pathos/github#token")
+	v, err := r.Resolve(context.Background(), org, "vault:secret/governedcode/github#token")
 	if err != nil || string(v) != "ghp_from_vault" {
 		t.Fatalf("%q %v", v, err)
 	}
-	if _, err := r.Resolve(context.Background(), uuid.New(), "vault:secret/pathos/github#token"); DiagCode(err) != "PTH-CONN-1608" {
+	if _, err := r.Resolve(context.Background(), uuid.New(), "vault:secret/governedcode/github#token"); DiagCode(err) != "GC-CONN-1608" {
 		t.Fatalf("other organization: %v", err)
 	}
-	if _, err := (&Resolver{}).Resolve(context.Background(), org, "vault:secret/pathos/github#token"); DiagCode(err) != "PTH-CONN-1608" {
+	if _, err := (&Resolver{}).Resolve(context.Background(), org, "vault:secret/governedcode/github#token"); DiagCode(err) != "GC-CONN-1608" {
 		t.Fatalf("no source: %v", err)
 	}
 }

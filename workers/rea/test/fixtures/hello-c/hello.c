@@ -21,7 +21,7 @@ static void greet(const char *name) {
 
 int main(int argc, char **argv) {
 	greet(argc > 1 ? argv[1] : "world");
-	if (getenv("PATHOS_FIXTURE_DEBUG") != NULL) {
+	if (getenv("GOVERNED_CODE_FIXTURE_DEBUG") != NULL) {
 		puts(endpoint);
 		puts(aws_key);
 	}

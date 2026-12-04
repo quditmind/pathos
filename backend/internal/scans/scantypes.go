@@ -8,10 +8,10 @@ import (
 
 	"github.com/google/uuid"
 
-	"pathos/internal/authz"
-	"pathos/internal/platform/db"
-	"pathos/internal/platform/httpx"
-	"pathos/internal/scanners"
+	"governedcode/internal/authz"
+	"governedcode/internal/platform/db"
+	"governedcode/internal/platform/httpx"
+	"governedcode/internal/scanners"
 )
 
 // Scan types: GET /api/v1/scan-types reports, for each of the 25 scan
@@ -78,9 +78,9 @@ type ScanTypeTool struct {
 	Category string `json:"category"`
 	License  string `json:"license_spdx"`
 	// Source: catalog (a catalog integration), plugin (an operator plugin
-	// advertised by a worker) or server (evaluated by the PATHOS server).
+	// advertised by a worker) or server (evaluated by the Governed Code server).
 	Source string `json:"source"`
-	// AdapterAvailable: a PATHOS worker image or manifest can run the tool.
+	// AdapterAvailable: a Governed Code worker image or manifest can run the tool.
 	AdapterAvailable bool `json:"adapter_available"`
 	// Runnable: an online worker of this deployment advertises the tool
 	// (for server checks: the check is active).
@@ -249,7 +249,7 @@ type KindCoverage struct {
 	Tools     []KindToolCoverage `json:"tools"`
 	// Extra are the kind's catalogued tools outside the §7 list.
 	Extra []string `json:"extra_tools"`
-	// Catalogued counts the §7 tools PATHOS catalogues ("N of 10"),
+	// Catalogued counts the §7 tools Governed Code catalogues ("N of 10"),
 	// Runnable those an online worker (or the server) runs now, Gaps the
 	// §7 tools on the gap list (docs/SCANNER_CATALOG.md).
 	Catalogued int `json:"catalogued"`

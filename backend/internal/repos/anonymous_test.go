@@ -8,8 +8,8 @@ import (
 	"strings"
 	"testing"
 
-	"pathos/internal/platform/httpx"
-	"pathos/internal/scm"
+	"governedcode/internal/platform/httpx"
+	"governedcode/internal/scm"
 )
 
 func diagOf(err error) string {

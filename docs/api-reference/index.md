@@ -4,12 +4,12 @@ section: api-reference
 order: 1
 version: "1.0"
 updated: 2026-11-20
-summary: How the PATHOS REST API works (base URL, sessions and CSRF, REST API tokens, errors, pagination, rate limits, idempotency, permissions) and a map of every API reference page.
+summary: How the Governed Code REST API works (base URL, sessions and CSRF, REST API tokens, errors, pagination, rate limits, idempotency, permissions) and a map of every API reference page.
 ---
 
 # API reference overview
 
-The PATHOS REST API is the same API the web interface uses. Everything in this reference is derived from the implemented server code.
+The Governed Code REST API is the same API the web interface uses. Everything in this reference is derived from the implemented server code.
 
 ## Pages
 
@@ -17,14 +17,14 @@ The PATHOS REST API is the same API the web interface uses. Everything in this r
 
 | Page | Contents |
 |---|---|
-| [Assets](assets.md#what-an-asset-is-in-pathos) | What an asset is, asset settings, classification catalogs, tags, directory lookups |
+| [Assets](assets.md#what-an-asset-is-in-governedcode) | What an asset is, asset settings, classification catalogs, tags, directory lookups |
 | [Repositories](repositories.md#the-repository-object) | List, get, update, archive, delete, tag, sync, snapshots, insights, scan, legacy imports |
 | [Source provider (SCM) connections](integrations.md#providers-and-authentication-methods) | Providers, connections, discovery, SCM inventory, OAuth applications, webhook receivers |
 | [Imports and uploads](imports.md#upload-sessions) | Chunked uploads and asynchronous repository import jobs |
 | [Applications](applications.md#the-application-object) | Applications and how repositories link to them |
 | [Runtime context](runtime.md#clusters) | Kubernetes clusters and container registries (read-only inventories), workloads, application mappings, where a finding runs |
 | [CodeGraph](codegraph.md#views) | Code graph snapshots per application, repository and commit: builds, 15 views with server-side aggregation and lazy expansion, node inspector, path tracing, diffs, JSON export, rediscovery settings (feature flag `codegraph`) |
-| [Threat models](threat-models.md) | Threat models of an application: STRIDE generation on CodeGraph and attack paths, threats with evidence, method, severity, confidence and mitigation, ATT&CK / CAPEC / CWE / D3FEND mappings, versions and approval, Threat Dragon and PATHOS import and export (feature flag `threat_models`) |
+| [Threat models](threat-models.md) | Threat models of an application: STRIDE generation on CodeGraph and attack paths, threats with evidence, method, severity, confidence and mitigation, ATT&CK / CAPEC / CWE / D3FEND mappings, versions and approval, Threat Dragon and Governed Code import and export (feature flag `threat_models`) |
 | [Reverse engineering](reverse-engineering.md) | Static reverse engineering of build artifacts from your own builds: input policy and audited authorisations, analyses in the sandboxed worker-rea lane, functions, strings, imports, sections, the binary call graph, the source ↔ binary diff and finding proposals (feature flag `reverse_engineering`) |
 | [Ticketing and reports](integrations-reporting.md#ticketing-jira-servicenow) | Jira and ServiceNow, executive overview, custom reports |
 
@@ -38,7 +38,7 @@ The PATHOS REST API is the same API the web interface uses. Everything in this r
 | [Scanners, scan profiles and custom rules](scan-configuration.md) | Scanner catalog, versioned scan profiles, custom Opengrep rules |
 | [Scan types and tool manifests](scan-types-and-tools.md) | The 25 scan types with their tools, import formats and live workers; tool manifest parsers (SARIF, import formats, jsonmap) |
 | [Scan targets](scan-targets.md) | Container images, web applications, APIs, build artifacts and SBOMs; tools per target and intrusive testing authorization |
-| [Result and SBOM imports](result-imports.md) | Import results in 232 formats (SARIF and named SARIF formats of 31 tools, Semgrep, Snyk, SonarQube, ZAP, Burp, Trivy, Nessus, Fortify, GitLab, KICS, CSV, ...) and CycloneDX or SPDX SBOMs; the `pathos` CLI and CI templates are described in [CI/CD integration](../user-guide/ci-cd-integration.md) |
+| [Result and SBOM imports](result-imports.md) | Import results in 232 formats (SARIF and named SARIF formats of 31 tools, Semgrep, Snyk, SonarQube, ZAP, Burp, Trivy, Nessus, Fortify, GitLab, KICS, CSV, ...) and CycloneDX or SPDX SBOMs; the `governedcode` CLI and CI templates are described in [CI/CD integration](../user-guide/ci-cd-integration.md) |
 | [Supply chain and pull request checks](supply-chain.md) | SBOM inventory and export, licence policies, package health, pull request checks |
 | [Application versions, VEX and component policies](releases-and-vex.md) | Releases with frozen SBOM and findings, component portfolio, OpenVEX and CycloneDX VEX export and import, component policies |
 | [Risk scoring and intelligence feeds](risk-intelligence.md) | Risk scores and model, EPSS, KEV, OSV and deps.dev feeds, CVE lookups |
@@ -47,7 +47,7 @@ The PATHOS REST API is the same API the web interface uses. Everything in this r
 | [Material changes and developer insights](developer-context.md) | Security-material changes per scan and repository, developer attribution, identity links |
 | [Dashboard and global search](dashboard-and-search.md) | Security dashboard KPIs and charts, top-bar search |
 | [Human Eye reviews](human-reviews.md) | Manual review queue, assessments, decisions, evidence and reports |
-| [AI providers, finding reviews and MCP](ai-and-mcp.md) | AI providers and configurations, AI reviews, MCP server registry, the PATHOS MCP endpoint |
+| [AI providers, finding reviews and MCP](ai-and-mcp.md) | AI providers and configurations, AI reviews, MCP server registry, the Governed Code MCP endpoint |
 | [AI evidence, model per task and correlation](ai-evidence.md) | AI evidence records of every AI decision (read, review, reproduce), model per task, evidence retention, a finding's cross-phase correlation and AI explanation, AI threat suggestions (feature flag `ai_intelligence`) |
 | [AI Security Analyst, reports and usage](ai-analyst.md) | Analyst conversations, AI-written reports, AI usage |
 
@@ -66,7 +66,7 @@ The PATHOS REST API is the same API the web interface uses. Everything in this r
 
 ## Base URL
 
-All endpoints are relative to the PATHOS public URL, for example `https://pathos.example.com`. The versioned API lives under `/api/v1`. Sign-in lives under `/api/auth`, the source provider webhook receivers under `/api/webhooks`, and the MCP endpoint at `/mcp`. `GET /healthz` and `GET /readyz` are unauthenticated health checks.
+All endpoints are relative to the Governed Code public URL, for example `https://governedcode.example.com`. The versioned API lives under `/api/v1`. Sign-in lives under `/api/auth`, the source provider webhook receivers under `/api/webhooks`, and the MCP endpoint at `/mcp`. `GET /healthz` and `GET /readyz` are unauthenticated health checks.
 
 Requests and responses use JSON (`application/json; charset=utf-8`) unless stated otherwise. Timestamps are RFC 3339 in UTC; dates are `YYYY-MM-DD`. IDs are UUIDs (version 7). Every response carries an `X-Request-Id` header; a client may send its own `X-Request-Id` (1–64 characters of letters, digits, `-` and `_`).
 
@@ -76,9 +76,9 @@ Every `/api/` path except login, callback and the webhook receivers needs either
 
 ### Browser session
 
-1. The browser opens `GET /api/auth/login` (optional `return_to` path). PATHOS redirects to the identity provider (Keycloak, OpenID Connect with PKCE).
-2. After sign-in, `GET /api/auth/callback` creates the session and sets an HttpOnly cookie: `__Host-pathos_session` over HTTPS (`pathos_session` on plain-HTTP development setups), `SameSite=Lax`.
-3. Sessions expire after `PATHOS_SESSION_IDLE_TTL` of inactivity (default 8 hours) and at the latest after `PATHOS_SESSION_ABSOLUTE_TTL` (default 24 hours). `POST /api/auth/logout` ends the session.
+1. The browser opens `GET /api/auth/login` (optional `return_to` path). Governed Code redirects to the identity provider (Keycloak, OpenID Connect with PKCE).
+2. After sign-in, `GET /api/auth/callback` creates the session and sets an HttpOnly cookie: `__Host-governedcode_session` over HTTPS (`governedcode_session` on plain-HTTP development setups), `SameSite=Lax`.
+3. Sessions expire after `GOVERNED_CODE_SESSION_IDLE_TTL` of inactivity (default 8 hours) and at the latest after `GOVERNED_CODE_SESSION_ABSOLUTE_TTL` (default 24 hours). `POST /api/auth/logout` ends the session.
 
 Deactivated users lose their sessions at once.
 
@@ -88,14 +88,14 @@ Every session request other than `GET`, `HEAD` and `OPTIONS` must send the sessi
 
 - Read it from `csrf_token` in [`GET /api/v1/me`](administration.md#the-current-user).
 - Send it as `X-CSRF-Token: <csrf-token>`.
-- If the request has an `Origin` header, it must equal the PATHOS public origin.
+- If the request has an `Origin` header, it must equal the Governed Code public origin.
 
 A missing or wrong token, or a foreign `Origin`, returns `403 csrf_failed`.
 
 ```http
 GET /api/v1/me HTTP/1.1
-Host: pathos.example.com
-Cookie: __Host-pathos_session=<session-cookie>
+Host: governedcode.example.com
+Cookie: __Host-governedcode_session=<session-cookie>
 ```
 
 ### REST API tokens
@@ -103,13 +103,13 @@ Cookie: __Host-pathos_session=<session-cookie>
 Scripts and integrations use a personal API token instead of a session:
 
 ```
-curl -H "Authorization: Bearer pathos_pat_…" "https://pathos.example.com/api/v1/findings?severity=critical"
+curl -H "Authorization: Bearer governedcode_pat_…" "https://governedcode.example.com/api/v1/findings?severity=critical"
 ```
 
 - Create tokens with [`POST /api/v1/me/tokens`](administration.md#api-tokens) from a signed-in session. A token lives 1–90 days and carries scopes:
   - `api:read` — `GET` and `HEAD` under `/api/`; other methods return `403 token_read_only`.
   - `api:write` — every method under `/api/`.
-  - `mcp` — only the MCP endpoint `/mcp` (see [AI providers, finding reviews and MCP](ai-and-mcp.md#pathos-mcp-endpoint)). An `mcp`-only token is rejected on `/api/` (`401 invalid_token`), and an `api:*`-only token is rejected by `/mcp`.
+  - `mcp` — only the MCP endpoint `/mcp` (see [AI providers, finding reviews and MCP](ai-and-mcp.md#governedcode-mcp-endpoint)). An `mcp`-only token is rejected on `/api/` (`401 invalid_token`), and an `api:*`-only token is rejected by `/mcp`.
 - A token acts with its owner's **current** role assignments, never more. It stops working when the owner is deactivated, the token is revoked or it expires. A wrong, expired or revoked token returns `401 invalid_token`.
 - No CSRF token is needed (no cookie is involved). If a request carries both a session cookie and a bearer token, the session is used.
 - Tokens can never call `/api/v1/me/tokens`, `/api/v1/me/mfa`, `/api/v1/me/recovery-codes` or `/api/auth/*` (`403 token_not_allowed`).
@@ -127,21 +127,21 @@ The [webhook receivers](integrations.md#webhook-receivers) under `/api/webhooks`
 
 ## Errors
 
-Errors use one JSON shape. PATHOS 3.0 adds diagnostic fields inside `error`; every field that existed before is unchanged, so clients that match `error.code` keep working.
+Errors use one JSON shape. Governed Code 3.0 adds diagnostic fields inside `error`; every field that existed before is unchanged, so clients that match `error.code` keep working.
 
 ```json
 {
   "error": {
     "code": "scm_error",
     "message": "scm: authentication failed (check the token and its scopes) (HTTP 401 from api.github.com)",
-    "error_code": "PTH-CONN-1007",
+    "error_code": "GC-CONN-1007",
     "title": "Provider rejected the credential",
     "cause": { "confirmed": true, "text": "The provider rejected the connection's credential (HTTP 401)." },
     "probable_causes": ["The token was revoked or regenerated", "A token for another host or account"],
     "impact": "All operations of this connection fail until the credential is replaced.",
     "actions": ["Create a new token with the scopes in docs/user-guide/provider-integrations.md.", "Edit the connection and paste the new token."],
     "verify": ["Test connection reports the authenticated account."],
-    "docs_url": "/help/troubleshooting/conn#PTH-CONN-1007",
+    "docs_url": "/help/troubleshooting/conn#GC-CONN-1007",
     "ai_help": true,
     "request_id": "qjxkbtnmwpzrfhdcylvsageo"
   },
@@ -155,7 +155,7 @@ Errors use one JSON shape. PATHOS 3.0 adds diagnostic fields inside `error`; eve
 | `error.message` | Human-readable explanation. |
 | `error.details` | Optional structured data, for example `items` for `invalid_items` or `missing_parts` for incomplete uploads. |
 | `error.fields` | Optional map of field name to message, for `validation_failed`. |
-| `error.error_code` | The error catalogue code, `PTH-<AREA>-<NNNN>` (areas `PLAT`, `AUTH`, `CONN`, `SYNC`, `ONB`, `DISC`, `GRAPH`, `TM`, `REA`, `SCAN`, `WORK`, `AI`, `GATE`, `REM`, `REP`, `MON`). Always present; `PTH-PLAT-0001` when nothing closer applies. The same code is logged as `error_code` on the server's log lines for the request. |
+| `error.error_code` | The error catalogue code, `GC-<AREA>-<NNNN>` (areas `PLAT`, `AUTH`, `CONN`, `SYNC`, `ONB`, `DISC`, `GRAPH`, `TM`, `REA`, `SCAN`, `WORK`, `AI`, `GATE`, `REM`, `REP`, `MON`). Always present; `GC-PLAT-0001` when nothing closer applies. The same code is logged as `error_code` on the server's log lines for the request. |
 | `error.title` | Short title of the catalogue entry. |
 | `error.cause` | `confirmed` is `true` when the check that raised the error proves the cause (`text` then states it); otherwise work through `probable_causes`. |
 | `error.probable_causes` | Probable causes, most likely first. |
@@ -210,7 +210,7 @@ Cursors and page tokens are opaque; pass them back unchanged.
 
 ## Rate limits
 
-When rate limiting is enabled (it is unless `PATHOS_RATE_LIMIT_SCALE=0`), requests are limited per class with a token-bucket style (GCRA) limiter shared by all API replicas. Defaults (multiplied by `PATHOS_RATE_LIMIT_SCALE`):
+When rate limiting is enabled (it is unless `GOVERNED_CODE_RATE_LIMIT_SCALE=0`), requests are limited per class with a token-bucket style (GCRA) limiter shared by all API replicas. Defaults (multiplied by `GOVERNED_CODE_RATE_LIMIT_SCALE`):
 
 | Class | Key | Sustained | Burst |
 |---|---|---|---|

@@ -9,7 +9,7 @@ import (
 	"time"
 )
 
-// Server version checks for self-hosted providers (PATHOS 3.0, M2).
+// Server version checks for self-hosted providers (Governed Code 3.0, M2).
 
 // ErrVersionUnsupported means the server runs a release its vendor no
 // longer supports. It is a warning: the connection keeps working.
@@ -23,9 +23,9 @@ var (
 
 func versionCode(err error) string {
 	if errors.Is(err, ErrBBDCVersion) {
-		return "PTH-CONN-1123"
+		return "GC-CONN-1123"
 	}
-	return "PTH-CONN-1105"
+	return "GC-CONN-1105"
 }
 
 // VersionInfo is the outcome of a version check.
@@ -35,7 +35,7 @@ type VersionInfo struct {
 	// Supported is false when the version is below the oldest release the
 	// vendor still supports (see the support tables below).
 	Supported bool `json:"supported"`
-	// Minimum is the oldest supported release PATHOS compares against.
+	// Minimum is the oldest supported release Governed Code compares against.
 	Minimum string `json:"minimum,omitempty"`
 	// Note explains the result (end of support date).
 	Note string `json:"note,omitempty"`

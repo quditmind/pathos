@@ -65,7 +65,7 @@ export function AuditPage() {
       <Card>
         <DataTable
           tableId="audit"
-          exportName="pathos-audit"
+          exportName="governedcode-audit"
           columns={columns}
           rows={rows}
           rowKey={(r) => r.id}

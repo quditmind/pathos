@@ -1,12 +1,12 @@
 #!/bin/bash
-# Idempotent configuration of the PATHOS realm that the realm import does not
+# Idempotent configuration of the Governed Code realm that the realm import does not
 # cover (the import runs only when the realm does not exist yet, so existing
 # installations get these settings here too). Runs once after Keycloak is
-# healthy, with the bootstrap administrator; PATHOS's own service account
+# healthy, with the bootstrap administrator; Governed Code's own service account
 # keeps only user-management rights.
 set -euo pipefail
 KCADM=/opt/keycloak/bin/kcadm.sh
-REALM=pathos
+REALM=governedcode
 SERVER=${KEYCLOAK_URL:-http://keycloak:8080/auth}
 
 for i in $(seq 1 30); do
@@ -54,18 +54,18 @@ if [ "$ra" != "CONFIGURE_RECOVERY_AUTHN_CODES,CONFIGURE_RECOVERY_AUTHN_CODES,tru
     "enable 'Recovery Authentication Codes' in the realm's Required actions" >&2
 fi
 # Multi-tenancy: the ID token carries the user's group paths in "groups";
-# PATHOS maps /pathos/<slug> to organization memberships
+# Governed Code maps /governedcode/<slug> to organization memberships
 # (docs/MULTI_TENANCY.md). Ignored by single-organization installs.
-cid=$("$KCADM" get clients -r "$REALM" -q clientId=pathos-web --fields id --format csv --noquotes 2>/dev/null || true)
+cid=$("$KCADM" get clients -r "$REALM" -q clientId=governedcode-web --fields id --format csv --noquotes 2>/dev/null || true)
 if [ -n "$cid" ]; then
   if "$KCADM" get "clients/$cid/protocol-mappers/models" -r "$REALM" --fields name --format csv --noquotes 2>/dev/null | grep -qx groups; then
     echo "keycloak-setup: groups claim mapper present"
   elif "$KCADM" create "clients/$cid/protocol-mappers/models" -r "$REALM" -s name=groups -s protocol=openid-connect \
       -s protocolMapper=oidc-group-membership-mapper -s 'config."claim.name"=groups' -s 'config."full.path"=true' \
       -s 'config."id.token.claim"=true' -s 'config."access.token.claim"=false' -s 'config."userinfo.token.claim"=false' >/dev/null; then
-    echo "keycloak-setup: groups claim mapper added to pathos-web"
+    echo "keycloak-setup: groups claim mapper added to governedcode-web"
   else
-    echo "keycloak-setup: WARNING: could not add the groups claim mapper; add it to the pathos-web client (docs/MULTI_TENANCY.md)" >&2
+    echo "keycloak-setup: WARNING: could not add the groups claim mapper; add it to the governedcode-web client (docs/MULTI_TENANCY.md)" >&2
   fi
 fi
 echo "keycloak-setup: done"

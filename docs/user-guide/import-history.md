@@ -64,7 +64,7 @@ Some information is kept on the repository rather than in the import history: th
 |---|---|
 | Draft, Pending | Internal states; not normally visible |
 | **Queued** | Waiting for an import worker. Items waiting for an automatic retry are also queued |
-| **Validating** | Git / DevOps: the connection is resolved and PATHOS checks that it can read the repository and that the branch exists. Upload: all parts present, archive SHA-256 verified |
+| **Validating** | Git / DevOps: the connection is resolved and Governed Code checks that it can read the repository and that the branch exists. Upload: all parts present, archive SHA-256 verified |
 | **Importing** | Git / DevOps: latest commit, languages and size are read. Upload: malware scan (if configured), normalization into an encrypted snapshot, language and manifest detection |
 | **Registering** | Repository, metadata, owners, compliance scopes, tags, snapshot and audit entry are saved in one transaction; the Repository ID is assigned |
 | **Completed** | Done: *imported*, *already imported* (same connection and repository; nothing new created) or *new version added* (new snapshot) |
@@ -72,7 +72,7 @@ Some information is kept on the repository rather than in the import history: th
 | **Needs attention** | A decision or action is required: `duplicate`, `token_expired`, `permission_denied` (requester lost access), `validation_failed`, `requester_unavailable` |
 | **Cancelled** | Stopped by a user before completion |
 
-A **job's** status summarises its items: active while any item is active, then **Completed**, **Failed**, **Needs attention** or **Cancelled**. When a job finishes with failures, PATHOS sends the `import.failed` notification.
+A **job's** status summarises its items: active while any item is active, then **Completed**, **Failed**, **Needs attention** or **Cancelled**. When a job finishes with failures, Governed Code sends the `import.failed` notification.
 
 Temporary errors (provider unavailable, rate limits, timeouts, storage or malware scanner unavailable) return the item to **Queued** and retry automatically with exponential backoff (about 30 seconds, then 60 seconds) up to 3 attempts in total. Each item has a time limit (default 30 minutes); exceeding it fails the item with `timeout`.
 
@@ -119,7 +119,7 @@ Temporary errors (provider unavailable, rate limits, timeouts, storage or malwar
 | `requester_unavailable` | Needs attention | The requesting user was deactivated | Another user imports again |
 | `invalid_item` | Failed | The item has no upload or connection reference | Import again |
 | `cancelled` | Cancelled | Cancelled before completion | Retry if needed |
-| `timeout` | Failed | The item did not finish within the time limit | Retry; for very large archives ask your administrator to raise `PATHOS_IMPORT_TIMEOUT` |
+| `timeout` | Failed | The item did not finish within the time limit | Retry; for very large archives ask your administrator to raise `GOVERNED_CODE_IMPORT_TIMEOUT` |
 | `internal_error` | Failed | Unexpected error, details in the server log | Retry; contact your administrator with the job ID |
 
 ## Audit entries

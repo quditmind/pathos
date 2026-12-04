@@ -13,12 +13,12 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"pathos/internal/audit"
-	"pathos/internal/authz"
-	"pathos/internal/org"
-	"pathos/internal/platform/db"
-	"pathos/internal/platform/httpx"
-	"pathos/internal/platform/tenant"
+	"governedcode/internal/audit"
+	"governedcode/internal/authz"
+	"governedcode/internal/org"
+	"governedcode/internal/platform/db"
+	"governedcode/internal/platform/httpx"
+	"governedcode/internal/platform/tenant"
 )
 
 // SessionRevoker ends all sessions of a user.
@@ -314,7 +314,7 @@ func (h *Handlers) createUser(w http.ResponseWriter, r *http.Request) {
 		default:
 			if err := SetKeycloakSubject(ctx, h.DB, p.OrganizationID, resp.User.ID, sub); err != nil {
 				if db.IsUniqueViolation(err) {
-					resp.Provisioning = provisioningResult{Status: "failed", Message: "the Keycloak account is already linked to another PATHOS user"}
+					resp.Provisioning = provisioningResult{Status: "failed", Message: "the Keycloak account is already linked to another Governed Code user"}
 				} else {
 					h.fail(w, r, err)
 					return
@@ -372,7 +372,7 @@ func (h *Handlers) setStatus(w http.ResponseWriter, r *http.Request, status stri
 			if cur.Status == StatusDeactivated {
 				return httpx.Conflict("user is already deactivated")
 			}
-			if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtext('pathos.super_admins'))`); err != nil {
+			if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtext('governedcode.super_admins'))`); err != nil {
 				return err
 			}
 			n, err := CountActiveOrgSuperAdmins(ctx, tx, p.OrganizationID, &id, nil)
@@ -407,7 +407,7 @@ func (h *Handlers) setStatus(w http.ResponseWriter, r *http.Request, status stri
 		return
 	}
 	if status == StatusDeactivated {
-		// Immediate revocation of PATHOS sessions; the IdP account is disabled
+		// Immediate revocation of Governed Code sessions; the IdP account is disabled
 		// too so the user cannot start a new login.
 		if n, err := h.Sessions.RevokeUser(ctx, id); err != nil {
 			h.Log.Error("session revocation failed", "err", err, "user_id", id)
@@ -646,7 +646,7 @@ func (h *Handlers) deleteAssignment(w http.ResponseWriter, r *http.Request) {
 			return authz.ErrForbidden
 		}
 		if role.Key == authz.RoleSuperAdmin && a.ScopeType == authz.ScopeOrganization {
-			if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtext('pathos.super_admins'))`); err != nil {
+			if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtext('governedcode.super_admins'))`); err != nil {
 				return err
 			}
 			n, err := CountActiveOrgSuperAdmins(ctx, tx, p.OrganizationID, nil, &a.ID)

@@ -13,8 +13,8 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"pathos/internal/reachscan"
-	"pathos/internal/scanners"
+	"governedcode/internal/reachscan"
+	"governedcode/internal/scanners"
 )
 
 // Function-level reachability: does the code call the vulnerable function
@@ -47,8 +47,8 @@ const (
 
 // Report tools (repository_reach_reports.tool).
 const (
-	ToolPathosReach = "pathos-reach"
-	ToolGovulncheck = "govulncheck"
+	ToolGovernedCodeReach = "pathos-reach"
+	ToolGovulncheck       = "govulncheck"
 )
 
 // Evidence backs a function-level answer (findings.reachability_evidence).
@@ -121,7 +121,7 @@ func LoadReports(ctx context.Context, tx pgx.Tx, repoID uuid.UUID) (Reports, err
 			return out, err
 		}
 		switch tool {
-		case ToolPathosReach:
+		case ToolGovernedCodeReach:
 			var r reachscan.Report
 			if json.Unmarshal(raw, &r) == nil && r.Schema == reachscan.Schema {
 				out.Reach, out.ReachJob, out.ReachAt = &r, job, at
@@ -422,7 +422,7 @@ func decideSymbols(eco, pkg string, adv Advisory, r Reports) (Decision, bool) {
 	for m, ss := range bymod {
 		keyed[moduleKey(eco, m)] = ss
 	}
-	ev := evidenceBase(ToolPathosReach, r.ReachJob, r.ReachAt, adv.Symbols)
+	ev := evidenceBase(ToolGovernedCodeReach, r.ReachJob, r.ReachAt, adv.Symbols)
 	ev.Limits = limitsSymbolCalls
 	d := Decision{Method: MethodSymbolCalls, Evidence: ev}
 

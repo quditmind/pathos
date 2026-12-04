@@ -30,9 +30,9 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"pathos/internal/monitoring"
-	"pathos/internal/platform/httpx"
-	"pathos/internal/policy"
+	"governedcode/internal/monitoring"
+	"governedcode/internal/platform/httpx"
+	"governedcode/internal/policy"
 )
 
 // Stages, in delivery order.
@@ -176,9 +176,9 @@ type Decision struct {
 func (d Decision) Blocks() bool { return d.Outcome == OutcomeBlock || d.Outcome == OutcomeApproval }
 
 // ErrEvidenceIncomplete: the scan the decision needs has not finished or
-// did not succeed (PTH-GATE-1107). It is an error, never a block.
+// did not succeed (GC-GATE-1107). It is an error, never a block.
 var ErrEvidenceIncomplete = httpx.E(http.StatusConflict, "gate_evidence_incomplete",
-	"the scan this gate needs has not finished or did not succeed; no decision was recorded").WithDiag("PTH-GATE-1107")
+	"the scan this gate needs has not finished or did not succeed; no decision was recorded").WithDiag("GC-GATE-1107")
 
 // Strongest returns the stronger of two outcomes.
 func Strongest(a, b string) string {
@@ -390,7 +390,7 @@ func Evaluate(ctx context.Context, tx pgx.Tx, in Input) (Decision, error) {
 	return d, nil
 }
 
-// developerFeedback is feedback loop 6 (PATHOS 3.0 M9, flag
+// developerFeedback is feedback loop 6 (Governed Code 3.0 M9, flag
 // continuous_monitoring): a decision that blocks or requires approval —
 // which, by rule 7, always names the policies that decided — notifies the
 // developers through the existing channels (event gate.failed: in-app and
@@ -451,7 +451,7 @@ func developerFeedback(ctx context.Context, tx pgx.Tx, in Input, d *Decision) er
 	_, err = monitoring.Record(ctx, tx, monitoring.Event{OrgID: in.OrgID, ApplicationID: d.ApplicationID, RepositoryID: d.RepositoryID,
 		Type: monitoring.TypeGateFailed, Severity: evSev,
 		Title:         fmt.Sprintf("Gate %s at %s (policy %s)", strings.ReplaceAll(d.Outcome, "_", " "), where, policies),
-		Summary:       fmt.Sprintf("%d matching finding(s). Developers were notified in PATHOS and through subscribed webhooks; pull requests also show the check result.", d.Evidence.Total),
+		Summary:       fmt.Sprintf("%d matching finding(s). Developers were notified in Governed Code and through subscribed webhooks; pull requests also show the check result.", d.Evidence.Total),
 		EvidenceLabel: monitoring.EvidenceVerified,
 		Evidence:      map[string]any{"gate_decision_id": d.ID, "policy_ids": d.PolicyIDs, "commit": d.CommitSHA, "scan_job_id": d.ScanJobID},
 		SubjectType:   "gate_decision", SubjectID: &did,

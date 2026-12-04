@@ -8,7 +8,7 @@ import (
 	"os"
 	"path/filepath"
 
-	"pathos/internal/platform/crypto"
+	"governedcode/internal/platform/crypto"
 )
 
 // FS stores encrypted objects as files below a directory.

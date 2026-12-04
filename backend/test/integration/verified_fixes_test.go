@@ -15,13 +15,13 @@ import (
 
 	"github.com/google/uuid"
 
-	"pathos/internal/ai"
-	"pathos/internal/auth"
-	"pathos/internal/authz"
-	"pathos/internal/org"
-	"pathos/internal/platform/crypto"
-	"pathos/internal/scm"
-	"pathos/internal/secrets"
+	"governedcode/internal/ai"
+	"governedcode/internal/auth"
+	"governedcode/internal/authz"
+	"governedcode/internal/org"
+	"governedcode/internal/platform/crypto"
+	"governedcode/internal/scm"
+	"governedcode/internal/secrets"
 )
 
 // Verified AI fixes through the API and the worker protocol, with a stub AI
@@ -254,7 +254,7 @@ func TestVerifiedAIFixes(t *testing.T) {
 	last := pw.prs[len(pw.prs)-1]
 	if !strings.HasPrefix(last.Branch, scm.FixBranchPrefix+"ai-") || pw.branches[last.Branch] != scanned || len(pw.commits[last.Branch]) != 1 ||
 		string(pw.commits[last.Branch][0].Content) != patched || !strings.Contains(last.Body, "AI-proposed fix") || !strings.Contains(last.Body, "later scan") ||
-		!strings.Contains(last.Title, "verified by PATHOS") {
+		!strings.Contains(last.Title, "verified by Governed Code") {
 		t.Errorf("pull request: %+v", last)
 	}
 	pw.mu.Unlock()

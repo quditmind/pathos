@@ -61,7 +61,7 @@ func startTestRunner(t *testing.T) *Sandbox {
 }
 
 func TestRunUntrustedOutputLogAndEnvironment(t *testing.T) {
-	t.Setenv("PATHOS_TEST_SECRET", "agent-secret-value")
+	t.Setenv("GOVERNED_CODE_TEST_SECRET", "agent-secret-value")
 	t.Setenv("HTTPS_PROXY", "http://egress.invalid:3128")
 	s := startTestRunner(t)
 	src := t.TempDir()
@@ -87,7 +87,7 @@ func TestRunUntrustedOutputLogAndEnvironment(t *testing.T) {
 	if got, _ := os.ReadFile(out); string(got) != "hello x\n" {
 		t.Errorf("output: %q", got)
 	}
-	for _, bad := range []string{"agent-secret-value", "PATHOS_", "PROXY", ".git"} {
+	for _, bad := range []string{"agent-secret-value", "GOVERNED_CODE_", "PROXY", ".git"} {
 		if strings.Contains(log, bad) {
 			t.Errorf("the run saw %s:\n%s", bad, log)
 		}
@@ -180,7 +180,7 @@ func TestRunUntrustedWithoutRunner(t *testing.T) {
 		{Command: "true", Timeout: time.Second},
 		{Command: "/bin/true"},
 		{Command: "/bin/true", Timeout: time.Second, Env: []string{"LD_PRELOAD=/x.so"}},
-		{Command: "/bin/true", Timeout: time.Second, Env: []string{"PATHOS_WORKER_TOKEN=x"}},
+		{Command: "/bin/true", Timeout: time.Second, Env: []string{"GOVERNED_CODE_WORKER_TOKEN=x"}},
 		{Command: "/bin/true", Timeout: time.Second, Dir: "/"},
 	} {
 		if _, err := s.RunUntrusted(context.Background(), j); err == nil {

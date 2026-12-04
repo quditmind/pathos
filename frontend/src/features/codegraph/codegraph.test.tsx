@@ -15,7 +15,7 @@ import { codegraphViews, viewInfo } from "./views";
 const APP = "0190a000-0000-7000-8000-000000000001";
 const S1 = "0190a000-0000-7000-8000-0000000000a1";
 const S0 = "0190a000-0000-7000-8000-0000000000a0";
-const meta = (codegraph: boolean) => () => ({ product: "PATHOS", vendor: "Quditmind", version: "3.0.0-test", feature_flags: { codegraph } });
+const meta = (codegraph: boolean) => () => ({ product: "Governed Code", vendor: "Quditmind", version: "3.0.0-test", feature_flags: { codegraph } });
 const snap = (id: string, created_at: string, status = "ready") => ({
   id,
   application_id: APP,
@@ -84,11 +84,11 @@ describe("CodeGraphPanel", () => {
     mockApi({
       "GET /api/v1/meta": meta(true),
       [`GET ${base}/snapshots`]: () =>
-        jsonResponse({ error: { code: "internal", error_code: "PTH-GRAPH-1001", title: "Graph store unavailable", message: "The graph store did not answer." } }, 500),
+        jsonResponse({ error: { code: "internal", error_code: "GC-GRAPH-1001", title: "Graph store unavailable", message: "The graph store did not answer." } }, 500),
     });
     renderApp(<CodeGraphPanel applicationId={APP} />);
     const alert = await screen.findByRole("alert", { name: "Graph store unavailable" });
-    expect(within(alert).getByText("PTH-GRAPH-1001")).toBeInTheDocument();
+    expect(within(alert).getByText("GC-GRAPH-1001")).toBeInTheDocument();
   });
 
   it("shows a running build", async () => {
@@ -268,9 +268,9 @@ describe("Engine contract (docs/api-reference/codegraph.md)", () => {
   it("redacts engine names in evidence details and scan references (rule 3)", () => {
     const e = normaliseEdge({
       id: "e1", source: "a", target: "b", type: "exposes", evidence: "verified",
-      evidence_refs: [{ kind: "scan", ref: "opengrep:pathos.graph.route", detail: "matched by Opengrep" }, { kind: "file_line", ref: "tools/trivy/main.go:3" }],
+      evidence_refs: [{ kind: "scan", ref: "opengrep:governedcode.graph.route", detail: "matched by Opengrep" }, { kind: "file_line", ref: "tools/trivy/main.go:3" }],
     });
-    expect(e.evidence_refs[0]).toEqual({ kind: "scan", ref: "engine:pathos.graph.route", detail: "matched by engine" });
+    expect(e.evidence_refs[0]).toEqual({ kind: "scan", ref: "engine:governedcode.graph.route", detail: "matched by engine" });
     // Repository content (a file path) is shown as is.
     expect(e.evidence_refs[1]!.ref).toBe("tools/trivy/main.go:3");
   });

@@ -1,6 +1,6 @@
 # RBAC Matrix
 
-PATHOS authorization is **scoped RBAC**. A role assignment is `user × role × scope`, where the scope is one of:
+Governed Code authorization is **scoped RBAC**. A role assignment is `user × role × scope`, where the scope is one of:
 
 | Scope | Covers |
 |---|---|
@@ -14,7 +14,7 @@ Rules enforced by the API (`backend/internal/authz`):
 - **Org-only permissions** (marked below) take effect only through an organization-scope assignment. A Security Manager scoped to one business unit cannot list the organization's users.
 - **No privilege escalation.** Granting or revoking a role requires `roles.assign` at the target scope and **every permission of that role** at the target scope.
 - `super_admin` can only be granted at organization scope. The last active super administrator cannot be deactivated or have that role removed.
-- Users cannot deactivate themselves. Deactivation revokes all PATHOS sessions immediately and disables the Keycloak account.
+- Users cannot deactivate themselves. Deactivation revokes all Governed Code sessions immediately and disables the Keycloak account.
 - List endpoints filter by the caller's scopes **in SQL** (`authz.FilterFor`). The UI hides menus only as a courtesy.
 - Denied requests are written to the audit log (`authz.denied`). Resources outside the caller's scope return 404.
 - Personal API tokens and the MCP server act with the token owner's **current** assignments; a token never adds permissions ([SECURITY.md](SECURITY.md#api-tokens-and-mcp)).
@@ -37,7 +37,7 @@ Rules enforced by the API (`backend/internal/authz`):
 
 ## Matrix
 
-Generated from `backend/internal/authz/catalog.go` with `make rbac-matrix` (`scripts/go.sh run ./cmd/pathosctl rbac-matrix`). A unit test fails if this table drifts from the code.
+Generated from `backend/internal/authz/catalog.go` with `make rbac-matrix` (`scripts/go.sh run ./cmd/governedcodectl rbac-matrix`). A unit test fails if this table drifts from the code.
 
 | Permission | Org-only | super_admin | platform_admin | security_manager | security_analyst | appsec_engineer | independent_reviewer | repository_contributor | application_owner | developer | auditor | viewer |
 |---|---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
@@ -105,13 +105,13 @@ Generated from `backend/internal/authz/catalog.go` with `make rbac-matrix` (`scr
 
 ### AI evidence records (`ai.evidence_read`)
 
-`ai.evidence_read` (PATHOS 3.0 M7, `ai_intelligence` flag) lets a user read AI evidence records: model, prompt and response (redacted), reasoning steps, conclusion, reviewer. It is in the read-only set, so every built-in role has it, and a record is shown only with read access to its subject: `findings.read` on the finding's repository, `threats.read` on the threat model, or for troubleshooting, chat and report records being the requester or holding `ai.configure` organization-wide. Accepting, rejecting and replaying need `ai.review` on the finding's repository (an AI review awaiting approval also `findings.triage`) or `threats.manage` for threat suggestions; model per task and evidence retention need `ai.configure`. See [AI security intelligence](user-guide/ai-security-intelligence.md#permissions).
+`ai.evidence_read` (Governed Code 3.0 M7, `ai_intelligence` flag) lets a user read AI evidence records: model, prompt and response (redacted), reasoning steps, conclusion, reviewer. It is in the read-only set, so every built-in role has it, and a record is shown only with read access to its subject: `findings.read` on the finding's repository, `threats.read` on the threat model, or for troubleshooting, chat and report records being the requester or holding `ai.configure` organization-wide. Accepting, rejecting and replaying need `ai.review` on the finding's repository (an AI review awaiting approval also `findings.triage`) or `threats.manage` for threat suggestions; model per task and evidence retention need `ai.configure`. See [AI security intelligence](user-guide/ai-security-intelligence.md#permissions).
 
 ## Organizations and installation administrators (multi-tenancy)
 
 Every role assignment above belongs to **one organization**. With multi-tenancy enabled ([MULTI_TENANCY.md](MULTI_TENANCY.md)), a person who belongs to several organizations has a separate user record, separate role assignments and separate API tokens in each; the session acts in one organization at a time (the organization switcher starts a new session). No role, scope or token of one organization reaches another: authorization resolves every repository, business unit and region inside the request's organization, and the database enforces row-level security on every tenant table.
 
-**Installation administrator** is not a role in this matrix. It is an attribute of a person (their identity-provider subject), granted with `PATHOS_INSTALLATION_ADMIN_EMAIL` or `pathosctl installation-admin grant`, and it allows exactly this:
+**Installation administrator** is not a role in this matrix. It is an attribute of a person (their identity-provider subject), granted with `GOVERNED_CODE_INSTALLATION_ADMIN_EMAIL` or `governedcodectl installation-admin grant`, and it allows exactly this:
 
 | Action | Installation administrator | Any organization role (including `super_admin` and `platform_admin`) |
 |---|:-:|:-:|

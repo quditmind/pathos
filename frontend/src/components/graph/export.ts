@@ -1,12 +1,12 @@
 import { withGeneratedBy } from "@/lib/buildStamp";
 import { getNodesBounds, getViewportForBounds, type Node } from "@xyflow/react";
 
-/** File name stamp: pathos-<what>-<YYYYMMDD-HHMM>.<ext>, with the PATHOS version when known. */
+/** File name stamp: governedcode-<what>-<YYYYMMDD-HHMM>.<ext>, with the Governed Code version when known. */
 export function exportFileName(what: string, ext: string, version?: string, now = new Date()): string {
   const p = (n: number) => String(n).padStart(2, "0");
   const ts = `${now.getFullYear()}${p(now.getMonth() + 1)}${p(now.getDate())}-${p(now.getHours())}${p(now.getMinutes())}`;
   const safe = what.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "graph";
-  return `pathos${version ? `-${version.replace(/[^\w.-]/g, "")}` : ""}-${safe}-${ts}.${ext}`;
+  return `governedcode${version ? `-${version.replace(/[^\w.-]/g, "")}` : ""}-${safe}-${ts}.${ext}`;
 }
 
 export function downloadUrl(url: string, name: string) {

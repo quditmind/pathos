@@ -1,16 +1,16 @@
 package diag
 
-// CodeGraph (PATHOS 3.0 M4): discovery builds (DISC) and the graph store
+// CodeGraph (Governed Code 3.0 M4): discovery builds (DISC) and the graph store
 // and views (GRAPH).
 
 var discEntries = []Entry{
 	{
-		Code: "PTH-DISC-1001", Area: "DISC", Category: "availability", Severity: SevWarning, HTTPStatus: 409,
+		Code: "GC-DISC-1001", Area: "DISC", Category: "availability", Severity: SevWarning, HTTPStatus: 409,
 		Title:          "No CodeGraph worker is online",
 		Description:    "A CodeGraph build was requested, but no worker that provides the discovery tool (pathos-graph, worker-graph family image) has been seen in the last two minutes.",
 		ConfirmedCause: "No online worker advertises the pathos-graph tool.",
 		Proven:         true,
-		ProbableCauses: []string{"The worker-graph service is not started (Compose profile graph)", "The worker-graph container exits at start (see its log)", "The worker serves another organization (PATHOS_WORKER_ORGANIZATION)"},
+		ProbableCauses: []string{"The worker-graph service is not started (Compose profile graph)", "The worker-graph container exits at start (see its log)", "The worker serves another organization (GOVERNED_CODE_WORKER_ORGANIZATION)"},
 		Impact:         "Nothing was queued; no snapshot was created.",
 		Actions:        []string{"Start the worker: `COMPOSE_PROFILES=graph docker compose up -d worker-graph`.", "Check Configurations → Scanners & workers: the worker lists the pathos-graph tool.", "Build again."},
 		Verify:         []string{"The build answers 202 and the snapshot reaches \"building\"."},
@@ -19,37 +19,37 @@ var discEntries = []Entry{
 		Source:         "internal/codegraph/service.go (build)",
 	},
 	{
-		Code: "PTH-DISC-1002", Area: "DISC", Category: "execution", Severity: SevError,
+		Code: "GC-DISC-1002", Area: "DISC", Category: "execution", Severity: SevError,
 		Title:          "The discovery tool did not succeed",
 		Description:    "The discovery execution ran, but the pathos-graph tool failed, timed out or was skipped, so the snapshot has no graph.",
 		ConfirmedCause: "The tool reported failure, a timeout or a skip (the snapshot error gives its message).",
 		Proven:         true,
 		ProbableCauses: []string{"The execution ran on a worker without the tool (no worker-graph online when it was leased)", "The repository is larger than the worker's memory or time limits", "A parser crashed on an unusual file"},
 		Impact:         "The snapshot is failed; earlier snapshots are unchanged.",
-		Actions:        []string{"Open the execution (scan_job_id) and read the pathos-graph log.", "If skipped: start worker-graph and build again.", "If out of memory or time: raise PATHOS_WORKER_MEMORY or exclude generated directories, then build again."},
+		Actions:        []string{"Open the execution (scan_job_id) and read the pathos-graph log.", "If skipped: start worker-graph and build again.", "If out of memory or time: raise GOVERNED_CODE_WORKER_MEMORY or exclude generated directories, then build again."},
 		Verify:         []string{"A new build ends with status ready."},
 		AIHelp:         true,
 		Source:         "internal/codegraph/ingest.go (OnGraphResult)",
 	},
 	{
-		Code: "PTH-DISC-1003", Area: "DISC", Category: "execution", Severity: SevError,
+		Code: "GC-DISC-1003", Area: "DISC", Category: "execution", Severity: SevError,
 		Title:          "The discovery execution ended without a graph",
 		Description:    "The scan execution that builds the snapshot finished, failed, was cancelled or expired before the discovery tool uploaded a graph.",
 		ConfirmedCause: "The execution reached a final state and no graph arrived (the snapshot error names the state).",
 		ProbableCauses: []string{"The clone failed (credential or network)", "The execution was cancelled", "The worker lease expired repeatedly (worker restarts)"},
 		Impact:         "The snapshot is failed; earlier snapshots are unchanged.",
-		Actions:        []string{"Open the execution and read its source and worker events.", "Fix the cause (see PTH-SCAN and PTH-WORK codes) and build again."},
+		Actions:        []string{"Open the execution and read its source and worker events.", "Fix the cause (see GC-SCAN and GC-WORK codes) and build again."},
 		Verify:         []string{"A new build ends with status ready."},
 		AIHelp:         true,
 		Source:         "internal/codegraph/build.go (Reconcile)",
 	},
 	{
-		Code: "PTH-DISC-1004", Area: "DISC", Category: "validation", Severity: SevError,
+		Code: "GC-DISC-1004", Area: "DISC", Category: "validation", Severity: SevError,
 		Title:          "The discovery output was refused",
-		Description:    "The graph document the worker uploaded does not satisfy the contract (schema pathos.codegraph/v1): unknown types, a missing node, a containment cycle, or an edge without static evidence.",
+		Description:    "The graph document the worker uploaded does not satisfy the contract (schema governedcode.codegraph/v1): unknown types, a missing node, a containment cycle, or an edge without static evidence.",
 		ConfirmedCause: "Validation of the uploaded graph failed (the snapshot error names the first problem).",
 		Proven:         true,
-		ProbableCauses: []string{"The worker-graph image and the API are different PATHOS versions", "A discovery engine bug"},
+		ProbableCauses: []string{"The worker-graph image and the API are different Governed Code versions", "A discovery engine bug"},
 		Impact:         "Nothing of the graph was stored; the snapshot is failed.",
 		Actions:        []string{"Run worker images of the same version as the API.", "Download the execution's pathos-graph artifact and report the problem with it."},
 		Verify:         []string{"A new build ends with status ready."},
@@ -57,7 +57,7 @@ var discEntries = []Entry{
 		Source:         "internal/codegraph/model.go (Validate)",
 	},
 	{
-		Code: "PTH-DISC-1005", Area: "DISC", Category: "validation", Severity: SevWarning, HTTPStatus: 422,
+		Code: "GC-DISC-1005", Area: "DISC", Category: "validation", Severity: SevWarning, HTTPStatus: 422,
 		Title:          "The application has no repository to build",
 		Description:    "A CodeGraph build needs at least one active repository of the application, and repository_id, when given, must be one of them.",
 		ConfirmedCause: "No active repository of the application matched the request.",
@@ -70,7 +70,7 @@ var discEntries = []Entry{
 		Source:         "internal/codegraph/service.go (build)",
 	},
 	{
-		Code: "PTH-DISC-1006", Area: "DISC", Category: "validation", Severity: SevWarning, HTTPStatus: 409,
+		Code: "GC-DISC-1006", Area: "DISC", Category: "validation", Severity: SevWarning, HTTPStatus: 409,
 		Title:          "The repository cannot be built",
 		Description:    "The repository cannot be scanned: it is archived, scanning is disabled for automatic builds, it has no branch to scan, or an uploaded repository has no source snapshot.",
 		ConfirmedCause: "The scan queue refused the repository (the message gives the reason).",
@@ -83,7 +83,7 @@ var discEntries = []Entry{
 		Source:         "internal/codegraph/build.go (buildError)",
 	},
 	{
-		Code: "PTH-DISC-1007", Area: "DISC", Category: "limits", Severity: SevWarning,
+		Code: "GC-DISC-1007", Area: "DISC", Category: "limits", Severity: SevWarning,
 		Title:          "The graph is incomplete (size limits)",
 		Description:    "Discovery stopped at its file, node or edge limits, so the snapshot holds part of the repository (status partial). The snapshot statistics list what was skipped.",
 		ConfirmedCause: "The discovery document reports truncated: true.",
@@ -98,7 +98,7 @@ var discEntries = []Entry{
 
 var graphEntries = []Entry{
 	{
-		Code: "PTH-GRAPH-1001", Area: "GRAPH", Category: "state", Severity: SevInfo, HTTPStatus: 409,
+		Code: "GC-GRAPH-1001", Area: "GRAPH", Category: "state", Severity: SevInfo, HTTPStatus: 409,
 		Title:          "The snapshot is not ready",
 		Description:    "Views, nodes, paths, diffs and exports need a snapshot with status ready or partial.",
 		ConfirmedCause: "The snapshot is queued, building or failed.",
@@ -111,7 +111,7 @@ var graphEntries = []Entry{
 		Source:         "internal/codegraph/service.go (ready)",
 	},
 	{
-		Code: "PTH-GRAPH-1002", Area: "GRAPH", Category: "internal", Severity: SevError,
+		Code: "GC-GRAPH-1002", Area: "GRAPH", Category: "internal", Severity: SevError,
 		Title:          "The graph could not be stored",
 		Description:    "A valid discovery document could not be written to the graph store.",
 		ConfirmedCause: "The database refused or failed the snapshot transaction (see the API log for the snapshot).",
@@ -123,7 +123,7 @@ var graphEntries = []Entry{
 		Source:         "internal/codegraph/ingest.go (Load)",
 	},
 	{
-		Code: "PTH-GRAPH-1003", Area: "GRAPH", Category: "validation", Severity: SevWarning, HTTPStatus: 400,
+		Code: "GC-GRAPH-1003", Area: "GRAPH", Category: "validation", Severity: SevWarning, HTTPStatus: 400,
 		Title:          "Invalid graph query",
 		Description:    "A view, focus, depth, layer, filter, limit or path parameter is not valid.",
 		ConfirmedCause: "A query parameter is outside its allowed values (the message names it).",
@@ -135,7 +135,7 @@ var graphEntries = []Entry{
 		Source:         "internal/codegraph/service.go (parseViewParams, paths)",
 	},
 	{
-		Code: "PTH-GRAPH-1004", Area: "GRAPH", Category: "validation", Severity: SevWarning, HTTPStatus: 422,
+		Code: "GC-GRAPH-1004", Area: "GRAPH", Category: "validation", Severity: SevWarning, HTTPStatus: 422,
 		Title:          "Snapshots of different repositories cannot be compared",
 		Description:    "A diff or change-impact view compares two snapshots of the same repository.",
 		ConfirmedCause: "The two snapshots belong to different repositories.",
@@ -148,7 +148,7 @@ var graphEntries = []Entry{
 		Source:         "internal/codegraph/service.go (diff, changeBase)",
 	},
 	{
-		Code: "PTH-GRAPH-1005", Area: "GRAPH", Category: "state", Severity: SevInfo, HTTPStatus: 409,
+		Code: "GC-GRAPH-1005", Area: "GRAPH", Category: "state", Severity: SevInfo, HTTPStatus: 409,
 		Title:          "The snapshot is archived",
 		Description:    "Snapshots beyond the retention setting (keep_snapshots) are archived: their nodes and edges leave the database; with object storage the JSON export remains downloadable.",
 		ConfirmedCause: "The snapshot's status is archived.",

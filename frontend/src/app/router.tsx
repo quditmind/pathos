@@ -114,7 +114,7 @@ function Authenticated() {
     if (me.error instanceof ApiError && me.error.envelope) {
       return (
         <div className="mx-auto mt-20 max-w-xl space-y-3 px-4">
-          <ErrorPanel error={me.error} title="PATHOS is unavailable" onVerify={() => me.refetch()} />
+          <ErrorPanel error={me.error} title="Governed Code is unavailable" onVerify={() => me.refetch()} />
           <a className="text-[13px] underline" href={loginUrl()}>
             Try signing in again
           </a>
@@ -124,7 +124,7 @@ function Authenticated() {
     return (
       <div className="mx-auto mt-20 max-w-md px-4">
         <Alert>
-          PATHOS is unavailable: {me.error.message}.{" "}
+          Governed Code is unavailable: {me.error.message}.{" "}
           <a className="underline" href={loginUrl()}>
             Try signing in again
           </a>
@@ -211,12 +211,12 @@ const prChecksRoute = createRoute({
   component: PullRequestChecksPage,
   validateSearch: (s: Record<string, unknown>): { check?: string } => ({ check: typeof s.check === "string" ? s.check : undefined }),
 });
-// Remediate & gate (PATHOS 3.0 M8, flag remediation_workspace).
+// Remediate & gate (Governed Code 3.0 M8, flag remediation_workspace).
 const remediationRoute = createRoute({ getParentRoute: () => appRoute, path: "/remediation", component: RemediationPage, validateSearch: validateRemediationSearch });
 const remediationItemRoute = createRoute({ getParentRoute: () => appRoute, path: "/remediation/items/$id", component: RemediationItemPage });
 const gatesRoute = createRoute({ getParentRoute: () => appRoute, path: "/remediation/gates", component: GatesPage, validateSearch: validateGatesSearch });
 const gateExceptionsRoute = createRoute({ getParentRoute: () => appRoute, path: "/remediation/exceptions", component: ExceptionsPage, validateSearch: validateExceptionsSearch });
-// Report & monitor (PATHOS 3.0 M9, flag continuous_monitoring).
+// Report & monitor (Governed Code 3.0 M9, flag continuous_monitoring).
 const monitoringRoute = createRoute({ getParentRoute: () => appRoute, path: "/monitoring", component: MonitoringPage, validateSearch: validateMonitoringSearch });
 const scanTargetsRoute = createRoute({ getParentRoute: () => appRoute, path: "/scans/targets", component: ScanTargetsPage });
 const postureRoute = createRoute({ getParentRoute: () => appRoute, path: "/posture", component: PosturePage });
@@ -262,7 +262,7 @@ const schedulesRoute = createRoute({ getParentRoute: () => appRoute, path: "/sca
 const notifyRoute = createRoute({ getParentRoute: () => appRoute, path: "/admin/notifications", component: NotificationsPage });
 const riskRoute = createRoute({ getParentRoute: () => appRoute, path: "/risk", component: RiskPage });
 const sbomRoute = createRoute({ getParentRoute: () => appRoute, path: "/sbom", component: SbomPage });
-// PATHOS 3.0 M3 (flags "onboarding" and "lifecycle_overview"; the pages show
+// Governed Code 3.0 M3 (flags "onboarding" and "lifecycle_overview"; the pages show
 // "not enabled" while their flag is off).
 const appProfileRoute = createRoute({ getParentRoute: () => appRoute, path: "/applications/$id", component: ApplicationProfilePage, validateSearch: validateProfileSearch });
 const onboardingFlowRoute = createRoute({ getParentRoute: () => appRoute, path: "/onboarding", component: OnboardingFlowPage, validateSearch: validateOnboardingFlowSearch });

@@ -107,7 +107,7 @@ func New(cfg Config) (Provider, error) {
 
 // DefaultModel returns the suggested model for a provider. Only Anthropic
 // has a built-in default; OpenAI and xAI models must be chosen explicitly
-// because their catalogs change independently of PATHOS releases.
+// because their catalogs change independently of Governed Code releases.
 func DefaultModel(kind string) string {
 	if kind == Anthropic {
 		return "claude-opus-5-5"

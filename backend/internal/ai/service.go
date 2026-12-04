@@ -16,15 +16,15 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"pathos/internal/audit"
-	"pathos/internal/authz"
-	"pathos/internal/monitoring"
-	"pathos/internal/org"
-	"pathos/internal/platform/db"
-	"pathos/internal/platform/httpx"
-	"pathos/internal/scanners"
-	"pathos/internal/scm"
-	"pathos/internal/secrets"
+	"governedcode/internal/audit"
+	"governedcode/internal/authz"
+	"governedcode/internal/monitoring"
+	"governedcode/internal/org"
+	"governedcode/internal/platform/db"
+	"governedcode/internal/platform/httpx"
+	"governedcode/internal/scanners"
+	"governedcode/internal/scm"
+	"governedcode/internal/secrets"
 )
 
 // Service is the AI review service (HTTP handlers and pipeline).
@@ -108,7 +108,7 @@ func (s *Service) Register(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/v1/ai/reviews", s.listReviews)
 	mux.HandleFunc("POST /api/v1/ai/reviews/{id}/approve", s.approve)
 	mux.HandleFunc("POST /api/v1/ai/reviews/{id}/reject", s.reject)
-	// PATHOS 3.0 M7 (ai_intelligence flag).
+	// Governed Code 3.0 M7 (ai_intelligence flag).
 	mux.HandleFunc("GET /api/v1/ai/evidence", s.listEvidence)
 	mux.HandleFunc("GET /api/v1/ai/evidence/{id}", s.getEvidence)
 	mux.HandleFunc("POST /api/v1/ai/evidence/{id}/review", s.reviewEvidence)
@@ -616,7 +616,7 @@ func (s *Service) OnScanFinished(ctx context.Context, orgID, jobID uuid.UUID) {
 	if n := tag.RowsAffected(); n > 0 {
 		s.Log.Info("queued findings for AI review", "job_id", jobID, "count", n)
 		// Feedback loop 7 (new findings → AI triage) in the monitoring
-		// feed. PATHOS 3.0 M7 (AI intelligence) hooks in here: the queue
+		// feed. Governed Code 3.0 M7 (AI intelligence) hooks in here: the queue
 		// is the single entry point of automated AI review.
 		var repo uuid.UUID
 		_ = s.DB.QueryRow(ctx, `SELECT repository_id FROM scan_jobs WHERE id = $1`, jobID).Scan(&repo)
@@ -777,7 +777,7 @@ func (s *Service) record(ctx context.Context, orgID, findingID uuid.UUID, severi
 	if cv != nil {
 		policy, cvID = cv.ApprovalPolicy, &cv.ID
 	}
-	// Continuous monitoring (PATHOS 3.0 M9, feedback loop 7): automated
+	// Continuous monitoring (Governed Code 3.0 M9, feedback loop 7): automated
 	// triage of new findings never approves anything on its own; every AI
 	// decision waits for a person, whatever the configuration's policy.
 	if source == "automated" {
@@ -833,7 +833,7 @@ func (s *Service) record(ctx context.Context, orgID, findingID uuid.UUID, severi
 }
 
 // feedTriageConcluded records the outcome of automated AI triage in the
-// monitoring feed (PATHOS 3.0 M9, feedback loop 7). The event points at the
+// monitoring feed (Governed Code 3.0 M9, feedback loop 7). The event points at the
 // AI evidence record (M7) that holds the prompt, the response and the
 // person's decision; it is labelled AI-inferred. No-op without the
 // continuous_monitoring flag.
@@ -1134,7 +1134,7 @@ func (s *Service) decideReview(ctx context.Context, p *authz.Principal, id uuid.
 }
 
 // SubmitInteractive records a review a human produced with their own AI
-// assistant through the PATHOS MCP server. It is attributed to that person
+// assistant through the Governed Code MCP server. It is attributed to that person
 // and follows the default configuration's approval policy.
 func (s *Service) SubmitInteractive(ctx context.Context, p *authz.Principal, findingID uuid.UUID, out Output) (string, error) {
 	if _, err := s.requireFinding(ctx, p, authz.PermAIReview, findingID); err != nil {
@@ -1149,7 +1149,7 @@ func (s *Service) SubmitInteractive(ctx context.Context, p *authz.Principal, fin
 	if err == nil {
 		cvp = &cv
 	}
-	// The review was produced outside PATHOS (the person's own assistant):
+	// The review was produced outside Governed Code (the person's own assistant):
 	// its record holds the conclusion, not a prompt, and cannot be replayed.
 	fid := findingID
 	eid := uuid.Must(uuid.NewV7())

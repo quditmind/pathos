@@ -88,7 +88,7 @@ func TestSecretsAreRedactedAndHigh(t *testing.T) {
 
 func TestOpengrepNormalization(t *testing.T) {
 	for _, f := range load(t, Opengrep) {
-		if !strings.HasPrefix(f.RuleID, "pathos.python.") {
+		if !strings.HasPrefix(f.RuleID, "governedcode.python.") {
 			t.Errorf("rule id prefix not stripped: %s", f.RuleID)
 		}
 		if strings.HasPrefix(f.Title, "Opengrep Finding") || len(f.CWE) == 0 || f.StartLine == nil {

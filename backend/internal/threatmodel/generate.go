@@ -13,9 +13,9 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"pathos/internal/authz"
-	"pathos/internal/platform/db"
-	"pathos/internal/posture"
+	"governedcode/internal/authz"
+	"governedcode/internal/platform/db"
+	"governedcode/internal/posture"
 )
 
 // Engines a generation can run.
@@ -592,7 +592,7 @@ func keys(m map[string]bool) []string {
 	return out
 }
 
-// ErrGenerate wraps a storage failure of a generation (PTH-TM-1010).
+// ErrGenerate wraps a storage failure of a generation (GC-TM-1010).
 type ErrGenerate struct{ Err error }
 
 func (e *ErrGenerate) Error() string {

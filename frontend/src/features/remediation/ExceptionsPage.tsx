@@ -29,7 +29,7 @@ type Action = "approve" | "reject" | "revoke";
 /**
  * Gate exceptions and approvals (/remediation/exceptions): requests with
  * their reason, scope and expiry. The approver is never the requester (the
- * API refuses it, PTH-GATE-1103); every decision is audited.
+ * API refuses it, GC-GATE-1103); every decision is audited.
  */
 export function ExceptionsPage() {
   const search = useSearch({ strict: false }) as { status?: string };

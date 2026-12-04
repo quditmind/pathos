@@ -1,12 +1,12 @@
-// PATHOS API load test: a weighted mix of the read paths a security team
+// Governed Code API load test: a weighted mix of the read paths a security team
 // uses all day (dashboard, findings browsing and filtering, search, SBOM,
 // repositories), at a constant arrival rate, with latency and error
 // thresholds. Run through scripts/load/run.sh, which logs in and seeds data.
 import http from "k6/http";
 import { check } from "k6";
 
-const BASE = __ENV.PATHOS_URL || "https://localhost";
-const COOKIE = __ENV.PATHOS_COOKIE; // "name=value" of a logged-in session
+const BASE = __ENV.GOVERNED_CODE_URL || "https://localhost";
+const COOKIE = __ENV.GOVERNED_CODE_COOKIE; // "name=value" of a logged-in session
 const RATE = Number(__ENV.RATE || 20); // requests per second
 const DURATION = __ENV.DURATION || "60s";
 

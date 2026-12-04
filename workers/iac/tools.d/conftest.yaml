@@ -1,17 +1,17 @@
-# Conftest with the PATHOS policy bundle (/opt/pathos/iac/policy:
+# Conftest with the Governed Code policy bundle (/opt/governedcode/iac/policy:
 # Kubernetes workloads, Dockerfiles, Terraform on AWS). Each result has a
-# PATHOS-* id and a severity. The conftest-tree helper tests each
+# GOVERNEDCODE-* id and a severity. The conftest-tree helper tests each
 # Kubernetes manifest, Dockerfile and .tf file on its own, so a file
 # Conftest cannot parse is skipped (and logged) instead of failing the run.
 name: conftest
-display_name: Conftest (PATHOS policies)
+display_name: Conftest (Governed Code policies)
 category: iac
 scan_types: [iac]
 license_spdx: Apache-2.0
 homepage: https://github.com/open-policy-agent/conftest
 family: iac
 targets: [repository]
-command: /opt/pathos/iac/bin/conftest-tree
+command: /opt/governedcode/iac/bin/conftest-tree
 version_args: ["--version"]
 args: ["{source}"]
 ok_exit_codes: [0]

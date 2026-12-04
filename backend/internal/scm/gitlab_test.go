@@ -104,7 +104,7 @@ func TestGitLab(t *testing.T) {
 		user     string
 		storeTok *memStore
 	}{
-		{name: "pat", cfg: Config{AuthType: AuthPAT, Secret: []byte("glpat")}, user: "pathos"},
+		{name: "pat", cfg: Config{AuthType: AuthPAT, Secret: []byte("glpat")}, user: "governedcode"},
 		{name: "oauth", cfg: Config{AuthType: AuthOAuth, OAuth: &OAuthApp{Provider: GitLab, BaseURL: "", ClientID: "gcid", ClientSecret: []byte("gsec")}},
 			user: "oauth2", storeTok: &memStore{tok: OAuthToken{AccessToken: "old", RefreshToken: "r1", ExpiresAt: future(time.Hour)}}},
 	} {

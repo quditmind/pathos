@@ -1,5 +1,5 @@
 -- +goose Up
--- PATHOS 1.1: native result import formats (Semgrep, Snyk, SonarQube, ZAP,
+-- Governed Code 1.1: native result import formats (Semgrep, Snyk, SonarQube, ZAP,
 -- Burp, Trivy, Gitleaks, TruffleHog, Checkov, Bandit, Gosec, ESLint, npm
 -- audit, pip-audit, OSV-Scanner, Nessus, OpenVAS, Nuclei, Dependency-Check,
 -- Checkmarx, generic CSV). The format list lives in code

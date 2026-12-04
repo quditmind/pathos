@@ -9,9 +9,9 @@ import (
 
 	"github.com/google/uuid"
 
-	"pathos/internal/authz"
-	"pathos/internal/intel"
-	"pathos/internal/org"
+	"governedcode/internal/authz"
+	"governedcode/internal/intel"
+	"governedcode/internal/org"
 )
 
 // The analyst answers from a context built for each question, limited to

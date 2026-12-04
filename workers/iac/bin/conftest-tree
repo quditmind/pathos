@@ -1,5 +1,5 @@
 #!/usr/local/bin/python3 -I
-"""Runs Conftest with the PATHOS policy bundle on the Kubernetes manifests,
+"""Runs Conftest with the Governed Code policy bundle on the Kubernetes manifests,
 Dockerfiles and Terraform files of a directory tree and prints one JSON
 array of results (conftest test --output json). Each file is tested on its
 own, so a file Conftest cannot parse is reported on stderr and skipped
@@ -14,8 +14,8 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
 import iacfiles  # noqa: E402
 
-CONFTEST = "/opt/pathos/iac/bin/conftest"
-POLICY = "/opt/pathos/iac/policy"
+CONFTEST = "/opt/governedcode/iac/bin/conftest"
+POLICY = "/opt/governedcode/iac/policy"
 
 if sys.argv[1:] == ["--version"]:
     os.execv(CONFTEST, [CONFTEST, "--version"])

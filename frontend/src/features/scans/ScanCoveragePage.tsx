@@ -45,7 +45,7 @@ export function ScanCoveragePage() {
     <>
       <PageHeader
         title="Scan coverage"
-        description="The scan types PATHOS reports on, the tools that cover each, which of them an online worker can run in this deployment, and the formats you can import results in."
+        description="The scan types Governed Code reports on, the tools that cover each, which of them an online worker can run in this deployment, and the formats you can import results in."
       />
       {q.error && <div className="mb-3"><ErrorPanel error={q.error} /></div>}
       {q.isPending ? <Skeleton className="h-64" /> : !items.length ? (
@@ -143,11 +143,11 @@ function ScanTypeRows({ t, expanded, st, toggle }: { t: ScanTypeCoverage; expand
   );
 }
 
-const sourceLabel: Record<string, string> = { catalog: "catalogued", feed: "intelligence feed", pathos: "PATHOS engine", gap: "gap list" };
+const sourceLabel: Record<string, string> = { catalog: "catalogued", feed: "intelligence feed", governedcode: "Governed Code engine", gap: "gap list" };
 
 /**
  * The build prompt's 20 kinds of check (§7) mapped onto the scan types: for
- * each kind, its 10 tools, which PATHOS catalogues and which a live worker
+ * each kind, its 10 tools, which Governed Code catalogues and which a live worker
  * runs. Tools on the gap list are documented in docs/SCANNER_CATALOG.md.
  */
 function KindsCard({ kinds, types }: { kinds: KindCoverage[]; types: ScanTypeCoverage[] }) {
@@ -159,7 +159,7 @@ function KindsCard({ kinds, types }: { kinds: KindCoverage[]; types: ScanTypeCov
       <div className="border-b border-border p-3">
         <h2 className="text-[13px] font-semibold">Kinds of check</h2>
         <p className="text-[12px] text-muted-foreground">
-          The {main.length} kinds of check group the scan types below; outside this page and Scan profiles, Scanners &amp; workers and Import results, PATHOS shows the kind of check instead of tool names.
+          The {main.length} kinds of check group the scan types below; outside this page and Scan profiles, Scanners &amp; workers and Import results, Governed Code shows the kind of check instead of tool names.
         </p>
       </div>
       <Table>

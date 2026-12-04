@@ -56,7 +56,7 @@ All endpoints are under `/api/v1` and use the [common conventions](index.md#auth
 
 ### Your organizations
 
-With multi-tenancy (`docs/MULTI_TENANCY.md` in the PATHOS repository) one person can belong to several organizations; each request acts in one of them, taken from the session (or the API token), never from the request. `GET /api/v1/me/organizations`:
+With multi-tenancy (`docs/MULTI_TENANCY.md` in the Governed Code repository) one person can belong to several organizations; each request acts in one of them, taken from the session (or the API token), never from the request. `GET /api/v1/me/organizations`:
 
 ```json
 {
@@ -88,7 +88,7 @@ Personal tokens authenticate the REST API (`api:read`, `api:write`) and the MCP 
     {
       "id": "0190c0de-9999-7000-8000-000000000001",
       "name": "CI export",
-      "prefix": "pathos_pat_AbC123",
+      "prefix": "governedcode_pat_AbC123",
       "scopes": ["api:read"],
       "expires_at": "2026-12-19T10:00:00Z",
       "last_used_at": "2026-11-19T09:12:00Z",
@@ -96,7 +96,7 @@ Personal tokens authenticate the REST API (`api:read`, `api:write`) and the MCP 
       "created_at": "2026-11-19T10:00:00Z"
     }
   ],
-  "mcp_url": "https://pathos.example.com/mcp"
+  "mcp_url": "https://governedcode.example.com/mcp"
 }
 ```
 
@@ -108,7 +108,7 @@ Personal tokens authenticate the REST API (`api:read`, `api:write`) and the MCP 
 | `days` | integer | Lifetime in days, 1–90. Default 30. |
 | `scopes` | string[] | Any of `mcp`, `api:read`, `api:write`. Default `["mcp"]`. `api:write` allows every method; `api:read` only `GET` and `HEAD`. |
 
-Returns `201` with `{ token, secret, mcp_url, api_url }`. The `secret` (`pathos_pat_…`) is shown **only in this response**; PATHOS stores its SHA-256 hash. A user can have at most 10 active tokens (`409 conflict` otherwise). Audited as `api_token.create` (name, days, scopes).
+Returns `201` with `{ token, secret, mcp_url, api_url }`. The `secret` (`governedcode_pat_…`) is shown **only in this response**; Governed Code stores its SHA-256 hash. A user can have at most 10 active tokens (`409 conflict` otherwise). Audited as `api_token.create` (name, days, scopes).
 
 **Revoke** — `DELETE /api/v1/me/tokens/{id}` returns `204`. `404` if the token does not exist, is not yours or is already revoked. Audited as `api_token.revoke`.
 
@@ -124,8 +124,8 @@ Returns `201` with `{ token, secret, mcp_url, api_url }`. The `secret` (`pathos_
       "event_key": "finding.assigned",
       "channel": "in_app",
       "recipient": "",
-      "subject": "[PATHOS] Assigned to you: SQL injection in OrderController",
-      "link": "https://pathos.example.com/findings/0190c0de-5555-7000-8000-000000000001",
+      "subject": "[Governed Code] Assigned to you: SQL injection in OrderController",
+      "link": "https://governedcode.example.com/findings/0190c0de-5555-7000-8000-000000000001",
       "status": "sent",
       "attempts": 0,
       "last_error": "",
@@ -198,11 +198,11 @@ Returns `201`:
 }
 ```
 
-`provisioning.status` reports what happened in Keycloak after the user was saved: `created` (account created, invitation email sent), `linked_existing` (an existing Keycloak account with that email was linked), `skipped` (Keycloak provisioning is not configured; create the account in Keycloak or allow self-registration) or `failed` (the PATHOS user exists and is linked at first sign-in). Audited as `user.invite`, and `user.provision` when provisioning is configured.
+`provisioning.status` reports what happened in Keycloak after the user was saved: `created` (account created, invitation email sent), `linked_existing` (an existing Keycloak account with that email was linked), `skipped` (Keycloak provisioning is not configured; create the account in Keycloak or allow self-registration) or `failed` (the Governed Code user exists and is linked at first sign-in). Audited as `user.invite`, and `user.provision` when provisioning is configured.
 
 ### Deactivate and reactivate
 
-`POST /api/v1/users/{id}/deactivate` sets the status to `deactivated`, ends all of the user's PATHOS sessions at once, and disables and signs out the Keycloak account (when provisioning is configured). Their API tokens stop working. Errors: `400` for your own account, `409` if already deactivated or if this is the last active organization-wide super administrator. Audited as `user.deactivate`.
+`POST /api/v1/users/{id}/deactivate` sets the status to `deactivated`, ends all of the user's Governed Code sessions at once, and disables and signs out the Keycloak account (when provisioning is configured). Their API tokens stop working. Errors: `400` for your own account, `409` if already deactivated or if this is the last active organization-wide super administrator. Audited as `user.deactivate`.
 
 `POST /api/v1/users/{id}/reactivate` re-enables the user. A user who never signed in returns to `invited`, others to `active`. `409` if the user is not deactivated. Audited as `user.reactivate`.
 
@@ -372,7 +372,7 @@ Every provider is listed; `hosts` are the egress allowlist entries the provider 
 
 ## MFA and recovery codes
 
-Multi-factor authentication is managed in Keycloak; PATHOS shows the status and can require enrolment.
+Multi-factor authentication is managed in Keycloak; Governed Code shows the status and can require enrolment.
 
 | Method | Path | Permission | Description |
 |---|---|---|---|
@@ -388,13 +388,13 @@ Errors: `409 mfa_unavailable` when Keycloak provisioning is not configured or th
 
 ## Installation administration
 
-Multi-tenant installations only (`docs/MULTI_TENANCY.md` in the PATHOS repository). Every endpoint needs a **browser session** of an **installation administrator** (`PATHOS_INSTALLATION_ADMIN_EMAIL`, `pathosctl installation-admin grant`); organization roles, including `super_admin` and `platform_admin`, get `403`, API tokens get `403`, and an install without multi-tenancy answers `404 multi_tenancy_disabled`. These endpoints manage organizations only; they return no organization data beyond name, slug, status and two counts.
+Multi-tenant installations only (`docs/MULTI_TENANCY.md` in the Governed Code repository). Every endpoint needs a **browser session** of an **installation administrator** (`GOVERNED_CODE_INSTALLATION_ADMIN_EMAIL`, `governedcodectl installation-admin grant`); organization roles, including `super_admin` and `platform_admin`, get `403`, API tokens get `403`, and an install without multi-tenancy answers `404 multi_tenancy_disabled`. These endpoints manage organizations only; they return no organization data beyond name, slug, status and two counts.
 
 | Method | Path | Description |
 |---|---|---|
 | `GET` | `/api/v1/installation/organizations` | Every organization: `id`, `name`, `slug`, `status` (`active`, `suspended`), `suspended_at`, `suspended_reason`, `created_at`, `users` (not deactivated), `repositories` (not archived) |
 | `POST` | `/api/v1/installation/organizations` | Create: `{ "name": "Globex", "slug": "globex", "admin_email": "owner@globex.example" }` (`admin_email` optional) → `201 { "organization": {…}, "invited_admin": {…} }`. Seeds regions, scan profile, SLA and licence policies, notification rules, MCP registry and asset classifications; the email is invited as the organization's `super_admin`. `409` for a taken slug, `400` for an invalid one (1–63 lowercase letters, digits and hyphens) |
-| `POST` | `/api/v1/installation/organizations/{id}/suspend` | `{ "reason": "contract ended" }` (≤ 500 characters) → the organization. Sign-in, API and MCP tokens and workers of the organization are refused; scheduled scans pause. `409 default_organization` for `PATHOS_ORG_SLUG` |
+| `POST` | `/api/v1/installation/organizations/{id}/suspend` | `{ "reason": "contract ended" }` (≤ 500 characters) → the organization. Sign-in, API and MCP tokens and workers of the organization are refused; scheduled scans pause. `409 default_organization` for `GOVERNED_CODE_ORG_SLUG` |
 | `POST` | `/api/v1/installation/organizations/{id}/resume` | → the organization |
 | `DELETE` | `/api/v1/installation/organizations/{id}` | `{ "confirm_slug": "globex" }` → `200 { "deleted": true, "rows": 1234, "objects": 56 }`. Only a suspended organization (`409 not_suspended`) and never the default one; `400` when the slug does not match. Deletes stored objects first (`502 object_storage_error` if that fails; nothing is deleted from the database then), then every row of the organization, including its audit log. Irreversible |
 | `GET` | `/api/v1/installation/admins` | Installation administrators: `subject`, `email`, `created_by`, `created_at` |

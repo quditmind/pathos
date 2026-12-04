@@ -9,16 +9,16 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"pathos/internal/audit"
-	"pathos/internal/authz"
-	"pathos/internal/platform/db"
-	"pathos/internal/platform/httpx"
-	"pathos/internal/platform/logging"
+	"governedcode/internal/audit"
+	"governedcode/internal/authz"
+	"governedcode/internal/platform/db"
+	"governedcode/internal/platform/httpx"
+	"governedcode/internal/platform/logging"
 )
 
 // SCM inventory: what every connection can see, refreshed daily. The
-// unmanaged-asset report compares it with the repositories in PATHOS to
-// find shadow repositories (active in the SCM, unknown to PATHOS).
+// unmanaged-asset report compares it with the repositories in Governed Code to
+// find shadow repositories (active in the SCM, unknown to Governed Code).
 
 const (
 	inventoryInterval = 24 * time.Hour

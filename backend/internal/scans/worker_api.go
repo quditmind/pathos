@@ -23,17 +23,17 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"pathos/internal/audit"
-	"pathos/internal/authz"
-	"pathos/internal/insights"
-	"pathos/internal/platform/db"
-	"pathos/internal/platform/httpx"
-	"pathos/internal/platform/logging"
-	"pathos/internal/platform/objstore"
-	"pathos/internal/platform/tenant"
-	"pathos/internal/reach"
-	"pathos/internal/scanners"
-	"pathos/internal/scm"
+	"governedcode/internal/audit"
+	"governedcode/internal/authz"
+	"governedcode/internal/insights"
+	"governedcode/internal/platform/db"
+	"governedcode/internal/platform/httpx"
+	"governedcode/internal/platform/logging"
+	"governedcode/internal/platform/objstore"
+	"governedcode/internal/platform/tenant"
+	"governedcode/internal/reach"
+	"governedcode/internal/scanners"
+	"governedcode/internal/scm"
 )
 
 // Worker is a registered scan worker.
@@ -136,8 +136,8 @@ type registerRequest struct {
 	Version  string            `json:"version"`
 	Scanners map[string]string `json:"scanners"`
 	// Organization is the slug of the organization the worker serves
-	// (PATHOS_WORKER_ORGANIZATION); empty: the default organization
-	// (PATHOS_ORG_SLUG). A worker serves exactly one organization.
+	// (GOVERNED_CODE_WORKER_ORGANIZATION); empty: the default organization
+	// (GOVERNED_CODE_ORG_SLUG). A worker serves exactly one organization.
 	Organization string `json:"organization"`
 	// Plugins describes the declarative adapters among Scanners (v1
 	// workers).
@@ -230,7 +230,7 @@ type pluginMeta struct {
 func (s *Service) register(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	if s.BootstrapToken == "" || subtle.ConstantTimeCompare([]byte(bearer(r)), []byte(s.BootstrapToken)) != 1 {
-		httpx.WriteError(w, r, s.Log, httpx.ErrUnauthenticated.WithDiag("PTH-WORK-1003"))
+		httpx.WriteError(w, r, s.Log, httpx.ErrUnauthenticated.WithDiag("GC-WORK-1003"))
 		return
 	}
 	var req registerRequest
@@ -239,7 +239,7 @@ func (s *Service) register(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if !workerNameRe.MatchString(req.Name) || req.Family == "" || len(req.Family) > 40 || len(req.Version) > 100 || len(req.Scanners) > 700 || len(req.Organization) > 63 {
-		httpx.WriteError(w, r, s.Log, httpx.BadRequest("invalid worker registration").WithDiag("PTH-WORK-1003"))
+		httpx.WriteError(w, r, s.Log, httpx.BadRequest("invalid worker registration").WithDiag("GC-WORK-1003"))
 		return
 	}
 	orgID := s.OrgID
@@ -249,7 +249,7 @@ func (s *Service) register(w http.ResponseWriter, r *http.Request) {
 		var status string
 		err := s.DB.QueryRow(tenant.WithSystem(ctx), `SELECT id, status FROM organizations WHERE slug = $1`, req.Organization).Scan(&orgID, &status)
 		if err != nil || status != "active" {
-			httpx.WriteError(w, r, s.Log, httpx.BadRequest("unknown or suspended organization").WithDiag("PTH-WORK-1003"))
+			httpx.WriteError(w, r, s.Log, httpx.BadRequest("unknown or suspended organization").WithDiag("GC-WORK-1003"))
 			return
 		}
 	}
@@ -319,7 +319,7 @@ func (s *Service) register(w http.ResponseWriter, r *http.Request) {
 			if m.Parser != "" && m.Parser != "sarif" {
 				format = m.Parser
 			}
-			if _, err := tx.Exec(ctx, `SELECT pathos_register_tool_manifest($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`, k, name, sc.Category,
+			if _, err := tx.Exec(ctx, `SELECT governedcode_register_tool_manifest($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`, k, name, sc.Category,
 				meta.Homepage, firstNonEmpty(m.LicenseSPDX, "NOASSERTION"), m.ScanTypes, m.Targets, m.Network, m.Intrusive, format); err != nil {
 				return err
 			}
@@ -552,7 +552,7 @@ func (s *Service) lease(w http.ResponseWriter, r *http.Request) {
 	if s.CloneCredential != nil && connID != nil && job.Source == nil {
 		cred, err := s.CloneCredential(ctx, wk.orgID, *connID, job.FullName)
 		if err != nil {
-			s.Log.Warn("scan failed: no clone credential", "job_id", job.JobID, "request_id", httpx.RequestID(r), "error_code", "PTH-SCAN-1001", "err", err)
+			s.Log.Warn("scan failed: no clone credential", "job_id", job.JobID, "request_id", httpx.RequestID(r), "error_code", "GC-SCAN-1001", "err", err)
 			s.failJob(ctx, job.JobID, "could not obtain clone credential: "+safeErr(err))
 			w.WriteHeader(http.StatusNoContent)
 			return
@@ -724,8 +724,8 @@ func (s *Service) uploadResult(w http.ResponseWriter, r *http.Request) {
 		var he *httpx.Error
 		if !errors.As(err, &he) {
 			s.Log.Error("result ingestion failed", "job_id", id, "scanner", up.Scanner, "err", err,
-				"request_id", httpx.RequestID(r), "error_code", "PTH-SCAN-1003")
-			err = httpx.E(http.StatusInternalServerError, "internal", "internal server error").WithDiag("PTH-SCAN-1003")
+				"request_id", httpx.RequestID(r), "error_code", "GC-SCAN-1003")
+			err = httpx.E(http.StatusInternalServerError, "internal", "internal server error").WithDiag("GC-SCAN-1003")
 		}
 		httpx.WriteError(w, r, s.Log, err)
 		return

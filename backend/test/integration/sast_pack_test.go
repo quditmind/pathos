@@ -12,12 +12,12 @@ import (
 
 	"github.com/google/uuid"
 
-	"pathos/internal/auth"
-	"pathos/internal/authz"
-	"pathos/internal/org"
-	"pathos/internal/platform/crypto"
-	"pathos/internal/scans"
-	"pathos/internal/secrets"
+	"governedcode/internal/auth"
+	"governedcode/internal/authz"
+	"governedcode/internal/org"
+	"governedcode/internal/platform/crypto"
+	"governedcode/internal/scans"
+	"governedcode/internal/secrets"
 )
 
 // A secrets scanner of the worker-sast pack (TruffleHog, parser

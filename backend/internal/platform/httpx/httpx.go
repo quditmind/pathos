@@ -8,13 +8,13 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"governedcode/internal/platform/crypto"
+	"governedcode/internal/platform/diag"
+	"governedcode/internal/platform/telemetry"
 	"io"
 	"log/slog"
 	"net"
 	"net/http"
-	"pathos/internal/platform/crypto"
-	"pathos/internal/platform/diag"
-	"pathos/internal/platform/telemetry"
 	"runtime/debug"
 	"strings"
 	"time"
@@ -28,7 +28,7 @@ type Error struct {
 	Details any    `json:"details,omitempty"`
 	// Fields carries per-field validation messages (code validation_failed).
 	Fields map[string]string `json:"fields,omitempty"`
-	// Diag is the catalogue code (PTH-<AREA>-<NNNN>) set where the error is
+	// Diag is the catalogue code (GC-<AREA>-<NNNN>) set where the error is
 	// raised; when empty the code is derived from Code, then from Status
 	// (diag.Resolve).
 	Diag string `json:"-"`
@@ -119,7 +119,7 @@ func WriteError(w http.ResponseWriter, r *http.Request, log *slog.Logger, err er
 		}
 		e = E(http.StatusInternalServerError, "internal", "internal server error")
 		if errors.Is(err, crypto.ErrDecrypt) {
-			e.Diag = "PTH-PLAT-1013"
+			e.Diag = "GC-PLAT-1013"
 		}
 		log.Error("internal error", "err", err, "path", r.URL.Path, "request_id", RequestID(r), "error_code", e.DiagCode())
 	} else if e.Status >= 500 {

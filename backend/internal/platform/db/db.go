@@ -21,8 +21,8 @@ import (
 	"github.com/jackc/pgx/v5/stdlib"
 	"github.com/pressly/goose/v3"
 
-	"pathos/internal/platform/tenant"
-	"pathos/migrations"
+	"governedcode/internal/platform/tenant"
+	"governedcode/migrations"
 )
 
 // Querier is satisfied by *pgxpool.Pool and pgx.Tx.
@@ -212,7 +212,7 @@ func IsCheckViolation(err error) bool {
 }
 
 // SetChangeContext attributes finding status changes made later in tx (read
-// by the pathos_finding_lifecycle trigger). source is one of user, scanner,
+// by the governedcode_finding_lifecycle trigger). source is one of user, scanner,
 // ai, expiry or system.
 func SetChangeContext(ctx context.Context, tx pgx.Tx, actor *[16]byte, source, reason string) error {
 	a := ""
@@ -222,7 +222,7 @@ func SetChangeContext(ctx context.Context, tx pgx.Tx, actor *[16]byte, source, r
 	if len(reason) > 2000 {
 		reason = reason[:2000]
 	}
-	_, err := tx.Exec(ctx, `SELECT set_config('pathos.actor', $1, true), set_config('pathos.source', $2, true), set_config('pathos.reason', $3, true)`,
+	_, err := tx.Exec(ctx, `SELECT set_config('governedcode.actor', $1, true), set_config('governedcode.source', $2, true), set_config('governedcode.reason', $3, true)`,
 		a, source, reason)
 	return err
 }

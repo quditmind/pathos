@@ -1,4 +1,4 @@
-// PATHOS plugin for JetBrains IDEs (IntelliJ Platform).
+// Governed Code plugin for JetBrains IDEs (IntelliJ Platform).
 // Every version is pinned here or in gradle.properties; Gradle verifies the
 // SHA-256 of every downloaded artifact against gradle/verification-metadata.xml.
 
@@ -13,7 +13,7 @@ plugins {
     id("org.jetbrains.intellij.platform") version "2.20.1"
 }
 
-group = "io.github.quditmind.pathos"
+group = "io.github.quditmind.governedcode"
 version = providers.gradleProperty("pluginVersion").get()
 
 repositories {
@@ -56,8 +56,8 @@ intellijPlatform {
     instrumentCode = false
 
     pluginConfiguration {
-        id = "io.github.quditmind.pathos"
-        name = "PATHOS Security"
+        id = "io.github.quditmind.governedcode"
+        name = "Governed Code Security"
         version = providers.gradleProperty("pluginVersion")
         ideaVersion {
             sinceBuild = providers.gradleProperty("pluginSinceBuild")

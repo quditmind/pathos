@@ -11,7 +11,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"pathos/internal/platform/logging"
+	"governedcode/internal/platform/logging"
 )
 
 // Evidence is everything sent to a provider about one finding. Snippets
@@ -171,7 +171,7 @@ func Prompt(ev Evidence, orgInstructions string, extra []*regexp.Regexp) (system
 	user = fmt.Sprintf("Review the following finding.\n\n<untrusted_evidence id=%q>\n%s\n</untrusted_evidence id=%q>", id, body, id)
 	system = SystemPrompt
 	if s := strings.TrimSpace(orgInstructions); s != "" {
-		system += "\n\nOrganization guidance (from PATHOS administrators, trusted):\n" + s
+		system += "\n\nOrganization guidance (from Governed Code administrators, trusted):\n" + s
 	}
 	h := sha256.New()
 	h.Write([]byte(system))
@@ -228,7 +228,7 @@ type Decision struct {
 // positive" never closes a Critical finding (it goes to a human as needs
 // review), and never closes any finding silently: whatever the policy, a
 // false-positive conclusion only proposes the change and a person decides
-// (PATHOS 3.0 M7, "no silent suppression"). The policy governs the other
+// (Governed Code 3.0 M7, "no silent suppression"). The policy governs the other
 // verdicts (needs review raises attention and may apply directly).
 func Decide(out Output, findingSeverity, policy string) Decision {
 	var d Decision

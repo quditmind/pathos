@@ -1,17 +1,17 @@
 # syntax=docker/dockerfile:1
-# PATHOS worker-sca: the core worker image plus the SCA family tools
+# Governed Code worker-sca: the core worker image plus the SCA family tools
 # govulncheck, pip-audit, cargo-audit, bundler-audit, Retire.js, npm audit,
 # yarn audit, pnpm audit, Composer audit, OWASP Dependency-Check, GuardDog,
 # pathos-depcheck (dependency confusion and typosquatting), cdxgen
 # (CycloneDX SBOM) and pathos-reach (function-level reachability). The
 # tools are defined only by manifests (workers/sca/tools.d, installed
-# read-only at /opt/pathos/tools.d) and run through the pathos-sca helper
-# (workers/sca/bin/pathos-sca).
+# read-only at /opt/governedcode/tools.d) and run through the governedcode-sca helper
+# (workers/sca/bin/governedcode-sca).
 # Build context: repository root.
 #
 # A family image extends the core image instead of replacing it (see
 # workers/sast/Dockerfile). CORE_IMAGE is the worker-core image of the same
-# PATHOS version.
+# Governed Code version.
 #
 # Every download is pinned: Python packages by version and SHA-256
 # (pip --require-hashes), npm packages by package-lock.json integrity
@@ -22,38 +22,38 @@
 # disables package-manager plugins, scripts and toolchain switching, and
 # cdxgen runs under the Node.js permission model without child processes.
 
-ARG CORE_IMAGE=pathos-worker-core:dev
+ARG CORE_IMAGE=governedcode-worker-core:dev
 
 # pip-audit and GuardDog in their own virtual environment (CPython 3.13, the
 # interpreter of the core image).
 FROM python:3.13-slim-trixie@sha256:e48f59cdba69a3cbd9ed2cf0f348d90d45a8d350d98134cf1070bc106ee9ed90 AS python-tools
 COPY workers/sca/requirements.txt /tmp/requirements.txt
 RUN --mount=type=cache,target=/root/.cache/pip set -eux; \
-    python -m venv /opt/pathos/sca; \
-    /opt/pathos/sca/bin/pip install --no-compile --require-hashes --no-deps -r /tmp/requirements.txt; \
-    /opt/pathos/sca/bin/pip-audit --version; \
+    python -m venv /opt/governedcode/sca; \
+    /opt/governedcode/sca/bin/pip install --no-compile --require-hashes --no-deps -r /tmp/requirements.txt; \
+    /opt/governedcode/sca/bin/pip-audit --version; \
     # pip is only needed to build the image (pip-audit runs with
     # --disable-pip). Its vendored packages carry fixable CVEs, so it is
     # removed; pip-audit reads a pip version from the pip-version helper
     # (PIPAPI_PYTHON_LOCATION).
-    /opt/pathos/sca/bin/python -m pip uninstall -y pip; \
+    /opt/governedcode/sca/bin/python -m pip uninstall -y pip; \
     # GuardDog's popular-package lists (typosquatting rules) are refreshed
     # from third-party sites when older than 30 days. The copies used by
     # the worker (GUARDDOG_TOP_PACKAGES_CACHE_LOCATION) carry a timestamp in
     # the future, so the lists of the pinned release are always used and
     # nothing is downloaded.
-    mkdir -p /opt/pathos/sca/guarddog-top; \
-    /opt/pathos/sca/bin/python -I -c 'import glob, json, os, sys; [json.dump(dict(json.load(open(f)), downloaded_timestamp=4102444800), open(os.path.join(sys.argv[1], os.path.basename(f)), "w")) for f in glob.glob(os.path.join(sys.argv[2], "*.json"))]' \
-      /opt/pathos/sca/guarddog-top /opt/pathos/sca/lib/python3.13/site-packages/guarddog/analyzer/metadata/resources; \
-    ls /opt/pathos/sca/guarddog-top/top_pypi_packages.json /opt/pathos/sca/guarddog-top/top_npm_packages.json; \
-    find /opt/pathos/sca -name '__pycache__' -prune -exec rm -rf {} +
+    mkdir -p /opt/governedcode/sca/guarddog-top; \
+    /opt/governedcode/sca/bin/python -I -c 'import glob, json, os, sys; [json.dump(dict(json.load(open(f)), downloaded_timestamp=4102444800), open(os.path.join(sys.argv[1], os.path.basename(f)), "w")) for f in glob.glob(os.path.join(sys.argv[2], "*.json"))]' \
+      /opt/governedcode/sca/guarddog-top /opt/governedcode/sca/lib/python3.13/site-packages/guarddog/analyzer/metadata/resources; \
+    ls /opt/governedcode/sca/guarddog-top/top_pypi_packages.json /opt/governedcode/sca/guarddog-top/top_npm_packages.json; \
+    find /opt/governedcode/sca -name '__pycache__' -prune -exec rm -rf {} +
 
 # govulncheck, pathos-depcheck and pathos-reach, built with Go 1.27.4
 # (integrity: Go checksum database; pathos-depcheck and pathos-reach are
 # this repository's code and use the standard library only).
 FROM golang:1.27.4-alpine@sha256:0a5f7fe796599ff487605987432e7619ae45beeb2fba4c2ce0b907879932aebf AS gotools
 ARG GOVULNCHECK=1.10.0
-# PATHOS release version for the PATHOS-built helpers (pathos-depcheck,
+# Governed Code release version for the GovernedCode-built helpers (pathos-depcheck,
 # pathos-reach); the release workflow and Compose pass it.
 ARG VERSION=dev
 WORKDIR /src
@@ -108,7 +108,7 @@ RUN set -eux; \
     fetch rustsec.tgz "https://github.com/rustsec/advisory-db/archive/${RUSTSEC_DB}.tar.gz" "$RUSTSEC_DB_SHA"; \
     fetch ruby-db.tgz "https://github.com/rubysec/ruby-advisory-db/archive/${RUBY_DB}.tar.gz" "$RUBY_DB_SHA"; \
     fetch jsrepository.json "https://raw.githubusercontent.com/RetireJS/retire.js/${RETIRE_REPO}/repository/jsrepository-v4.json" "$RETIRE_REPO_SHA"; \
-    o=/opt/pathos/sca; mkdir -p $o/node $o/jre $o/bin $o/db/advisory-db $o/db/ruby-advisory-db /gems; \
+    o=/opt/governedcode/sca; mkdir -p $o/node $o/jre $o/bin $o/db/advisory-db $o/db/ruby-advisory-db /gems; \
     tar -xJf node.tar.xz -C $o/node --strip-components=1 --no-same-owner; \
     # npm comes from package-lock.json (newer than the bundled copy, whose
     # dependencies carry fixable CVEs); corepack is not used.
@@ -133,10 +133,10 @@ RUN set -eux; \
 # Retire.js, yarn (1.x), pnpm and cdxgen from package-lock.json (integrity
 # checked by npm ci; install scripts are not run).
 FROM downloads AS node-tools
-COPY workers/sca/npm/package.json workers/sca/npm/package-lock.json /opt/pathos/sca/npm/
+COPY workers/sca/npm/package.json workers/sca/npm/package-lock.json /opt/governedcode/sca/npm/
 RUN --mount=type=cache,target=/root/.npm set -eux; \
-    export PATH=/opt/pathos/sca/node/bin:$PATH; \
-    cd /opt/pathos/sca/npm; \
+    export PATH=/opt/governedcode/sca/node/bin:$PATH; \
+    cd /opt/governedcode/sca/npm; \
     # Bootstrap: npm ci with the npm of the lockfile, unpacked from the
     # registry tarball checked against the lockfile's integrity.
     url="$(node -e 'const l=require("./package-lock.json").packages["node_modules/npm"];console.log(l.resolved+" "+l.integrity)')"; \
@@ -161,21 +161,21 @@ RUN set -eux; \
     gem install --local --no-document /tmp/gems/thor.gem /tmp/gems/bundler-audit.gem; \
     rm -rf /tmp/gems; \
     bundle-audit version | grep -q "${BUNDLER_AUDIT}"
-COPY --from=python-tools /opt/pathos/sca/ /opt/pathos/sca/
-COPY --from=downloads /opt/pathos/sca/ /opt/pathos/sca/
-COPY --from=node-tools /opt/pathos/sca/npm/ /opt/pathos/sca/npm/
+COPY --from=python-tools /opt/governedcode/sca/ /opt/governedcode/sca/
+COPY --from=downloads /opt/governedcode/sca/ /opt/governedcode/sca/
+COPY --from=node-tools /opt/governedcode/sca/npm/ /opt/governedcode/sca/npm/
 # The Go toolchain for govulncheck (package loading and call graphs).
-COPY --from=golang:1.27.4@sha256:5e8afd493a7124a8586e134d9b532731161d4b9becf9dee5a5956b107426f93d /usr/local/go/ /opt/pathos/sca/go/
-COPY --from=gotools /out/ /opt/pathos/sca/bin/
-COPY --chmod=0755 workers/sca/bin/pathos-sca workers/sca/bin/pip-version /opt/pathos/sca/bin/
-COPY workers/sca/tools.d/ /opt/pathos/tools.d/
+COPY --from=golang:1.27.4@sha256:5e8afd493a7124a8586e134d9b532731161d4b9becf9dee5a5956b107426f93d /usr/local/go/ /opt/governedcode/sca/go/
+COPY --from=gotools /out/ /opt/governedcode/sca/bin/
+COPY --chmod=0755 workers/sca/bin/governedcode-sca workers/sca/bin/pip-version /opt/governedcode/sca/bin/
+COPY workers/sca/tools.d/ /opt/governedcode/tools.d/
 RUN set -eux; \
-    rm -rf /opt/pathos/sca/go/test /opt/pathos/sca/go/doc /opt/pathos/sca/go/api; \
-    chown -R root:root /opt/pathos/sca; \
-    chmod -R go-w /opt/pathos/sca /opt/pathos/tools.d; \
+    rm -rf /opt/governedcode/sca/go/test /opt/governedcode/sca/go/doc /opt/governedcode/sca/go/api; \
+    chown -R root:root /opt/governedcode/sca; \
+    chmod -R go-w /opt/governedcode/sca /opt/governedcode/tools.d; \
     for t in govulncheck pip-audit cargo-audit bundler-audit retire npm-audit yarn-audit pnpm-audit composer-audit dependency-check guarddog depcheck cdxgen reach; do \
-      /opt/pathos/sca/bin/pathos-sca "$t" --version; \
+      /opt/governedcode/sca/bin/governedcode-sca "$t" --version; \
     done
 USER 10001:10001
-ENV PATHOS_WORKER_FAMILY=sca PATHOS_TOOLS_DIR=/opt/pathos/tools.d
-ENTRYPOINT ["/usr/local/bin/pathos-worker"]
+ENV GOVERNED_CODE_WORKER_FAMILY=sca GOVERNED_CODE_TOOLS_DIR=/opt/governedcode/tools.d
+ENTRYPOINT ["/usr/local/bin/governedcode-worker"]

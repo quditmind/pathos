@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"pathos/internal/platform/buildinfo"
+	"governedcode/internal/platform/buildinfo"
 )
 
 func TestVEXExportsAreVersionStamped(t *testing.T) {
@@ -27,13 +27,13 @@ func TestVEXExportsAreVersionStamped(t *testing.T) {
 		t.Fatal(err)
 	}
 	c := cdx.Metadata.Tools.Components
-	if len(c) != 1 || c[0]["name"] != "PATHOS" || c[0]["publisher"] != "Quditmind" || c[0]["version"] != buildinfo.Version {
+	if len(c) != 1 || c[0]["name"] != "Governed Code" || c[0]["publisher"] != "Quditmind" || c[0]["version"] != buildinfo.Version {
 		t.Errorf("tools.components: %v", c)
 	}
 	if len(cdx.Metadata.Properties) == 0 || cdx.Metadata.Properties[0]["value"] != buildinfo.Stamp(now) {
 		t.Errorf("stamp property: %v", cdx.Metadata.Properties)
 	}
-	raw, err = OpenVEXDocument("PATHOS", "https://pathos.local/vex/1", st, now)
+	raw, err = OpenVEXDocument("Governed Code", "https://governedcode.local/vex/1", st, now)
 	if err != nil {
 		t.Fatal(err)
 	}

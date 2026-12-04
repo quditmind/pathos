@@ -1,17 +1,17 @@
 # Operations runbook
 
-Day-2 operations for a PATHOS installation deployed with Docker Compose. Every command runs from the repository root.
+Day-2 operations for a Governed Code installation deployed with Docker Compose. Every command runs from the repository root.
 
 ## Production deployment
 
 1. Run `./deploy/scripts/install.sh`. It generates `.env` (mode 600) with fresh secrets.
 2. Edit `.env`:
-   - `PATHOS_PUBLIC_URL` and `PATHOS_DOMAIN`, plus `CADDY_TLS=<email>` for a Let's Encrypt certificate.
+   - `GOVERNED_CODE_PUBLIC_URL` and `GOVERNED_CODE_DOMAIN`, plus `CADDY_TLS=<email>` for a Let's Encrypt certificate.
    - `COMPOSE_PROFILES=` (empty: no Mailpit).
-   - The real SMTP relay: `PATHOS_SMTP_*`, with STARTTLS and auth.
-   - `PATHOS_COMPOSE_PROD=1`.
+   - The real SMTP relay: `GOVERNED_CODE_SMTP_*`, with STARTTLS and auth.
+   - `GOVERNED_CODE_COMPOSE_PROD=1`.
    - `KEYCLOAK_ADMIN_ALLOW=<admin network CIDRs>`. This is required in production mode.
-   - Optionally `PATHOS_REQUIRE_MFA=true`.
+   - Optionally `GOVERNED_CODE_REQUIRE_MFA=true`.
 3. Start the stack:
 
    ```bash
@@ -25,37 +25,37 @@ Day-2 operations for a PATHOS installation deployed with Docker Compose. Every c
    - a hot-standby scheduler replica.
 
    It also enforces production mode.
-4. Back up `PATHOS_MASTER_KEY` outside the host (vault or password manager). Without it, stored credentials cannot be decrypted.
+4. Back up `GOVERNED_CODE_MASTER_KEY` outside the host (vault or password manager). Without it, stored credentials cannot be decrypted.
 5. Run `make smoke` to verify the deployment end to end.
 
-The deploy scripts (`backup.sh`, `upgrade.sh`, `restore.sh`) pick up the production override automatically when `PATHOS_COMPOSE_PROD=1`.
+The deploy scripts (`backup.sh`, `upgrade.sh`, `restore.sh`) pick up the production override automatically when `GOVERNED_CODE_COMPOSE_PROD=1`.
 
 ## Installing a release (signed images)
 
 Each tagged release publishes these images to the GitHub Container Registry, built and tested by the release workflow:
-- `ghcr.io/quditmind/pathos`
-- `ghcr.io/quditmind/pathos-proxy`
-- `ghcr.io/quditmind/pathos-worker-core`
-- `ghcr.io/quditmind/pathos-worker-sast` (opt-in [family worker image](#family-worker-images), built on the signed `pathos-worker-core` of the same release)
-- `ghcr.io/quditmind/pathos-worker-dast` (opt-in family worker image for web application and API targets, without sqlmap and Nikto)
-- `ghcr.io/quditmind/pathos-worker-mobile`, `pathos-worker-binary`, `pathos-worker-ai` and `pathos-worker-fuzz` (opt-in family worker images, built the same way)
-- `ghcr.io/quditmind/pathos-worker-graph` (opt-in CodeGraph discovery family image, built the same way) and `ghcr.io/quditmind/pathos-worker-rea` (opt-in [reverse-engineering worker](#reverse-engineering-worker), a standalone image; signed and pushed like the others)
+- `ghcr.io/quditmind/governedcode`
+- `ghcr.io/quditmind/governedcode-proxy`
+- `ghcr.io/quditmind/governedcode-worker-core`
+- `ghcr.io/quditmind/governedcode-worker-sast` (opt-in [family worker image](#family-worker-images), built on the signed `governedcode-worker-core` of the same release)
+- `ghcr.io/quditmind/governedcode-worker-dast` (opt-in family worker image for web application and API targets, without sqlmap and Nikto)
+- `ghcr.io/quditmind/governedcode-worker-mobile`, `governedcode-worker-binary`, `governedcode-worker-ai` and `governedcode-worker-fuzz` (opt-in family worker images, built the same way)
+- `ghcr.io/quditmind/governedcode-worker-graph` (opt-in CodeGraph discovery family image, built the same way) and `ghcr.io/quditmind/governedcode-worker-rea` (opt-in [reverse-engineering worker](#reverse-engineering-worker), a standalone image; signed and pushed like the others)
 
 Use them instead of building locally:
 
 ```bash
-git clone --branch v3.0.2 https://github.com/quditmind/pathos.git && cd pathos
+git clone --branch v3.0.2 https://github.com/quditmind/pathos.git && cd governedcode
 ./deploy/scripts/install.sh                 # new installs only
-# in .env:  PATHOS_IMAGE_PREFIX=ghcr.io/quditmind/   PATHOS_VERSION=3.0.2
+# in .env:  GOVERNED_CODE_IMAGE_PREFIX=ghcr.io/quditmind/   GOVERNED_CODE_VERSION=3.0.2
 deploy/scripts/upgrade.sh --pull
 ```
 
-Upgrading to a later release works the same way: check out the new tag, set `PATHOS_VERSION`, and run `upgrade.sh --pull`.
+Upgrading to a later release works the same way: check out the new tag, set `GOVERNED_CODE_VERSION`, and run `upgrade.sh --pull`.
 
 **Verify before you deploy.** Every image is signed with cosign (keyless) by the release workflow at its tag:
 
 ```bash
-cosign verify ghcr.io/quditmind/pathos:3.0.2 \
+cosign verify ghcr.io/quditmind/governedcode:3.0.2 \
   --certificate-identity "https://github.com/quditmind/pathos/.github/workflows/release.yml@refs/tags/v3.0.2" \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com
 ```
@@ -64,27 +64,27 @@ The images also carry an SBOM and SLSA provenance attestations. Inspect them wit
 
 ## Build metadata
 
-Every PATHOS binary (the API image's `pathos` and `pathosctl`, the worker in `pathos-worker-core` and the family images built on it, and the `pathos` CLI) carries three values set at build time in `pathos/internal/platform/buildinfo`:
+Every Governed Code binary (the API image's `governedcode` and `governedcodectl`, the worker in `governedcode-worker-core` and the family images built on it, and the `governedcode` CLI) carries three values set at build time in `governedcode/internal/platform/buildinfo`:
 
 | Value | Build argument | Release workflow | Local build (`make build`, `make up`) | Default |
 |---|---|---|---|---|
-| `Version` | `VERSION` | the tag without `v` | `PATHOS_VERSION` from `.env` | `dev` |
-| `Commit` | `COMMIT` | `github.sha` | `git rev-parse HEAD` (`PATHOS_COMMIT`) | `unknown` |
-| `BuildDate` | `BUILD_DATE` | the commit date, UTC (reproducible) | the commit date, UTC (`PATHOS_BUILD_DATE`) | `unknown` |
+| `Version` | `VERSION` | the tag without `v` | `GOVERNED_CODE_VERSION` from `.env` | `dev` |
+| `Commit` | `COMMIT` | `github.sha` | `git rev-parse HEAD` (`GOVERNED_CODE_COMMIT`) | `unknown` |
+| `BuildDate` | `BUILD_DATE` | the commit date, UTC (reproducible) | the commit date, UTC (`GOVERNED_CODE_BUILD_DATE`) | `unknown` |
 
-`backend/Dockerfile` and `workers/core/Dockerfile` pass them as `-ldflags "-X pathos/internal/platform/buildinfo.Version=… -X ….Commit=… -X ….BuildDate=…"`; `docker-compose.yml` forwards `PATHOS_VERSION`, `PATHOS_COMMIT` and `PATHOS_BUILD_DATE` as build arguments, and the Makefile exports the last two from git. A plain `docker compose build` without them builds `unknown`. (Up to 2.2 the API version was set with `-X pathos/internal/server.Version`, and the CLI and worker with `-X main.version`; custom build scripts must switch to the `buildinfo` variables.)
+`backend/Dockerfile` and `workers/core/Dockerfile` pass them as `-ldflags "-X governedcode/internal/platform/buildinfo.Version=… -X ….Commit=… -X ….BuildDate=…"`; `docker-compose.yml` forwards `GOVERNED_CODE_VERSION`, `GOVERNED_CODE_COMMIT` and `GOVERNED_CODE_BUILD_DATE` as build arguments, and the Makefile exports the last two from git. A plain `docker compose build` without them builds `unknown`. (Up to 2.2 the API version was set with `-X governedcode/internal/server.Version`, and the CLI and worker with `-X main.version`; custom build scripts must switch to the `buildinfo` variables.)
 
 Where to read them:
 
 - `GET /healthz` → `{"status":"ok","version":"…"}` (unchanged).
 - `GET /api/v1/meta` → product, vendor and version without authentication; with a session or token also `commit`, `build_date`, `api_version`, feature flags and the versions of the registered workers and their families (docs/api-reference/diagnostics.md).
-- `pathos --version` / `pathos version` (CLI) and `docker compose exec api pathosctl version` → `Quditmind PATHOS v3.0.2 (build 0123456789ab, 2026-11-20T10:00:00Z)`.
+- `governedcode --version` / `governedcode version` (CLI) and `docker compose exec api governedcodectl version` → `Quditmind Governed Code v3.0.2 (build 0123456789ab, 2026-11-20T10:00:00Z)`.
 - The API and worker log every line with `version`; the startup line also has `commit`.
-- Exports carry the stamp `Quditmind PATHOS v{version} · build {commit} · generated {UTC timestamp}`: CycloneDX SBOM and VEX (`metadata.tools` and the `pathos:generated-by` property), SPDX (`creationInfo.creators` and `creationInfo.comment`), OpenVEX (`tooling`), AI analyst Markdown reports (last line), notification e-mails (footer), the JSON of saved reports (`generated_by`), and CSV exports as the `X-PATHOS-Generated-By` response header (the file itself still starts with its header row, so spreadsheets and scripts read it unchanged).
+- Exports carry the stamp `Quditmind Governed Code v{version} · build {commit} · generated {UTC timestamp}`: CycloneDX SBOM and VEX (`metadata.tools` and the `governedcode:generated-by` property), SPDX (`creationInfo.creators` and `creationInfo.comment`), OpenVEX (`tooling`), AI analyst Markdown reports (last line), notification e-mails (footer), the JSON of saved reports (`generated_by`), and CSV exports as the `X-GovernedCode-Generated-By` response header (the file itself still starts with its header row, so spreadsheets and scripts read it unchanged).
 
 ## Air-gapped operation
 
-See [AIRGAP.md](AIRGAP.md): images and vulnerability data as offline bundles (`scripts/offline-bundle.sh`), `PATHOS_OFFLINE=true`, and what changes without internet access.
+See [AIRGAP.md](AIRGAP.md): images and vulnerability data as offline bundles (`scripts/offline-bundle.sh`), `GOVERNED_CODE_OFFLINE=true`, and what changes without internet access.
 
 ## Backup
 
@@ -92,22 +92,22 @@ See [AIRGAP.md](AIRGAP.md): images and vulnerability data as offline bundles (`s
 deploy/scripts/backup.sh --keep 14            # e.g. nightly from cron
 ```
 
-A backup is an online snapshot (no downtime) written to `backups/pathos-<UTC>/`:
+A backup is an online snapshot (no downtime) written to `backups/governedcode-<UTC>/`:
 
 | File | Contents |
 |---|---|
-| `pathos.dump`, `keycloak.dump` | `pg_dump` custom format, each a consistent snapshot |
+| `governedcode.dump`, `keycloak.dump` | `pg_dump` custom format, each a consistent snapshot |
 | `caddy_data.tgz` | TLS certificates and the local CA |
 | `objectstore.tgz` | Scan artifacts (and source snapshots when S3 is configured), when the `objectstore` profile runs |
 | `sources.tgz` | Uploaded archives and source snapshots from the `sources` volume (encrypted with the master key) |
-| `manifest.json` | PATHOS version, schema version, SHA-256 of every file |
+| `manifest.json` | Governed Code version, schema version, SHA-256 of every file |
 
-`--with-env` also copies `.env`, which holds every secret including the master key. Store such backups encrypted. Without `--with-env`, restoring needs the original `.env`, or at least the same `PATHOS_MASTER_KEY` and database role passwords.
+`--with-env` also copies `.env`, which holds every secret including the master key. Store such backups encrypted. Without `--with-env`, restoring needs the original `.env`, or at least the same `GOVERNED_CODE_MASTER_KEY` and database role passwords.
 
 Cron example (02:30 daily, keep two weeks):
 
 ```cron
-30 2 * * * cd /opt/pathos && deploy/scripts/backup.sh --keep 14 >> backups/backup.log 2>&1
+30 2 * * * cd /opt/governedcode && deploy/scripts/backup.sh --keep 14 >> backups/backup.log 2>&1
 ```
 
 Copy `backups/` off the host (object storage, backup system). Measured in platform phase P8: a backup of a 2.7 MB installation took 2 s, and the restore took 40 s, including Keycloak start-up.
@@ -115,12 +115,12 @@ Copy `backups/` off the host (object storage, backup system). Measured in platfo
 ### Data, volumes and the master key
 
 - Data lives in named volumes: `pg_data`, `redis_data`, `caddy_data`, `sources` (uploaded archives, source snapshots, Human Eye evidence), `scanner_cache`, plus `s3_data` with the `objectstore` profile. `docker compose down` keeps them; **`docker compose down -v` deletes all data**.
-- **Back up `PATHOS_MASTER_KEY` separately** (vault or password manager). Without it, stored credentials, source snapshots and evidence cannot be decrypted. It is not in the `backup.sh` output unless you pass `--with-env`.
+- **Back up `GOVERNED_CODE_MASTER_KEY` separately** (vault or password manager). Without it, stored credentials, source snapshots and evidence cannot be decrypted. It is not in the `backup.sh` output unless you pass `--with-env`.
 
 ## Restore
 
 ```bash
-deploy/scripts/restore.sh backups/pathos-20261115T133141Z --yes
+deploy/scripts/restore.sh backups/governedcode-20261115T133141Z --yes
 ```
 
 The restore script:
@@ -154,26 +154,26 @@ If the upgrade does not become healthy, it prints the rollback command: check ou
 
 One installation can host several isolated organizations ([MULTI_TENANCY.md](MULTI_TENANCY.md)). It is **off** by default; an install with multi-tenancy off behaves exactly as before.
 
-**Upgrade.** Migrations 00040–00042 run with every upgrade. On a single-organization install they add row-level security policies (not enforced), installation tables, and composite same-organization foreign keys; the existing organization (`PATHOS_ORG_SLUG`) stays the only one. Validating the new foreign keys reads every referencing table once, so the migration takes longer on large databases. Nothing else changes.
+**Upgrade.** Migrations 00040–00042 run with every upgrade. On a single-organization install they add row-level security policies (not enforced), installation tables, and composite same-organization foreign keys; the existing organization (`GOVERNED_CODE_ORG_SLUG`) stays the only one. Validating the new foreign keys reads every referencing table once, so the migration takes longer on large databases. Nothing else changes.
 
 **Enable:**
 
-1. Set `PATHOS_INSTALLATION_ADMIN_EMAIL` in `.env` (the person who will manage organizations; at the first sign-in with a verified email they also join the default organization, without roles) and run `deploy/scripts/upgrade.sh` (or `docker compose up -d`).
+1. Set `GOVERNED_CODE_INSTALLATION_ADMIN_EMAIL` in `.env` (the person who will manage organizations; at the first sign-in with a verified email they also join the default organization, without roles) and run `deploy/scripts/upgrade.sh` (or `docker compose up -d`).
 2. Turn multi-tenancy on and restart the services that read the mode at startup:
    ```bash
-   docker compose run --rm --entrypoint pathosctl migrate multi-tenancy enable
+   docker compose run --rm --entrypoint governedcodectl migrate multi-tenancy enable
    docker compose restart api jobs scheduler
    ```
-   `pathosctl multi-tenancy status` prints the mode and any table that would not be isolated (there must be none; the API refuses to start in multi-tenant mode otherwise).
-3. Existing realms: `keycloak-setup` adds the `groups` claim mapper to the `pathos-web` client on its next run (`docker compose up -d keycloak-setup`); new realms have it.
-4. Sign in as the installation administrator: **Installation → Organizations** creates organizations (optionally inviting each one's first super administrator by email). People join an organization by invitation, or through a Keycloak group `/pathos/<slug>`.
-5. Start one set of workers per organization with `PATHOS_WORKER_ORGANIZATION=<slug>` (for example a second Compose project with its own `.env` that sets it; workers without it serve the default organization). Workers are never shared between organizations.
+   `governedcodectl multi-tenancy status` prints the mode and any table that would not be isolated (there must be none; the API refuses to start in multi-tenant mode otherwise).
+3. Existing realms: `keycloak-setup` adds the `groups` claim mapper to the `governedcode-web` client on its next run (`docker compose up -d keycloak-setup`); new realms have it.
+4. Sign in as the installation administrator: **Installation → Organizations** creates organizations (optionally inviting each one's first super administrator by email). People join an organization by invitation, or through a Keycloak group `/governedcode/<slug>`.
+5. Start one set of workers per organization with `GOVERNED_CODE_WORKER_ORGANIZATION=<slug>` (for example a second Compose project with its own `.env` that sets it; workers without it serve the default organization). Workers are never shared between organizations.
 
-`pathosctl installation-admin grant|revoke <email>` and `pathosctl installation-admin list` manage installation administrators; `pathosctl organizations` lists organizations with their status.
+`governedcodectl installation-admin grant|revoke <email>` and `governedcodectl installation-admin list` manage installation administrators; `governedcodectl organizations` lists organizations with their status.
 
-**Disable:** `pathosctl multi-tenancy disable` works only while one organization exists (delete the others first). With more than one organization and multi-tenancy off, the API, jobs and scheduler refuse to start.
+**Disable:** `governedcodectl multi-tenancy disable` works only while one organization exists (delete the others first). With more than one organization and multi-tenancy off, the API, jobs and scheduler refuse to start.
 
-**Rolling back** below migration 00041 drops the multi-tenancy setting; re-applying the migrations leaves multi-tenancy off, and the services then refuse to start while several organizations exist until `pathosctl multi-tenancy enable` is run again.
+**Rolling back** below migration 00041 drops the multi-tenancy setting; re-applying the migrations leaves multi-tenancy off, and the services then refuse to start while several organizations exist until `governedcodectl multi-tenancy enable` is run again.
 
 **Performance.** With row-level security enforced, PostgreSQL cannot use an index for conditions on functions that are not leakproof (such as `lower(name)`) before the policy; lookups by name can scan the organization's rows. Not measured at production volumes; watch the slow query log after enabling it.
 
@@ -181,7 +181,7 @@ One installation can host several isolated organizations ([MULTI_TENANCY.md](MUL
 
 | Component | How | Notes |
 |---|---|---|
-| Scan throughput | `docker compose up -d --scale worker-core=N` (and `--scale worker-sast=N` for family workers) | 1–4 GB RAM per concurrent scan (`PATHOS_WORKER_MEMORY`). Jobs are leased with `SKIP LOCKED`, so any number of workers is safe; scans that use family tools go to family workers |
+| Scan throughput | `docker compose up -d --scale worker-core=N` (and `--scale worker-sast=N` for family workers) | 1–4 GB RAM per concurrent scan (`GOVERNED_CODE_WORKER_MEMORY`). Jobs are leased with `SKIP LOCKED`, so any number of workers is safe; scans that use family tools go to family workers |
 | Scheduler | `--scale scheduler=2` (production default) | Postgres advisory-lock leader election; standbys take over within 15 s |
 | Background jobs | `--scale jobs=N` | Notification, e-mail, webhook, AI review and import queues all use `SKIP LOCKED` claims |
 | API | Vertical first: one replica served 80 req/s at p95 < 500 ms with 100k findings (platform phase P8 load test) | Sessions are in Valkey, and rate limits are shared through Valkey. With 1 million findings the database is the limit, not the API: see [PERFORMANCE.md](PERFORMANCE.md) for measurements and sizing |
@@ -195,42 +195,42 @@ One installation can host several isolated organizations ([MULTI_TENANCY.md](MUL
 - **Notifications:** the built-in rules email platform administrators about offline workers and missed schedules. Route them to an on-call list in Administration → Notifications.
 - **OpenTelemetry:** set `OTEL_EXPORTER_OTLP_ENDPOINT` (OTLP/HTTP) to export:
   - **Traces:** server spans named by route (e.g. `GET /api/v1/findings/{id}`), with W3C trace context propagation. `trace_id` appears in access logs.
-  - **Metrics:** HTTP server duration and size by route and status, Go runtime metrics, and platform gauges from the scheduler leader: `pathos.scan.jobs{status}`, `pathos.workers.online`, `pathos.notifications.pending`, `pathos.notification_events.backlog`, `pathos.findings.open{severity}` and `pathos.scheduler.leader`.
+  - **Metrics:** HTTP server duration and size by route and status, Go runtime metrics, and platform gauges from the scheduler leader: `governedcode.scan.jobs{status}`, `governedcode.workers.online`, `governedcode.notifications.pending`, `governedcode.notification_events.backlog`, `governedcode.findings.open{severity}` and `governedcode.scheduler.leader`.
 
   The standard `OTEL_*` variables (headers, sampler) apply. For evaluation, `COMPOSE_PROFILES=observability` starts Grafana LGTM on http://127.0.0.1:3001 with `OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-lgtm:4318`.
-- **Logs:** JSON on stdout, with secrets redacted and a request ID (`X-Request-Id`) on every API response. Every log line of a failed request carries `request_id` and `error_code` (`PTH-<AREA>-<NNNN>`, the same code the API returns in `error.error_code`); background failures (scan failures, feed downloads, deliveries, worker uploads, runtime sync) log their `error_code` too. Look a code up in `docs/troubleshooting/` or with `GET /api/v1/diagnostics/codes`.
+- **Logs:** JSON on stdout, with secrets redacted and a request ID (`X-Request-Id`) on every API response. Every log line of a failed request carries `request_id` and `error_code` (`GC-<AREA>-<NNNN>`, the same code the API returns in `error.error_code`); background failures (scan failures, feed downloads, deliveries, worker uploads, runtime sync) log their `error_code` too. Look a code up in `docs/troubleshooting/` or with `GET /api/v1/diagnostics/codes`.
 
 Suggested alerts:
-- `pathos.scheduler.leader` summed to 0 for 2 minutes.
-- `pathos.workers.online` at 0 for 5 minutes.
-- `pathos.scan.jobs{status="queued"}` growing for 30 minutes.
-- `pathos.notifications.pending` above 100.
+- `governedcode.scheduler.leader` summed to 0 for 2 minutes.
+- `governedcode.workers.online` at 0 for 5 minutes.
+- `governedcode.scan.jobs{status="queued"}` growing for 30 minutes.
+- `governedcode.notifications.pending` above 100.
 - API 5xx rate above 1 %.
 
 ## Two-factor authentication
 
-- **Everyone:** set `PATHOS_REQUIRE_MFA=true` and recreate the API (`docker compose up -d api`). Within a minute, and then hourly, every active or invited user without an authenticator is required to enrol one at the next sign-in. That includes your own administrator account, so have your phone's authenticator app ready.
+- **Everyone:** set `GOVERNED_CODE_REQUIRE_MFA=true` and recreate the API (`docker compose up -d api`). Within a minute, and then hourly, every active or invited user without an authenticator is required to enrol one at the next sign-in. That includes your own administrator account, so have your phone's authenticator app ready.
 - **Individual users:** open **Users**, choose the user and click **Require MFA**. The drawer shows whether two-factor is enabled, pending or not set up.
 - **Recovery codes:** users who set them up sign in with a code when they lose their authenticator (see the [user guide](user-guide/sign-in-and-sso.md#recovery-codes)). The `keycloak-setup` service enables them on every `docker compose up`; if it fails, `docker compose logs keycloak-setup` shows why.
 - **Lost authenticator without recovery codes:** an administrator removes the user's OTP credential in the Keycloak admin console (Users → Credentials). Requiring MFA again then starts a fresh enrolment.
 
 ## Repository imports
 
-- Imports run in the `jobs` container: `PATHOS_IMPORT_CONCURRENCY` workers per container (default 2), each item bounded by `PATHOS_IMPORT_TIMEOUT` (default 30m). Scale out by running more `jobs` replicas; items are claimed with `FOR UPDATE SKIP LOCKED` and leases, so a crashed worker's items are picked up again within a few minutes.
+- Imports run in the `jobs` container: `GOVERNED_CODE_IMPORT_CONCURRENCY` workers per container (default 2), each item bounded by `GOVERNED_CODE_IMPORT_TIMEOUT` (default 30m). Scale out by running more `jobs` replicas; items are claimed with `FOR UPDATE SKIP LOCKED` and leases, so a crashed worker's items are picked up again within a few minutes.
 - Transient provider errors are retried with exponential backoff (3 attempts). Failed items stay visible in **Import history** and can be retried; `import.failed` and `repository.sync_failed` notifications go to the requester and the asset owners and platform administrators.
-- Uploads are limited by `PATHOS_UPLOAD_MAX_BYTES` and the archive limits `PATHOS_IMPORT_MAX_FILES`, `PATHOS_IMPORT_MAX_EXTRACTED_BYTES` and `PATHOS_IMPORT_MAX_FILE_BYTES`. Unfinished uploads are deleted after 24 hours; sync history is kept for 180 days.
+- Uploads are limited by `GOVERNED_CODE_UPLOAD_MAX_BYTES` and the archive limits `GOVERNED_CODE_IMPORT_MAX_FILES`, `GOVERNED_CODE_IMPORT_MAX_EXTRACTED_BYTES` and `GOVERNED_CODE_IMPORT_MAX_FILE_BYTES`. Unfinished uploads are deleted after 24 hours; sync history is kept for 180 days.
 - Disk: the `sources` volume holds one encrypted snapshot per uploaded version (roughly the compressed size of the code). The `import_work` volume needs free space for the largest archive being processed at once, per worker.
 - OAuth tokens are refreshed before they expire (every 10 minutes for tokens expiring within 30 minutes). A connection whose refresh is rejected is marked *expired* and must be reconnected.
 
 ## Malware scanning (ClamAV)
 
-1. Add `clamav` to `COMPOSE_PROFILES` and set `PATHOS_CLAMAV_ADDRESS=clamav:3310`. The `clamav` service needs about 2 GB of RAM and downloads signatures through the `edge` network (`freshclam`).
-2. Optionally set `PATHOS_CLAMAV_REQUIRED=true`: uploads then wait (source imports) or are refused (build artifacts) while ClamAV is unavailable, instead of proceeding unscanned.
-3. `PATHOS_CLAMAV_STREAM_MAX` (default `4000M`) and `PATHOS_CLAMAV_MAX_FILE` (default `1000M`) set clamd's stream and file limits; keep the stream limit above `PATHOS_UPLOAD_MAX_BYTES`.
+1. Add `clamav` to `COMPOSE_PROFILES` and set `GOVERNED_CODE_CLAMAV_ADDRESS=clamav:3310`. The `clamav` service needs about 2 GB of RAM and downloads signatures through the `edge` network (`freshclam`).
+2. Optionally set `GOVERNED_CODE_CLAMAV_REQUIRED=true`: uploads then wait (source imports) or are refused (build artifacts) while ClamAV is unavailable, instead of proceeding unscanned.
+3. `GOVERNED_CODE_CLAMAV_STREAM_MAX` (default `4000M`) and `GOVERNED_CODE_CLAMAV_MAX_FILE` (default `1000M`) set clamd's stream and file limits; keep the stream limit above `GOVERNED_CODE_UPLOAD_MAX_BYTES`.
 
-Source archives are scanned by the `jobs` service; build artifacts are scanned by the `api` service when they are uploaded. `docker-compose.yml` passes `PATHOS_CLAMAV_ADDRESS` and `PATHOS_CLAMAV_REQUIRED` to both services, so one setting covers both.
+Source archives are scanned by the `jobs` service; build artifacts are scanned by the `api` service when they are uploaded. `docker-compose.yml` passes `GOVERNED_CODE_CLAMAV_ADDRESS` and `GOVERNED_CODE_CLAMAV_REQUIRED` to both services, so one setting covers both.
 
-The same setting enables the **`clamav` scanner** (malware in repository content) in `worker-core`: add **ClamAV (repository content)** to a scan profile. The worker streams each file of the checkout to clamd over the internal `malware` network, which only `worker-core` and `clamav` join, so workers stay off the `data` network. Without `PATHOS_CLAMAV_ADDRESS` the scanner is skipped (*ClamAV is not configured for this worker*); when it is set but clamd does not answer, the scanner fails and the worker does not report its version. Files larger than `PATHOS_CLAMAV_STREAM_MAX`/`PATHOS_CLAMAV_MAX_FILE` are reported as *File could not be scanned for malware* findings. A worker on another host needs its own network path to clamd and the variable in its environment.
+The same setting enables the **`clamav` scanner** (malware in repository content) in `worker-core`: add **ClamAV (repository content)** to a scan profile. The worker streams each file of the checkout to clamd over the internal `malware` network, which only `worker-core` and `clamav` join, so workers stay off the `data` network. Without `GOVERNED_CODE_CLAMAV_ADDRESS` the scanner is skipped (*ClamAV is not configured for this worker*); when it is set but clamd does not answer, the scanner fails and the worker does not report its version. Files larger than `GOVERNED_CODE_CLAMAV_STREAM_MAX`/`GOVERNED_CODE_CLAMAV_MAX_FILE` are reported as *File could not be scanned for malware* findings. A worker on another host needs its own network path to clamd and the variable in its environment.
 
 ## Family worker images
 
@@ -239,7 +239,7 @@ Family images add groups of tools, defined by [tool manifests](SCANNER_CATALOG.m
 | Family | Profile | Service | Tools |
 |---|---|---|---|
 | SAST | `sast` | `worker-sast` | Bandit, njsscan, ShellCheck, gosec, Flawfinder, cppcheck, PHPStan, Psalm, Ruff, ESLint + eslint-plugin-security, Semgrep CE, Bearer CLI (optional, Elastic-2.0), TruffleHog, detect-secrets, Kingfisher, Talisman, Pylint, golangci-lint |
-| IaC and CI/CD | `iac` | `worker-iac` | KICS, KubeLinter, Kubescape, TFLint, Conftest (PATHOS policies), Hadolint, cfn-lint, cfn_nag, Polaris, kube-score, Trivy (config), OpenSSF Scorecard (`--local`) |
+| IaC and CI/CD | `iac` | `worker-iac` | KICS, KubeLinter, Kubescape, TFLint, Conftest (Governed Code policies), Hadolint, cfn-lint, cfn_nag, Polaris, kube-score, Trivy (config), OpenSSF Scorecard (`--local`) |
 | SCA, malicious packages and SBOM | `sca` | `worker-sca` | govulncheck, pip-audit, cargo-audit, bundler-audit, Retire.js, npm/yarn/pnpm audit, Composer audit, OWASP Dependency-Check, GuardDog, pathos-depcheck, cdxgen, pathos-reach |
 | DAST | `dast` | `worker-dast` | OWASP ZAP (baseline, full and API scans), Wapiti, Dalfox, ffuf, testssl.sh, SSLyze, Schemathesis, Arjun; sqlmap and Nikto only in an opt-in build ([DAST tools](user-guide/dast.md)) |
 | Mobile | `mobile` | `worker-mobile` | mobsfscan, APKLeaks, Quark-Engine, mobile app checks (mobile app targets) |
@@ -252,13 +252,13 @@ Family images add groups of tools, defined by [tool manifests](SCANNER_CATALOG.m
 To enable one:
 
 1. Add the profile to `COMPOSE_PROFILES` in `.env` (for example `COMPOSE_PROFILES=sast`, or `clamav,sast`).
-2. Build or pull the image: `docker compose --profile sast build worker-sast` builds `worker-core` first and then the family image on top of it; with released images (`PATHOS_IMAGE_PREFIX`), `deploy/scripts/upgrade.sh --pull` pulls it.
-3. Start it: `docker compose up -d worker-sast`. The worker registers with `PATHOS_WORKER_FAMILY=sast` and advertises its tools; they appear as runnable in **Configurations → Scanners & workers** and **Scan coverage**.
+2. Build or pull the image: `docker compose --profile sast build worker-sast` builds `worker-core` first and then the family image on top of it; with released images (`GOVERNED_CODE_IMAGE_PREFIX`), `deploy/scripts/upgrade.sh --pull` pulls it.
+3. Start it: `docker compose up -d worker-sast`. The worker registers with `GOVERNED_CODE_WORKER_FAMILY=sast` and advertises its tools; they appear as runnable in **Configurations → Scanners & workers** and **Scan coverage**.
 4. Add the tools to a scan profile (for example Bandit and ShellCheck).
 
 Routing: a scan that uses a family tool is leased only by a worker that advertises it (every family tool of the scan), so keep at least one family worker running while profiles use its tools. When no online worker has all the tools a scan needs, any worker runs the scan and records the missing tools as *skipped* (*scanner not available in this worker image*). `worker-core` keeps running the scans that use core tools only; both kinds can be scaled (`--scale worker-sast=N`).
 
-The family tools of `worker-sast` and `worker-iac` declare `network: none`: they run without the egress proxy variables and need no allowlist entry (Kubescape's frameworks, KICS' queries and Trivy's misconfiguration checks are part of the image). In `worker-sca`, cargo-audit, bundler-audit, Retire.js, pathos-depcheck, cdxgen and pathos-reach are offline too (advisory snapshots in the image). The others declare `network: registry` and need their registry, which the default allowlist does not contain: govulncheck (`proxy.golang.org`, `sum.golang.org`, `vuln.go.dev` and `storage.googleapis.com`, where the Go module proxy redirects downloads), pip-audit (`pypi.org`), npm, yarn and pnpm audit (`registry.npmjs.org`; yarn 1 also `registry.yarnpkg.com`), Composer audit (`packagist.org`, `repo.packagist.org`), Dependency-Check (`nvd.nist.gov`, or `services.nvd.nist.gov` with an API key) and GuardDog (`pypi.org`, `files.pythonhosted.org`, `registry.npmjs.org`). To allow them, rename `deploy/egress/conf.d/sca-registries.conf.disabled` to `sca-registries.conf` (or copy the lines you need) and restart `egress`; without it those tools fail with a connection error. Optional settings for these tools (an NVD API key, a Go module proxy or vulnerability database mirror, a private npm registry) go in a file mounted read-only at `/etc/pathos/sca.env` in `worker-sca` (`NVD_API_KEY=…`, `NVD_DATAFEED_URL=…`, `GOPROXY=…`, `GOVULNDB=…`, `NPM_CONFIG_REGISTRY=…`; other lines are ignored), because the worker passes tools a scrubbed environment. Dependency-Check keeps the NVD data in the worker's cache volume; the first run downloads it (about 250 MB). **An NVD API key is a prerequisite in practice** (2.2.2). The NVD update runs separately from the scan, at most every `NVD_MAX_AGE_HOURS` (default 6), with connection and read timeouts and a hard limit `DEPENDENCY_CHECK_UPDATE_TIMEOUT` (seconds, default 1200), under a lock in the cache shared by the workers (`DEPENDENCY_CHECK_LOCK_TIMEOUT`, default 900 s of waiting); the scan itself is offline with `DEPENDENCY_CHECK_SCAN_TIMEOUT` (default 1800 s). These keys go in the same `sca.env`. When the update fails or times out, the scan uses the cached data and the tool reports a partial result naming the cause; without any NVD data it fails and names the key. The tools of `worker-dast` declare `network: target`: they run only for web application and API targets with an authorization statement (intrusive ones also need the target's intrusive testing flag), are added to a target under **Additional tools** rather than to a scan profile, and reach only the target's host through a local scope proxy and then the egress proxy, so the target's host must be on the egress allowlist. Its image is about 1 GB larger than `worker-core` (Java runtime and ZAP). `PATHOS_DAST_WITH_SQLMAP=true` and `PATHOS_DAST_WITH_NIKTO=true` in `.env` build sqlmap and Nikto into it (licence terms in [DAST tools](user-guide/dast.md#opt-in-tools-sqlmap-and-nikto)). The family tools of `worker-mobile`, `worker-binary` and `worker-fuzz`, and ModelScan, also declare `network: none`. garak and promptfoo (`worker-ai`) send requests to an LLM endpoint target through the egress proxy: add the endpoint's host to `deploy/egress/allowlist.txt`. Released family images are signed like the others (`cosign verify ghcr.io/quditmind/pathos-worker-sast:<version> …`). `scripts/security-scan.sh` scans every family image that is built locally (CI requires them).
+The family tools of `worker-sast` and `worker-iac` declare `network: none`: they run without the egress proxy variables and need no allowlist entry (Kubescape's frameworks, KICS' queries and Trivy's misconfiguration checks are part of the image). In `worker-sca`, cargo-audit, bundler-audit, Retire.js, pathos-depcheck, cdxgen and pathos-reach are offline too (advisory snapshots in the image). The others declare `network: registry` and need their registry, which the default allowlist does not contain: govulncheck (`proxy.golang.org`, `sum.golang.org`, `vuln.go.dev` and `storage.googleapis.com`, where the Go module proxy redirects downloads), pip-audit (`pypi.org`), npm, yarn and pnpm audit (`registry.npmjs.org`; yarn 1 also `registry.yarnpkg.com`), Composer audit (`packagist.org`, `repo.packagist.org`), Dependency-Check (`nvd.nist.gov`, or `services.nvd.nist.gov` with an API key) and GuardDog (`pypi.org`, `files.pythonhosted.org`, `registry.npmjs.org`). To allow them, rename `deploy/egress/conf.d/sca-registries.conf.disabled` to `sca-registries.conf` (or copy the lines you need) and restart `egress`; without it those tools fail with a connection error. Optional settings for these tools (an NVD API key, a Go module proxy or vulnerability database mirror, a private npm registry) go in a file mounted read-only at `/etc/governedcode/sca.env` in `worker-sca` (`NVD_API_KEY=…`, `NVD_DATAFEED_URL=…`, `GOPROXY=…`, `GOVULNDB=…`, `NPM_CONFIG_REGISTRY=…`; other lines are ignored), because the worker passes tools a scrubbed environment. Dependency-Check keeps the NVD data in the worker's cache volume; the first run downloads it (about 250 MB). **An NVD API key is a prerequisite in practice** (2.2.2). The NVD update runs separately from the scan, at most every `NVD_MAX_AGE_HOURS` (default 6), with connection and read timeouts and a hard limit `DEPENDENCY_CHECK_UPDATE_TIMEOUT` (seconds, default 1200), under a lock in the cache shared by the workers (`DEPENDENCY_CHECK_LOCK_TIMEOUT`, default 900 s of waiting); the scan itself is offline with `DEPENDENCY_CHECK_SCAN_TIMEOUT` (default 1800 s). These keys go in the same `sca.env`. When the update fails or times out, the scan uses the cached data and the tool reports a partial result naming the cause; without any NVD data it fails and names the key. The tools of `worker-dast` declare `network: target`: they run only for web application and API targets with an authorization statement (intrusive ones also need the target's intrusive testing flag), are added to a target under **Additional tools** rather than to a scan profile, and reach only the target's host through a local scope proxy and then the egress proxy, so the target's host must be on the egress allowlist. Its image is about 1 GB larger than `worker-core` (Java runtime and ZAP). `GOVERNED_CODE_DAST_WITH_SQLMAP=true` and `GOVERNED_CODE_DAST_WITH_NIKTO=true` in `.env` build sqlmap and Nikto into it (licence terms in [DAST tools](user-guide/dast.md#opt-in-tools-sqlmap-and-nikto)). The family tools of `worker-mobile`, `worker-binary` and `worker-fuzz`, and ModelScan, also declare `network: none`. garak and promptfoo (`worker-ai`) send requests to an LLM endpoint target through the egress proxy: add the endpoint's host to `deploy/egress/allowlist.txt`. Released family images are signed like the others (`cosign verify ghcr.io/quditmind/governedcode-worker-sast:<version> …`). `scripts/security-scan.sh` scans every family image that is built locally (CI requires them).
 
 Mobile app and artifact tools are selected on the scan target (**Scan targets → Additional tools**); repository tools (YARA-X, ModelScan, the fuzzers, the AI-BOM) in a scan profile.
 
@@ -266,8 +266,8 @@ Mobile app and artifact tools are selected on the scan target (**Scan targets �
 
 | Variable | Mounted at | Used by |
 |---|---|---|
-| `PATHOS_QUARK_RULES_DIR` (default `workers/mobile/quark-rules-extra`, empty) | `/opt/pathos/mobile/quark-rules-extra` in `worker-mobile` | Quark-Engine, in addition to the PATHOS rules (for example the community quark-rules set, which has no licence and is therefore not bundled) |
-| `PATHOS_YARA_RULES_DIR` (default `workers/binary/yara-extra`, empty) | `/opt/pathos/binary/yara-extra` in `worker-binary` | YARA-X, in addition to the bundled ReversingLabs and PATHOS rules; compiled at scan time |
+| `GOVERNED_CODE_QUARK_RULES_DIR` (default `workers/mobile/quark-rules-extra`, empty) | `/opt/governedcode/mobile/quark-rules-extra` in `worker-mobile` | Quark-Engine, in addition to the Governed Code rules (for example the community quark-rules set, which has no licence and is therefore not bundled) |
+| `GOVERNED_CODE_YARA_RULES_DIR` (default `workers/binary/yara-extra`, empty) | `/opt/governedcode/binary/yara-extra` in `worker-binary` | YARA-X, in addition to the bundled ReversingLabs and Governed Code rules; compiled at scan time |
 
 ### CVE Binary Tool database
 
@@ -276,8 +276,8 @@ CVE Binary Tool (`worker-binary`) matches component versions against a vulnerabi
 Connected installation (the container uses Docker's default network, not the worker networks; run it again to refresh, for example weekly):
 
 ```bash
-docker run --rm -v pathos_scanner_cache:/cache --entrypoint /opt/pathos/binary/bin/pathos-binary \
-  ${PATHOS_IMAGE_PREFIX}pathos-worker-binary:${PATHOS_VERSION} cve-db-update /cache/plugins/cve-bin-tool
+docker run --rm -v governedcode_scanner_cache:/cache --entrypoint /opt/governedcode/binary/bin/governedcode-binary \
+  ${GOVERNED_CODE_IMAGE_PREFIX}governedcode-worker-binary:${GOVERNED_CODE_VERSION} cve-db-update /cache/plugins/cve-bin-tool
 ```
 
 Air-gapped installation: run the same command on a connected machine with a scratch volume, export the database (`cve-db-export /cache/plugins/cve-bin-tool /cache/cve.db`), copy the file into the air-gapped installation's cache volume and import it there (`cve-db-import /cache/plugins/cve-bin-tool /cache/cve.db`, `--network none`). The volume name depends on the Compose project (`docker volume ls | grep scanner_cache`).
@@ -286,19 +286,19 @@ The update needs about 5 GB of memory while it builds the database: with a `--me
 
 ### Reverse engineering worker
 
-`worker-rea` (Compose profile `rea`) leases only reverse-engineering executions (trigger `rea`, their own lane) and nothing else leases them. It is a standalone image (Debian trixie, not based on worker-core): the `pathos-worker` agent built from this repository, `pathos-rea`, radare2 6.2.6, binwalk 3.1.0 and ilspycmd 11.2 (a native build, no .NET runtime). It is on the `worker-api` network only. Every analysis runs in `worker-rea-sandbox` (network none, UID 10002, read-only, no capabilities) through the `rea_sandbox` tmpfs volume; limits `PATHOS_REA_MEMORY` (default 4g; at least the memory set in Configurations → Reverse engineering tools), `PATHOS_REA_CPUS` (2), `PATHOS_REA_PIDS` (256), `PATHOS_REA_SANDBOX_TMPFS` (4g), and `PATHOS_REA_WORKER_MEMORY` (1g) for the agent. Run one `worker-rea` replica per runner.
+`worker-rea` (Compose profile `rea`) leases only reverse-engineering executions (trigger `rea`, their own lane) and nothing else leases them. It is a standalone image (Debian trixie, not based on worker-core): the `governedcode-worker` agent built from this repository, `pathos-rea`, radare2 6.2.6, binwalk 3.1.0 and ilspycmd 11.2 (a native build, no .NET runtime). It is on the `worker-api` network only. Every analysis runs in `worker-rea-sandbox` (network none, UID 10002, read-only, no capabilities) through the `rea_sandbox` tmpfs volume; limits `GOVERNED_CODE_REA_MEMORY` (default 4g; at least the memory set in Configurations → Reverse engineering tools), `GOVERNED_CODE_REA_CPUS` (2), `GOVERNED_CODE_REA_PIDS` (256), `GOVERNED_CODE_REA_SANDBOX_TMPFS` (4g), and `GOVERNED_CODE_REA_WORKER_MEMORY` (1g) for the agent. Run one `worker-rea` replica per runner.
 
-Build arguments: `PATHOS_REA_WITH_GHIDRA=true` adds Ghidra 12.2 headless with a pinned Eclipse Temurin 25 JDK (decompiled pseudo-C and extra call edges; the GhidraServer wrapper is removed and Guava is replaced by 33.7.2 so the image passes the Trivy gate); `PATHOS_REA_WITH_JADX=true` adds Jadx 1.5.7 (it fails the Trivy gate: its single jar bundles Guava 31.1 with a fixable CVE, so it is off by default); `PATHOS_REA_WITH_ILSPY=false` removes ILSpy.
+Build arguments: `GOVERNED_CODE_REA_WITH_GHIDRA=true` adds Ghidra 12.2 headless with a pinned Eclipse Temurin 25 JDK (decompiled pseudo-C and extra call edges; the GhidraServer wrapper is removed and Guava is replaced by 33.7.2 so the image passes the Trivy gate); `GOVERNED_CODE_REA_WITH_JADX=true` adds Jadx 1.5.7 (it fails the Trivy gate: its single jar bundles Guava 31.1 with a fixable CVE, so it is off by default); `GOVERNED_CODE_REA_WITH_ILSPY=false` removes ILSpy.
 
 Measured (M10): default image 253 MB, Trivy 0 fixable HIGH/CRITICAL (unfixed Debian findings only); with Ghidra 1.43 GB, 0 fixable; with Ghidra and Jadx 1.62 GB, fails the gate. A Go service binary of about 10 MB (7,300 functions) is analysed with radare2 and binwalk in about 50 s; with Ghidra in about 180 s (4 GB, 2 CPUs). `workers/rea/test/rea-e2e.sh <image>` tests the image: a C ELF and a Go binary built in the test, a firmware blob made from test data, and an isolation probe (`pathos-rea selftest`) through the real runner.
 
 ### Fuzzing worker
 
-`worker-graph` runs only CodeGraph discovery executions (trigger `codegraph`) and the core tools. `pathos-graph` declares `network: none`, reads the checkout only (it never builds or runs repository code), runs Opengrep and Syft as separate processes, and records each engine's version in the snapshot. Measured on the PATHOS repository: about 9 s and 1 GiB peak memory in a 4 GB worker. Discovery limits: 50,000 files, 1 MiB per file, 300,000 nodes and 300,000 edges; `node_modules`, `vendor`, `third_party`, `dist`, `build`, `target` and `.venv` are skipped. Rediscovery after scans and snapshot retention are organization settings (`PUT /api/v1/codegraph/settings`); the jobs service archives snapshots beyond `keep_snapshots` every 6 hours.
+`worker-graph` runs only CodeGraph discovery executions (trigger `codegraph`) and the core tools. `pathos-graph` declares `network: none`, reads the checkout only (it never builds or runs repository code), runs Opengrep and Syft as separate processes, and records each engine's version in the snapshot. Measured on the Governed Code repository: about 9 s and 1 GiB peak memory in a 4 GB worker. Discovery limits: 50,000 files, 1 MiB per file, 300,000 nodes and 300,000 edges; `node_modules`, `vendor`, `third_party`, `dist`, `build`, `target` and `.venv` are skipped. Rediscovery after scans and snapshot retention are organization settings (`PUT /api/v1/codegraph/settings`); the jobs service archives snapshots beyond `keep_snapshots` every 6 hours.
 
-`worker-fuzz` builds and runs code from the repositories it scans (Go fuzz targets, Atheris harnesses). The worker never runs that code itself. The `fuzz` profile also starts `worker-fuzz-sandbox`, the sandbox runner: the same image with `network_mode: none`, UID 10002, no worker token, and its own memory, CPU and process limits (`PATHOS_FUZZ_MEMORY`, default 4g; `PATHOS_FUZZ_CPUS`, default 2; `PATHOS_FUZZ_PIDS`, default 256). The worker hands it each run through the `fuzz_sandbox` volume, a tmpfs of `PATHOS_FUZZ_SANDBOX_TMPFS` (default 4g). Repository code therefore has no network at all and cannot reach the egress proxy, the API or the worker's credentials ([SECURITY.md](SECURITY.md#scanning)). The fuzzers also run with `GOPROXY=off`, on a copy of the checkout, under per-target CPU-time, file-size and memory limits and a time budget (`FUZZ_SECONDS`, `FUZZ_TOTAL_SECONDS`, `FUZZ_MAX_TARGETS` in `workers/fuzz/tools.d`).
+`worker-fuzz` builds and runs code from the repositories it scans (Go fuzz targets, Atheris harnesses). The worker never runs that code itself. The `fuzz` profile also starts `worker-fuzz-sandbox`, the sandbox runner: the same image with `network_mode: none`, UID 10002, no worker token, and its own memory, CPU and process limits (`GOVERNED_CODE_FUZZ_MEMORY`, default 4g; `GOVERNED_CODE_FUZZ_CPUS`, default 2; `GOVERNED_CODE_FUZZ_PIDS`, default 256). The worker hands it each run through the `fuzz_sandbox` volume, a tmpfs of `GOVERNED_CODE_FUZZ_SANDBOX_TMPFS` (default 4g). Repository code therefore has no network at all and cannot reach the egress proxy, the API or the worker's credentials ([SECURITY.md](SECURITY.md#scanning)). The fuzzers also run with `GOPROXY=off`, on a copy of the checkout, under per-target CPU-time, file-size and memory limits and a time budget (`FUZZ_SECONDS`, `FUZZ_TOTAL_SECONDS`, `FUZZ_MAX_TARGETS` in `workers/fuzz/tools.d`).
 
-- If `worker-fuzz-sandbox` is not running, fuzzing runs fail after 60 s with "the sandbox runner did not pick the run up". If the worker has no `PATHOS_SANDBOX_DIR`, the fuzzers are skipped with a reason. Other tools of the worker are not affected.
+- If `worker-fuzz-sandbox` is not running, fuzzing runs fail after 60 s with "the sandbox runner did not pick the run up". If the worker has no `GOVERNED_CODE_SANDBOX_DIR`, the fuzzers are skipped with a reason. Other tools of the worker are not affected.
 - Run one `worker-fuzz` replica per runner. The worker locks the volume, and a second replica on the same volume skips the fuzzers. Do not set `init: true` on the runner: it must be PID 1 of its container.
 - No host or Docker daemon change is needed: no privileged mode, capability, custom seccomp or AppArmor profile, and no Docker socket. Rootless Docker has not been tested.
 - `workers/fuzz/test/sandbox-e2e.sh [image]` checks the isolation of a built image: a malicious fuzz harness must fail to reach the network, the worker's environment and anything outside its job directory.
@@ -306,7 +306,7 @@ Measured (M10): default image 253 MB, Trivy 0 fixable HIGH/CRITICAL (unfixed Deb
 ## Endpoint verification, end-of-life data and signatures
 
 - **Declared endpoint verification** runs on `worker-core` through the egress proxy. Add the declared hosts to `deploy/egress/allowlist.txt` (and, for private addresses, an override in `deploy/egress/conf.d`) and restart `egress`; hosts the proxy refuses are reported as *Blocked by egress proxy*. Only ports 80 and 443 pass the default proxy configuration.
-- **End-of-life data**: enable the `endoflife` feed in **Risk & intelligence** (daily download of about 3 MB from `endoflife.date` by the `jobs` service through `PATHOS_HTTPS_PROXY` when set), or import the file offline. The `jobs` service also recomputes end-of-life statuses daily.
+- **End-of-life data**: enable the `endoflife` feed in **Risk & intelligence** (daily download of about 3 MB from `endoflife.date` by the `jobs` service through `GOVERNED_CODE_HTTPS_PROXY` when set), or import the file offline. The `jobs` service also recomputes end-of-life statuses daily.
 - **Signature verification** uses the `cosign` binary in `worker-core`. Keyless verification needs `tuf-repo-cdn.sigstore.dev`, `rekor.sigstore.dev` and `fulcio.sigstore.dev`, which the default egress allowlist contains; remove them to allow key-based verification only. Signatures in private registries use the target's registry credentials.
 - **Introducing commits** need full history: set **Clone full history** on the repository (larger clones, slower scans). Shallow clones record the introducing commit as unknown.
 
@@ -335,68 +335,68 @@ GitHub needs no line: `api.github.com` is covered by the default `.github.com` e
 
 The runtime connectors ([user guide](user-guide/runtime.md)) are optional; nothing is contacted until an administrator adds a cluster or a registry under **Assets → Runtime**.
 
-- **Who connects.** Only the `jobs` service synchronises clusters and registries (every minute it picks the connections that are due or whose **Sync now** was requested). The API server stores the request and never calls a cluster or a registry. `jobs` is on the `edge` network: the cluster API server and the registries must be reachable from it. Requests go through `PATHOS_HTTPS_PROXY` when it is set; add private API servers to `NO_PROXY` in that case.
-- **Address checks.** The resolved address is checked at connect time: loopback, link-local, cloud metadata, CGNAT and multicast addresses are always refused; RFC 1918 and ULA addresses need **The API server is on a private network address** (per connection). Only `https` is accepted (registries also `http` with `PATHOS_SCM_ALLOW_HTTP=true`, for development). Redirects are followed only to the same host, except blob downloads of registries, which may redirect to an `https` storage host.
-- **The ClusterRole.** Apply `deploy/kubernetes/pathos-reader-clusterrole.yaml` in each cluster. It creates the `pathos-reader` namespace, the `pathos-reader` service account (token not mounted in any pod), a `kubernetes.io/service-account-token` Secret for it and a ClusterRole with `get`, `list` and `watch` on `namespaces`, `pods`, `services`, `deployments`, `replicasets`, `statefulsets`, `daemonsets`, `jobs`, `cronjobs`, `ingresses` and `networkpolicies`, and nothing else (no Secrets, ConfigMaps, `pods/log`, `pods/exec` or write verbs). A unit test checks that the role grants exactly what the inventory lists. To restrict PATHOS to some namespaces, replace the ClusterRoleBinding with a RoleBinding to the same ClusterRole in each namespace and list the namespaces in the cluster's settings (namespace objects are then not listed).
-- **Rotation.** Delete and re-create the `pathos-reader-token` Secret, then paste the new token into the cluster's settings (**Edit**, Token). Deleting the cluster in PATHOS deletes its encrypted credential and its inventory.
+- **Who connects.** Only the `jobs` service synchronises clusters and registries (every minute it picks the connections that are due or whose **Sync now** was requested). The API server stores the request and never calls a cluster or a registry. `jobs` is on the `edge` network: the cluster API server and the registries must be reachable from it. Requests go through `GOVERNED_CODE_HTTPS_PROXY` when it is set; add private API servers to `NO_PROXY` in that case.
+- **Address checks.** The resolved address is checked at connect time: loopback, link-local, cloud metadata, CGNAT and multicast addresses are always refused; RFC 1918 and ULA addresses need **The API server is on a private network address** (per connection). Only `https` is accepted (registries also `http` with `GOVERNED_CODE_SCM_ALLOW_HTTP=true`, for development). Redirects are followed only to the same host, except blob downloads of registries, which may redirect to an `https` storage host.
+- **The ClusterRole.** Apply `deploy/kubernetes/governedcode-reader-clusterrole.yaml` in each cluster. It creates the `governedcode-reader` namespace, the `governedcode-reader` service account (token not mounted in any pod), a `kubernetes.io/service-account-token` Secret for it and a ClusterRole with `get`, `list` and `watch` on `namespaces`, `pods`, `services`, `deployments`, `replicasets`, `statefulsets`, `daemonsets`, `jobs`, `cronjobs`, `ingresses` and `networkpolicies`, and nothing else (no Secrets, ConfigMaps, `pods/log`, `pods/exec` or write verbs). A unit test checks that the role grants exactly what the inventory lists. To restrict Governed Code to some namespaces, replace the ClusterRoleBinding with a RoleBinding to the same ClusterRole in each namespace and list the namespaces in the cluster's settings (namespace objects are then not listed).
+- **Rotation.** Delete and re-create the `governedcode-reader-token` Secret, then paste the new token into the cluster's settings (**Edit**, Token). Deleting the cluster in Governed Code deletes its encrypted credential and its inventory.
 - **Load.** One synchronisation issues one paginated `GET` list per resource kind (500 objects per page, at most 20,000 per kind), per namespace when namespaces are configured, with a 10-minute timeout. Registries: one request per tag list page, manifest and configuration blob, spaced 200 ms apart, at most `max_tags` tags per repository.
-- **Air-gapped installations** can connect clusters and registries on the internal network; `PATHOS_OFFLINE` does not disable them.
+- **Air-gapped installations** can connect clusters and registries on the internal network; `GOVERNED_CODE_OFFLINE` does not disable them.
 - **Retention.** Workloads, namespaces and network objects that a complete synchronisation no longer sees are deleted; a partial synchronisation (a resource the role does not grant) removes nothing. Synchronisation runs are kept with their connection.
-- **Integration tests** use a fake Kubernetes API server (`httptest`) and, when `PATHOS_TEST_REGISTRY_URL` is set, a `registry:2` container; they never contact a real cluster.
+- **Integration tests** use a fake Kubernetes API server (`httptest`) and, when `GOVERNED_CODE_TEST_REGISTRY_URL` is set, a `registry:2` container; they never contact a real cluster.
 
 ## Connectors health checks
 
 The Connectors page (feature flag `connectors`, [user guide](user-guide/connectors.md)) shows the health of every connection.
 
 - **Who connects.** The API server runs the checks of the kinds it already calls for their **Test** buttons (SCM, Jira, ServiceNow, AI providers, the mail relay, object storage; webhooks only read their delivery log, except the Microsoft Entra token request of a Teams trigger with authentication). Kubernetes clusters, registries and the egress proxy are checked by the **jobs** service only: the API stores the request (`connectors.check_requested_at`) and the jobs service picks it up within 5 seconds.
-- **Schedule.** Every 5 minutes the jobs service checks, for each organization with the flag on, every connector whose last check is older than `PATHOS_CONNECTOR_CHECK_INTERVAL` (default 1 hour), four at a time, each with a 60-second timeout.
+- **Schedule.** Every 5 minutes the jobs service checks, for each organization with the flag on, every connector whose last check is older than `GOVERNED_CODE_CONNECTOR_CHECK_INTERVAL` (default 1 hour), four at a time, each with a 60-second timeout.
 - **Load.** One check is a handful of read requests (see the user guide). No check sends a message, an e-mail or a ticket.
 - **Retention.** `connector_health_checks` keeps 30 days, and at least the last 200 checks of each connector (pruned daily by the jobs service). Removing a connection removes its registry row and its history.
-- **Offline.** With `PATHOS_OFFLINE=true` connections to internet hosts are shown as disabled (`PTH-CONN-1015`) and not checked.
+- **Offline.** With `GOVERNED_CODE_OFFLINE=true` connections to internet hosts are shown as disabled (`GC-CONN-1015`) and not checked.
 
 ## Configuration reference
 
-`.env.example` documents the settings an installation normally changes. The table lists every variable the PATHOS services read, with the service that reads it. Variables marked *code only* are not passed through by `docker-compose.yml`; add them to the service's `environment` in an override file to change them.
+`.env.example` documents the settings an installation normally changes. The table lists every variable the Governed Code services read, with the service that reads it. Variables marked *code only* are not passed through by `docker-compose.yml`; add them to the service's `environment` in an override file to change them.
 
 | Variable | Read by | Default | Purpose |
 |---|---|---|---|
-| `PATHOS_PUBLIC_URL`, `PATHOS_DOMAIN` | api, jobs, keycloak, proxy | `https://localhost`, `localhost` | Public address |
-| `PATHOS_HTTPS_PORT`, `PATHOS_HTTP_PORT`, `CADDY_TLS` | proxy | `443`, `80`, `internal` | Published ports, certificate (`internal` CA or an ACME e-mail) |
+| `GOVERNED_CODE_PUBLIC_URL`, `GOVERNED_CODE_DOMAIN` | api, jobs, keycloak, proxy | `https://localhost`, `localhost` | Public address |
+| `GOVERNED_CODE_HTTPS_PORT`, `GOVERNED_CODE_HTTP_PORT`, `CADDY_TLS` | proxy | `443`, `80`, `internal` | Published ports, certificate (`internal` CA or an ACME e-mail) |
 | `KEYCLOAK_ADMIN_ALLOW` | proxy | `private_ranges` | Who may reach the Keycloak admin console; required in production mode |
-| `PATHOS_ENV`, `PATHOS_LOG_LEVEL` | all PATHOS services | `production`, `info` | |
-| `PATHOS_ORG_NAME`, `PATHOS_ORG_SLUG` | all PATHOS services | `Default Organization`, `default` | The organization created by `migrate`; with multi-tenancy, the default organization (cannot be suspended or deleted) |
-| `PATHOS_INSTALLATION_ADMIN_EMAIL` | api | empty | Becomes an installation administrator at the first sign-in with a verified email (multi-tenancy) |
-| `PATHOS_OIDC_ORGANIZATION_CLAIM`, `PATHOS_OIDC_ORGANIZATION_PREFIX` | api | `groups`, `/pathos/` | ID-token claim that lists a person's organizations, and the prefix of its entries (`-`: entries are slugs) ([MULTI_TENANCY.md](MULTI_TENANCY.md#4-identity-users-memberships-and-the-switcher)) |
-| `PATHOS_WORKER_ORGANIZATION` | workers | empty (default organization) | Slug of the organization a worker serves (multi-tenancy) |
-| `PATHOS_MASTER_KEY`, `PATHOS_MASTER_KEYS_PREVIOUS` | all PATHOS services | generated | Envelope encryption; see [rotation](SECURITY.md#secrets-at-rest) |
-| `PATHOS_DB_OWNER_PASSWORD`, `PATHOS_DB_APP_PASSWORD`, `POSTGRES_SUPERUSER_PASSWORD`, `KEYCLOAK_DB_PASSWORD`, `VALKEY_PASSWORD` | postgres, migrate, api, jobs, scheduler, valkey, keycloak | generated | Database and Valkey credentials |
-| `PATHOS_OIDC_CLIENT_SECRET`, `PATHOS_KEYCLOAK_PROVISIONER_CLIENT_SECRET`, `KEYCLOAK_ADMIN_USER`, `KEYCLOAK_ADMIN_PASSWORD` | api, keycloak, keycloak-setup | generated | Keycloak clients and the Keycloak bootstrap administrator |
-| `PATHOS_BOOTSTRAP_ADMIN_EMAIL`, `PATHOS_BOOTSTRAP_ADMIN_PASSWORD` | api, keycloak | generated | The first PATHOS administrator |
-| `PATHOS_SESSION_IDLE_TTL`, `PATHOS_SESSION_ABSOLUTE_TTL` | api (*code only*) | `8h`, `24h` | Session lifetime |
-| `PATHOS_REQUIRE_MFA` | api | `false` | Enforce TOTP for everyone |
-| `PATHOS_RATE_LIMIT_SCALE` | api | `1` | Multiplies every rate limit; `0` disables |
-| `PATHOS_SMTP_HOST`, `_PORT`, `_FROM`, `_STARTTLS`, `_AUTH`, `_USER`, `_PASSWORD` | keycloak, migrate (first run only) | Mailpit | Mail relay; afterwards PATHOS e-mail is managed in the UI |
-| `PATHOS_SCM_ALLOW_PRIVATE_NETWORKS` | api, jobs | `false` | Allow providers on private addresses |
-| `PATHOS_MULTI_TENANT_ALLOW_PRIVATE_NETWORKS` | api, jobs | `false` | Multi-tenancy only: let organizations' integrations (webhooks, ticketing, Kubernetes and registries, Vault, self-hosted AI, SMTP) reach private addresses when they choose "allow private network". Off: such destinations are refused, so an organization administrator cannot reach the platform's internal network. Without multi-tenancy the per-integration option applies as before |
-| `PATHOS_SCM_ALLOW_HTTP` | api, jobs (*code only*) | `false` | Allow `http` provider URLs (development) |
-| `PATHOS_HTTPS_PROXY` | api, jobs | empty | Outbound proxy for provider APIs, feeds and integrations |
-| `PATHOS_OFFLINE` | api, jobs, worker-core | `false` | Air-gapped mode ([AIRGAP.md](AIRGAP.md)); also disables declared endpoint verification and keyless signature verification |
-| `PATHOS_EGRESS_PROXY_URL` | api, jobs | `http://egress:3128` | The scanners' egress proxy, listed and checked on the Connectors page (jobs only connects to it); empty: not shown as configured |
-| `PATHOS_CONNECTOR_CHECK_INTERVAL` | jobs | `1h` (5m–168h) | How often the jobs service checks every connector of organizations with the `connectors` flag; a check older than twice the interval shows *unknown* |
-| `PATHOS_WORKER_BOOTSTRAP_TOKEN` | api, worker-core | generated | Worker registration |
-| `PATHOS_WORKER_MEMORY`, `PATHOS_WORKER_TMPFS` | worker-core (Compose limits) | `4g`, `3g` | Memory limit and workspace size per worker |
-| `PATHOS_SCANNER_PLUGINS_DIR` | worker-core (*code only*) | `/etc/pathos/scanners.d` | Declarative scanner adapters |
-| `PATHOS_SCAN_LOG_RETENTION_DAYS` | jobs (*code only*) | `400` (minimum 360) | Execution logs and stage events |
-| `PATHOS_S3_ENDPOINT`, `_REGION`, `_BUCKET`, `_ACCESS_KEY`, `_SECRET_KEY` | all PATHOS services | empty bucket = PostgreSQL | Object storage for artifacts and source snapshots |
-| `PATHOS_S3_PATH_STYLE` | all PATHOS services (*code only*) | `true` | Path-style S3 addressing |
-| `PATHOS_SOURCE_STORE_DIR`, `PATHOS_SOURCE_S3_PREFIX` | api, jobs | `/var/lib/pathos/sources`, `sources/` | Encrypted source store |
-| `PATHOS_UPLOAD_MAX_BYTES`, `PATHOS_IMPORT_MAX_FILES`, `PATHOS_IMPORT_MAX_EXTRACTED_BYTES`, `PATHOS_IMPORT_MAX_FILE_BYTES` | api, jobs | 2 GiB, 200,000, 8 GiB, 1 GiB | Upload and archive limits |
-| `PATHOS_IMPORT_CONCURRENCY`, `PATHOS_IMPORT_TIMEOUT` | jobs | `2`, `30m` | Import workers per `jobs` container, per-item timeout |
-| `PATHOS_CLAMAV_ADDRESS`, `PATHOS_CLAMAV_REQUIRED` | api, jobs (`PATHOS_CLAMAV_ADDRESS` also worker-core) | empty, `false` | Malware scanning of uploads; in worker-core, the `clamav` scanner for repository content |
-| `PATHOS_CLAMAV_STREAM_MAX`, `PATHOS_CLAMAV_MAX_FILE` | clamav | `4000M`, `1000M` | clamd limits |
-| `OTEL_EXPORTER_OTLP_ENDPOINT` | all PATHOS services | empty | OpenTelemetry export |
+| `GOVERNED_CODE_ENV`, `GOVERNED_CODE_LOG_LEVEL` | all Governed Code services | `production`, `info` | |
+| `GOVERNED_CODE_ORG_NAME`, `GOVERNED_CODE_ORG_SLUG` | all Governed Code services | `Default Organization`, `default` | The organization created by `migrate`; with multi-tenancy, the default organization (cannot be suspended or deleted) |
+| `GOVERNED_CODE_INSTALLATION_ADMIN_EMAIL` | api | empty | Becomes an installation administrator at the first sign-in with a verified email (multi-tenancy) |
+| `GOVERNED_CODE_OIDC_ORGANIZATION_CLAIM`, `GOVERNED_CODE_OIDC_ORGANIZATION_PREFIX` | api | `groups`, `/governedcode/` | ID-token claim that lists a person's organizations, and the prefix of its entries (`-`: entries are slugs) ([MULTI_TENANCY.md](MULTI_TENANCY.md#4-identity-users-memberships-and-the-switcher)) |
+| `GOVERNED_CODE_WORKER_ORGANIZATION` | workers | empty (default organization) | Slug of the organization a worker serves (multi-tenancy) |
+| `GOVERNED_CODE_MASTER_KEY`, `GOVERNED_CODE_MASTER_KEYS_PREVIOUS` | all Governed Code services | generated | Envelope encryption; see [rotation](SECURITY.md#secrets-at-rest) |
+| `GOVERNED_CODE_DB_OWNER_PASSWORD`, `GOVERNED_CODE_DB_APP_PASSWORD`, `POSTGRES_SUPERUSER_PASSWORD`, `KEYCLOAK_DB_PASSWORD`, `VALKEY_PASSWORD` | postgres, migrate, api, jobs, scheduler, valkey, keycloak | generated | Database and Valkey credentials |
+| `GOVERNED_CODE_OIDC_CLIENT_SECRET`, `GOVERNED_CODE_KEYCLOAK_PROVISIONER_CLIENT_SECRET`, `KEYCLOAK_ADMIN_USER`, `KEYCLOAK_ADMIN_PASSWORD` | api, keycloak, keycloak-setup | generated | Keycloak clients and the Keycloak bootstrap administrator |
+| `GOVERNED_CODE_BOOTSTRAP_ADMIN_EMAIL`, `GOVERNED_CODE_BOOTSTRAP_ADMIN_PASSWORD` | api, keycloak | generated | The first Governed Code administrator |
+| `GOVERNED_CODE_SESSION_IDLE_TTL`, `GOVERNED_CODE_SESSION_ABSOLUTE_TTL` | api (*code only*) | `8h`, `24h` | Session lifetime |
+| `GOVERNED_CODE_REQUIRE_MFA` | api | `false` | Enforce TOTP for everyone |
+| `GOVERNED_CODE_RATE_LIMIT_SCALE` | api | `1` | Multiplies every rate limit; `0` disables |
+| `GOVERNED_CODE_SMTP_HOST`, `_PORT`, `_FROM`, `_STARTTLS`, `_AUTH`, `_USER`, `_PASSWORD` | keycloak, migrate (first run only) | Mailpit | Mail relay; afterwards Governed Code e-mail is managed in the UI |
+| `GOVERNED_CODE_SCM_ALLOW_PRIVATE_NETWORKS` | api, jobs | `false` | Allow providers on private addresses |
+| `GOVERNED_CODE_MULTI_TENANT_ALLOW_PRIVATE_NETWORKS` | api, jobs | `false` | Multi-tenancy only: let organizations' integrations (webhooks, ticketing, Kubernetes and registries, Vault, self-hosted AI, SMTP) reach private addresses when they choose "allow private network". Off: such destinations are refused, so an organization administrator cannot reach the platform's internal network. Without multi-tenancy the per-integration option applies as before |
+| `GOVERNED_CODE_SCM_ALLOW_HTTP` | api, jobs (*code only*) | `false` | Allow `http` provider URLs (development) |
+| `GOVERNED_CODE_HTTPS_PROXY` | api, jobs | empty | Outbound proxy for provider APIs, feeds and integrations |
+| `GOVERNED_CODE_OFFLINE` | api, jobs, worker-core | `false` | Air-gapped mode ([AIRGAP.md](AIRGAP.md)); also disables declared endpoint verification and keyless signature verification |
+| `GOVERNED_CODE_EGRESS_PROXY_URL` | api, jobs | `http://egress:3128` | The scanners' egress proxy, listed and checked on the Connectors page (jobs only connects to it); empty: not shown as configured |
+| `GOVERNED_CODE_CONNECTOR_CHECK_INTERVAL` | jobs | `1h` (5m–168h) | How often the jobs service checks every connector of organizations with the `connectors` flag; a check older than twice the interval shows *unknown* |
+| `GOVERNED_CODE_WORKER_BOOTSTRAP_TOKEN` | api, worker-core | generated | Worker registration |
+| `GOVERNED_CODE_WORKER_MEMORY`, `GOVERNED_CODE_WORKER_TMPFS` | worker-core (Compose limits) | `4g`, `3g` | Memory limit and workspace size per worker |
+| `GOVERNED_CODE_SCANNER_PLUGINS_DIR` | worker-core (*code only*) | `/etc/governedcode/scanners.d` | Declarative scanner adapters |
+| `GOVERNED_CODE_SCAN_LOG_RETENTION_DAYS` | jobs (*code only*) | `400` (minimum 360) | Execution logs and stage events |
+| `GOVERNED_CODE_S3_ENDPOINT`, `_REGION`, `_BUCKET`, `_ACCESS_KEY`, `_SECRET_KEY` | all Governed Code services | empty bucket = PostgreSQL | Object storage for artifacts and source snapshots |
+| `GOVERNED_CODE_S3_PATH_STYLE` | all Governed Code services (*code only*) | `true` | Path-style S3 addressing |
+| `GOVERNED_CODE_SOURCE_STORE_DIR`, `GOVERNED_CODE_SOURCE_S3_PREFIX` | api, jobs | `/var/lib/governedcode/sources`, `sources/` | Encrypted source store |
+| `GOVERNED_CODE_UPLOAD_MAX_BYTES`, `GOVERNED_CODE_IMPORT_MAX_FILES`, `GOVERNED_CODE_IMPORT_MAX_EXTRACTED_BYTES`, `GOVERNED_CODE_IMPORT_MAX_FILE_BYTES` | api, jobs | 2 GiB, 200,000, 8 GiB, 1 GiB | Upload and archive limits |
+| `GOVERNED_CODE_IMPORT_CONCURRENCY`, `GOVERNED_CODE_IMPORT_TIMEOUT` | jobs | `2`, `30m` | Import workers per `jobs` container, per-item timeout |
+| `GOVERNED_CODE_CLAMAV_ADDRESS`, `GOVERNED_CODE_CLAMAV_REQUIRED` | api, jobs (`GOVERNED_CODE_CLAMAV_ADDRESS` also worker-core) | empty, `false` | Malware scanning of uploads; in worker-core, the `clamav` scanner for repository content |
+| `GOVERNED_CODE_CLAMAV_STREAM_MAX`, `GOVERNED_CODE_CLAMAV_MAX_FILE` | clamav | `4000M`, `1000M` | clamd limits |
+| `OTEL_EXPORTER_OTLP_ENDPOINT` | all Governed Code services | empty | OpenTelemetry export |
 | `COMPOSE_PROFILES` | Compose | `dev` | Optional services: `dev`, `objectstore`, `clamav`, `ollama`, `observability` |
-| `PATHOS_COMPOSE_PROD`, `PATHOS_IMAGE_PREFIX`, `PATHOS_VERSION` | deploy scripts, Compose | | Production override, registry images |
+| `GOVERNED_CODE_COMPOSE_PROD`, `GOVERNED_CODE_IMAGE_PREFIX`, `GOVERNED_CODE_VERSION` | deploy scripts, Compose | | Production override, registry images |
 | `MAILPIT_UI_PORT`, `OTEL_LGTM_UI_PORT` | mailpit, otel-lgtm | `8025`, `3001` | Local UI ports |
 
 ## Rate limiting
@@ -412,20 +412,20 @@ The API rate-limits per client (GCRA, shared across replicas through Valkey):
 | SCM webhooks | Connection | 50/s | 200 |
 | MCP | Token | 10/s | 60 |
 
-Requests with a personal API token count against their owner's read and write limits. `PATHOS_RATE_LIMIT_SCALE` multiplies every limit (`0` disables limiting). A throttled request gets `429` with a `Retry-After` header. If Valkey is unreachable, the limiter fails open and logs a warning once a minute.
+Requests with a personal API token count against their owner's read and write limits. `GOVERNED_CODE_RATE_LIMIT_SCALE` multiplies every limit (`0` disables limiting). A throttled request gets `429` with a `Retry-After` header. If Valkey is unreachable, the limiter fails open and logs a warning once a minute.
 
 ## Object storage
 
 By default, raw scanner reports and SBOMs are stored compressed in PostgreSQL. For larger installations, move them to S3-compatible storage:
 
 1. Choose a backend:
-   - **Bundled SeaweedFS:** add `objectstore` to `COMPOSE_PROFILES`, then set `PATHOS_S3_ENDPOINT=http://objectstore:8333` and `PATHOS_S3_BUCKET=pathos-artifacts`. `install.sh` generates the keys.
-   - **External S3:** set `PATHOS_S3_ENDPOINT`, `PATHOS_S3_BUCKET`, `PATHOS_S3_REGION`, `PATHOS_S3_ACCESS_KEY` and `PATHOS_S3_SECRET_KEY`. For AWS, leave the endpoint empty.
+   - **Bundled SeaweedFS:** add `objectstore` to `COMPOSE_PROFILES`, then set `GOVERNED_CODE_S3_ENDPOINT=http://objectstore:8333` and `GOVERNED_CODE_S3_BUCKET=governedcode-artifacts`. `install.sh` generates the keys.
+   - **External S3:** set `GOVERNED_CODE_S3_ENDPOINT`, `GOVERNED_CODE_S3_BUCKET`, `GOVERNED_CODE_S3_REGION`, `GOVERNED_CODE_S3_ACCESS_KEY` and `GOVERNED_CODE_S3_SECRET_KEY`. For AWS, leave the endpoint empty.
 2. Run `docker compose up -d --wait`. The API creates the bucket if it is missing.
 3. Move existing artifacts:
 
    ```bash
-   docker compose run --rm --entrypoint /usr/local/bin/pathosctl migrate migrate-artifacts
+   docker compose run --rm --entrypoint /usr/local/bin/governedcodectl migrate migrate-artifacts
    ```
 
    The move is resumable. Each row switches to its object only after the object is written.
@@ -444,10 +444,10 @@ Retention deletes the database row first, then the object. A failure leaves an u
 
 **Claude Pro/Max.** A subscription cannot be used as an API key, so automated reviews need one of the other two options. Interactive review works with the plan you already have:
 1. Create a personal API token (user menu → API tokens).
-2. Run the `claude mcp add` command shown there. With the default local certificate, start Claude Code with `NODE_EXTRA_CA_CERTS=pathos-local-ca.crt claude` after exporting the CA:
+2. Run the `claude mcp add` command shown there. With the default local certificate, start Claude Code with `NODE_EXTRA_CA_CERTS=governedcode-local-ca.crt claude` after exporting the CA:
 
    ```bash
-   docker compose cp proxy:/data/caddy/pki/authorities/local/root.crt pathos-local-ca.crt
+   docker compose cp proxy:/data/caddy/pki/authorities/local/root.crt governedcode-local-ca.crt
    ```
 
 3. Ask Claude Code to review pending findings.
@@ -478,7 +478,7 @@ make security        # scripts/security-scan.sh
 The script runs:
 - gosec and govulncheck on the Go code.
 - `npm audit` on the frontend.
-- Trivy on the three PATHOS images and on the family worker images that are built locally (`PATHOS_REQUIRE_FAMILY_IMAGES=1` makes a missing one fail; CI sets it).
+- Trivy on the three Governed Code images and on the family worker images that are built locally (`GOVERNED_CODE_REQUIRE_FAMILY_IMAGES=1` makes a missing one fail; CI sets it).
 - An OWASP ZAP baseline against the running stack.
 
 It exits non-zero on any gosec issue, on a reachable Go vulnerability, on a high or critical npm advisory, on a fixable high or critical image vulnerability, or on a ZAP FAIL. Reports go to `reports/security/<UTC>/`. Accepted ZAP warnings are listed with reasons in `deploy/security/zap-baseline.conf`.
@@ -489,7 +489,7 @@ It exits non-zero on any gosec issue, on a reachable Go vulnerability, on a high
 make dast            # scripts/dast.sh --destructive-ok (disposable stacks only)
 ```
 
-This runs OWASP ZAP's active API scan, signed in as the bootstrap administrator, against every endpoint in the OpenAPI definition except the login flow. **It sends attack payloads and changes data**, so never run it against an installation with real data; CI runs it on its throwaway stack. Turn rate limiting off for the scan (`PATHOS_RATE_LIMIT_SCALE=0`). Any High alert that isn't listed in `deploy/security/zap-api.conf` fails the run.
+This runs OWASP ZAP's active API scan, signed in as the bootstrap administrator, against every endpoint in the OpenAPI definition except the login flow. **It sends attack payloads and changes data**, so never run it against an installation with real data; CI runs it on its throwaway stack. Turn rate limiting off for the scan (`GOVERNED_CODE_RATE_LIMIT_SCALE=0`). Any High alert that isn't listed in `deploy/security/zap-api.conf` fails the run.
 
 ## Load tests
 
@@ -503,13 +503,13 @@ The script:
 3. Runs a k6 mix of dashboard, findings browsing and filtering, search, SBOM and repository calls at a constant arrival rate.
 4. Removes the synthetic data.
 
-Thresholds: error rate below 1 %, list p95 below 800 ms, detail p95 below 300 ms, dashboard p95 below 1.5 s. Above 25 req/s from one user, raise `PATHOS_RATE_LIMIT_SCALE` on the API for the test.
+Thresholds: error rate below 1 %, list p95 below 800 ms, detail p95 below 300 ms, dashboard p95 below 1.5 s. Above 25 req/s from one user, raise `GOVERNED_CODE_RATE_LIMIT_SCALE` on the API for the test.
 
 For tests at scale (10,000 repositories, 1 million findings and more) use a separate, disposable stack (`COMPOSE_PROJECT_NAME`, other host ports): `scripts/load/loadgen.sh seed` fills it, `scripts/load/loadgen.sh ingest` drives the worker API, and `scripts/load/scale.sh sweep|mixed|users` runs k6 against it. [PERFORMANCE.md](PERFORMANCE.md) has the commands, the results and the sizing derived from them.
 
 ## Key and credential rotation
 
-- **Master key:** see [SECURITY.md](SECURITY.md#secrets-at-rest) (`pathosctl rotate-master-key`).
-- **Worker bootstrap token:** change `PATHOS_WORKER_BOOTSTRAP_TOKEN`, then recreate `api` and the workers. Revoke old workers in **Scanners & workers**.
+- **Master key:** see [SECURITY.md](SECURITY.md#secrets-at-rest) (`governedcodectl rotate-master-key`).
+- **Worker bootstrap token:** change `GOVERNED_CODE_WORKER_BOOTSTRAP_TOKEN`, then recreate `api` and the workers. Revoke old workers in **Scanners & workers**.
 - **SCM, AI, SMTP, webhook, scan-target and ticket-system credentials:** replace them in the UI. They are write-only and re-encrypted on save.
 - **Personal API tokens** expire after at most 90 days; users create a new token and revoke the old one under **API tokens**. Deactivating a user stops all their tokens.

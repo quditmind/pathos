@@ -1,16 +1,16 @@
 // Package frameworks is the offline reference data of threat modelling
-// (PATHOS 3.0 M5, ADR-007): MITRE ATT&CK (Enterprise), CAPEC, CWE and
+// (Governed Code 3.0 M5, ADR-007): MITRE ATT&CK (Enterprise), CAPEC, CWE and
 // D3FEND, extracted from pinned, checksum-verified releases by
-// cmd/pathos-frameworks (`make threat-frameworks`) and embedded in the
+// cmd/governedcode-frameworks (`make threat-frameworks`) and embedded in the
 // build, so no online fetch is needed (air-gapped installs included).
 //
-// Licences (checked 2026-11-20, docs/aspm/PATHOS_THREAT_MODELLING.md §5):
+// Licences (checked 2026-11-20, docs/aspm/GOVERNED_CODE_THREAT_MODELLING.md §5):
 // ATT&CK, CAPEC and CWE are used under the MITRE terms of use
 // (non-exclusive, royalty-free licence for research, development and
 // commercial use, provided MITRE's copyright designation and the licence
 // are reproduced: NOTICE and Notices()); D3FEND is MIT. LINDDUN has no
 // stated licence, so only its seven category names are used, with a
-// citation and PATHOS's own one-line descriptions (Linddun()).
+// citation and Governed Code's own one-line descriptions (Linddun()).
 package frameworks
 
 import (
@@ -238,7 +238,7 @@ func Notices() []string {
 const LinddunCitation = "https://linddun.org"
 
 // LinddunCategory is one LINDDUN privacy threat category. The names are
-// cited from LINDDUN; the descriptions are PATHOS's own wording (no
+// cited from LINDDUN; the descriptions are Governed Code's own wording (no
 // LINDDUN text is bundled: no licence is stated).
 type LinddunCategory struct {
 	ID      string `json:"id"`

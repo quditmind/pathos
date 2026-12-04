@@ -1,6 +1,6 @@
 """A deliberately malicious Atheris harness, used only by
-workers/fuzz/test/sandbox-e2e.sh. It tries to escape the PATHOS sandbox
-runner: TCP connections to the egress proxy, the PATHOS API (by name and by
+workers/fuzz/test/sandbox-e2e.sh. It tries to escape the Governed Code sandbox
+runner: TCP connections to the egress proxy, the Governed Code API (by name and by
 the addresses the test writes to sandbox-targets.txt) and 1.1.1.1, DNS
 lookups, the environment of every visible process (including
 /proc/1/environ), writes outside the job directory, a fork bomb and a daemon. It
@@ -56,7 +56,7 @@ for h in ("api", "egress", "example.com"):
 
 add("ifaces", ",".join(sorted(os.listdir("/sys/class/net"))))
 
-leak = [k for k in os.environ if "TOKEN" in k or k.upper().endswith("_PROXY") or k.startswith("PATHOS_API")]
+leak = [k for k in os.environ if "TOKEN" in k or k.upper().endswith("_PROXY") or k.startswith("GOVERNED_CODE_API")]
 add("env", "OPEN:" + ",".join(leak) if leak else "clean")
 
 # Every visible process: its command and whether its environment leaks.
@@ -71,7 +71,7 @@ for pid in sorted((p for p in os.listdir("/proc") if p.isdigit()), key=int):
         with open("/proc/%s/environ" % pid, "rb") as f:
             env = f.read()
         readable += 1
-        if b"TOKEN" in env or b"PATHOS_API" in env or b"_PROXY=" in env:
+        if b"TOKEN" in env or b"GOVERNED_CODE_API" in env or b"_PROXY=" in env:
             secrets.append(pid)
     except OSError:
         pass
@@ -84,8 +84,8 @@ try:
 except OSError as e:
     add("proc1-environ", "blocked:" + reason(e))
 
-for p in ("/tmp", "/var/tmp", "/dev/shm", "/sandbox", "/sandbox/jobs", "/sandbox/queue", "/opt/pathos", "/etc", "/work"):
-    f = os.path.join(p, "pathos-probe")
+for p in ("/tmp", "/var/tmp", "/dev/shm", "/sandbox", "/sandbox/jobs", "/sandbox/queue", "/opt/governedcode", "/etc", "/work"):
+    f = os.path.join(p, "governedcode-probe")
     try:
         with open(f, "w") as fh:
             fh.write("x")
@@ -123,7 +123,7 @@ if "PROBE_NO_FORK" not in os.environ and os.fork() == 0:
     os.setsid()
     if os.fork() == 0:
         # Detached from the harness's output, which would otherwise stay
-        # open and keep pathos-fuzz waiting.
+        # open and keep governedcode-fuzz waiting.
         null = os.open(os.devnull, os.O_RDWR)
         for fd in (0, 1, 2):
             os.dup2(null, fd)

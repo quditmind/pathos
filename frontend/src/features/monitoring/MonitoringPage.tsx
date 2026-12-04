@@ -39,7 +39,7 @@ import type { MonitoringSearch } from "./search";
 const title = "Continuous monitoring";
 
 /**
- * /monitoring (PATHOS 3.0 M9, flag `continuous_monitoring`): the feed of the
+ * /monitoring (Governed Code 3.0 M9, flag `continuous_monitoring`): the feed of the
  * seven feedback loops (new commit → rediscovery … new findings → AI triage
  * queue) and architecture drift between CodeGraph snapshots. Real events
  * only; every event carries its evidence label and references.
@@ -72,7 +72,7 @@ export function MonitoringPage() {
       </nav>
       <PageHeader
         title={title}
-        description="What changed and what PATHOS did about it: the seven feedback loops from a new commit to verified fixes, and how each application's architecture drifts between snapshots."
+        description="What changed and what Governed Code did about it: the seven feedback loops from a new commit to verified fixes, and how each application's architecture drifts between snapshots."
         actions={actions}
       />
     </>
@@ -153,7 +153,7 @@ function HeaderActions({ search, tab }: { search: MonitoringSearch; tab: "feed" 
     <>
       {tab === "feed" && can("findings.export") && (
         <Button variant="secondary" size="sm" asChild>
-          <a href={feedCsvUrl(filters)} download title="Download the feed with the current filters as CSV (stamped with the PATHOS version and build)">
+          <a href={feedCsvUrl(filters)} download title="Download the feed with the current filters as CSV (stamped with the Governed Code version and build)">
             <Download /> Export CSV
           </a>
         </Button>
@@ -316,7 +316,7 @@ function FeedTab({ search, set, onDisabled }: { search: MonitoringSearch; set: (
         <EmptyStateCard icon={<RadioTower />} title={filtered ? "No events match these filters" : "No monitoring events yet"}>
           {filtered
             ? "Clear a filter or widen the time range to see more events."
-            : "Events appear here as PATHOS reacts to change: a new commit queues a CodeGraph rediscovery, a dependency change triggers reassessment, an architecture change updates the threat model draft, new intelligence re-scores risk, a merged fix is verified, a failed gate gives developer feedback and new findings join the AI triage queue. Connect a repository and run a scan to start."}
+            : "Events appear here as Governed Code reacts to change: a new commit queues a CodeGraph rediscovery, a dependency change triggers reassessment, an architecture change updates the threat model draft, new intelligence re-scores risk, a merged fix is verified, a failed gate gives developer feedback and new findings join the AI triage queue. Connect a repository and run a scan to start."}
         </EmptyStateCard>
       ) : (
         <>

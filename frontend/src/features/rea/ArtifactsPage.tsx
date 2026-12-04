@@ -27,7 +27,7 @@ export function bytes(n: number): string {
 
 /**
  * "Authorise untrusted artifact": an explicit, audited, per-artifact decision
- * with a reason. Only for artifacts PATHOS cannot tie to its own builds.
+ * with a reason. Only for artifacts Governed Code cannot tie to its own builds.
  */
 export function AuthorizeDialog({ artifact, open, onOpenChange }: { artifact: Artifact; open: boolean; onOpenChange: (o: boolean) => void }) {
   const [reason, setReason] = useState("");
@@ -67,7 +67,7 @@ export function AuthorizeDialog({ artifact, open, onOpenChange }: { artifact: Ar
     >
       <div className="space-y-3 text-[13px]">
         <Alert tone="warning">
-          PATHOS cannot tie this artifact to your own builds: it has no verified signature or provenance. Analysing it parses untrusted input. The
+          Governed Code cannot tie this artifact to your own builds: it has no verified signature or provenance. Analysing it parses untrusted input. The
           analysis still never runs the artifact and runs isolated (no network, read-only, no privileges), but authorise it only when you know where
           it comes from. The authorisation applies to this exact file (SHA-256) only and is recorded in the audit log with your reason.
         </Alert>
@@ -184,7 +184,7 @@ export function ArtifactsPage() {
   const header = (
     <PageHeader
       title="Binary analysis"
-      description="Check that what you build and ship matches your source code. PATHOS analyses build artifacts statically, isolated and without running them; by default only artifacts from your own builds."
+      description="Check that what you build and ship matches your source code. Governed Code analyses build artifacts statically, isolated and without running them; by default only artifacts from your own builds."
     />
   );
   if (isPending) return <>{header}<LoadingSkeleton rows={4} /></>;
@@ -225,7 +225,7 @@ export function ArtifactsPage() {
         <LoadingSkeleton rows={5} label="Loading build artifacts" />
       ) : !list.data.length ? (
         <EmptyStateCard icon={<Binary />} title="No build artifacts yet" action={<Link to="/scans/targets" className="text-[13px] text-primary underline">Upload a build artifact</Link>}>
-          Upload a build artifact as a scan target, with its signature or provenance so PATHOS can tie it to your own builds. It then appears here
+          Upload a build artifact as a scan target, with its signature or provenance so Governed Code can tie it to your own builds. It then appears here
           for analysis.
         </EmptyStateCard>
       ) : (

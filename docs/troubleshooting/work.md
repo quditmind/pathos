@@ -4,29 +4,29 @@ section: troubleshooting
 order: 111
 version: "1.0"
 updated: 2026-11-20
-summary: Scan workers: registration, leases, sandbox and result uploads (6 codes, PTH-WORK-*)
+summary: Scan workers: registration, leases, sandbox and result uploads (6 codes, GC-WORK-*)
 ---
 
 # Troubleshooting: Workers
 
-Quditmind PATHOS · status: Production-ready
+Quditmind Governed Code · status: Production-ready
 
-> Generated from the PATHOS error catalogue (`backend/internal/platform/diag`) by `make docs-errors`. Do not edit by hand; change the catalogue and regenerate.
+> Generated from the Governed Code error catalogue (`backend/internal/platform/diag`) by `make docs-errors`. Do not edit by hand; change the catalogue and regenerate.
 
 Scan workers: registration, leases, sandbox and result uploads.
 
 | Code | Title | Severity |
 |---|---|---|
-| [PTH-WORK-1001](#PTH-WORK-1001) | Worker revoked | warning |
-| [PTH-WORK-1002](#PTH-WORK-1002) | Worker lost the job lease | warning |
-| [PTH-WORK-1003](#PTH-WORK-1003) | Worker registration refused | error |
-| [PTH-WORK-1004](#PTH-WORK-1004) | Worker sandbox unavailable | warning |
-| [PTH-WORK-1005](#PTH-WORK-1005) | Worker could not upload a result | error |
-| [PTH-WORK-1006](#PTH-WORK-1006) | Worker offline | warning |
+| [GC-WORK-1001](#GC-WORK-1001) | Worker revoked | warning |
+| [GC-WORK-1002](#GC-WORK-1002) | Worker lost the job lease | warning |
+| [GC-WORK-1003](#GC-WORK-1003) | Worker registration refused | error |
+| [GC-WORK-1004](#GC-WORK-1004) | Worker sandbox unavailable | warning |
+| [GC-WORK-1005](#GC-WORK-1005) | Worker could not upload a result | error |
+| [GC-WORK-1006](#GC-WORK-1006) | Worker offline | warning |
 
-<a id="PTH-WORK-1001"></a>
+<a id="GC-WORK-1001"></a>
 
-## PTH-WORK-1001: Worker revoked
+## GC-WORK-1001: Worker revoked
 
 | | |
 |---|---|
@@ -58,9 +58,9 @@ Scan workers: registration, leases, sandbox and result uploads.
 1. The worker shows online in Configurations → Scanners & workers.
 
 
-<a id="PTH-WORK-1002"></a>
+<a id="GC-WORK-1002"></a>
 
-## PTH-WORK-1002: Worker lost the job lease
+## GC-WORK-1002: Worker lost the job lease
 
 | | |
 |---|---|
@@ -91,9 +91,9 @@ Scan workers: registration, leases, sandbox and result uploads.
 1. The job completes on the next attempt.
 
 
-<a id="PTH-WORK-1003"></a>
+<a id="GC-WORK-1003"></a>
 
-## PTH-WORK-1003: Worker registration refused
+## GC-WORK-1003: Worker registration refused
 
 | | |
 |---|---|
@@ -103,20 +103,20 @@ Scan workers: registration, leases, sandbox and result uploads.
 | AI help | offered |
 | Raised in | internal/scans/worker_api.go (register) |
 
-**What it means.** Registration needs the bootstrap token (PATHOS_WORKER_BOOTSTRAP_TOKEN) and an active organization.
+**What it means.** Registration needs the bootstrap token (GOVERNED_CODE_WORKER_BOOTSTRAP_TOKEN) and an active organization.
 
 **Confirmed cause.** The bootstrap token or the organization in the registration is not valid. Confirmed automatically when this code is raised.
 
 **Probable causes**
 
 1. The worker uses another bootstrap token than the API
-2. PATHOS_WORKER_ORGANIZATION names an unknown or suspended organization
+2. GOVERNED_CODE_WORKER_ORGANIZATION names an unknown or suspended organization
 
 **Impact.** The worker cannot take scans.
 
 **How to fix**
 
-1. Set the same PATHOS_WORKER_BOOTSTRAP_TOKEN on the API and the worker.
+1. Set the same GOVERNED_CODE_WORKER_BOOTSTRAP_TOKEN on the API and the worker.
 2. Check the worker's organization slug.
 
 **Verify**
@@ -124,9 +124,9 @@ Scan workers: registration, leases, sandbox and result uploads.
 1. The worker log shows "registered" and it appears online.
 
 
-<a id="PTH-WORK-1004"></a>
+<a id="GC-WORK-1004"></a>
 
-## PTH-WORK-1004: Worker sandbox unavailable
+## GC-WORK-1004: Worker sandbox unavailable
 
 | | |
 |---|---|
@@ -136,7 +136,7 @@ Scan workers: registration, leases, sandbox and result uploads.
 | AI help | offered |
 | Raised in | internal/worker/agent.go |
 
-**What it means.** The worker could not open the shared sandbox directory (PATHOS_SANDBOX_DIR) of its sandbox runner container (`pathos-worker sandbox-runner`), so tools that run repository code (fuzzing harnesses) are skipped.
+**What it means.** The worker could not open the shared sandbox directory (GOVERNED_CODE_SANDBOX_DIR) of its sandbox runner container (`governedcode-worker sandbox-runner`), so tools that run repository code (fuzzing harnesses) are skipped.
 
 **Confirmed cause.** The worker's sandbox could not be opened. Shown as confirmed only when the failing check proves it; otherwise use the probable causes.
 
@@ -158,9 +158,9 @@ Scan workers: registration, leases, sandbox and result uploads.
 1. The worker log no longer reports the sandbox as unavailable.
 
 
-<a id="PTH-WORK-1005"></a>
+<a id="GC-WORK-1005"></a>
 
-## PTH-WORK-1005: Worker could not upload a result
+## GC-WORK-1005: Worker could not upload a result
 
 | | |
 |---|---|
@@ -184,7 +184,7 @@ Scan workers: registration, leases, sandbox and result uploads.
 
 **How to fix**
 
-1. Check connectivity from the worker to PATHOS_API_URL.
+1. Check connectivity from the worker to GOVERNED_CODE_API_URL.
 2. Check the API log at the same time.
 
 **Verify**
@@ -192,9 +192,9 @@ Scan workers: registration, leases, sandbox and result uploads.
 1. A new scan uploads all results.
 
 
-<a id="PTH-WORK-1006"></a>
+<a id="GC-WORK-1006"></a>
 
-## PTH-WORK-1006: Worker offline
+## GC-WORK-1006: Worker offline
 
 | | |
 |---|---|

@@ -1,4 +1,4 @@
-// Package tickets connects PATHOS to issue trackers (Jira, ServiceNow):
+// Package tickets connects Governed Code to issue trackers (Jira, ServiceNow):
 // create a ticket for a finding, keep the link and follow the ticket's
 // status. Connectors are optional and only talk to the configured server.
 package tickets
@@ -18,7 +18,7 @@ import (
 	"strings"
 	"time"
 
-	"pathos/internal/scm"
+	"governedcode/internal/scm"
 )
 
 // Conn is a configured connection with its credential.
@@ -80,7 +80,7 @@ func (c *Conn) lookupCloudID(ctx context.Context) (string, error) {
 		return "", ErrCloudID
 	}
 	req.Header.Set("Accept", "application/json")
-	req.Header.Set("User-Agent", "PATHOS-ASPM")
+	req.Header.Set("User-Agent", "GovernedCode-ASPM")
 	resp, err := c.HTTP.Do(req)
 	if err != nil {
 		var ue *url.Error
@@ -119,7 +119,7 @@ type Config struct {
 	CallerID        string `json:"caller_id,omitempty"`
 }
 
-// Issue is what PATHOS sends for a finding.
+// Issue is what Governed Code sends for a finding.
 type Issue struct {
 	Summary     string
 	Description string
@@ -136,7 +136,7 @@ type Ticket struct {
 // call Register in an init function; the API, storage, permissions, audit
 // and status sync are shared.
 type Connector interface {
-	// Check validates the connection; it returns who PATHOS acts as.
+	// Check validates the connection; it returns who Governed Code acts as.
 	Check(ctx context.Context) (string, error)
 	// Create opens a ticket.
 	Create(ctx context.Context, is Issue) (Ticket, error)
@@ -223,7 +223,7 @@ func (c *Conn) do(ctx context.Context, method, path string, body any, out any) e
 		return errors.New("invalid base URL")
 	}
 	req.Header.Set("Accept", "application/json")
-	req.Header.Set("User-Agent", "PATHOS-ASPM")
+	req.Header.Set("User-Agent", "GovernedCode-ASPM")
 	if body != nil {
 		req.Header.Set("Content-Type", "application/json")
 	}

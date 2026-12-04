@@ -1,5 +1,5 @@
 # cppcheck: static analysis of C and C++ (undefined behaviour, memory
-# and bounds errors). XML version 2 report, parsed with the PATHOS cppcheck
+# and bounds errors). XML version 2 report, parsed with the Governed Code cppcheck
 # import parser (error and warning are sast findings; style, performance
 # and portability are recorded as well).
 name: cppcheck
@@ -10,7 +10,7 @@ license_spdx: GPL-3.0-or-later
 homepage: https://github.com/danmar/cppcheck
 family: sast
 targets: [repository]
-command: /opt/pathos/sast/bin/cppcheck
+command: /opt/governedcode/sast/bin/cppcheck
 version_args: ["--version"]
 # Include files that are not in the repository are not searched for
 # (system headers are not installed); --check-level=normal bounds the run time.

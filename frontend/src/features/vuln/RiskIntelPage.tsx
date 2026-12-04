@@ -260,7 +260,7 @@ export function RiskIntelPage() {
       />
       <div className="space-y-4">
         {feeds.isError && <ErrorPanel error={feeds.error} />}
-        {offline && <Alert tone="warning">PATHOS runs offline (air-gapped): nothing is downloaded. Import each feed from a file, for example from an offline bundle.</Alert>}
+        {offline && <Alert tone="warning">Governed Code runs offline (air-gapped): nothing is downloaded. Import each feed from a file, for example from an offline bundle.</Alert>}
         <div className="grid gap-4 lg:grid-cols-2">
           {feeds.isPending ? [0, 1].map((i) => <Skeleton key={i} className="h-40" />) : (feeds.data ?? []).map((f) => <FeedCard key={f.feed} f={f} editable={editable} offline={offline} />)}
         </div>

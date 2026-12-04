@@ -29,7 +29,7 @@ func TestRedactsTokenShapedValues(t *testing.T) {
 		"ghp_abcdefghijklmnopqrstuvwxyz0123",
 		"sk-ant-api03-abcdefghijklmnopqrstuvwxyz",
 		"AKIAABCDEFGHIJKLMNOP",
-		"postgres://pathos:supersecret@postgres:5432/pathos",
+		"postgres://governedcode:supersecret@postgres:5432/governedcode",
 	}
 	for _, c := range cases {
 		var buf bytes.Buffer

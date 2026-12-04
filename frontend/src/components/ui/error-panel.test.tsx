@@ -17,7 +17,7 @@ afterEach(() => {
 
 const envelope = {
   code: "conflict",
-  error_code: "PTH-CONN-1004",
+  error_code: "GC-CONN-1004",
   title: "Connection uses an untrusted certificate",
   message: "x509: certificate signed by unknown authority",
   cause: { confirmed: true, text: "The server certificate is signed by a private CA." },
@@ -25,7 +25,7 @@ const envelope = {
   impact: "Repositories of this connection cannot sync.",
   actions: ["Add the CA certificate to the trust store.", { text: "Open SCM connections", href: "/admin/scm" }],
   verify: ["Test the connection."],
-  docs_url: "/help/troubleshooting/conn#PTH-CONN-1004",
+  docs_url: "/help/troubleshooting/conn#GC-CONN-1004",
   request_id: "reqabc",
   ai_help: true,
 };
@@ -52,7 +52,7 @@ describe("ErrorPanel", () => {
   it("renders the envelope: code, request id, confirmed cause, impact, numbered fixes and docs", async () => {
     renderApp(<ErrorPanel error={apiErr()} />);
     const panel = await screen.findByRole("alert", { name: envelope.title });
-    expect(within(panel).getByText("PTH-CONN-1004")).toBeInTheDocument();
+    expect(within(panel).getByText("GC-CONN-1004")).toBeInTheDocument();
     expect(within(panel).getByText("reqabc")).toBeInTheDocument();
     expect(within(panel).getByText("Confirmed cause")).toBeInTheDocument();
     expect(within(panel).getByText(envelope.cause.text)).toBeInTheDocument();
@@ -61,8 +61,8 @@ describe("ErrorPanel", () => {
     const fixes = within(panel).getByText("How to fix it").parentElement!.querySelector("ol")!;
     expect(within(fixes).getAllByRole("listitem")).toHaveLength(2);
     expect(within(fixes).getByRole("link", { name: "Open SCM connections" })).toHaveAttribute("href", "/admin/scm");
-    expect(within(panel).getByRole("link", { name: /Read the docs/ })).toHaveAttribute("href", "/help/troubleshooting/conn#PTH-CONN-1004");
-    expect(within(panel).getByRole("link", { name: /Troubleshooting centre/ })).toHaveAttribute("href", "/help/troubleshooting?q=PTH-CONN-1004");
+    expect(within(panel).getByRole("link", { name: /Read the docs/ })).toHaveAttribute("href", "/help/troubleshooting/conn#GC-CONN-1004");
+    expect(within(panel).getByRole("link", { name: /Troubleshooting centre/ })).toHaveAttribute("href", "/help/troubleshooting?q=GC-CONN-1004");
   });
 
   it("labels an unconfirmed cause as probable", async () => {
@@ -76,9 +76,9 @@ describe("ErrorPanel", () => {
     const writeText = vi.fn().mockResolvedValue(undefined);
     Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
     renderApp(<ErrorPanel error={apiErr()} />);
-    await userEvent.click(await screen.findByRole("button", { name: "Copy code PTH-CONN-1004" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Copy code GC-CONN-1004" }));
     await userEvent.click(screen.getByRole("button", { name: "Copy request id reqabc" }));
-    expect(writeText.mock.calls).toEqual([["PTH-CONN-1004"], ["reqabc"]]);
+    expect(writeText.mock.calls).toEqual([["GC-CONN-1004"], ["reqabc"]]);
   });
 
   it("Verify re-runs the failed check", async () => {
@@ -98,7 +98,7 @@ describe("ErrorPanel", () => {
     expect(screen.getByText("AI thinks the CA expired.")).toBeInTheDocument();
     expect(screen.getByText("Model: qwen-local")).toBeInTheDocument();
     const body = api.calls.find((c) => c.method === "POST")!.body as { code: string; request_id: string; message: string; context: Record<string, string> };
-    expect(body.code).toBe("PTH-CONN-1004");
+    expect(body.code).toBe("GC-CONN-1004");
     expect(body.request_id).toBe("reqabc");
     expect(body.message).not.toContain("abc123secret");
     expect(Object.values(body.context).every((v) => typeof v === "string")).toBe(true);
@@ -127,9 +127,9 @@ describe("ErrorPanel", () => {
   });
 
   it("parses troubleshoot answers flat or wrapped", () => {
-    expect(parseTroubleshoot({ code: "PTH-AI-0001", title: "t", source: "ai" }, "PTH-X-0000")).toMatchObject({ error_code: "PTH-AI-0001", source: "ai" });
-    expect(parseTroubleshoot({ error: { title: "t" } }, "PTH-SCAN-0001")).toMatchObject({ error_code: "PTH-SCAN-0001", source: "catalogue" });
-    expect(parseTroubleshoot(null, "PTH-SCAN-0001")).toBeUndefined();
+    expect(parseTroubleshoot({ code: "GC-AI-0001", title: "t", source: "ai" }, "GC-X-0000")).toMatchObject({ error_code: "GC-AI-0001", source: "ai" });
+    expect(parseTroubleshoot({ error: { title: "t" } }, "GC-SCAN-0001")).toMatchObject({ error_code: "GC-SCAN-0001", source: "catalogue" });
+    expect(parseTroubleshoot(null, "GC-SCAN-0001")).toBeUndefined();
   });
 
   it("ignores a non-catalogue error_code and unsafe links", () => {
@@ -189,12 +189,12 @@ describe("pages render ErrorPanel for envelope errors", () => {
     mockApi({
       "GET /api/v1/posture/unmanaged": () => {
         calls++;
-        return jsonResponse({ error: { ...envelope, code: "unavailable", error_code: "PTH-SYNC-3002", title: "Inventory sync failed" }, request_id: "r9" }, 503);
+        return jsonResponse({ error: { ...envelope, code: "unavailable", error_code: "GC-SYNC-3002", title: "Inventory sync failed" }, request_id: "r9" }, 503);
       },
     });
     renderApp(<UnmanagedPage />, { permissions: ["repos.read"] });
     const panel = await screen.findByRole("alert", { name: "Inventory sync failed" }, { timeout: 4000 });
-    expect(within(panel).getByText("PTH-SYNC-3002")).toBeInTheDocument();
+    expect(within(panel).getByText("GC-SYNC-3002")).toBeInTheDocument();
     const before = calls;
     await userEvent.click(within(panel).getByRole("button", { name: /Verify/ }));
     await vi.waitFor(() => expect(calls).toBeGreaterThan(before));

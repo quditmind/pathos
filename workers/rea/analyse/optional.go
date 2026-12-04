@@ -21,14 +21,14 @@ import (
 // assemblies). Each runs only when installed and enabled for the analysis.
 
 const (
-	ghidraHome  = "/opt/pathos/rea/ghidra"
+	ghidraHome  = "/opt/governedcode/rea/ghidra"
 	ghidraRun   = ghidraHome + "/support/analyzeHeadless"
-	jadxBin     = "/opt/pathos/rea/jadx/bin/jadx"
-	ilspyBin    = "/opt/pathos/rea/bin/ilspycmd"
-	versionsDir = "/opt/pathos/rea/versions"
+	jadxBin     = "/opt/governedcode/rea/jadx/bin/jadx"
+	ilspyBin    = "/opt/governedcode/rea/bin/ilspycmd"
+	versionsDir = "/opt/governedcode/rea/versions"
 )
 
-//go:embed ghidra/PathosExport.java
+//go:embed ghidra/GovernedCodeExport.java
 var ghidraScript []byte
 
 var (
@@ -38,7 +38,7 @@ var (
 
 // toolVersions returns the installed tool versions: radare2 and binwalk
 // report their own; the optional tools are recorded at image build time in
-// /opt/pathos/rea/versions/<tool> (pinned versions).
+// /opt/governedcode/rea/versions/<tool> (pinned versions).
 func toolVersions(ctx context.Context) map[string]string {
 	versionsOnce.Do(func() {
 		versions = map[string]string{"radare2": r2Version(ctx), "binwalk": binwalkVersion(ctx)}
@@ -137,7 +137,7 @@ func jvmEnv(memMB int) []string {
 		heap = 256
 	}
 	opts := "-Xmx" + strconv.Itoa(heap) + "m -XX:+UseSerialGC -Djava.awt.headless=true"
-	return []string{"JAVA_OPTS=" + opts, "JAVA_TOOL_OPTIONS=" + opts, "JAVA_HOME=/opt/pathos/rea/jdk", "MAXMEM=" + strconv.Itoa(heap) + "M"}
+	return []string{"JAVA_OPTS=" + opts, "JAVA_TOOL_OPTIONS=" + opts, "JAVA_HOME=/opt/governedcode/rea/jdk", "MAXMEM=" + strconv.Itoa(heap) + "M"}
 }
 
 // dotnetEnv bounds the .NET garbage-collected heap (ILSpy is a native
@@ -147,7 +147,7 @@ func dotnetEnv(memMB int) []string {
 		"DOTNET_CLI_TELEMETRY_OPTOUT=1"}
 }
 
-// ghidraOut is what PathosExport.java writes.
+// ghidraOut is what GovernedCodeExport.java writes.
 type ghidraOut struct {
 	Functions []struct {
 		Name  string `json:"name"`
@@ -171,7 +171,7 @@ func runGhidra(ctx context.Context, cfg Config, d *Doc, input, tmp string, codeF
 		return err
 	}
 	// #nosec G703 -- see above
-	if err := os.WriteFile(filepath.Join(dir, "PathosExport.java"), ghidraScript, 0o600); err != nil {
+	if err := os.WriteFile(filepath.Join(dir, "GovernedCodeExport.java"), ghidraScript, 0o600); err != nil {
 		return err
 	}
 	// The script works with file offsets (Ghidra may rebase the image).
@@ -197,8 +197,8 @@ func runGhidra(ctx context.Context, cfg Config, d *Doc, input, tmp string, codeF
 	}
 	out := filepath.Join(dir, "out.json")
 	_, _, err := runTool(ctx, runOpts{timeout: budget, dir: dir, env: jvmEnv(cfg.MemoryMB)}, ghidraRun,
-		filepath.Join(dir, "project"), "pathos", "-import", input, "-scriptPath", dir,
-		"-postScript", "PathosExport.java", out, filepath.Join(dir, "offsets.txt"),
+		filepath.Join(dir, "project"), "governedcode", "-import", input, "-scriptPath", dir,
+		"-postScript", "GovernedCodeExport.java", out, filepath.Join(dir, "offsets.txt"),
 		"-deleteProject", "-analysisTimeoutPerFile", strconv.Itoa(int(budget.Seconds()*0.7)), "-max-cpu", "2")
 	// #nosec G304 G703 -- written by the script into the job's temporary directory
 	raw, rerr := os.ReadFile(out)

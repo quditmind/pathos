@@ -1,10 +1,10 @@
 -- +goose Up
--- PATHOS 3.0 M4 CodeGraph store (docs/aspm/PATHOS_CODEGRAPH_ARCHITECTURE.md,
+-- Governed Code 3.0 M4 CodeGraph store (docs/aspm/GOVERNED_CODE_CODEGRAPH_ARCHITECTURE.md,
 -- ADR-004: PostgreSQL tables, no graph database). One snapshot per
 -- application, repository and commit; nodes form a containment tree
 -- (parent_id) used for server-side aggregation; every edge carries at least
 -- one evidence row (rule 5: verified, observed or ai_inferred). All tables
--- carry organization_id, so pathos_apply_app_grants() gives each the standard
+-- carry organization_id, so governedcode_apply_app_grants() gives each the standard
 -- tenant policy (docs/MULTI_TENANCY.md). Rows are written only by the API
 -- (graph ingest after a discovery job) and the jobs runner (retention).
 
@@ -28,7 +28,7 @@ CREATE TABLE codegraph_snapshots (
     stats           jsonb NOT NULL DEFAULT '{}' CHECK (jsonb_typeof(stats) = 'object' AND pg_column_size(stats) <= 65536),
     node_count      integer NOT NULL DEFAULT 0 CHECK (node_count >= 0),
     edge_count      integer NOT NULL DEFAULT 0 CHECK (edge_count >= 0),
-    error_code      text NOT NULL DEFAULT '' CHECK (error_code = '' OR error_code ~ '^PTH-[A-Z]+-[0-9]{4}$'),
+    error_code      text NOT NULL DEFAULT '' CHECK (error_code = '' OR error_code ~ '^GC-[A-Z]+-[0-9]{4}$'),
     error           text NOT NULL DEFAULT '' CHECK (length(error) <= 2000),
     requested_by    uuid,
     created_at      timestamptz NOT NULL DEFAULT now(),
@@ -111,7 +111,7 @@ CREATE TABLE codegraph_evidence (
     edge_id         uuid NOT NULL,
     evidence        text NOT NULL CHECK (evidence IN ('verified', 'observed', 'ai_inferred')),
     -- file_line: "<path>:<line>"; sbom: bom-ref or purl; scan: rule or scan
-    -- reference; registry: the PATHOS inventory record (ownership);
+    -- reference; registry: the Governed Code inventory record (ownership);
     -- runtime: the observed workload; ai_record: an AI evidence record.
     kind            text NOT NULL CHECK (kind IN ('file_line', 'sbom', 'scan', 'registry', 'runtime', 'ai_record')),
     ref             text NOT NULL CHECK (length(ref) BETWEEN 1 AND 1000),
@@ -169,7 +169,7 @@ CREATE CONSTRAINT TRIGGER codegraph_evidence_keep_one
     DEFERRABLE INITIALLY DEFERRED
     FOR EACH ROW EXECUTE FUNCTION codegraph_edge_has_evidence();
 
-SELECT pathos_apply_app_grants();
+SELECT governedcode_apply_app_grants();
 
 -- +goose Down
 DROP TABLE IF EXISTS codegraph_evidence;

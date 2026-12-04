@@ -19,7 +19,7 @@ import {
 } from "./evidence";
 
 /**
- * AI evidence (PATHOS 3.0 M7): every AI conclusion PATHOS stored about a
+ * AI evidence (Governed Code 3.0 M7): every AI conclusion Governed Code stored about a
  * finding or a threat, with its model, reasoning steps, conclusion,
  * confidence and reviewer. Every conclusion is labelled AI-inferred; a
  * person's acceptance is shown next to the label.

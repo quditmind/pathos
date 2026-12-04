@@ -5,7 +5,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
 import { zipSync } from "./zip";
 
-// PATHOS 3.0 M10 reverse engineering, static tier (flag
+// Governed Code 3.0 M10 reverse engineering, static tier (flag
 // `reverse_engineering`). Our own build: the test-data service
 // tests/fixtures-data/rea-svc is uploaded as a repository (the real
 // worker-graph builds its CodeGraph); scripts/e2e-rea-build.sh compiled it
@@ -14,7 +14,7 @@ import { zipSync } from "./zip";
 // and verified by the existing cosign check of a target scan. The real
 // worker-rea analyses it in its sandbox runner. An unsigned artifact is
 // refused by default. Light and dark screenshots go to
-// screenshots/out/rea (copied to ~/.cache/pathos-m10-screens).
+// screenshots/out/rea (copied to ~/.cache/governedcode-m10-screens).
 
 const FIXTURE = "tests/fixtures-data/rea-svc";
 const BUILD = resolve(".rea-build");
@@ -173,7 +173,7 @@ test("own build analysed in the sandbox; unsigned artifact refused; source ↔ b
   expect((await trustOf(request, repoId, vendor.id)).status).toBe("untrusted");
   const refused = await call(request, "POST", "/api/v1/rea/analyses", { target_id: vendor.id });
   expect(refused.status).toBe(403);
-  expect(refused.json.error.error_code).toBe("PTH-REA-1001");
+  expect(refused.json.error.error_code).toBe("GC-REA-1001");
 
   // Our own build with verified provenance.
   const build = ownBuild();

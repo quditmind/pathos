@@ -5,17 +5,17 @@ import (
 	"net/http"
 	"time"
 
-	"pathos/internal/platform/buildinfo"
+	"governedcode/internal/platform/buildinfo"
 )
 
-// Version stamp headers of every download (prompt §2.2: "Quditmind PATHOS
+// Version stamp headers of every download (prompt §2.2: "Quditmind Governed Code
 // v{version} · build {commit} · generated {UTC timestamp}"). Formats that
 // can hold it (JSON, SBOM, VEX, Markdown) also carry the stamp in the
 // document; CSV keeps its header row first, so the headers are its stamp.
 const (
-	HeaderGeneratedBy = "X-PATHOS-Generated-By"
-	HeaderVersion     = "X-PATHOS-Version"
-	HeaderBuild       = "X-PATHOS-Build"
+	HeaderGeneratedBy = "X-GovernedCode-Generated-By"
+	HeaderVersion     = "X-GovernedCode-Version"
+	HeaderBuild       = "X-GovernedCode-Build"
 )
 
 // StampHeaders sets the version stamp headers of an export.

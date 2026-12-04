@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"pathos/internal/scanners"
+	"governedcode/internal/scanners"
 )
 
 // sarif builds a minimal SARIF log with results (file, rule, CWE).
@@ -102,7 +102,7 @@ func TestOWASPScoring(t *testing.T) {
 		t.Errorf("combined xss %+v", c)
 	}
 	md := Markdown([]Result{r})
-	for _, want := range []string{"| opengrep | 1 | succeeded |", "| bearer |  | failed: boom |", "PATHOS combined", "| sqli | 1 | 1 |"} {
+	for _, want := range []string{"| opengrep | 1 | succeeded |", "| bearer |  | failed: boom |", "Governed Code combined", "| sqli | 1 | 1 |"} {
 		if !strings.Contains(md, want) {
 			t.Errorf("markdown lacks %q:\n%s", want, md)
 		}

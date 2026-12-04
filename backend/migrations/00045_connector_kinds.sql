@@ -1,5 +1,5 @@
 -- +goose Up
--- PATHOS 3.0, M2 (new connector kinds; docs/aspm/PATHOS_INTEGRATION_TECHNICAL_SPEC.md).
+-- Governed Code 3.0, M2 (new connector kinds; docs/aspm/GOVERNED_CODE_INTEGRATION_TECHNICAL_SPEC.md).
 --
 -- 1. Per-connection private CA bundle for SCM connections (GitHub Enterprise
 --    Server, GitLab self-managed, Bitbucket Data Center, Generic Git). PEM
@@ -33,7 +33,7 @@ ALTER TABLE scm_connections DROP CONSTRAINT scm_connections_base_url_check;
 ALTER TABLE scm_connections ADD CONSTRAINT scm_connections_base_url_check
     CHECK (base_url ~ '^https?://' OR (provider = 'generic_git' AND base_url ~ '^ssh://'));
 
-SELECT pathos_apply_app_grants();
+SELECT governedcode_apply_app_grants();
 
 -- +goose Down
 DELETE FROM scm_connections WHERE provider IN ('bitbucket_data_center', 'generic_git');

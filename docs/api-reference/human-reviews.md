@@ -135,7 +135,7 @@ The newer kinds:
   - It needs the source code (`409 source_required`).
   - The suggestion has `patch_status: proposed`.
   - `POST /api/v1/human-reviews/{id}/ai/{rid}/patch-decision` takes `{ "decision": "approved" | "rejected", "note" }` (`reviews.assess`) and returns `204`. Rejecting needs a note of 5–2000 characters (`422 validation_failed`); `409` once decided. Recorded in the review history and audited (`human_review.ai_patch_decision`).
-  - `GET /api/v1/human-reviews/{id}/ai/{rid}/patch` (`reviews.read`) downloads an approved patch as a `text/x-diff` attachment (`<review key>-<id>.patch`); `409` for patches that are not approved. PATHOS never applies patches.
+  - `GET /api/v1/human-reviews/{id}/ai/{rid}/patch` (`reviews.read`) downloads an approved patch as a `text/x-diff` attachment (`<review key>-<id>.patch`); `409` for patches that are not approved. Governed Code never applies patches.
 - **`risk_explanation`** needs a scored finding (`409 not_scored`).
 - **`duplicate_candidates`** compares the finding with up to 15 findings of the repository: same file within 10 lines, same rule, or same CVE (`409 no_candidates` when there are none).
 

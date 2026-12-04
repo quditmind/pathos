@@ -10,13 +10,13 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"pathos/internal/auth"
-	"pathos/internal/authz"
-	"pathos/internal/insights"
-	"pathos/internal/org"
-	"pathos/internal/platform/db"
-	"pathos/internal/policy"
-	"pathos/internal/vuln"
+	"governedcode/internal/auth"
+	"governedcode/internal/authz"
+	"governedcode/internal/insights"
+	"governedcode/internal/org"
+	"governedcode/internal/platform/db"
+	"governedcode/internal/policy"
+	"governedcode/internal/vuln"
 )
 
 func TestMaterialChangesAndAttribution(t *testing.T) {

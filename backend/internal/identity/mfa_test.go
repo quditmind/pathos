@@ -52,7 +52,7 @@ func TestRequireMFA(t *testing.T) {
 	f := &fakeKeycloak{actions: map[string][]string{"invited": {"UPDATE_PASSWORD", "VERIFY_EMAIL"}}, otp: map[string]bool{"enrolled": true}}
 	srv := httptest.NewServer(f)
 	defer srv.Close()
-	k := &KeycloakProvisioner{BaseURL: srv.URL, Realm: "pathos", ClientID: "c", ClientSecret: "s"}
+	k := &KeycloakProvisioner{BaseURL: srv.URL, Realm: "governedcode", ClientID: "c", ClientSecret: "s"}
 	ctx := context.Background()
 
 	if changed, err := k.RequireMFA(ctx, "invited"); err != nil || !changed {
@@ -82,7 +82,7 @@ func TestRequireRecoveryCodes(t *testing.T) {
 	f := &fakeKeycloak{actions: map[string][]string{"u": {"VERIFY_EMAIL"}}, otp: map[string]bool{"u": true, "v": true}, codes: map[string]bool{"v": true}}
 	srv := httptest.NewServer(f)
 	defer srv.Close()
-	k := &KeycloakProvisioner{BaseURL: srv.URL, Realm: "pathos", ClientID: "c", ClientSecret: "s"}
+	k := &KeycloakProvisioner{BaseURL: srv.URL, Realm: "governedcode", ClientID: "c", ClientSecret: "s"}
 	ctx := context.Background()
 	if st, _ := k.MFAStatus(ctx, "v"); !st.RecoveryCodes || st.RecoveryPending {
 		t.Errorf("codes configured: %+v", st)

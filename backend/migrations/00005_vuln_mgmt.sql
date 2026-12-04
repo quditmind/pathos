@@ -25,7 +25,7 @@ CREATE TABLE finding_status_history (
     finding_id      uuid NOT NULL,
     from_status     text,
     to_status       text NOT NULL,
-    actor_id        uuid,            -- NULL = PATHOS (scanner, AI policy, expiry)
+    actor_id        uuid,            -- NULL = Governed Code (scanner, AI policy, expiry)
     source          text NOT NULL DEFAULT 'system',
     reason          text NOT NULL DEFAULT '',
     created_at      timestamptz NOT NULL DEFAULT now(),
@@ -34,15 +34,15 @@ CREATE TABLE finding_status_history (
 CREATE INDEX finding_status_history_idx ON finding_status_history (finding_id, created_at);
 
 -- Every status change, from any code path, is recorded. Callers attribute
--- changes with: SELECT set_config('pathos.actor', <user id>, true),
--- set_config('pathos.source', 'user'|'scanner'|'ai'|'expiry', true),
--- set_config('pathos.reason', <text>, true).
+-- changes with: SELECT set_config('governedcode.actor', <user id>, true),
+-- set_config('governedcode.source', 'user'|'scanner'|'ai'|'expiry', true),
+-- set_config('governedcode.reason', <text>, true).
 -- +goose StatementBegin
-CREATE FUNCTION pathos_finding_lifecycle() RETURNS trigger LANGUAGE plpgsql AS $$
+CREATE FUNCTION governedcode_finding_lifecycle() RETURNS trigger LANGUAGE plpgsql AS $$
 DECLARE
-    actor uuid := NULLIF(current_setting('pathos.actor', true), '')::uuid;
-    src   text := COALESCE(NULLIF(current_setting('pathos.source', true), ''), 'system');
-    why   text := COALESCE(current_setting('pathos.reason', true), '');
+    actor uuid := NULLIF(current_setting('governedcode.actor', true), '')::uuid;
+    src   text := COALESCE(NULLIF(current_setting('governedcode.source', true), ''), 'system');
+    why   text := COALESCE(current_setting('governedcode.reason', true), '');
     d     int;
 BEGIN
     IF TG_OP = 'INSERT' THEN
@@ -78,8 +78,8 @@ BEGIN
 END;
 $$;
 -- +goose StatementEnd
-CREATE TRIGGER findings_lifecycle_ins BEFORE INSERT ON findings FOR EACH ROW EXECUTE FUNCTION pathos_finding_lifecycle();
-CREATE TRIGGER findings_lifecycle_upd BEFORE UPDATE ON findings FOR EACH ROW EXECUTE FUNCTION pathos_finding_lifecycle();
+CREATE TRIGGER findings_lifecycle_ins BEFORE INSERT ON findings FOR EACH ROW EXECUTE FUNCTION governedcode_finding_lifecycle();
+CREATE TRIGGER findings_lifecycle_upd BEFORE UPDATE ON findings FOR EACH ROW EXECUTE FUNCTION governedcode_finding_lifecycle();
 
 -- Initial history entry for findings that already exist.
 INSERT INTO finding_status_history (organization_id, finding_id, from_status, to_status, source, reason, created_at)
@@ -129,32 +129,32 @@ CREATE TABLE license_policies (
 -- History, like the audit log, is append-only for the application; fold
 -- that into the grant function so later migrations keep it.
 -- +goose StatementBegin
-CREATE OR REPLACE FUNCTION pathos_apply_app_grants() RETURNS void LANGUAGE plpgsql AS $$
+CREATE OR REPLACE FUNCTION governedcode_apply_app_grants() RETURNS void LANGUAGE plpgsql AS $$
 DECLARE
     t text;
 BEGIN
-    IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'pathos_app') THEN
+    IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'governedcode_app') THEN
         RETURN;
     END IF;
-    GRANT USAGE ON SCHEMA public TO pathos_app;
-    GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO pathos_app;
+    GRANT USAGE ON SCHEMA public TO governedcode_app;
+    GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO governedcode_app;
     FOR t IN
         SELECT c.relname FROM pg_class c
         JOIN pg_namespace n ON n.oid = c.relnamespace AND n.nspname = 'public'
         WHERE c.relname = 'audit_logs'
            OR c.oid IN (SELECT inhrelid FROM pg_inherits WHERE inhparent = 'public.audit_logs'::regclass)
     LOOP
-        EXECUTE format('REVOKE UPDATE, DELETE, TRUNCATE ON %I FROM pathos_app', t);
+        EXECUTE format('REVOKE UPDATE, DELETE, TRUNCATE ON %I FROM governedcode_app', t);
     END LOOP;
-    REVOKE UPDATE, DELETE, TRUNCATE ON finding_status_history FROM pathos_app;
-    REVOKE INSERT, UPDATE, DELETE ON permissions FROM pathos_app;
-    REVOKE INSERT, UPDATE, DELETE ON scanner_catalog FROM pathos_app;
-    REVOKE INSERT, UPDATE, DELETE ON goose_db_version FROM pathos_app;
-    GRANT EXECUTE ON FUNCTION pathos_ensure_audit_partitions(int) TO pathos_app;
+    REVOKE UPDATE, DELETE, TRUNCATE ON finding_status_history FROM governedcode_app;
+    REVOKE INSERT, UPDATE, DELETE ON permissions FROM governedcode_app;
+    REVOKE INSERT, UPDATE, DELETE ON scanner_catalog FROM governedcode_app;
+    REVOKE INSERT, UPDATE, DELETE ON goose_db_version FROM governedcode_app;
+    GRANT EXECUTE ON FUNCTION governedcode_ensure_audit_partitions(int) TO governedcode_app;
 END;
 $$;
 -- +goose StatementEnd
-SELECT pathos_apply_app_grants();
+SELECT governedcode_apply_app_grants();
 
 -- +goose Down
 DROP TABLE IF EXISTS license_policies;
@@ -162,7 +162,7 @@ DROP TABLE IF EXISTS sbom_components;
 DROP TABLE IF EXISTS risk_acceptances;
 DROP TRIGGER IF EXISTS findings_lifecycle_upd ON findings;
 DROP TRIGGER IF EXISTS findings_lifecycle_ins ON findings;
-DROP FUNCTION IF EXISTS pathos_finding_lifecycle();
+DROP FUNCTION IF EXISTS governedcode_finding_lifecycle();
 DROP TABLE IF EXISTS finding_status_history;
 DROP TABLE IF EXISTS sla_policies;
 ALTER TABLE findings DROP CONSTRAINT IF EXISTS findings_assignee_fk;

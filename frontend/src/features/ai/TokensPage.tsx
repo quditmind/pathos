@@ -23,11 +23,11 @@ export function TokensPage() {
     create.mutate({ name: name.trim(), days: Number(days), scopes }, { onSuccess: (r) => { setCreated({ secret: r.secret, url: r.mcp_url, api: r.api_url, scopes: r.token.scopes }); setName(""); } });
   };
   const now = Date.now();
-  const command = created ? `claude mcp add --transport http pathos ${created.url} --header "Authorization: Bearer ${created.secret}"` : "";
+  const command = created ? `claude mcp add --transport http governedcode ${created.url} --header "Authorization: Bearer ${created.secret}"` : "";
 
   return (
     <>
-      <PageHeader title="API tokens" description="Personal tokens for the PATHOS MCP server (review findings from your own AI assistant) and for the REST API (scripts, CI, integrations). Tokens act with your current permissions, never more, and stop working when you are deactivated." />
+      <PageHeader title="API tokens" description="Personal tokens for the Governed Code MCP server (review findings from your own AI assistant) and for the REST API (scripts, CI, integrations). Tokens act with your current permissions, never more, and stop working when you are deactivated." />
       <Card className="mb-4 p-4">
         <form onSubmit={submit} className="flex flex-wrap items-end gap-3">
           {create.isError && <div className="w-full"><ErrorPanel error={create.error} /></div>}
@@ -74,7 +74,7 @@ export function TokensPage() {
               <Button variant="secondary" size="icon" aria-label="Copy token" onClick={() => void navigator.clipboard?.writeText(created.secret)}><Copy /></Button></div>
             {created.scopes.includes("mcp") && (
               <>
-                <p className="text-muted-foreground">Add PATHOS to Claude Code:</p>
+                <p className="text-muted-foreground">Add Governed Code to Claude Code:</p>
                 <pre className="overflow-x-auto rounded-md bg-surface-muted p-2 text-[11.5px]">{command}</pre>
               </>
             )}
@@ -85,12 +85,12 @@ export function TokensPage() {
                 <p className="text-[12px] text-muted-foreground">Tokens cannot manage tokens, sign-in or MFA. Every change made with a token is in the audit log with the token's id.</p>
               </>
             )}
-            <p className="text-[12px] text-muted-foreground">Then ask, for example: “List my pending high-severity findings in PATHOS and review them.” Your reviews are attributed to you and follow the approval policy.</p>
+            <p className="text-[12px] text-muted-foreground">Then ask, for example: “List my pending high-severity findings in Governed Code and review them.” Your reviews are attributed to you and follow the approval policy.</p>
             <p className="text-[12px] text-muted-foreground">
-              Works with a Claude Pro or Max plan: Claude Code does the review on your subscription; PATHOS only stores the result.
-              If PATHOS uses its own local certificate (the default <code>https://localhost</code> install), start Claude Code with
-              <code className="mx-1">NODE_EXTRA_CA_CERTS=pathos-local-ca.crt claude</code> after exporting the CA with
-              <code className="mx-1">docker compose cp proxy:/data/caddy/pki/authorities/local/root.crt pathos-local-ca.crt</code>.
+              Works with a Claude Pro or Max plan: Claude Code does the review on your subscription; Governed Code only stores the result.
+              If Governed Code uses its own local certificate (the default <code>https://localhost</code> install), start Claude Code with
+              <code className="mx-1">NODE_EXTRA_CA_CERTS=governedcode-local-ca.crt claude</code> after exporting the CA with
+              <code className="mx-1">docker compose cp proxy:/data/caddy/pki/authorities/local/root.crt governedcode-local-ca.crt</code>.
             </p>
           </div>
         )}

@@ -14,13 +14,13 @@ import (
 
 	"github.com/google/uuid"
 
-	"pathos/internal/ai"
-	"pathos/internal/auth"
-	"pathos/internal/authz"
-	"pathos/internal/mcp"
-	"pathos/internal/org"
-	"pathos/internal/platform/crypto"
-	"pathos/internal/secrets"
+	"governedcode/internal/ai"
+	"governedcode/internal/auth"
+	"governedcode/internal/authz"
+	"governedcode/internal/mcp"
+	"governedcode/internal/org"
+	"governedcode/internal/platform/crypto"
+	"governedcode/internal/secrets"
 )
 
 type fakeProvider struct {
@@ -43,7 +43,7 @@ func insertFinding(t *testing.T, repo uuid.UUID, severity, snippet string) uuid.
 	id := uuid.Must(uuid.NewV7())
 	if _, err := appPool.Exec(t.Context(), `INSERT INTO findings (id, organization_id, repository_id, fingerprint, category, scanner_keys, rule_id,
 		title, description, severity, file_path, start_line, snippet, snippet_start_line)
-		VALUES ($1, $2, $3, $4, 'sast', '{opengrep}', 'pathos.python.eval-injection', 'eval() on input', 'eval of user data', $5, 'app/x.py', 10, $6, 5)`,
+		VALUES ($1, $2, $3, $4, 'sast', '{opengrep}', 'governedcode.python.eval-injection', 'eval() on input', 'eval of user data', $5, 'app/x.py', 10, $6, 5)`,
 		id, orgID, repo, uuid.NewString(), severity, snippet); err != nil {
 		t.Fatal(err)
 	}
@@ -57,8 +57,8 @@ func TestAIReviewAndMCP(t *testing.T) {
 	az := &authz.Authorizer{H: &org.Hierarchy{DB: appPool, OrgID: orgID}}
 	aiSvc := &ai.Service{DB: appPool, Authz: az, Secrets: &secrets.Store{Keys: kr}, Log: log, Principal: auth.PrincipalFrom,
 		NewProvider: func(ai.Config) (ai.Provider, error) { return fake, nil }}
-	mcpSvc := &mcp.Service{DB: appPool, Authz: az, AI: aiSvc, Log: log, Principal: auth.PrincipalFrom, PublicURL: "https://pathos.test"}
-	if err := mcp.EnsureBuiltIn(ctx, ownerPool, orgID, "https://pathos.test"); err != nil {
+	mcpSvc := &mcp.Service{DB: appPool, Authz: az, AI: aiSvc, Log: log, Principal: auth.PrincipalFrom, PublicURL: "https://governedcode.test"}
+	if err := mcp.EnsureBuiltIn(ctx, ownerPool, orgID, "https://governedcode.test"); err != nil {
 		t.Fatal(err)
 	}
 	mux := http.NewServeMux()
@@ -224,11 +224,11 @@ func TestAIReviewAndMCP(t *testing.T) {
 		_ = json.Unmarshal(rec.Body.Bytes(), &out)
 		return rec.Code, out
 	}
-	if code, _ := rpc("pathos_pat_wrong", "initialize", nil); code != 401 {
+	if code, _ := rpc("governedcode_pat_wrong", "initialize", nil); code != 401 {
 		t.Errorf("bad token: %d", code)
 	}
 	_, init := rpc(secret, "initialize", map[string]any{"protocolVersion": "2025-06-18"})
-	if init["result"].(map[string]any)["serverInfo"].(map[string]any)["name"] != "pathos" {
+	if init["result"].(map[string]any)["serverInfo"].(map[string]any)["name"] != "governedcode" {
 		t.Errorf("initialize: %v", init)
 	}
 	_, tl := rpc(secret, "tools/list", nil)

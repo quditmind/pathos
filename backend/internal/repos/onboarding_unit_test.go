@@ -7,7 +7,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"pathos/internal/scm"
+	"governedcode/internal/scm"
 )
 
 func TestSafeReturnTo(t *testing.T) {

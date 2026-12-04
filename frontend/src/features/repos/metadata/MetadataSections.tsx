@@ -189,7 +189,7 @@ function GeneralSection(p: SectionProps) {
         </div>
         <p className="flex items-start gap-1.5 text-[12px] text-muted-foreground">
           <Info className="mt-0.5 size-3.5 shrink-0" aria-hidden />
-          Application URLs are where the running application is reached; they differ from the source repository URL. PATHOS records them as metadata and never contacts them.
+          Application URLs are where the running application is reached; they differ from the source repository URL. Governed Code records them as metadata and never contacts them.
         </p>
       </div>
     </div>
@@ -500,7 +500,7 @@ function ExposureQuestion(p: SectionProps) {
         </div>
         <p id={`${id}-info`} className="mt-1.5 flex items-start gap-1.5 text-[12px] text-muted-foreground">
           <Info className="mt-0.5 size-3.5 shrink-0" aria-hidden />
-          Answering Yes records metadata only; PATHOS does not crawl or scan these addresses.
+          Answering Yes records metadata only; Governed Code does not crawl or scan these addresses.
         </p>
         {err && (
           <p id={`${id}-err`} role="alert" className="mt-1 text-[12px] text-danger">

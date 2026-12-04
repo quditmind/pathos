@@ -37,10 +37,10 @@ import (
 // with a flush packet: no objects are transferred.
 
 // ErrHostKeyMismatch means the SSH server presented a host key that is not
-// the pinned one (PTH-CONN-1140).
+// the pinned one (GC-CONN-1140).
 var ErrHostKeyMismatch = errors.New("scm: SSH host key does not match the pinned known_hosts entry")
 
-// ErrGitAuth means the Git server rejected the credential (PTH-CONN-1141).
+// ErrGitAuth means the Git server rejected the credential (GC-CONN-1141).
 // It wraps ErrAuth.
 var ErrGitAuth = fmt.Errorf("%w (git)", ErrAuth)
 
@@ -141,7 +141,7 @@ func lsRemoteHTTP(ctx context.Context, hc *http.Client, repoURL, user, token str
 	if err != nil {
 		return RemoteRefs{}, errors.New("scm: invalid repository URL")
 	}
-	req.Header.Set("User-Agent", "git/2.0 (PATHOS-ASPM)")
+	req.Header.Set("User-Agent", "git/2.0 (GovernedCode-ASPM)")
 	if token != "" {
 		if user == "" {
 			user = "git"
@@ -188,7 +188,7 @@ type SSHKnownHost struct {
 
 // ParseKnownHosts parses known_hosts lines (as printed by ssh-keyscan or
 // copied from ~/.ssh/known_hosts). Hashed host names (|1|...) and markers
-// (@cert-authority, @revoked) are refused: PATHOS pins plain host keys.
+// (@cert-authority, @revoked) are refused: Governed Code pins plain host keys.
 func ParseKnownHosts(text string) ([]SSHKnownHost, error) {
 	var out []SSHKnownHost
 	rest := []byte(text)
@@ -359,7 +359,7 @@ func lsRemoteSSH(ctx context.Context, dial func(context.Context, string) (net.Co
 	cfg := &ssh.ClientConfig{
 		User: repo.User, Auth: []ssh.AuthMethod{ssh.PublicKeys(signer)},
 		HostKeyCallback: cb, HostKeyAlgorithms: algos, Timeout: 15 * time.Second,
-		ClientVersion: "SSH-2.0-PATHOS",
+		ClientVersion: "SSH-2.0-Governed Code",
 	}
 	cc, chans, reqs, err := ssh.NewClientConn(conn, addr, cfg)
 	if err != nil {

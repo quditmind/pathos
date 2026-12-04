@@ -7,15 +7,15 @@ import (
 
 	"github.com/google/uuid"
 
-	"pathos/internal/ai"
-	"pathos/internal/connectors"
-	"pathos/internal/notify"
-	"pathos/internal/platform/objstore"
-	"pathos/internal/repos"
-	"pathos/internal/runtimectx"
-	"pathos/internal/scm"
-	"pathos/internal/tickets"
-	"pathos/internal/vault"
+	"governedcode/internal/ai"
+	"governedcode/internal/connectors"
+	"governedcode/internal/notify"
+	"governedcode/internal/platform/objstore"
+	"governedcode/internal/repos"
+	"governedcode/internal/runtimectx"
+	"governedcode/internal/scm"
+	"governedcode/internal/tickets"
+	"governedcode/internal/vault"
 )
 
 // Adapters from the existing services to the connector health checks.

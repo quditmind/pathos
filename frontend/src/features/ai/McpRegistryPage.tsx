@@ -23,7 +23,7 @@ export function McpRegistryPage() {
 
   return (
     <>
-      <PageHeader title="MCP registry" description="MCP servers approved for use with PATHOS data, and which of their tools are allowed. New requests start pending and with every tool disallowed."
+      <PageHeader title="MCP registry" description="MCP servers approved for use with Governed Code data, and which of their tools are allowed. New requests start pending and with every tool disallowed."
         actions={<Button onClick={() => setRequesting(true)}><Plus /> {manage ? "Register server" : "Request server"}</Button>} />
       {error && <div className="mb-3"><ErrorPanel error={error} /></div>}
       {servers.isPending ? <Skeleton className="h-32" /> : !servers.data?.length ? <Card><EmptyState icon={<Server />} title="No MCP servers" /></Card> : (
@@ -91,7 +91,7 @@ function RequestDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (o
         </div>
         <div><Label htmlFor="m-ep">{f.transport === "stdio" ? "Command" : "URL (https)"}</Label><Input id="m-ep" required value={f.endpoint} onChange={(e) => setF({ ...f, endpoint: e.target.value })} /></div>
         <div><Label htmlFor="m-desc" hint="(why it is needed)">Description</Label><Input id="m-desc" value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} /></div>
-        <div><Label htmlFor="m-da">PATHOS data it would receive</Label><Select id="m-da" className="w-full" value={f.data_access} onChange={(e) => setF({ ...f, data_access: e.target.value })}>
+        <div><Label htmlFor="m-da">Governed Code data it would receive</Label><Select id="m-da" className="w-full" value={f.data_access} onChange={(e) => setF({ ...f, data_access: e.target.value })}>
           <option value="none">None</option><option value="findings_redacted">Redacted findings</option><option value="findings_full">Full findings</option></Select></div>
         <div><Label htmlFor="m-tools" hint="(one per line: name read|write)">Tools</Label>
           <textarea id="m-tools" rows={3} value={f.tools} onChange={(e) => setF({ ...f, tools: e.target.value })} className="w-full rounded-md border border-border bg-surface p-2 font-mono text-[12px] focus-visible:outline-2 focus-visible:outline-ring" /></div>

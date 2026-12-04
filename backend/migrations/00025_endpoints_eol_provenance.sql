@@ -1,5 +1,5 @@
 -- +goose Up
--- PATHOS 1.1: verification of declared public endpoints, end-of-life dates
+-- Governed Code 1.1: verification of declared public endpoints, end-of-life dates
 -- of runtimes and frameworks (endoflife.date), the exact introducing commit
 -- of code findings and push change summaries, and Sigstore (cosign)
 -- signature and attestation verification of images and artifacts.
@@ -7,7 +7,7 @@
 -- Allowed values of a CHECK (col IN (...)) constraint are extended in
 -- place: whatever values other migrations added are kept.
 -- +goose StatementBegin
-CREATE FUNCTION pathos_tmp_set_check_values(p_table regclass, p_con text, p_col text, p_add text[], p_remove text[]) RETURNS void
+CREATE FUNCTION governedcode_tmp_set_check_values(p_table regclass, p_con text, p_col text, p_add text[], p_remove text[]) RETURNS void
 LANGUAGE plpgsql AS $$
 DECLARE
     def  text;
@@ -32,8 +32,8 @@ $$;
 -- A repository's declared public endpoints are verified by a scan target of
 -- kind "endpoints" (one per repository). Like web application targets it
 -- needs a recorded authorization statement.
-SELECT pathos_tmp_set_check_values('scan_targets', 'scan_targets_kind_check', 'kind', ARRAY['endpoints'], '{}');
-SELECT pathos_tmp_set_check_values('scan_jobs', 'scan_jobs_target_kind_check', 'target_kind', ARRAY['endpoints'], '{}');
+SELECT governedcode_tmp_set_check_values('scan_targets', 'scan_targets_kind_check', 'kind', ARRAY['endpoints'], '{}');
+SELECT governedcode_tmp_set_check_values('scan_jobs', 'scan_jobs_target_kind_check', 'target_kind', ARRAY['endpoints'], '{}');
 ALTER TABLE scan_targets ADD CONSTRAINT scan_targets_endpoints_authorized_check CHECK (kind <> 'endpoints' OR authorized_at IS NOT NULL);
 -- The endpoints ("kind:value") the authorization statement covers; endpoints
 -- declared later are not checked until someone confirms them.
@@ -57,7 +57,7 @@ CREATE TABLE endpoint_verifications (
 );
 
 -- ------------------------------------------------------------ end of life
-SELECT pathos_tmp_set_check_values('intel_feeds', 'intel_feeds_feed_check', 'feed', ARRAY['endoflife'], '{}');
+SELECT governedcode_tmp_set_check_values('intel_feeds', 'intel_feeds_feed_check', 'feed', ARRAY['endoflife'], '{}');
 -- Off by default like deps.dev; the request carries no customer data, but
 -- every outbound connection is an administrator's decision.
 INSERT INTO intel_feeds (feed, url, enabled, interval_hours) VALUES ('endoflife', 'https://endoflife.date/api/v1/products/full', false, 24)
@@ -131,7 +131,7 @@ CREATE TABLE component_eol (
 CREATE INDEX component_eol_repo_idx ON component_eol (repository_id, status);
 CREATE INDEX component_eol_org_idx ON component_eol (organization_id, status);
 
-SELECT pathos_tmp_set_check_values('findings', 'findings_category_check', 'category', ARRAY['eol', 'supply-chain'], '{}');
+SELECT governedcode_tmp_set_check_values('findings', 'findings_category_check', 'category', ARRAY['eol', 'supply-chain'], '{}');
 -- Human Eye can queue the new categories automatically too.
 ALTER TABLE human_review_settings DROP CONSTRAINT human_review_settings_auto_categories_check;
 ALTER TABLE human_review_settings ADD CONSTRAINT human_review_settings_auto_categories_check
@@ -171,13 +171,13 @@ CREATE TABLE signature_verifications (
 );
 CREATE INDEX signature_verifications_target_idx ON signature_verifications (scan_target_id, created_at DESC);
 
-DROP FUNCTION pathos_tmp_set_check_values(regclass, text, text, text[], text[]);
+DROP FUNCTION governedcode_tmp_set_check_values(regclass, text, text, text[], text[]);
 
-SELECT pathos_apply_app_grants();
+SELECT governedcode_apply_app_grants();
 
 -- +goose Down
 -- +goose StatementBegin
-CREATE FUNCTION pathos_tmp_set_check_values(p_table regclass, p_con text, p_col text, p_add text[], p_remove text[]) RETURNS void
+CREATE FUNCTION governedcode_tmp_set_check_values(p_table regclass, p_con text, p_col text, p_add text[], p_remove text[]) RETURNS void
 LANGUAGE plpgsql AS $$
 DECLARE
     def  text;
@@ -208,20 +208,20 @@ UPDATE human_review_settings SET auto_categories = array_remove(array_remove(aut
 ALTER TABLE human_review_settings DROP CONSTRAINT human_review_settings_auto_categories_check;
 ALTER TABLE human_review_settings ADD CONSTRAINT human_review_settings_auto_categories_check
     CHECK (auto_categories <@ ARRAY['secrets', 'sast', 'sca', 'iac', 'container', 'license', 'dast', 'malware', 'misconfiguration', 'binary', 'other']::text[]);
-SELECT pathos_tmp_set_check_values('findings', 'findings_category_check', 'category', '{}', ARRAY['eol', 'supply-chain']);
+SELECT governedcode_tmp_set_check_values('findings', 'findings_category_check', 'category', '{}', ARRAY['eol', 'supply-chain']);
 DROP TABLE IF EXISTS component_eol;
 DROP TABLE IF EXISTS repository_runtimes;
 DROP TABLE IF EXISTS eol_cycles;
 DROP TABLE IF EXISTS eol_products;
 DELETE FROM intel_feed_runs WHERE feed = 'endoflife';
 DELETE FROM intel_feeds WHERE feed = 'endoflife';
-SELECT pathos_tmp_set_check_values('intel_feeds', 'intel_feeds_feed_check', 'feed', '{}', ARRAY['endoflife']);
+SELECT governedcode_tmp_set_check_values('intel_feeds', 'intel_feeds_feed_check', 'feed', '{}', ARRAY['endoflife']);
 DROP TABLE IF EXISTS endpoint_verifications;
 ALTER TABLE scan_targets DROP CONSTRAINT IF EXISTS scan_targets_endpoints_authorized_check;
 ALTER TABLE scan_targets DROP COLUMN IF EXISTS authorized_scope;
 UPDATE findings SET scan_target_id = NULL WHERE scan_target_id IN (SELECT id FROM scan_targets WHERE kind = 'endpoints');
 DELETE FROM scan_jobs WHERE target_kind = 'endpoints';
 DELETE FROM scan_targets WHERE kind = 'endpoints';
-SELECT pathos_tmp_set_check_values('scan_jobs', 'scan_jobs_target_kind_check', 'target_kind', '{}', ARRAY['endpoints']);
-SELECT pathos_tmp_set_check_values('scan_targets', 'scan_targets_kind_check', 'kind', '{}', ARRAY['endpoints']);
-DROP FUNCTION pathos_tmp_set_check_values(regclass, text, text, text[], text[]);
+SELECT governedcode_tmp_set_check_values('scan_jobs', 'scan_jobs_target_kind_check', 'target_kind', '{}', ARRAY['endpoints']);
+SELECT governedcode_tmp_set_check_values('scan_targets', 'scan_targets_kind_check', 'kind', '{}', ARRAY['endpoints']);
+DROP FUNCTION governedcode_tmp_set_check_values(regclass, text, text, text[], text[]);

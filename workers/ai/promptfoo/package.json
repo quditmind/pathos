@@ -1,7 +1,7 @@
 {
-  "name": "pathos-worker-ai-promptfoo",
+  "name": "governedcode-worker-ai-promptfoo",
   "private": true,
-  "description": "promptfoo for the PATHOS worker-ai image (installed with npm ci from the lockfile).",
+  "description": "promptfoo for the Governed Code worker-ai image (installed with npm ci from the lockfile).",
   "license": "Apache-2.0",
   "dependencies": {
     "promptfoo": "0.126.0"

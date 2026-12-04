@@ -17,9 +17,9 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"pathos/internal/platform/db"
-	"pathos/internal/platform/httpx"
-	"pathos/internal/secrets"
+	"governedcode/internal/platform/db"
+	"governedcode/internal/platform/httpx"
+	"governedcode/internal/secrets"
 )
 
 // Microsoft Teams Workflows trigger authentication.
@@ -35,7 +35,7 @@ import (
 // whose tid (and, for specific users, oid) identify the caller. Microsoft
 // documents no signature or shared-secret header for this trigger.
 //
-// PATHOS obtains that token with the client credentials grant of a
+// Governed Code obtains that token with the client credentials grant of a
 // Microsoft Entra app registration (tenant ID, client ID, client secret)
 // and sends it as "Authorization: Bearer". Sources (checked 2026-11-20):
 // https://learn.microsoft.com/en-us/connectors/teams/ (trigger

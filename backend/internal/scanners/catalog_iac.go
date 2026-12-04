@@ -18,7 +18,7 @@ func init() {
 		s("tflint", "TFLint", "iac", "MPL-2.0", "use", "iac", available, format("json"), home("https://github.com/terraform-linters/tflint"),
 			note("worker-iac image (tool manifest; TFLint JSON, tflint import parser): the bundled Terraform ruleset; plugins and remote modules are not downloaded")),
 		s("conftest", "Conftest", "iac", "Apache-2.0", "use", "iac", available, format("json"), home("https://github.com/open-policy-agent/conftest"),
-			note("worker-iac image (tool manifest; Conftest JSON, conftest import parser): the PATHOS policy bundle for Kubernetes, Dockerfiles and Terraform")),
+			note("worker-iac image (tool manifest; Conftest JSON, conftest import parser): the Governed Code policy bundle for Kubernetes, Dockerfiles and Terraform")),
 		s("hadolint", "Hadolint", "iac", "GPL-3.0-only", "use", "iac", available, format("json"), home("https://github.com/hadolint/hadolint"),
 			note("worker-iac image (tool manifest; Hadolint JSON, hadolint import parser): Dockerfiles and Containerfiles")),
 		s("cfn-lint", "cfn-lint", "iac", "MIT-0", "use", "iac", available, format("json"), home("https://github.com/aws-cloudformation/cfn-lint"),

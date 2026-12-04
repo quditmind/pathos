@@ -6,10 +6,10 @@ import (
 	"fmt"
 	"strings"
 
-	"pathos/internal/platform/logging"
+	"governedcode/internal/platform/logging"
 )
 
-// Checks built into PATHOS (not third-party scanner integrations, so they
+// Checks built into Governed Code (not third-party scanner integrations, so they
 // are not counted among the 52 catalog entries).
 const (
 	// EndpointCheck verifies a repository's declared public endpoints
@@ -25,7 +25,7 @@ const (
 
 // Builtins are synced into the scanner catalog with the integrations.
 var Builtins = []Scanner{
-	{Key: EndpointCheck, Name: "PATHOS endpoint verification", Category: "dast", License: "Apache-2.0", Decision: "use", Family: "core", Network: "target",
+	{Key: EndpointCheck, Name: "Governed Code endpoint verification", Category: "dast", License: "Apache-2.0", Decision: "use", Family: "core", Network: "target",
 		AdapterAvailable: true, TargetOnly: true, OutputFormat: "json", Homepage: "https://github.com/quditmind/pathos",
 		Notes: "Built into the worker: DNS, reachability, TLS (certificate, protocols, ciphers), HSTS and security headers of a repository's declared public endpoints; opt-in and authorized per repository"},
 	{Key: Cosign, Name: "Sigstore cosign", Category: "supply-chain", License: "Apache-2.0", Decision: "use", Family: "core", Network: "registry",

@@ -30,8 +30,8 @@ func Setup(ctx context.Context, endpoint, role, version, instance string) (func(
 		return func(context.Context) error { return nil }, nil
 	}
 	res, err := resource.Merge(resource.Default(), resource.NewSchemaless(
-		attribute.String("service.name", "pathos-"+role),
-		attribute.String("service.namespace", "pathos"),
+		attribute.String("service.name", "governedcode-"+role),
+		attribute.String("service.namespace", "governedcode"),
 		attribute.String("service.version", version),
 		attribute.String("service.instance.id", instance),
 	))

@@ -5,17 +5,17 @@ group: report
 order: 23
 version: "3.0"
 updated: 2026-11-20
-summary: One feed of what changed and what PATHOS did about it — the seven feedback loops from a new commit to verified fixes — plus architecture drift between CodeGraph snapshots and optional drift alerts.
+summary: One feed of what changed and what Governed Code did about it — the seven feedback loops from a new commit to verified fixes — plus architecture drift between CodeGraph snapshots and optional drift alerts.
 ---
 # Continuous monitoring
 
-Quditmind PATHOS · applies to v3.0 (unreleased) · status: Prototype (behind the `continuous_monitoring` feature flag)
+Quditmind Governed Code · applies to v3.0 (unreleased) · status: Prototype (behind the `continuous_monitoring` feature flag)
 
 ## Purpose
 
-**Report & monitor → Continuous monitoring** (`/monitoring`) shows, in one place, how PATHOS reacts to change: a new commit, a dependency change, a new architecture, new vulnerability intelligence, a merged fix, a failed gate or new findings. Every entry is a real event recorded by the platform, with its evidence label (*verified*, *observed* or *AI-inferred*) and references to the evidence (snapshots, commit, scan, gate decision, threat model). Nothing is simulated: an empty feed means nothing has happened yet.
+**Report & monitor → Continuous monitoring** (`/monitoring`) shows, in one place, how Governed Code reacts to change: a new commit, a dependency change, a new architecture, new vulnerability intelligence, a merged fix, a failed gate or new findings. Every entry is a real event recorded by the platform, with its evidence label (*verified*, *observed* or *AI-inferred*) and references to the evidence (snapshots, commit, scan, gate decision, threat model). Nothing is simulated: an empty feed means nothing has happened yet.
 
-The module is behind the feature flag `continuous_monitoring` (off by default). An administrator with `settings.manage` turns it on under **Administration → Feature flags**. While it is off, the sidebar item stays disabled, the page shows a "not enabled" notice and the API answers `404` with `PTH-PLAT-1007`.
+The module is behind the feature flag `continuous_monitoring` (off by default). An administrator with `settings.manage` turns it on under **Administration → Feature flags**. While it is off, the sidebar item stays disabled, the page shows a "not enabled" notice and the API answers `404` with `GC-PLAT-1007`.
 
 The page has two tabs: **Feed** and **Architecture drift**. The application profile (**Applications → an application → Overview**) shows a **Monitoring** card with the application's latest five events and its latest drift, and a link that opens this page filtered to the application.
 
@@ -32,11 +32,11 @@ The feed lists events newest first. Each event shows:
 
 Filter by **application**, **event type**, **severity** and **time range** (last 24 hours, 7 days, 30 days or a custom range). Filters are kept in the address, so a filtered view can be bookmarked or shared (for example `/monitoring?application_id=…`). The cards above the feed summarise the last 30 days: number of events, critical and high events, drift with changes and the latest drift.
 
-**Export CSV** downloads the feed with the current filters (needs `findings.export`). The file name and the `X-PATHOS-Generated-By` header carry the PATHOS version and build.
+**Export CSV** downloads the feed with the current filters (needs `findings.export`). The file name and the `X-GovernedCode-Generated-By` header carry the Governed Code version and build.
 
 ## The seven feedback loops
 
-| Loop | When | What PATHOS does |
+| Loop | When | What Governed Code does |
 |---|---|---|
 | 1 | A new commit reaches a monitored branch | Queues a CodeGraph rediscovery of the repository |
 | 2 | Dependencies change (lock or manifest files) | Reassesses the affected components and their vulnerabilities |
@@ -46,7 +46,7 @@ Filter by **application**, **event type**, **severity** and **time range** (last
 | 6 | A security gate fails | Gives the developer feedback through the pull request check, the outbound webhook and an in-app notification — only when a policy says the gate applies (no blocking without a policy) |
 | 7 | New findings arrive | Adds them to the AI triage queue when an AI model is configured. Each conclusion is stored as an AI evidence record (open it from the finding's *AI evidence* panel or the AI evidence log) and appears in the feed as *AI triage concluded*; AI conclusions are labelled *AI-inferred* and are never approved automatically — a false-positive verdict always waits for a person |
 
-A loop step that fails is recorded with `PTH-MON-1104`; the rest of the platform keeps working.
+A loop step that fails is recorded with `GC-MON-1104`; the rest of the platform keeps working.
 
 ## Architecture drift
 
@@ -70,9 +70,9 @@ Drift alerts are **off by default**. Someone with `settings.manage` opens **Drif
 
 | Code | Meaning | Fix |
 |---|---|---|
-| `PTH-PLAT-1007` | The `continuous_monitoring` feature is not enabled | An administrator turns the flag on under Administration → Feature flags |
-| `PTH-MON-1101` | A feed or drift filter is invalid (for example a malformed time, an unknown type or severity, or a loop outside 1–7) | Clear the filters, or pick the time range again; the API expects RFC 3339 times |
-| `PTH-MON-1102` | The drift alert settings are invalid (unknown minimum severity) | Choose one of critical, high, medium, low or info and save again |
-| `PTH-MON-1103` | The drift between two snapshots could not be computed (a snapshot is missing, failed or was deleted) | Rebuild the CodeGraph of the repository; the next finished snapshot is compared again |
-| `PTH-MON-1104` | A feedback loop step failed (for example the rediscovery or the verification rescan could not be queued) | Check the workers under Configurations → Scanners & workers and the repository connection, then retry the action from the linked page |
-| `PTH-MON-1105` | A feed event could not be recorded | The action itself still ran; check the server log and the database, then refresh the feed |
+| `GC-PLAT-1007` | The `continuous_monitoring` feature is not enabled | An administrator turns the flag on under Administration → Feature flags |
+| `GC-MON-1101` | A feed or drift filter is invalid (for example a malformed time, an unknown type or severity, or a loop outside 1–7) | Clear the filters, or pick the time range again; the API expects RFC 3339 times |
+| `GC-MON-1102` | The drift alert settings are invalid (unknown minimum severity) | Choose one of critical, high, medium, low or info and save again |
+| `GC-MON-1103` | The drift between two snapshots could not be computed (a snapshot is missing, failed or was deleted) | Rebuild the CodeGraph of the repository; the next finished snapshot is compared again |
+| `GC-MON-1104` | A feedback loop step failed (for example the rediscovery or the verification rescan could not be queued) | Check the workers under Configurations → Scanners & workers and the repository connection, then retry the action from the linked page |
+| `GC-MON-1105` | A feed event could not be recorded | The action itself still ran; check the server log and the database, then refresh the feed |

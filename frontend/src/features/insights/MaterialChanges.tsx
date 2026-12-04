@@ -25,7 +25,7 @@ export function RunSummary({ run }: { run: MaterialRun | null }) {
     return (
       <Alert tone="warning">
         No change comparison was recorded for this scan. Comparisons run for branch scans of Git repositories (not pull request checks, uploads or scan
-        targets) by workers of this PATHOS version.
+        targets) by workers of this Governed Code version.
       </Alert>
     );
   }

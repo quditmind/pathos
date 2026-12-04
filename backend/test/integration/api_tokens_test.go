@@ -12,18 +12,18 @@ import (
 
 	"github.com/google/uuid"
 
-	"pathos/internal/auth"
-	"pathos/internal/authz"
-	"pathos/internal/identity"
-	"pathos/internal/mcp"
-	"pathos/internal/platform/config"
+	"governedcode/internal/auth"
+	"governedcode/internal/authz"
+	"governedcode/internal/identity"
+	"governedcode/internal/mcp"
+	"governedcode/internal/platform/config"
 )
 
 func TestRESTAPITokens(t *testing.T) {
 	ctx := t.Context()
-	pub, _ := url.Parse("https://pathos.example")
+	pub, _ := url.Parse("https://governedcode.example")
 	as := &auth.Service{Cfg: &config.Config{PublicURL: pub}, DB: appPool, Log: log, OrgID: orgID}
-	ms := &mcp.Service{DB: appPool, Log: log, Principal: auth.PrincipalFrom, PublicURL: "https://pathos.example"}
+	ms := &mcp.Service{DB: appPool, Log: log, Principal: auth.PrincipalFrom, PublicURL: "https://governedcode.example"}
 	api := http.NewServeMux()
 	ms.Register(api)
 	api.HandleFunc("GET /api/v1/whoami", func(w http.ResponseWriter, r *http.Request) {
@@ -94,7 +94,7 @@ func TestRESTAPITokens(t *testing.T) {
 	if code, _ := do("GET", "/api/v1/whoami", mcpOnly); code != 401 {
 		t.Errorf("MCP-only token is not a REST token: %d", code)
 	}
-	if code, _ := do("GET", "/api/v1/whoami", "pathos_pat_forged"); code != 401 {
+	if code, _ := do("GET", "/api/v1/whoami", "governedcode_pat_forged"); code != 401 {
 		t.Errorf("unknown token: %d", code)
 	}
 	if code, _ := do("GET", "/api/v1/whoami", ""); code != 401 {

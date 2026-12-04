@@ -130,7 +130,7 @@ test("flag on: every SCM connections action works inside the hub", async ({ page
   const card = page.locator("div.rounded-lg", { hasText: scmName }).last();
   // Test (fails against the .invalid host, but runs).
   await card.getByRole("button", { name: "Test", exact: true }).click();
-  await expect(card.getByText(/Test (succeeded|finished)|scm:|PTH-CONN|no such host|lookup/i).first()).toBeVisible({ timeout: 30_000 });
+  await expect(card.getByText(/Test (succeeded|finished)|scm:|GC-CONN|no such host|lookup/i).first()).toBeVisible({ timeout: 30_000 });
   // New webhook secret: shown once.
   await card.getByRole("button", { name: "New webhook secret" }).click();
   const secretDialog = page.getByRole("dialog");

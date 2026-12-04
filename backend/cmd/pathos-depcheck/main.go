@@ -16,7 +16,7 @@ import (
 	"fmt"
 	"os"
 
-	"pathos/internal/depcheck"
+	"governedcode/internal/depcheck"
 )
 
 var version = "dev"

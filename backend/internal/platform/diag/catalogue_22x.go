@@ -8,7 +8,7 @@ package diag
 
 var entries22x = []Entry{
 	{
-		Code: "PTH-ONB-1101", Area: "ONB", Category: "validation", Severity: SevWarning, HTTPStatus: 400,
+		Code: "GC-ONB-1101", Area: "ONB", Category: "validation", Severity: SevWarning, HTTPStatus: 400,
 		Title:          "Repository URL not accepted for anonymous import",
 		Description:    "Import repositories → Public repository by URL (POST /api/v1/repositories/import-url) accepts only an https:// repository URL without credentials, query or fragment.",
 		ConfirmedCause: "The URL is not an https:// repository URL, or it contains a user name, password or token, a query string or a fragment.",
@@ -21,7 +21,7 @@ var entries22x = []Entry{
 		Source: "internal/repos/anonymous.go",
 	},
 	{
-		Code: "PTH-ONB-1102", Area: "ONB", Category: "authorization", Severity: SevWarning, HTTPStatus: 422,
+		Code: "GC-ONB-1102", Area: "ONB", Category: "authorization", Severity: SevWarning, HTTPStatus: 422,
 		Title:          "Repository is not public",
 		Description:    "The provider answered the anonymous request as for a private, internal or missing repository (providers answer these the same way to an anonymous caller). Raised at import, by a sync of an anonymous repository that turned private (sync status permission_denied) and by a worker whose anonymous clone was refused.",
 		ConfirmedCause: "The provider refuses anonymous access to the repository.",
@@ -34,7 +34,7 @@ var entries22x = []Entry{
 		Source: "internal/repos/anonymous.go, internal/repos/anonymous_import.go, internal/worker/tools.go, internal/scans/jobs.go",
 	},
 	{
-		Code: "PTH-ONB-1103", Area: "ONB", Category: "capacity", Severity: SevWarning, HTTPStatus: 429,
+		Code: "GC-ONB-1103", Area: "ONB", Category: "capacity", Severity: SevWarning, HTTPStatus: 429,
 		Title:          "Provider rate limit for anonymous requests reached",
 		Description:    "The provider's rate limit for anonymous API requests was reached (GitHub: 60 requests per hour per IP address). error.details.retry_after_seconds says when to retry, when the provider tells.",
 		ConfirmedCause: "The provider answered with its rate-limit response to an anonymous request.",
@@ -46,7 +46,7 @@ var entries22x = []Entry{
 		Source:         "internal/repos/anonymous.go",
 	},
 	{
-		Code: "PTH-ONB-1104", Area: "ONB", Category: "connectivity", Severity: SevError, HTTPStatus: 502,
+		Code: "GC-ONB-1104", Area: "ONB", Category: "connectivity", Severity: SevError, HTTPStatus: 502,
 		Title:          "Provider not reachable for anonymous import",
 		Description:    "The provider API or the git server (git smart HTTP) could not be reached to check that the repository is public.",
 		ConfirmedCause: "The request to the provider failed (DNS, connection, TLS or timeout; named in the message).",
@@ -59,7 +59,7 @@ var entries22x = []Entry{
 		Source: "internal/repos/anonymous.go",
 	},
 	{
-		Code: "PTH-ONB-1105", Area: "ONB", Category: "conflict", Severity: SevInfo, HTTPStatus: 409,
+		Code: "GC-ONB-1105", Area: "ONB", Category: "conflict", Severity: SevInfo, HTTPStatus: 409,
 		Title:          "Repository already imported anonymously",
 		Description:    "An active anonymous repository with the same clone URL already exists in the organization (error.details.repository_id names it).",
 		ConfirmedCause: "The organization already has an active anonymous repository with this clone URL.",
@@ -71,7 +71,7 @@ var entries22x = []Entry{
 		Source:         "internal/repos/anonymous_import.go",
 	},
 	{
-		Code: "PTH-ONB-1106", Area: "ONB", Category: "security", Severity: SevWarning, HTTPStatus: 400,
+		Code: "GC-ONB-1106", Area: "ONB", Category: "security", Severity: SevWarning, HTTPStatus: 400,
 		Title:          "Repository host address not allowed",
 		Description:    "The repository host is, or resolves to, a loopback, link-local or reserved address, or a private address while private networks are not allowed for SCM requests.",
 		ConfirmedCause: "The host's address is blocked by the outbound network policy.",
@@ -79,12 +79,12 @@ var entries22x = []Entry{
 		ProbableCauses: []string{"A self-hosted git server on an internal network", "DNS returns an internal address for the host name"},
 		Impact:         "No request was sent to the host; nothing was imported.",
 		Actions: []string{"Import repositories of internal git servers through an SCM connection (Generic Git) with \"Allow private network\".",
-			"An administrator can allow private networks for SCM requests installation-wide (PATHOS_SCM_ALLOW_PRIVATE_NETWORKS=true); loopback and link-local addresses stay blocked."},
+			"An administrator can allow private networks for SCM requests installation-wide (GOVERNED_CODE_SCM_ALLOW_PRIVATE_NETWORKS=true); loopback and link-local addresses stay blocked."},
 		Verify: []string{"The import is accepted."},
 		Source: "internal/repos/anonymous.go, internal/scm/safehttp.go",
 	},
 	{
-		Code: "PTH-CONN-1701", Area: "CONN", Category: "validation", Severity: SevWarning, HTTPStatus: 400,
+		Code: "GC-CONN-1701", Area: "CONN", Category: "validation", Severity: SevWarning, HTTPStatus: 400,
 		Title:          "Private CA bundle is not valid",
 		Description:    "The ca_bundle_pem of a registry connection, outbound webhook or ticket connection must be one or more PEM CERTIFICATE blocks (at most 20 certificates, 64 KiB). Anything else is refused: a private key, another PEM type, text that does not parse.",
 		ConfirmedCause: "The submitted bundle is not a PEM bundle of certificates (the message names the problem).",
@@ -97,7 +97,7 @@ var entries22x = []Entry{
 		Source: "internal/scm/tlsca.go, internal/runtimectx/api.go, internal/notify/webhooks.go, internal/tickets/service.go",
 	},
 	{
-		Code: "PTH-CONN-1702", Area: "CONN", Category: "connectivity", Severity: SevError,
+		Code: "GC-CONN-1702", Area: "CONN", Category: "connectivity", Severity: SevError,
 		Title:          "Server certificate not trusted: add the private CA bundle",
 		Description:    "A registry connection, outbound webhook (Slack, Teams, JSON) or ticket connection (Jira, ServiceNow) failed TLS verification because the server certificate is issued by a certificate authority that neither the system trust store nor the connection's CA bundle contains. Verification is never turned off.",
 		ConfirmedCause: "The server's certificate chain ends at an unknown certificate authority.",
@@ -111,7 +111,7 @@ var entries22x = []Entry{
 		Source: "internal/scm/tlsca.go (WithCAHint), internal/connectors/classify.go",
 	},
 	{
-		Code: "PTH-SCAN-1101", Area: "SCAN", Category: "configuration", Severity: SevWarning,
+		Code: "GC-SCAN-1101", Area: "SCAN", Category: "configuration", Severity: SevWarning,
 		Title:          "Profile tools did not run: no worker has them",
 		Description:    "Tools of the scan profile were skipped because no online worker provides them (the worker reported \"scanner not available in this worker image\"). The execution is partial, or failed when nothing ran, instead of succeeding without that coverage.",
 		ConfirmedCause: "No online worker advertised the listed tools when the execution ran.",

@@ -2,7 +2,7 @@
 
 package integration
 
-// PATHOS 3.0 enterprise shell, backend part: GET /api/v1/meta, the error
+// Governed Code 3.0 enterprise shell, backend part: GET /api/v1/meta, the error
 // envelope on every API route, feature flags and troubleshooting. The
 // tests run in their own organization (created like a multi-tenant
 // install) so they never change the suite's main organization.
@@ -24,29 +24,29 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"pathos/internal/ai"
-	"pathos/internal/auth"
-	"pathos/internal/authz"
-	"pathos/internal/diagnostics"
-	"pathos/internal/featureflags"
-	"pathos/internal/identity"
-	"pathos/internal/mcp"
-	"pathos/internal/notify"
-	"pathos/internal/org"
-	"pathos/internal/platform/buildinfo"
-	"pathos/internal/platform/config"
-	"pathos/internal/platform/crypto"
-	"pathos/internal/platform/db"
-	"pathos/internal/platform/diag"
-	"pathos/internal/platform/sourcestore"
-	"pathos/internal/platform/tenant"
-	"pathos/internal/repos"
-	"pathos/internal/review"
-	"pathos/internal/scans"
-	"pathos/internal/secrets"
-	"pathos/internal/server"
-	"pathos/internal/tenancy"
-	"pathos/internal/vuln"
+	"governedcode/internal/ai"
+	"governedcode/internal/auth"
+	"governedcode/internal/authz"
+	"governedcode/internal/diagnostics"
+	"governedcode/internal/featureflags"
+	"governedcode/internal/identity"
+	"governedcode/internal/mcp"
+	"governedcode/internal/notify"
+	"governedcode/internal/org"
+	"governedcode/internal/platform/buildinfo"
+	"governedcode/internal/platform/config"
+	"governedcode/internal/platform/crypto"
+	"governedcode/internal/platform/db"
+	"governedcode/internal/platform/diag"
+	"governedcode/internal/platform/sourcestore"
+	"governedcode/internal/platform/tenant"
+	"governedcode/internal/repos"
+	"governedcode/internal/review"
+	"governedcode/internal/scans"
+	"governedcode/internal/secrets"
+	"governedcode/internal/server"
+	"governedcode/internal/tenancy"
+	"governedcode/internal/vuln"
 )
 
 const diagBootstrap = "diag-bootstrap-token-0123456789abcdefghijklmnop"
@@ -90,7 +90,7 @@ func newDiagEnv(t *testing.T) *diagEnv {
 		if err := notify.EnsureDefaults(ctx, pool, store, id); err != nil {
 			return err
 		}
-		if err := mcp.EnsureBuiltIn(ctx, pool, id, "https://pathos.example"); err != nil {
+		if err := mcp.EnsureBuiltIn(ctx, pool, id, "https://governedcode.example"); err != nil {
 			return err
 		}
 		if err := review.EnsureSettings(ctx, pool, id); err != nil {
@@ -102,14 +102,14 @@ func newDiagEnv(t *testing.T) *diagEnv {
 	if err != nil {
 		t.Fatal(err)
 	}
-	pub := mustURL("https://pathos.example")
-	as := &auth.Service{Cfg: &config.Config{PublicURL: pub, OrgClaim: "groups", OrgGroupPrefix: "/pathos/"}, DB: pool, Log: log, OrgID: orgID, MultiTenant: true}
+	pub := mustURL("https://governedcode.example")
+	as := &auth.Service{Cfg: &config.Config{PublicURL: pub, OrgClaim: "groups", OrgGroupPrefix: "/governedcode/"}, DB: pool, Log: log, OrgID: orgID, MultiTenant: true}
 	sources, err := sourcestore.NewFS(t.TempDir(), keys)
 	if err != nil {
 		t.Fatal(err)
 	}
 	h := server.Build(server.Deps{DB: pool, Auth: as, OrgID: orgID, MultiTenant: true, Log: log, Secrets: store,
-		PublicURL: "https://pathos.example", WorkerBootstrapToken: diagBootstrap, Offline: true, Sources: sources})
+		PublicURL: "https://governedcode.example", WorkerBootstrapToken: diagBootstrap, Offline: true, Sources: sources})
 	env := &diagEnv{pool: pool, store: store, org: o.ID, api: h.Public, worker: h.Worker, users: map[string]diagUser{}}
 	octx := tenant.WithOrg(ctx, o.ID)
 	for _, r := range authz.SystemRoles {
@@ -163,9 +163,9 @@ func jsonOf(t *testing.T, rec *httptest.ResponseRecorder) map[string]any {
 	return out
 }
 
-var pthRe = regexp.MustCompile(`^PTH-[A-Z]+-[0-9]{4}$`)
+var pthRe = regexp.MustCompile(`^GC-[A-Z]+-[0-9]{4}$`)
 
-// checkEnvelope asserts the PATHOS 3.0 error envelope.
+// checkEnvelope asserts the Governed Code 3.0 error envelope.
 func checkEnvelope(rec *httptest.ResponseRecorder) string {
 	var out struct {
 		Error     map[string]any `json:"error"`
@@ -277,7 +277,7 @@ func TestEveryRouteErrorHasACode(t *testing.T) {
 	}
 	// A wrong worker bootstrap token names the worker registration code.
 	rec := env.do(env.worker, "wrong", "POST", "/internal/worker/v1/register", []byte(`{"name":"w","family":"core"}`))
-	if rec.Code != 401 || jsonOf(t, rec)["error"].(map[string]any)["error_code"] != "PTH-WORK-1003" {
+	if rec.Code != 401 || jsonOf(t, rec)["error"].(map[string]any)["error_code"] != "GC-WORK-1003" {
 		t.Errorf("worker registration: %d %s", rec.Code, rec.Body)
 	}
 }
@@ -298,7 +298,7 @@ func TestMetaAndFeatureFlags(t *testing.T) {
 	// Unauthenticated: product, vendor, version only.
 	rec := env.do(env.api, "", "GET", "/api/v1/meta", nil)
 	pub := jsonOf(t, rec)
-	if rec.Code != 200 || len(pub) != 3 || pub["product"] != "PATHOS" || pub["vendor"] != "Quditmind" || pub["version"] != buildinfo.Version {
+	if rec.Code != 200 || len(pub) != 3 || pub["product"] != "Governed Code" || pub["vendor"] != "Quditmind" || pub["version"] != buildinfo.Version {
 		t.Fatalf("unauthenticated meta: %d %v", rec.Code, pub)
 	}
 
@@ -338,7 +338,7 @@ func TestMetaAndFeatureFlags(t *testing.T) {
 	}
 
 	// Feature flag administration: settings.manage only, audited.
-	if rec := env.do(env.api, viewer.token, "GET", "/api/v1/admin/feature-flags", nil); rec.Code != 403 || jsonOf(t, rec)["error"].(map[string]any)["error_code"] != "PTH-AUTH-1002" {
+	if rec := env.do(env.api, viewer.token, "GET", "/api/v1/admin/feature-flags", nil); rec.Code != 403 || jsonOf(t, rec)["error"].(map[string]any)["error_code"] != "GC-AUTH-1002" {
 		t.Errorf("viewer list: %d %s", rec.Code, rec.Body)
 	}
 	if rec := env.do(env.api, viewer.token, "PUT", "/api/v1/admin/feature-flags", jsonBody(map[string]any{"flags": map[string]bool{"connectors": true}})); rec.Code != 403 {
@@ -446,7 +446,7 @@ func TestTroubleshootPrefersLocalModelAndRedacts(t *testing.T) {
 		_ = json.Unmarshal(rec.Body.Bytes(), &out)
 		return rec.Code, out
 	}
-	tb := map[string]any{"code": "PTH-CONN-1004", "message": "x509: certificate signed by unknown authority; token ghp_" + strings.Repeat("Z", 36),
+	tb := map[string]any{"code": "GC-CONN-1004", "message": "x509: certificate signed by unknown authority; token ghp_" + strings.Repeat("Z", 36),
 		"context": map[string]string{"connection_kind": "github", "log": "password=Sup3rS3cret!"}}
 
 	// No AI configuration: the catalogue answers.
@@ -477,7 +477,7 @@ func TestTroubleshootPrefersLocalModelAndRedacts(t *testing.T) {
 	if c := out["cause"].(map[string]any); c["confirmed"] != false || c["text"] != "The API image lacks the private CA." {
 		t.Errorf("AI cause must be unconfirmed: %v", c)
 	}
-	if out["error_code"] != "PTH-CONN-1004" || out["docs_url"] != "/help/troubleshooting/conn#PTH-CONN-1004" {
+	if out["error_code"] != "GC-CONN-1004" || out["docs_url"] != "/help/troubleshooting/conn#GC-CONN-1004" {
 		t.Errorf("envelope fields: %v", out)
 	}
 	for _, req := range sent {

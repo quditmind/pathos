@@ -6,7 +6,7 @@ import (
 	"testing"
 )
 
-// Import formats added in PATHOS 2.0 wave B (Order 500-799): named SARIF
+// Import formats added in Governed Code 2.0 wave B (Order 500-799): named SARIF
 // formats, compliance, cloud / CNAPP / EDR, commercial DAST and
 // pentest services, and more open-source tools.
 //

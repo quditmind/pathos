@@ -238,11 +238,11 @@ func TestWebhookVerification(t *testing.T) {
 	if VerifyGitHubSignature(secret, append(body, ' '), good) == nil {
 		t.Error("tampered body accepted")
 	}
-	ok := "Basic " + base64.StdEncoding.EncodeToString([]byte("pathos:s3cret"))
+	ok := "Basic " + base64.StdEncoding.EncodeToString([]byte("governedcode:s3cret"))
 	if VerifyAzureBasicAuth(secret, ok) != nil {
 		t.Error("valid basic auth rejected")
 	}
-	if VerifyAzureBasicAuth(secret, "Basic "+base64.StdEncoding.EncodeToString([]byte("pathos:nope"))) == nil {
+	if VerifyAzureBasicAuth(secret, "Basic "+base64.StdEncoding.EncodeToString([]byte("governedcode:nope"))) == nil {
 		t.Error("wrong password accepted")
 	}
 }

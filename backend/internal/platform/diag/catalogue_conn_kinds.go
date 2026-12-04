@@ -1,26 +1,26 @@
 package diag
 
-// Connector kinds added in PATHOS 3.0 M2 (builder M2-K): GitHub Enterprise
+// Connector kinds added in Governed Code 3.0 M2 (builder M2-K): GitHub Enterprise
 // Server and GitLab self-managed version checks, Bitbucket Data Center,
 // Generic Git and Vault/OpenBao secret references. Numbers follow
-// docs/aspm/PATHOS_INTEGRATION_TECHNICAL_SPEC.md (11xx SCM, 16xx secret
+// docs/aspm/GOVERNED_CODE_INTEGRATION_TECHNICAL_SPEC.md (11xx SCM, 16xx secret
 // managers).
 
 var connKindEntries = []Entry{
 	{
-		Code: "PTH-CONN-1105", Area: "CONN", Category: "compatibility", Severity: SevWarning, HTTPStatus: 502,
+		Code: "GC-CONN-1105", Area: "CONN", Category: "compatibility", Severity: SevWarning, HTTPStatus: 502,
 		Title:          "GitHub Enterprise Server version out of support",
 		Description:    "GET /api/v3/meta reports an installed_version older than the oldest GitHub Enterprise Server release GitHub still supports.",
 		ConfirmedCause: "The server reports a release past its end of support.",
 		Proven:         true,
 		ProbableCauses: []string{"The server has not been upgraded", "A release reached its end of support since the last upgrade"},
-		Impact:         "The connection keeps working, but the server no longer receives security fixes and API behaviour may differ from what PATHOS expects.",
+		Impact:         "The connection keeps working, but the server no longer receives security fixes and API behaviour may differ from what Governed Code expects.",
 		Actions:        []string{"Plan an upgrade to a supported release (docs.github.com/enterprise-server@latest/admin/all-releases).", "Run the health check again after the upgrade."},
 		Verify:         []string{"The connector's health check shows the new version without a warning."},
 		Source:         "internal/scm/version.go (ErrGHESVersion)",
 	},
 	{
-		Code: "PTH-CONN-1123", Area: "CONN", Category: "compatibility", Severity: SevWarning, HTTPStatus: 502,
+		Code: "GC-CONN-1123", Area: "CONN", Category: "compatibility", Severity: SevWarning, HTTPStatus: 502,
 		Title:          "Bitbucket Data Center version out of support",
 		Description:    "GET /rest/api/1.0/application-properties reports a version older than the oldest Bitbucket Data Center release Atlassian still supports.",
 		ConfirmedCause: "The server reports a release past its end of support.",
@@ -32,7 +32,7 @@ var connKindEntries = []Entry{
 		Source:         "internal/scm/version.go, internal/scm/bitbucketdc.go (ErrBBDCVersion)",
 	},
 	{
-		Code: "PTH-CONN-1124", Area: "CONN", Category: "authorization", Severity: SevError, HTTPStatus: 502,
+		Code: "GC-CONN-1124", Area: "CONN", Category: "authorization", Severity: SevError, HTTPStatus: 502,
 		Title:          "HTTP access token lacks the permission",
 		Description:    "Bitbucket Data Center answered 403 to a project or repository HTTP access token: the token's permission level (read, write) does not cover the operation, or the token is scoped to another project or repository.",
 		ConfirmedCause: "Bitbucket Data Center refused the operation for this HTTP access token (HTTP 403).",
@@ -49,9 +49,9 @@ var connKindEntries = []Entry{
 		Source: "internal/scm/bitbucketdc.go (ErrTokenPermission)",
 	},
 	{
-		Code: "PTH-CONN-1140", Area: "CONN", Category: "security", Severity: SevError, HTTPStatus: 502,
+		Code: "GC-CONN-1140", Area: "CONN", Category: "security", Severity: SevError, HTTPStatus: 502,
 		Title:          "SSH host key does not match the pinned key",
-		Description:    "The Git server presented an SSH host key that is not in the connection's pinned known_hosts entries, or no entry exists for the host and port. PATHOS never accepts an unknown host key.",
+		Description:    "The Git server presented an SSH host key that is not in the connection's pinned known_hosts entries, or no entry exists for the host and port. Governed Code never accepts an unknown host key.",
 		ConfirmedCause: "The server's host key is not one of the pinned keys.",
 		Proven:         true,
 		ProbableCauses: []string{"The server's host key was rotated", "The known_hosts entry is for another host name or port (non-standard ports are written [host]:port)", "A machine in the network path impersonates the server"},
@@ -65,7 +65,7 @@ var connKindEntries = []Entry{
 		Source: "internal/scm/gitremote.go (ErrHostKeyMismatch), internal/repos/connections.go (validKnownHosts)",
 	},
 	{
-		Code: "PTH-CONN-1141", Area: "CONN", Category: "authentication", Severity: SevError, HTTPStatus: 502,
+		Code: "GC-CONN-1141", Area: "CONN", Category: "authentication", Severity: SevError, HTTPStatus: 502,
 		Title:          "Git authentication failed",
 		Description:    "The Git server rejected the connection's credential: the HTTPS token (HTTP 401) or the SSH key.",
 		ConfirmedCause: "The Git server rejected the credential.",
@@ -78,31 +78,31 @@ var connKindEntries = []Entry{
 		Source:         "internal/scm/gitremote.go (ErrGitAuth)",
 	},
 	{
-		Code: "PTH-CONN-1601", Area: "CONN", Category: "authentication", Severity: SevError, HTTPStatus: 502,
+		Code: "GC-CONN-1601", Area: "CONN", Category: "authentication", Severity: SevError, HTTPStatus: 502,
 		Title:          "Vault AppRole login refused",
 		Description:    "Vault or OpenBao refused the AppRole login: the secret ID expired, was used up, is bound to other addresses, or the role ID is wrong.",
 		ConfirmedCause: "The AppRole login was refused.",
 		Proven:         true,
-		ProbableCauses: []string{"secret_id_ttl or secret_id_num_uses reached", "secret_id_bound_cidrs does not include the PATHOS api/jobs addresses", "The role was recreated (new role ID)"},
+		ProbableCauses: []string{"secret_id_ttl or secret_id_num_uses reached", "secret_id_bound_cidrs does not include the Governed Code api/jobs addresses", "The role was recreated (new role ID)"},
 		Impact:         "Every credential stored as a vault: reference fails to resolve; the connectors that use them fail.",
-		Actions:        []string{"Generate a new secret ID for the PATHOS role.", "Replace it on the Vault/OpenBao connector.", "Check the role's CIDR bindings."},
+		Actions:        []string{"Generate a new secret ID for the Governed Code role.", "Replace it on the Vault/OpenBao connector.", "Check the role's CIDR bindings."},
 		Verify:         []string{"Run the Vault connector's health check; login passes."},
 		Source:         "internal/vault/vault.go (ErrSecretIDInvalid)",
 	},
 	{
-		Code: "PTH-CONN-1602", Area: "CONN", Category: "authorization", Severity: SevError, HTTPStatus: 502,
+		Code: "GC-CONN-1602", Area: "CONN", Category: "authorization", Severity: SevError, HTTPStatus: 502,
 		Title:          "Vault policy denies the path",
-		Description:    "The Vault token PATHOS obtained may not read the referenced KV path (HTTP 403).",
+		Description:    "The Vault token Governed Code obtained may not read the referenced KV path (HTTP 403).",
 		ConfirmedCause: "Vault refused the read for this path.",
 		Proven:         true,
 		ProbableCauses: []string{"The policy grants read on another prefix", "The policy targets <mount>/<path> instead of <mount>/data/<path> (KV version 2)"},
 		Impact:         "The connector that uses this reference fails.",
-		Actions:        []string{"Grant read on <mount>/data/<prefix>/* to the PATHOS role's policy.", "Or move the secret under the allowed prefix and update the reference."},
+		Actions:        []string{"Grant read on <mount>/data/<prefix>/* to the Governed Code role's policy.", "Or move the secret under the allowed prefix and update the reference."},
 		Verify:         []string{"Run the health check of the connector that uses the reference."},
 		Source:         "internal/vault/vault.go (ErrPermissionDenied)",
 	},
 	{
-		Code: "PTH-CONN-1603", Area: "CONN", Category: "configuration", Severity: SevError, HTTPStatus: 502,
+		Code: "GC-CONN-1603", Area: "CONN", Category: "configuration", Severity: SevError, HTTPStatus: 502,
 		Title:          "Vault namespace not found",
 		Description:    "The namespace configured on the Vault connector (X-Vault-Namespace, Vault Enterprise and HCP only) does not exist.",
 		ConfirmedCause: "Vault reports the namespace as unknown.",
@@ -113,7 +113,7 @@ var connKindEntries = []Entry{
 		Source:         "internal/vault/vault.go (ErrNamespace)",
 	},
 	{
-		Code: "PTH-CONN-1604", Area: "CONN", Category: "availability", Severity: SevCritical, HTTPStatus: 503,
+		Code: "GC-CONN-1604", Area: "CONN", Category: "availability", Severity: SevCritical, HTTPStatus: 503,
 		Title:          "Vault is sealed",
 		Description:    "GET /v1/sys/health answered 503 (sealed) or 501 (not initialized).",
 		ConfirmedCause: "Vault reports itself sealed or not initialized.",
@@ -125,19 +125,19 @@ var connKindEntries = []Entry{
 		Source:         "internal/vault/vault.go (ErrSealed)",
 	},
 	{
-		Code: "PTH-CONN-1605", Area: "CONN", Category: "authentication", Severity: SevError, HTTPStatus: 502,
+		Code: "GC-CONN-1605", Area: "CONN", Category: "authentication", Severity: SevError, HTTPStatus: 502,
 		Title:          "Kubernetes auth role does not match the service account",
-		Description:    "The Kubernetes auth login was refused: the role's bound_service_account_names or bound_service_account_namespaces do not include the PATHOS pod's service account, or no service account token is mounted.",
+		Description:    "The Kubernetes auth login was refused: the role's bound_service_account_names or bound_service_account_namespaces do not include the Governed Code pod's service account, or no service account token is mounted.",
 		ConfirmedCause: "Vault refused the Kubernetes login, or the token file is missing.",
 		Proven:         true,
-		ProbableCauses: []string{"PATHOS runs under another service account or namespace", "PATHOS does not run in Kubernetes (use AppRole)", "automountServiceAccountToken is false"},
+		ProbableCauses: []string{"Governed Code runs under another service account or namespace", "Governed Code does not run in Kubernetes (use AppRole)", "automountServiceAccountToken is false"},
 		Impact:         "No reference can be resolved.",
-		Actions:        []string{"Bind the role to the PATHOS service account and namespace.", "Or switch the connector to AppRole."},
+		Actions:        []string{"Bind the role to the Governed Code service account and namespace.", "Or switch the connector to AppRole."},
 		Verify:         []string{"Run the Vault connector's health check; login passes."},
 		Source:         "internal/vault/vault.go (ErrKubernetesRole)",
 	},
 	{
-		Code: "PTH-CONN-1606", Area: "CONN", Category: "not-found", Severity: SevError, HTTPStatus: 502,
+		Code: "GC-CONN-1606", Area: "CONN", Category: "not-found", Severity: SevError, HTTPStatus: 502,
 		Title:          "Referenced secret or key not found",
 		Description:    "The KV version 2 secret of a vault: reference does not exist, or has no field with the referenced key (or the field is not a string).",
 		ConfirmedCause: "Vault has no such secret or key.",
@@ -148,9 +148,9 @@ var connKindEntries = []Entry{
 		Source:         "internal/vault/vault.go (ErrSecretNotFound)",
 	},
 	{
-		Code: "PTH-CONN-1607", Area: "CONN", Category: "security", Severity: SevError, HTTPStatus: 400,
+		Code: "GC-CONN-1607", Area: "CONN", Category: "security", Severity: SevError, HTTPStatus: 400,
 		Title:          "Reference outside the allowed Vault path prefix",
-		Description:    "A vault: reference points outside the path prefix configured on the Vault/OpenBao connector; PATHOS refuses it before contacting Vault.",
+		Description:    "A vault: reference points outside the path prefix configured on the Vault/OpenBao connector; Governed Code refuses it before contacting Vault.",
 		ConfirmedCause: "The reference is outside the allowed prefix.",
 		Proven:         true,
 		ProbableCauses: []string{"A reference to another team's secrets", "The prefix on the connector is too narrow"},
@@ -160,7 +160,7 @@ var connKindEntries = []Entry{
 		Source:         "internal/vault/vault.go (ErrRefOutsidePrefix)",
 	},
 	{
-		Code: "PTH-CONN-1608", Area: "CONN", Category: "configuration", Severity: SevError, HTTPStatus: 502,
+		Code: "GC-CONN-1608", Area: "CONN", Category: "configuration", Severity: SevError, HTTPStatus: 502,
 		Title:          "No Vault/OpenBao connection for secret references",
 		Description:    "A credential is stored as a vault: reference, but the organization has no enabled Vault/OpenBao connector to resolve it.",
 		ConfirmedCause: "No Vault/OpenBao connector is configured for the organization.",

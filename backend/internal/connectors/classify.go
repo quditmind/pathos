@@ -10,19 +10,19 @@ import (
 	"regexp"
 	"strings"
 
-	"pathos/internal/ai"
-	"pathos/internal/platform/crypto"
-	"pathos/internal/platform/logging"
-	"pathos/internal/runtimectx"
-	"pathos/internal/scm"
-	"pathos/internal/tickets"
-	"pathos/internal/vault"
+	"governedcode/internal/ai"
+	"governedcode/internal/platform/crypto"
+	"governedcode/internal/platform/logging"
+	"governedcode/internal/runtimectx"
+	"governedcode/internal/scm"
+	"governedcode/internal/tickets"
+	"governedcode/internal/vault"
 )
 
 // Classify maps a check failure onto the error catalogue. The mapping is
 // deterministic code, never AI (integration spec, "Health and AI
 // troubleshooting flow"). Kind-specific codes are chosen by the checkers;
-// this covers the shared PTH-CONN-10xx range.
+// this covers the shared GC-CONN-10xx range.
 func Classify(err error) string {
 	if err == nil {
 		return ""
@@ -42,23 +42,23 @@ func Classify(err error) string {
 	)
 	switch {
 	case errors.Is(err, crypto.ErrDecrypt):
-		return "PTH-CONN-1016"
+		return "GC-CONN-1016"
 	case errors.Is(err, scm.ErrPlainHTTP):
-		return "PTH-CONN-1019"
+		return "GC-CONN-1019"
 	case errors.Is(err, ErrProxy), strings.Contains(err.Error(), "proxyconnect"):
-		return "PTH-CONN-1006"
+		return "GC-CONN-1006"
 	}
-	if c := vault.DiagCode(err); c != "" && c != "PTH-CONN-1012" && c != "PTH-CONN-1004" {
+	if c := vault.DiagCode(err); c != "" && c != "GC-CONN-1012" && c != "GC-CONN-1004" {
 		return c
 	}
 	switch {
 	case errors.As(err, &ua), errors.As(err, &sys):
-		return "PTH-CONN-1004"
+		return "GC-CONN-1004"
 	case errors.As(err, &ci), errors.As(err, &hn):
-		return "PTH-CONN-1005"
+		return "GC-CONN-1005"
 	case errors.As(err, &he):
 		if he.Unreadable {
-			return "PTH-CONN-1013"
+			return "GC-CONN-1013"
 		}
 		return CodeForStatus(he.Status)
 	case errors.As(err, &ke):
@@ -68,45 +68,45 @@ func Classify(err error) string {
 	case errors.As(err, &pe):
 		return CodeForStatus(pe.Status)
 	case errors.Is(err, ai.ErrAuth):
-		return "PTH-CONN-1007"
+		return "GC-CONN-1007"
 	case errors.Is(err, ai.ErrRateLimited):
-		return "PTH-CONN-1010"
+		return "GC-CONN-1010"
 	case errors.Is(err, context.DeadlineExceeded), errors.As(err, &ne) && ne.Timeout():
-		return "PTH-CONN-1002"
+		return "GC-CONN-1002"
 	case errors.As(err, &dns), errors.As(err, &op):
-		return "PTH-CONN-1001"
+		return "GC-CONN-1001"
 	}
 	if c := vault.DiagCode(err); c != "" {
 		return c
 	}
 	if errors.Is(err, ErrUnexpectedResponse) {
-		return "PTH-CONN-1013"
+		return "GC-CONN-1013"
 	}
-	return "PTH-CONN-1012"
+	return "GC-CONN-1012"
 }
 
 // CodeForStatus maps an HTTP status of the vendor onto a shared code.
 func CodeForStatus(status int) string {
 	switch {
 	case status == http.StatusUnauthorized:
-		return "PTH-CONN-1007"
+		return "GC-CONN-1007"
 	case status == http.StatusForbidden:
-		return "PTH-CONN-1009"
+		return "GC-CONN-1009"
 	case status == http.StatusNotFound:
-		return "PTH-CONN-1011"
+		return "GC-CONN-1011"
 	case status == http.StatusTooManyRequests:
-		return "PTH-CONN-1010"
+		return "GC-CONN-1010"
 	case status == http.StatusRequestTimeout || status == http.StatusGatewayTimeout:
-		return "PTH-CONN-1002"
+		return "GC-CONN-1002"
 	case status >= 500:
-		return "PTH-CONN-1012"
+		return "GC-CONN-1012"
 	case status >= 300 && status < 400:
-		return "PTH-CONN-1013"
+		return "GC-CONN-1013"
 	}
-	return "PTH-CONN-1012"
+	return "GC-CONN-1012"
 }
 
-// ErrUnexpectedResponse is a response PATHOS cannot read (wrong content
+// ErrUnexpectedResponse is a response Governed Code cannot read (wrong content
 // type, invalid JSON: often a sign-in page or a wrong base URL).
 var ErrUnexpectedResponse = errors.New("unexpected response format")
 

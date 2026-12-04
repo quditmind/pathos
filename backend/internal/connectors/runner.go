@@ -12,10 +12,10 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"pathos/internal/featureflags"
-	"pathos/internal/platform/db"
-	"pathos/internal/platform/diag"
-	"pathos/internal/platform/tenant"
+	"governedcode/internal/featureflags"
+	"governedcode/internal/platform/db"
+	"governedcode/internal/platform/diag"
+	"governedcode/internal/platform/tenant"
 )
 
 // Check triggers.
@@ -45,8 +45,8 @@ func runChecker(ctx context.Context, env *Env, c Connector) (res Result) {
 	case !c.Enabled:
 		return Result{Status: StatusDisabled, Message: "the connection is disabled", Steps: []Step{{Check: "enabled", Status: StepSkipped}}}
 	case env.Offline && NeedsInternet(c):
-		return Result{Status: StatusDisabled, ErrorCode: "PTH-CONN-1015", Message: "PATHOS runs in offline mode and this connection needs the internet",
-			Steps: []Step{{Check: "offline_mode", Status: StepSkipped, ErrorCode: "PTH-CONN-1015"}}}
+		return Result{Status: StatusDisabled, ErrorCode: "GC-CONN-1015", Message: "Governed Code runs in offline mode and this connection needs the internet",
+			Steps: []Step{{Check: "offline_mode", Status: StepSkipped, ErrorCode: "GC-CONN-1015"}}}
 	}
 	t := Target{Connector: c}
 	if c.SecretID != nil && env.Secrets != nil {
@@ -62,7 +62,7 @@ func runChecker(ctx context.Context, env *Env, c Connector) (res Result) {
 			if env.Log != nil {
 				env.Log.Error("connector check panicked", "kind", c.Kind, "connector_id", c.ID, "panic", fmt.Sprint(p), "stack", string(debug.Stack()))
 			}
-			res = Result{Status: StatusFailing, ErrorCode: "PTH-CONN-1012", Message: "the health check failed unexpectedly"}
+			res = Result{Status: StatusFailing, ErrorCode: "GC-CONN-1012", Message: "the health check failed unexpectedly"}
 		}
 	}()
 	return k.Checker.Check(ctx, env, t)
@@ -80,7 +80,7 @@ func normalize(res Result) Result {
 		res.ErrorCode = ""
 	}
 	if res.Status == StatusFailing && res.ErrorCode == "" {
-		res.ErrorCode = "PTH-CONN-1012"
+		res.ErrorCode = "GC-CONN-1012"
 	}
 	res.Message = Redact(res.Message)
 	if res.Steps == nil {

@@ -109,7 +109,7 @@ func (s *Service) depsGet(ctx context.Context, u string, out any) (bool, error) 
 	if err != nil {
 		return false, err
 	}
-	req.Header.Set("User-Agent", "PATHOS-ASPM")
+	req.Header.Set("User-Agent", "GovernedCode-ASPM")
 	resp, err := s.HTTP.Do(req)
 	if err != nil {
 		return false, err

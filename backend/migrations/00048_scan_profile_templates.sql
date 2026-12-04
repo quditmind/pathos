@@ -1,5 +1,5 @@
 -- +goose Up
--- PATHOS 3.0 M6: the Quick, Standard and Comprehensive scan profiles are
+-- Governed Code 3.0 M6: the Quick, Standard and Comprehensive scan profiles are
 -- seeded per organization beside the existing Default profile (decision C9,
 -- docs/user-guide/scan-profiles.md). template records which seeded profile a
 -- row is, so seeding is idempotent: a template is seeded once per

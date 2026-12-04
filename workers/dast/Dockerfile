@@ -1,15 +1,15 @@
 # syntax=docker/dockerfile:1
-# PATHOS worker-dast: the core worker image plus the DAST family tools for
+# Governed Code worker-dast: the core worker image plus the DAST family tools for
 # authorized web application (url) and API (api) scan targets: OWASP ZAP
 # (baseline, full active scan, API scan), Wapiti, Dalfox, ffuf, testssl.sh,
 # SSLyze, Schemathesis and Arjun; sqlmap and Nikto only in an opt-in build
 # (licence terms, see below). The tools are defined only by manifests
-# (workers/dast/tools.d, installed read-only at /opt/pathos/tools.d) and run
-# through /opt/pathos/dast/bin/dast-run, which confines them to the target
+# (workers/dast/tools.d, installed read-only at /opt/governedcode/tools.d) and run
+# through /opt/governedcode/dast/bin/dast-run, which confines them to the target
 # host, the egress proxy and the target's rate limit.
 # Build context: repository root.
 #
-# CORE_IMAGE is the worker-core image of the same PATHOS version (CI and
+# CORE_IMAGE is the worker-core image of the same Governed Code version (CI and
 # docker compose pass it); see workers/sast/Dockerfile for why a family image
 # extends the core image.
 #
@@ -22,11 +22,11 @@
 #   WITH_SQLMAP=true  sqlmap (GPL-2.0-or-later). Its licence states that
 #                     software which executes sqlmap and parses its results
 #                     is a derived work; check that this fits how you
-#                     distribute PATHOS before enabling it.
+#                     distribute Governed Code before enabling it.
 #   WITH_NIKTO=true   Nikto (GPL-3.0; its databases may be distributed only
 #                     with the full Nikto package and used only with Nikto).
 
-ARG CORE_IMAGE=pathos-worker-core:dev
+ARG CORE_IMAGE=governedcode-worker-core:dev
 
 # Wapiti, SSLyze, Schemathesis and Arjun (and sqlmap when enabled) in their
 # own virtual environment (CPython 3.13, the interpreter of the core image).
@@ -34,23 +34,23 @@ FROM python:3.13-slim-trixie@sha256:e48f59cdba69a3cbd9ed2cf0f348d90d45a8d350d981
 ARG WITH_SQLMAP=false
 COPY workers/dast/requirements.txt workers/dast/requirements-build.txt workers/dast/requirements-sqlmap.txt /tmp/
 RUN --mount=type=cache,target=/root/.cache/pip set -eux; \
-    python -m venv /opt/pathos/dast; \
-    pip=/opt/pathos/dast/bin/pip; \
+    python -m venv /opt/governedcode/dast; \
+    pip=/opt/governedcode/dast/bin/pip; \
     # Build backend for the packages published only as source archives.
     $pip install --no-compile --require-hashes --no-deps -r /tmp/requirements-build.txt; \
     $pip install --no-compile --require-hashes --no-deps --no-build-isolation -r /tmp/requirements.txt; \
     if [ "$WITH_SQLMAP" = true ]; then $pip install --no-compile --require-hashes --no-deps -r /tmp/requirements-sqlmap.txt; fi; \
-    /opt/pathos/dast/bin/wapiti --version; \
-    /opt/pathos/dast/bin/sslyze --help >/dev/null; \
-    /opt/pathos/dast/bin/schemathesis --version; \
-    /opt/pathos/dast/bin/python -c 'import arjun'; \
+    /opt/governedcode/dast/bin/wapiti --version; \
+    /opt/governedcode/dast/bin/sslyze --help >/dev/null; \
+    /opt/governedcode/dast/bin/schemathesis --version; \
+    /opt/governedcode/dast/bin/python -c 'import arjun'; \
     # Wapiti installs Playwright for its optional headless browser mode; no
     # browser is installed, and its bundled Node.js driver is not needed.
-    rm -rf /opt/pathos/dast/lib/python3.13/site-packages/playwright/driver/node \
-           /opt/pathos/dast/lib/python3.13/site-packages/playwright/driver/package; \
+    rm -rf /opt/governedcode/dast/lib/python3.13/site-packages/playwright/driver/node \
+           /opt/governedcode/dast/lib/python3.13/site-packages/playwright/driver/package; \
     # pip, setuptools and wheel are only needed to build the image.
-    /opt/pathos/dast/bin/python -m pip uninstall -y pip setuptools wheel; \
-    find /opt/pathos/dast -name '__pycache__' -prune -exec rm -rf {} +
+    /opt/governedcode/dast/bin/python -m pip uninstall -y pip setuptools wheel; \
+    find /opt/governedcode/dast -name '__pycache__' -prune -exec rm -rf {} +
 
 # OWASP ZAP 2.17.0 (core release archive) with a reviewed set of add-ons
 # (build/zap-addons.txt). The add-ons bundle netty, Jackson and Guava
@@ -137,33 +137,33 @@ RUN set -eux; \
     fi; \
     apt-get upgrade -y; \
     rm -rf /var/lib/apt/lists/*
-COPY --from=python-tools /opt/pathos/dast/ /opt/pathos/dast/
-COPY --from=zap /out/ /opt/pathos/zap/
-COPY --from=gotools /out/ffuf /opt/pathos/dast/bin/ffuf
+COPY --from=python-tools /opt/governedcode/dast/ /opt/governedcode/dast/
+COPY --from=zap /out/ /opt/governedcode/zap/
+COPY --from=gotools /out/ffuf /opt/governedcode/dast/bin/ffuf
 ARG FFUF=2.3.0
-COPY --from=downloads /out/bin/dalfox /opt/pathos/dast/bin/dalfox
-COPY --from=downloads /out/testssl/ /opt/pathos/testssl/
-COPY --from=downloads /out/nikto/ /opt/pathos/nikto/
-COPY --chmod=0755 workers/dast/bin/dast-run /opt/pathos/dast/bin/dast-run
-COPY workers/dast/share/ /opt/pathos/dast/share/
-COPY workers/dast/tools.d/ /opt/pathos/tools.d/
+COPY --from=downloads /out/bin/dalfox /opt/governedcode/dast/bin/dalfox
+COPY --from=downloads /out/testssl/ /opt/governedcode/testssl/
+COPY --from=downloads /out/nikto/ /opt/governedcode/nikto/
+COPY --chmod=0755 workers/dast/bin/dast-run /opt/governedcode/dast/bin/dast-run
+COPY workers/dast/share/ /opt/governedcode/dast/share/
+COPY workers/dast/tools.d/ /opt/governedcode/tools.d/
 RUN set -eux; \
     # The manifests of tools that are not part of this build are removed
     # (a manifest whose command is missing is not loaded).
-    if [ "$WITH_SQLMAP" != true ]; then rm -f /opt/pathos/tools.d/sqlmap.yaml; fi; \
-    if [ "$WITH_NIKTO" != true ]; then rm -f /opt/pathos/tools.d/nikto.yaml; rm -rf /opt/pathos/nikto; fi; \
-    echo "$FFUF" > /opt/pathos/dast/share/ffuf.version; \
-    chmod -R go-w /opt/pathos/dast /opt/pathos/zap /opt/pathos/testssl /opt/pathos/tools.d; \
-    for t in wapiti sslyze schemathesis arjun ffuf dalfox dast-run; do test -x "/opt/pathos/dast/bin/$t"; done; \
+    if [ "$WITH_SQLMAP" != true ]; then rm -f /opt/governedcode/tools.d/sqlmap.yaml; fi; \
+    if [ "$WITH_NIKTO" != true ]; then rm -f /opt/governedcode/tools.d/nikto.yaml; rm -rf /opt/governedcode/nikto; fi; \
+    echo "$FFUF" > /opt/governedcode/dast/share/ffuf.version; \
+    chmod -R go-w /opt/governedcode/dast /opt/governedcode/zap /opt/governedcode/testssl /opt/governedcode/tools.d; \
+    for t in wapiti sslyze schemathesis arjun ffuf dalfox dast-run; do test -x "/opt/governedcode/dast/bin/$t"; done; \
     java -version 2>&1 | grep -q 'version "21'; \
     for t in zap-baseline zap-full-scan zap-api-scan wapiti dalfox ffuf testssl sslyze schemathesis arjun; do \
-      /opt/pathos/dast/bin/dast-run "$t" --version; \
+      /opt/governedcode/dast/bin/dast-run "$t" --version; \
     done; \
-    if [ "$WITH_SQLMAP" = true ]; then /opt/pathos/dast/bin/dast-run sqlmap --version; fi; \
-    if [ "$WITH_NIKTO" = true ]; then /opt/pathos/dast/bin/dast-run nikto --version; fi
+    if [ "$WITH_SQLMAP" = true ]; then /opt/governedcode/dast/bin/dast-run sqlmap --version; fi; \
+    if [ "$WITH_NIKTO" = true ]; then /opt/governedcode/dast/bin/dast-run nikto --version; fi
 USER 10001:10001
 # The virtual environment comes last in PATH, so it never shadows the core
 # image's commands.
-ENV PATHOS_WORKER_FAMILY=dast PATHOS_TOOLS_DIR=/opt/pathos/tools.d \
-    PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/opt/pathos/dast/bin
-ENTRYPOINT ["/usr/local/bin/pathos-worker"]
+ENV GOVERNED_CODE_WORKER_FAMILY=dast GOVERNED_CODE_TOOLS_DIR=/opt/governedcode/tools.d \
+    PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/opt/governedcode/dast/bin
+ENTRYPOINT ["/usr/local/bin/governedcode-worker"]

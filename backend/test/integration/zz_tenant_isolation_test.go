@@ -53,23 +53,23 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"pathos/internal/auth"
-	"pathos/internal/authz"
-	"pathos/internal/identity"
-	"pathos/internal/mcp"
-	"pathos/internal/notify"
-	"pathos/internal/platform/config"
-	"pathos/internal/platform/crypto"
-	"pathos/internal/platform/db"
-	"pathos/internal/platform/sourcestore"
-	"pathos/internal/platform/tenant"
-	"pathos/internal/repos"
-	"pathos/internal/review"
-	"pathos/internal/scans"
-	"pathos/internal/secrets"
-	"pathos/internal/server"
-	"pathos/internal/tenancy"
-	"pathos/internal/vuln"
+	"governedcode/internal/auth"
+	"governedcode/internal/authz"
+	"governedcode/internal/identity"
+	"governedcode/internal/mcp"
+	"governedcode/internal/notify"
+	"governedcode/internal/platform/config"
+	"governedcode/internal/platform/crypto"
+	"governedcode/internal/platform/db"
+	"governedcode/internal/platform/sourcestore"
+	"governedcode/internal/platform/tenant"
+	"governedcode/internal/repos"
+	"governedcode/internal/review"
+	"governedcode/internal/scans"
+	"governedcode/internal/secrets"
+	"governedcode/internal/server"
+	"governedcode/internal/tenancy"
+	"governedcode/internal/vuln"
 )
 
 // route is one registered API route.
@@ -160,14 +160,14 @@ var paramTables = map[string]string{
 	"snapshots": "codegraph_snapshots", "nodes": "codegraph_nodes",
 	// Threat models (M5).
 	"threat-models": "threat_models", "threats": "threats",
-	// PATHOS 3.0 M8: remediation workspace and security gates.
+	// Governed Code 3.0 M8: remediation workspace and security gates.
 	"items": "remediation_items", "views": "remediation_views", "gates": "security_gates", "decisions": "gate_decisions",
 	"gate-exceptions": "gate_exceptions",
 	// Reverse engineering (M10): artifacts are scan targets; function ids
 	// are binary graph nodes.
 	"artifacts": "scan_targets", "authorizations": "rea_authorizations", "analyses": "rea_analyses",
 	"drafts": "rea_finding_drafts", "functions": "codegraph_nodes",
-	// PATHOS 3.0 M9: architecture drift.
+	// Governed Code 3.0 M9: architecture drift.
 	"drift": "architecture_drifts",
 }
 
@@ -228,7 +228,7 @@ func TestTenantIsolation(t *testing.T) {
 		if err := notify.EnsureDefaults(ctx, iso, store, id); err != nil {
 			return err
 		}
-		if err := mcp.EnsureBuiltIn(ctx, iso, id, "https://pathos.example"); err != nil {
+		if err := mcp.EnsureBuiltIn(ctx, iso, id, "https://governedcode.example"); err != nil {
 			return err
 		}
 		if err := review.EnsureSettings(ctx, iso, id); err != nil {
@@ -247,19 +247,19 @@ func TestTenantIsolation(t *testing.T) {
 		t.Fatal(err)
 	}
 	// B must be seeded the same way (it is the suite's main organization).
-	if err := mcp.EnsureBuiltIn(tenant.WithOrg(ctx, orgB), iso, orgB, "https://pathos.example"); err != nil {
+	if err := mcp.EnsureBuiltIn(tenant.WithOrg(ctx, orgB), iso, orgB, "https://governedcode.example"); err != nil {
 		t.Fatal(err)
 	}
 
-	pub, _ := url.Parse("https://pathos.example")
-	cfg := &config.Config{PublicURL: pub, OrgClaim: "groups", OrgGroupPrefix: "/pathos/"}
+	pub, _ := url.Parse("https://governedcode.example")
+	cfg := &config.Config{PublicURL: pub, OrgClaim: "groups", OrgGroupPrefix: "/governedcode/"}
 	as := &auth.Service{Cfg: cfg, DB: iso, Log: log, OrgID: orgB, MultiTenant: true}
 	sources, err := sourcestore.NewFS(t.TempDir(), keys)
 	if err != nil {
 		t.Fatal(err)
 	}
 	handlers := server.Build(server.Deps{DB: iso, Auth: as, OrgID: orgB, MultiTenant: true, Log: log, Secrets: store,
-		PublicURL: "https://pathos.example", WorkerBootstrapToken: strings.Repeat("b", 40), Offline: true, Sources: sources})
+		PublicURL: "https://governedcode.example", WorkerBootstrapToken: strings.Repeat("b", 40), Offline: true, Sources: sources})
 	api := handlers.Public
 
 	// Users of every system role in A, each with a REST token (read and
@@ -347,7 +347,7 @@ func TestTenantIsolation(t *testing.T) {
 
 	// Resource types the earlier tests leave empty in B.
 	seedVictim(t, ctx, orgB)
-	// Flagged modules (PATHOS 3.0) are on in both organizations, so their
+	// Flagged modules (Governed Code 3.0) are on in both organizations, so their
 	// routes are probed past the flag check.
 	for _, o := range []uuid.UUID{orgA.ID, orgB} {
 		for _, f := range isolationFlags {
@@ -694,7 +694,7 @@ func TestTenantIsolation(t *testing.T) {
 		// Session-only routes (API tokens may not manage tokens): called
 		// with A's principal directly, as the session would.
 		{
-			ms := &mcp.Service{DB: iso, Log: log, Principal: auth.PrincipalFrom, PublicURL: "https://pathos.example"}
+			ms := &mcp.Service{DB: iso, Log: log, Principal: auth.PrincipalFrom, PublicURL: "https://governedcode.example"}
 			mux := http.NewServeMux()
 			ms.Register(mux)
 			for _, tok := range bByTable["api_tokens"] {
@@ -1444,8 +1444,8 @@ func seedVictim(t *testing.T, ctx context.Context, org uuid.UUID) {
 		{"asset_onboardings", `INSERT INTO asset_onboardings (id, organization_id, application_id, source_key, full_name, decision) VALUES ($1, $2, $3, $4, 'b/onboarded', 'registered_new')`, []any{uuid.Must(uuid.NewV7()), org, app, "b.example/" + n()}},
 		{"application_tags", `INSERT INTO application_tags (organization_id, application_id, tag_id) VALUES ($1, $2, $3)`, []any{org, app, tag}},
 		{"tag_assignment_history", `INSERT INTO tag_assignment_history (id, organization_id, target_type, target_id, target_name, source, new_tags, actor_email) VALUES ($1, $2, 'application', $3, 'B app', 'manual', '{b}', 'b@b.example')`, []any{uuid.Must(uuid.NewV7()), org, app}},
-		{"connectors", `INSERT INTO connectors (id, organization_id, kind, name, config, status, last_check_at, last_error_code) VALUES ($1, $2, 'vault', $3, '{"address":"https://vault.b.example"}', 'failing', now(), 'PTH-CONN-1007')`, []any{connector, org, "iso-b-" + n()}},
-		{"connector_health_checks", `INSERT INTO connector_health_checks (id, organization_id, connector_id, status, trigger, error_code, message) VALUES ($1, $2, $3, 'failing', 'user', 'PTH-CONN-1007', 'B check')`, []any{uuid.Must(uuid.NewV7()), org, connector}},
+		{"connectors", `INSERT INTO connectors (id, organization_id, kind, name, config, status, last_check_at, last_error_code) VALUES ($1, $2, 'vault', $3, '{"address":"https://vault.b.example"}', 'failing', now(), 'GC-CONN-1007')`, []any{connector, org, "iso-b-" + n()}},
+		{"connector_health_checks", `INSERT INTO connector_health_checks (id, organization_id, connector_id, status, trigger, error_code, message) VALUES ($1, $2, $3, 'failing', 'user', 'GC-CONN-1007', 'B check')`, []any{uuid.Must(uuid.NewV7()), org, connector}},
 		{"application_versions", `INSERT INTO application_versions (id, organization_id, application_id, version) VALUES ($1, $2, $3, $4)`, []any{uuid.Must(uuid.NewV7()), org, app, "b-" + n()}},
 		{"remediation_items", `INSERT INTO remediation_items (id, organization_id, repository_id, title, kind, owner_id) VALUES ($1, $2, $3, 'B item', 'code_fix', $4)`, []any{remItem, org, repo, user}},
 		{"remediation_item_findings", `INSERT INTO remediation_item_findings (organization_id, item_id, finding_id) VALUES ($1, $2, $3)`, []any{org, remItem, finding}},
@@ -1494,7 +1494,7 @@ func seedVictim(t *testing.T, ctx context.Context, org uuid.UUID) {
 }
 
 // setRLS switches row-level security on every table with a tenant policy
-// (as the owner, bypassing pathos_set_multi_tenant's organization check).
+// (as the owner, bypassing governedcode_set_multi_tenant's organization check).
 func setRLS(t *testing.T, ctx context.Context, on bool) {
 	t.Helper()
 	verb := "DISABLE"

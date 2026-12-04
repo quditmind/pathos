@@ -15,7 +15,7 @@
 # tornado<=6.5.10, which has advisories fixed in 6.6.1 (CVE-2026-116577,
 # CVE-2026-116578, CVE-2026-115927, CVE-2026-126347). It is installed at
 # tornado 6.6.1 instead (pip --no-deps); only mitmproxy's interactive UIs
-# (mitmweb, the console) import tornado, and PATHOS never runs them (Wapiti
+# (mitmweb, the console) import tornado, and Governed Code never runs them (Wapiti
 # uses mitmproxy's core only; both UIs still import with 6.6.1).
 #
 # arjun, ratelimit and sslyze are published as source archives only; they

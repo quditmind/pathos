@@ -21,7 +21,7 @@ resource "aws_security_group" "ssh" {
 }
 
 resource "aws_s3_bucket" "data" {
-  bucket = "pathos-fixture-data"
+  bucket = "governedcode-fixture-data"
 }
 
 resource "aws_s3_bucket_acl" "data" {

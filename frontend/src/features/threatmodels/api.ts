@@ -6,7 +6,7 @@ import { redactToolNames } from "@/lib/checkKinds";
 
 /**
  * Typed client for the threat-model API (docs/api-reference/threat-models.md,
- * PATHOS 3.0 M5; every route behind the `threat_models` flag).
+ * Governed Code 3.0 M5; every route behind the `threat_models` flag).
  */
 
 export const modelStatuses = ["draft", "in_review", "approved", "superseded", "archived"] as const;
@@ -61,13 +61,13 @@ export const statusLabel: Record<ModelStatus, string> = {
 export const threatStatusLabel: Record<ThreatStatus, string> = { open: "Open", mitigated: "Mitigated", accepted: "Accepted", not_applicable: "Not applicable" };
 export const methodLabel: Record<ThreatMethod, string> = { rule: "Rule", attack_path: "Attack path", manual: "Manual", imported: "Imported", ai: "AI-suggested" };
 export const exportLabel: Record<ExportFormat, string> = {
-  pathos: "PATHOS JSON",
+  pathos: "Governed Code JSON",
   threat_dragon: "OWASP Threat Dragon (JSON v2)",
   pytm: "pytm description (Python)",
   markdown: "Markdown report",
 };
 export const exportExt: Record<ExportFormat, string> = { pathos: "json", threat_dragon: "json", pytm: "py", markdown: "md" };
-export const importLabel: Record<ImportFormat, string> = { threat_dragon: "OWASP Threat Dragon (JSON v2)", pathos: "PATHOS JSON" };
+export const importLabel: Record<ImportFormat, string> = { threat_dragon: "OWASP Threat Dragon (JSON v2)", pathos: "Governed Code JSON" };
 
 export interface UserRef {
   id: string;
@@ -225,7 +225,7 @@ export interface Threat {
   ai_review?: "pending" | "accepted" | "rejected" | "not_required" | "";
 }
 
-/** A remediation item addressing a threat (GET /api/v1/threats/{id}, PATHOS 3.0 M9). */
+/** A remediation item addressing a threat (GET /api/v1/threats/{id}, Governed Code 3.0 M9). */
 export interface ThreatRemediationItem {
   id: string;
   title: string;
@@ -543,14 +543,14 @@ export function useDeleteThreat() {
   });
 }
 
-/** Validates a severity or status change: a reason is mandatory (PTH-TM-1007 server-side). */
+/** Validates a severity or status change: a reason is mandatory (GC-TM-1007 server-side). */
 export function patchProblem(p: ThreatPatch, current: Pick<Threat, "severity" | "status">): string | undefined {
   const changes = (p.severity && p.severity !== current.severity) || (p.status && p.status !== current.status);
   if (changes && !p.reason?.trim()) return "Give a reason for changing the severity or status.";
   return undefined;
 }
 
-/** Why the current user cannot approve (UI hint; the API enforces it with PTH-TM-1005). */
+/** Why the current user cannot approve (UI hint; the API enforces it with GC-TM-1005). */
 export function approveBlockedReason(m: ThreatModel, userId: string, canApprovePerm: boolean): string | undefined {
   if (m.status !== "in_review") return "Only a version in review can be approved.";
   if (!canApprovePerm) return "Approving needs the threats.approve permission.";

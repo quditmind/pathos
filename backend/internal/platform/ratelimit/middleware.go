@@ -13,7 +13,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"pathos/internal/platform/httpx"
+	"governedcode/internal/platform/httpx"
 )
 
 // Policy holds the rules per request class.
@@ -27,7 +27,7 @@ type Policy struct {
 }
 
 // DefaultPolicy is sized for interactive use plus automation through the
-// API; tune with PATHOS_RATE_LIMIT_* settings.
+// API; tune with GOVERNED_CODE_RATE_LIMIT_* settings.
 func DefaultPolicy() Policy {
 	return Policy{
 		Auth:      Rule{PerSecond: 1, Burst: 20},

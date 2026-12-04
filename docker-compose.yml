@@ -1,11 +1,11 @@
-# PATHOS - docker compose up -d
+# Governed Code - docker compose up -d
 #
 # Configuration comes from .env (copy .env.example or run deploy/scripts/install.sh).
 # Only the edge proxy publishes ports. Data stores are on internal networks.
 
-name: pathos
+name: governedcode
 
-x-pathos-hardening: &hardening
+x-governedcode-hardening: &hardening
   read_only: true
   cap_drop: [ALL]
   security_opt: ["no-new-privileges:true"]
@@ -14,50 +14,50 @@ x-pathos-hardening: &hardening
 
 # Repository onboarding settings shared by api and jobs
 # (docs/REPOSITORY_ONBOARDING.md section 6).
-x-pathos-onboarding-env: &onboarding-env
-  PATHOS_SOURCE_STORE_DIR: /var/lib/pathos/sources
-  PATHOS_SOURCE_S3_PREFIX: ${PATHOS_SOURCE_S3_PREFIX:-sources/}
-  PATHOS_UPLOAD_MAX_BYTES: ${PATHOS_UPLOAD_MAX_BYTES:-2147483648}
-  PATHOS_IMPORT_MAX_FILES: ${PATHOS_IMPORT_MAX_FILES:-200000}
-  PATHOS_IMPORT_MAX_EXTRACTED_BYTES: ${PATHOS_IMPORT_MAX_EXTRACTED_BYTES:-8589934592}
-  PATHOS_IMPORT_MAX_FILE_BYTES: ${PATHOS_IMPORT_MAX_FILE_BYTES:-1073741824}
+x-governedcode-onboarding-env: &onboarding-env
+  GOVERNED_CODE_SOURCE_STORE_DIR: /var/lib/governedcode/sources
+  GOVERNED_CODE_SOURCE_S3_PREFIX: ${GOVERNED_CODE_SOURCE_S3_PREFIX:-sources/}
+  GOVERNED_CODE_UPLOAD_MAX_BYTES: ${GOVERNED_CODE_UPLOAD_MAX_BYTES:-2147483648}
+  GOVERNED_CODE_IMPORT_MAX_FILES: ${GOVERNED_CODE_IMPORT_MAX_FILES:-200000}
+  GOVERNED_CODE_IMPORT_MAX_EXTRACTED_BYTES: ${GOVERNED_CODE_IMPORT_MAX_EXTRACTED_BYTES:-8589934592}
+  GOVERNED_CODE_IMPORT_MAX_FILE_BYTES: ${GOVERNED_CODE_IMPORT_MAX_FILE_BYTES:-1073741824}
 
 # Scan workers: the core worker and the opt-in family workers share the same
 # isolation (read-only, no capabilities, unprivileged user, tmpfs workspace),
 # egress proxy and networks.
-x-pathos-worker: &worker
+x-governedcode-worker: &worker
   restart: unless-stopped
   read_only: true
   cap_drop: [ALL]
   security_opt: ["no-new-privileges:true"]
   user: "10001:10001"
   tmpfs:
-    - /work:size=${PATHOS_WORKER_TMPFS:-3g},mode=0700,uid=10001,gid=10001
+    - /work:size=${GOVERNED_CODE_WORKER_TMPFS:-3g},mode=0700,uid=10001,gid=10001
     - /tmp:size=1g,mode=1777
   volumes:
     - scanner_cache:/cache
     # Declarative scanner adapters (operator-defined; empty by default).
-    - ./deploy/scanners.d:/etc/pathos/scanners.d:ro
+    - ./deploy/scanners.d:/etc/governedcode/scanners.d:ro
     - ./workers/rules-extra:/rules:ro
   # scan: egress proxy only. worker-api: the API's worker listener only.
   # malware: clamd only (no other service is on that network).
   networks: [scan, worker-api, malware]
-  mem_limit: ${PATHOS_WORKER_MEMORY:-4g}
+  mem_limit: ${GOVERNED_CODE_WORKER_MEMORY:-4g}
   pids_limit: 1024
   depends_on:
     api: { condition: service_healthy }
     egress: { condition: service_healthy }
 
-x-pathos-worker-env: &worker-env
-  PATHOS_API_URL: http://api:8081
-  PATHOS_WORKER_BOOTSTRAP_TOKEN: ${PATHOS_WORKER_BOOTSTRAP_TOKEN}
+x-governedcode-worker-env: &worker-env
+  GOVERNED_CODE_API_URL: http://api:8081
+  GOVERNED_CODE_WORKER_BOOTSTRAP_TOKEN: ${GOVERNED_CODE_WORKER_BOOTSTRAP_TOKEN}
   # Multi-tenancy: the organization (slug) these workers serve; empty: the
   # default organization. One set of workers per organization.
-  PATHOS_WORKER_ORGANIZATION: ${PATHOS_WORKER_ORGANIZATION:-}
+  GOVERNED_CODE_WORKER_ORGANIZATION: ${GOVERNED_CODE_WORKER_ORGANIZATION:-}
   # Air-gapped: only the vulnerability databases imported with
   # scripts/offline-bundle.sh are used.
-  PATHOS_OFFLINE: ${PATHOS_OFFLINE:-false}
-  PATHOS_LOG_LEVEL: ${PATHOS_LOG_LEVEL:-info}
+  GOVERNED_CODE_OFFLINE: ${GOVERNED_CODE_OFFLINE:-false}
+  GOVERNED_CODE_LOG_LEVEL: ${GOVERNED_CODE_LOG_LEVEL:-info}
   HTTPS_PROXY: http://egress:3128
   HTTP_PROXY: http://egress:3128
   https_proxy: http://egress:3128
@@ -66,47 +66,47 @@ x-pathos-worker-env: &worker-env
   no_proxy: api,clamav
   # Malware scanning of repository content (the "clamav" scanner in a
   # scan profile): COMPOSE_PROFILES=clamav and
-  # PATHOS_CLAMAV_ADDRESS=clamav:3310. Empty: the scanner is skipped.
-  PATHOS_CLAMAV_ADDRESS: ${PATHOS_CLAMAV_ADDRESS:-}
+  # GOVERNED_CODE_CLAMAV_ADDRESS=clamav:3310. Empty: the scanner is skipped.
+  GOVERNED_CODE_CLAMAV_ADDRESS: ${GOVERNED_CODE_CLAMAV_ADDRESS:-}
 
-x-pathos-env: &pathos-env
-  PATHOS_ENV: ${PATHOS_ENV:-production}
-  PATHOS_LOG_LEVEL: ${PATHOS_LOG_LEVEL:-info}
-  PATHOS_DATABASE_URL: postgres://pathos_app:${PATHOS_DB_APP_PASSWORD:?run deploy/scripts/install.sh}@postgres:5432/pathos?sslmode=disable
-  PATHOS_MASTER_KEY: ${PATHOS_MASTER_KEY:?run deploy/scripts/install.sh}
-  PATHOS_MASTER_KEYS_PREVIOUS: ${PATHOS_MASTER_KEYS_PREVIOUS:-}
-  PATHOS_ORG_NAME: ${PATHOS_ORG_NAME:-Default Organization}
-  PATHOS_ORG_SLUG: ${PATHOS_ORG_SLUG:-default}
+x-governedcode-env: &governedcode-env
+  GOVERNED_CODE_ENV: ${GOVERNED_CODE_ENV:-production}
+  GOVERNED_CODE_LOG_LEVEL: ${GOVERNED_CODE_LOG_LEVEL:-info}
+  GOVERNED_CODE_DATABASE_URL: postgres://governedcode_app:${GOVERNED_CODE_DB_APP_PASSWORD:?run deploy/scripts/install.sh}@postgres:5432/governedcode?sslmode=disable
+  GOVERNED_CODE_MASTER_KEY: ${GOVERNED_CODE_MASTER_KEY:?run deploy/scripts/install.sh}
+  GOVERNED_CODE_MASTER_KEYS_PREVIOUS: ${GOVERNED_CODE_MASTER_KEYS_PREVIOUS:-}
+  GOVERNED_CODE_ORG_NAME: ${GOVERNED_CODE_ORG_NAME:-Default Organization}
+  GOVERNED_CODE_ORG_SLUG: ${GOVERNED_CODE_ORG_SLUG:-default}
   # OpenTelemetry export (traces and metrics, OTLP/HTTP). Empty disables it.
   # COMPOSE_PROFILES=observability starts a local Grafana LGTM stack at
   # http://otel-lgtm:4318 (UI on http://127.0.0.1:3001).
   OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
   # Scan artifacts in S3-compatible storage (empty bucket: kept in PostgreSQL).
   # COMPOSE_PROFILES=objectstore runs SeaweedFS at http://objectstore:8333.
-  PATHOS_S3_ENDPOINT: ${PATHOS_S3_ENDPOINT:-}
-  PATHOS_S3_REGION: ${PATHOS_S3_REGION:-us-east-1}
-  PATHOS_S3_BUCKET: ${PATHOS_S3_BUCKET:-}
-  PATHOS_S3_ACCESS_KEY: ${PATHOS_S3_ACCESS_KEY:-}
-  PATHOS_S3_SECRET_KEY: ${PATHOS_S3_SECRET_KEY:-}
+  GOVERNED_CODE_S3_ENDPOINT: ${GOVERNED_CODE_S3_ENDPOINT:-}
+  GOVERNED_CODE_S3_REGION: ${GOVERNED_CODE_S3_REGION:-us-east-1}
+  GOVERNED_CODE_S3_BUCKET: ${GOVERNED_CODE_S3_BUCKET:-}
+  GOVERNED_CODE_S3_ACCESS_KEY: ${GOVERNED_CODE_S3_ACCESS_KEY:-}
+  GOVERNED_CODE_S3_SECRET_KEY: ${GOVERNED_CODE_S3_SECRET_KEY:-}
 
 services:
   proxy:
     build:
       context: .
       dockerfile: deploy/caddy/Dockerfile
-    image: ${PATHOS_IMAGE_PREFIX:-}pathos-proxy:${PATHOS_VERSION:-dev}
+    image: ${GOVERNED_CODE_IMAGE_PREFIX:-}governedcode-proxy:${GOVERNED_CODE_VERSION:-dev}
     restart: unless-stopped
     cap_drop: [ALL]
     cap_add: [NET_BIND_SERVICE]
     security_opt: ["no-new-privileges:true"]
     environment:
-      PATHOS_DOMAIN: ${PATHOS_DOMAIN:-localhost}
+      GOVERNED_CODE_DOMAIN: ${GOVERNED_CODE_DOMAIN:-localhost}
       CADDY_TLS: ${CADDY_TLS:-internal}
       # Who may reach the Keycloak admin console (space-separated CIDRs).
       KEYCLOAK_ADMIN_ALLOW: ${KEYCLOAK_ADMIN_ALLOW:-private_ranges}
     ports:
-      - "${PATHOS_HTTPS_PORT:-443}:443"
-      - "${PATHOS_HTTP_PORT:-80}:80"
+      - "${GOVERNED_CODE_HTTPS_PORT:-443}:443"
+      - "${GOVERNED_CODE_HTTP_PORT:-80}:80"
     volumes:
       - caddy_data:/data
       - caddy_config:/config
@@ -125,71 +125,71 @@ services:
   migrate:
     build:
       context: backend
-      args: { VERSION: "${PATHOS_VERSION:-dev}", COMMIT: "${PATHOS_COMMIT:-unknown}", BUILD_DATE: "${PATHOS_BUILD_DATE:-unknown}" }
-    image: ${PATHOS_IMAGE_PREFIX:-}pathos:${PATHOS_VERSION:-dev}
+      args: { VERSION: "${GOVERNED_CODE_VERSION:-dev}", COMMIT: "${GOVERNED_CODE_COMMIT:-unknown}", BUILD_DATE: "${GOVERNED_CODE_BUILD_DATE:-unknown}" }
+    image: ${GOVERNED_CODE_IMAGE_PREFIX:-}governedcode:${GOVERNED_CODE_VERSION:-dev}
     <<: *hardening
     restart: "no"
-    entrypoint: ["/usr/local/bin/pathosctl", "migrate"]
+    entrypoint: ["/usr/local/bin/governedcodectl", "migrate"]
     environment:
-      <<: *pathos-env
-      # Migrations run as the schema owner; the API uses pathos_app.
-      PATHOS_DATABASE_URL: postgres://pathos_owner:${PATHOS_DB_OWNER_PASSWORD:?run deploy/scripts/install.sh}@postgres:5432/pathos?sslmode=disable
+      <<: *governedcode-env
+      # Migrations run as the schema owner; the API uses governedcode_app.
+      GOVERNED_CODE_DATABASE_URL: postgres://governedcode_owner:${GOVERNED_CODE_DB_OWNER_PASSWORD:?run deploy/scripts/install.sh}@postgres:5432/governedcode?sslmode=disable
       # Seed the notification SMTP settings on first run (same variables as
       # Keycloak). Afterwards they are managed in Administration > Notifications.
-      PATHOS_SMTP_HOST: ${PATHOS_SMTP_HOST:-mailpit}
-      PATHOS_SMTP_PORT: ${PATHOS_SMTP_PORT:-1025}
-      PATHOS_SMTP_FROM: ${PATHOS_SMTP_FROM:-pathos@localhost}
-      PATHOS_SMTP_STARTTLS: ${PATHOS_SMTP_STARTTLS:-false}
-      PATHOS_SMTP_AUTH: ${PATHOS_SMTP_AUTH:-false}
-      PATHOS_SMTP_USER: ${PATHOS_SMTP_USER:-}
-      PATHOS_SMTP_PASSWORD: ${PATHOS_SMTP_PASSWORD:-}
+      GOVERNED_CODE_SMTP_HOST: ${GOVERNED_CODE_SMTP_HOST:-mailpit}
+      GOVERNED_CODE_SMTP_PORT: ${GOVERNED_CODE_SMTP_PORT:-1025}
+      GOVERNED_CODE_SMTP_FROM: ${GOVERNED_CODE_SMTP_FROM:-governedcode@localhost}
+      GOVERNED_CODE_SMTP_STARTTLS: ${GOVERNED_CODE_SMTP_STARTTLS:-false}
+      GOVERNED_CODE_SMTP_AUTH: ${GOVERNED_CODE_SMTP_AUTH:-false}
+      GOVERNED_CODE_SMTP_USER: ${GOVERNED_CODE_SMTP_USER:-}
+      GOVERNED_CODE_SMTP_PASSWORD: ${GOVERNED_CODE_SMTP_PASSWORD:-}
     networks: [data]
     depends_on:
       postgres: { condition: service_healthy }
 
   api:
-    image: ${PATHOS_IMAGE_PREFIX:-}pathos:${PATHOS_VERSION:-dev}
+    image: ${GOVERNED_CODE_IMAGE_PREFIX:-}governedcode:${GOVERNED_CODE_VERSION:-dev}
     <<: *hardening
     environment:
-      <<: [*pathos-env, *onboarding-env]
-      PATHOS_ROLE: api
-      PATHOS_REDIS_URL: redis://:${VALKEY_PASSWORD:?run deploy/scripts/install.sh}@valkey:6379/0
-      PATHOS_PUBLIC_URL: ${PATHOS_PUBLIC_URL:-https://localhost}
-      PATHOS_OIDC_ISSUER: ${PATHOS_PUBLIC_URL:-https://localhost}/auth/realms/pathos
-      PATHOS_OIDC_DISCOVERY_URL: http://keycloak:8080/auth/realms/pathos
-      PATHOS_OIDC_CLIENT_ID: pathos-web
-      PATHOS_OIDC_CLIENT_SECRET: ${PATHOS_OIDC_CLIENT_SECRET:?run deploy/scripts/install.sh}
-      PATHOS_KEYCLOAK_ADMIN_URL: http://keycloak:8080/auth
-      PATHOS_KEYCLOAK_PROVISIONER_CLIENT_ID: pathos-provisioner
-      PATHOS_KEYCLOAK_PROVISIONER_CLIENT_SECRET: ${PATHOS_KEYCLOAK_PROVISIONER_CLIENT_SECRET:?run deploy/scripts/install.sh}
-      PATHOS_BOOTSTRAP_ADMIN_EMAIL: ${PATHOS_BOOTSTRAP_ADMIN_EMAIL:?run deploy/scripts/install.sh}
-      # Multi-tenancy (docs/MULTI_TENANCY.md; off until pathosctl multi-tenancy enable).
-      PATHOS_INSTALLATION_ADMIN_EMAIL: ${PATHOS_INSTALLATION_ADMIN_EMAIL:-}
-      PATHOS_OIDC_ORGANIZATION_CLAIM: ${PATHOS_OIDC_ORGANIZATION_CLAIM:-groups}
-      PATHOS_OIDC_ORGANIZATION_PREFIX: ${PATHOS_OIDC_ORGANIZATION_PREFIX:-/pathos/}
+      <<: [*governedcode-env, *onboarding-env]
+      GOVERNED_CODE_ROLE: api
+      GOVERNED_CODE_REDIS_URL: redis://:${VALKEY_PASSWORD:?run deploy/scripts/install.sh}@valkey:6379/0
+      GOVERNED_CODE_PUBLIC_URL: ${GOVERNED_CODE_PUBLIC_URL:-https://localhost}
+      GOVERNED_CODE_OIDC_ISSUER: ${GOVERNED_CODE_PUBLIC_URL:-https://localhost}/auth/realms/governedcode
+      GOVERNED_CODE_OIDC_DISCOVERY_URL: http://keycloak:8080/auth/realms/governedcode
+      GOVERNED_CODE_OIDC_CLIENT_ID: governedcode-web
+      GOVERNED_CODE_OIDC_CLIENT_SECRET: ${GOVERNED_CODE_OIDC_CLIENT_SECRET:?run deploy/scripts/install.sh}
+      GOVERNED_CODE_KEYCLOAK_ADMIN_URL: http://keycloak:8080/auth
+      GOVERNED_CODE_KEYCLOAK_PROVISIONER_CLIENT_ID: governedcode-provisioner
+      GOVERNED_CODE_KEYCLOAK_PROVISIONER_CLIENT_SECRET: ${GOVERNED_CODE_KEYCLOAK_PROVISIONER_CLIENT_SECRET:?run deploy/scripts/install.sh}
+      GOVERNED_CODE_BOOTSTRAP_ADMIN_EMAIL: ${GOVERNED_CODE_BOOTSTRAP_ADMIN_EMAIL:?run deploy/scripts/install.sh}
+      # Multi-tenancy (docs/MULTI_TENANCY.md; off until governedcodectl multi-tenancy enable).
+      GOVERNED_CODE_INSTALLATION_ADMIN_EMAIL: ${GOVERNED_CODE_INSTALLATION_ADMIN_EMAIL:-}
+      GOVERNED_CODE_OIDC_ORGANIZATION_CLAIM: ${GOVERNED_CODE_OIDC_ORGANIZATION_CLAIM:-groups}
+      GOVERNED_CODE_OIDC_ORGANIZATION_PREFIX: ${GOVERNED_CODE_OIDC_ORGANIZATION_PREFIX:-/governedcode/}
       # Self-hosted GitHub Enterprise / Azure DevOps Server on a private network.
-      PATHOS_SCM_ALLOW_PRIVATE_NETWORKS: ${PATHOS_SCM_ALLOW_PRIVATE_NETWORKS:-false}
+      GOVERNED_CODE_SCM_ALLOW_PRIVATE_NETWORKS: ${GOVERNED_CODE_SCM_ALLOW_PRIVATE_NETWORKS:-false}
       # Multi-tenancy: may organizations' integrations reach private addresses?
-      PATHOS_MULTI_TENANT_ALLOW_PRIVATE_NETWORKS: ${PATHOS_MULTI_TENANT_ALLOW_PRIVATE_NETWORKS:-false}
-      PATHOS_OFFLINE: ${PATHOS_OFFLINE:-false}
+      GOVERNED_CODE_MULTI_TENANT_ALLOW_PRIVATE_NETWORKS: ${GOVERNED_CODE_MULTI_TENANT_ALLOW_PRIVATE_NETWORKS:-false}
+      GOVERNED_CODE_OFFLINE: ${GOVERNED_CODE_OFFLINE:-false}
       # Connectors hub: the egress proxy shown (and checked by jobs).
-      PATHOS_EGRESS_PROXY_URL: ${PATHOS_EGRESS_PROXY_URL:-http://egress:3128}
+      GOVERNED_CODE_EGRESS_PROXY_URL: ${GOVERNED_CODE_EGRESS_PROXY_URL:-http://egress:3128}
       # Outbound proxy for SCM API calls (optional).
-      HTTPS_PROXY: ${PATHOS_HTTPS_PROXY:-}
+      HTTPS_PROXY: ${GOVERNED_CODE_HTTPS_PROXY:-}
       NO_PROXY: keycloak,clamav,localhost
-      PATHOS_WORKER_BOOTSTRAP_TOKEN: ${PATHOS_WORKER_BOOTSTRAP_TOKEN:?run deploy/scripts/install.sh}
+      GOVERNED_CODE_WORKER_BOOTSTRAP_TOKEN: ${GOVERNED_CODE_WORKER_BOOTSTRAP_TOKEN:?run deploy/scripts/install.sh}
       # Multiplies all API rate limits (0 disables; see docs/SECURITY.md).
-      PATHOS_RATE_LIMIT_SCALE: ${PATHOS_RATE_LIMIT_SCALE:-1}
+      GOVERNED_CODE_RATE_LIMIT_SCALE: ${GOVERNED_CODE_RATE_LIMIT_SCALE:-1}
       # New users must enrol a TOTP authenticator at first login.
-      PATHOS_REQUIRE_MFA: ${PATHOS_REQUIRE_MFA:-false}
+      GOVERNED_CODE_REQUIRE_MFA: ${GOVERNED_CODE_REQUIRE_MFA:-false}
       # Malware scanning of build-artifact uploads (scan targets); source
       # archives are scanned by jobs. COMPOSE_PROFILES=clamav and
-      # PATHOS_CLAMAV_ADDRESS=clamav:3310.
-      PATHOS_CLAMAV_ADDRESS: ${PATHOS_CLAMAV_ADDRESS:-}
-      PATHOS_CLAMAV_REQUIRED: ${PATHOS_CLAMAV_REQUIRED:-false}
+      # GOVERNED_CODE_CLAMAV_ADDRESS=clamav:3310.
+      GOVERNED_CODE_CLAMAV_ADDRESS: ${GOVERNED_CODE_CLAMAV_ADDRESS:-}
+      GOVERNED_CODE_CLAMAV_REQUIRED: ${GOVERNED_CODE_CLAMAV_REQUIRED:-false}
     # Encrypted uploads and source snapshots (shared with jobs).
     volumes:
-      - sources:/var/lib/pathos/sources
+      - sources:/var/lib/governedcode/sources
     # Lets a self-hosted AI provider point at a model server running natively
     # on this host (e.g. Ollama with GPU): http://host.docker.internal:11434/v1
     extra_hosts: ["host.docker.internal:host-gateway"]
@@ -200,40 +200,40 @@ services:
       migrate: { condition: service_completed_successfully }
       valkey: { condition: service_healthy }
     healthcheck:
-      test: ["CMD", "/usr/local/bin/pathos", "healthcheck"]
+      test: ["CMD", "/usr/local/bin/governedcode", "healthcheck"]
       interval: 10s
       timeout: 3s
       retries: 6
       start_period: 10s
 
   jobs:
-    image: ${PATHOS_IMAGE_PREFIX:-}pathos:${PATHOS_VERSION:-dev}
+    image: ${GOVERNED_CODE_IMAGE_PREFIX:-}governedcode:${GOVERNED_CODE_VERSION:-dev}
     <<: *hardening
     environment:
-      <<: [*pathos-env, *onboarding-env]
-      PATHOS_ROLE: jobs
-      PATHOS_PUBLIC_URL: ${PATHOS_PUBLIC_URL:-https://localhost}
-      PATHOS_SCM_ALLOW_PRIVATE_NETWORKS: ${PATHOS_SCM_ALLOW_PRIVATE_NETWORKS:-false}
+      <<: [*governedcode-env, *onboarding-env]
+      GOVERNED_CODE_ROLE: jobs
+      GOVERNED_CODE_PUBLIC_URL: ${GOVERNED_CODE_PUBLIC_URL:-https://localhost}
+      GOVERNED_CODE_SCM_ALLOW_PRIVATE_NETWORKS: ${GOVERNED_CODE_SCM_ALLOW_PRIVATE_NETWORKS:-false}
       # Multi-tenancy: may organizations' integrations reach private addresses?
-      PATHOS_MULTI_TENANT_ALLOW_PRIVATE_NETWORKS: ${PATHOS_MULTI_TENANT_ALLOW_PRIVATE_NETWORKS:-false}
-      PATHOS_OFFLINE: ${PATHOS_OFFLINE:-false}
+      GOVERNED_CODE_MULTI_TENANT_ALLOW_PRIVATE_NETWORKS: ${GOVERNED_CODE_MULTI_TENANT_ALLOW_PRIVATE_NETWORKS:-false}
+      GOVERNED_CODE_OFFLINE: ${GOVERNED_CODE_OFFLINE:-false}
       # Connectors hub: scheduled health checks and the egress proxy check.
-      PATHOS_EGRESS_PROXY_URL: ${PATHOS_EGRESS_PROXY_URL:-http://egress:3128}
-      PATHOS_CONNECTOR_CHECK_INTERVAL: ${PATHOS_CONNECTOR_CHECK_INTERVAL:-1h}
-      HTTPS_PROXY: ${PATHOS_HTTPS_PROXY:-}
+      GOVERNED_CODE_EGRESS_PROXY_URL: ${GOVERNED_CODE_EGRESS_PROXY_URL:-http://egress:3128}
+      GOVERNED_CODE_CONNECTOR_CHECK_INTERVAL: ${GOVERNED_CODE_CONNECTOR_CHECK_INTERVAL:-1h}
+      HTTPS_PROXY: ${GOVERNED_CODE_HTTPS_PROXY:-}
       NO_PROXY: clamav,localhost
       # Repository import workers (archive processing, SCM imports).
-      PATHOS_IMPORT_CONCURRENCY: ${PATHOS_IMPORT_CONCURRENCY:-2}
-      PATHOS_IMPORT_TIMEOUT: ${PATHOS_IMPORT_TIMEOUT:-30m}
-      PATHOS_IMPORT_WORK_DIR: /var/lib/pathos/work
+      GOVERNED_CODE_IMPORT_CONCURRENCY: ${GOVERNED_CODE_IMPORT_CONCURRENCY:-2}
+      GOVERNED_CODE_IMPORT_TIMEOUT: ${GOVERNED_CODE_IMPORT_TIMEOUT:-30m}
+      GOVERNED_CODE_IMPORT_WORK_DIR: /var/lib/governedcode/work
       # Malware scanning of uploaded source archives: COMPOSE_PROFILES=clamav
-      # and PATHOS_CLAMAV_ADDRESS=clamav:3310.
-      PATHOS_CLAMAV_ADDRESS: ${PATHOS_CLAMAV_ADDRESS:-}
-      PATHOS_CLAMAV_REQUIRED: ${PATHOS_CLAMAV_REQUIRED:-false}
+      # and GOVERNED_CODE_CLAMAV_ADDRESS=clamav:3310.
+      GOVERNED_CODE_CLAMAV_ADDRESS: ${GOVERNED_CODE_CLAMAV_ADDRESS:-}
+      GOVERNED_CODE_CLAMAV_REQUIRED: ${GOVERNED_CODE_CLAMAV_REQUIRED:-false}
     volumes:
-      - sources:/var/lib/pathos/sources
+      - sources:/var/lib/governedcode/sources
       # Decrypted archives exist here only while one item is processed.
-      - import_work:/var/lib/pathos/work
+      - import_work:/var/lib/governedcode/work
     # edge: outbound HTTPS to AI providers and SCM APIs (imports, sync,
     # OAuth token refresh) and SMTP to the relay.
     networks: [data, edge]
@@ -241,23 +241,23 @@ services:
     depends_on:
       migrate: { condition: service_completed_successfully }
     healthcheck:
-      test: ["CMD", "/usr/local/bin/pathos", "healthcheck"]
+      test: ["CMD", "/usr/local/bin/governedcode", "healthcheck"]
       interval: 30s
       timeout: 3s
       retries: 3
 
   # Leader-elected scan scheduler. Safe to scale: replicas wait as standbys.
   scheduler:
-    image: ${PATHOS_IMAGE_PREFIX:-}pathos:${PATHOS_VERSION:-dev}
+    image: ${GOVERNED_CODE_IMAGE_PREFIX:-}governedcode:${GOVERNED_CODE_VERSION:-dev}
     <<: *hardening
     environment:
-      <<: *pathos-env
-      PATHOS_ROLE: scheduler
+      <<: *governedcode-env
+      GOVERNED_CODE_ROLE: scheduler
     networks: [data]
     depends_on:
       migrate: { condition: service_completed_successfully }
     healthcheck:
-      test: ["CMD", "/usr/local/bin/pathos", "healthcheck"]
+      test: ["CMD", "/usr/local/bin/governedcode", "healthcheck"]
       interval: 30s
       timeout: 3s
       retries: 3
@@ -268,8 +268,8 @@ services:
     environment:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: ${POSTGRES_SUPERUSER_PASSWORD:?run deploy/scripts/install.sh}
-      PATHOS_DB_OWNER_PASSWORD: ${PATHOS_DB_OWNER_PASSWORD}
-      PATHOS_DB_APP_PASSWORD: ${PATHOS_DB_APP_PASSWORD}
+      GOVERNED_CODE_DB_OWNER_PASSWORD: ${GOVERNED_CODE_DB_OWNER_PASSWORD}
+      GOVERNED_CODE_DB_APP_PASSWORD: ${GOVERNED_CODE_DB_APP_PASSWORD}
       KEYCLOAK_DB_PASSWORD: ${KEYCLOAK_DB_PASSWORD:?run deploy/scripts/install.sh}
     volumes:
       - pg_data:/var/lib/postgresql
@@ -309,16 +309,16 @@ services:
 
   # One-shot realm configuration not covered by the realm import (which runs
   # only for a new realm): MFA recovery codes. Idempotent; uses the bootstrap
-  # administrator so PATHOS's service account keeps user-management rights only.
+  # administrator so Governed Code's service account keeps user-management rights only.
   keycloak-setup:
     image: quay.io/keycloak/keycloak:26.8.2@sha256:7e66a96e4739239070aeaf72e4c5decf0f7f682cfc725b9f7ea2b336eaba38b3
     restart: "no"
-    entrypoint: ["/bin/bash", "/opt/pathos/keycloak-setup.sh"]
+    entrypoint: ["/bin/bash", "/opt/governedcode/keycloak-setup.sh"]
     environment:
       KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN_USER:-kcadmin}
       KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?run deploy/scripts/install.sh}
     volumes:
-      - ./deploy/keycloak/setup.sh:/opt/pathos/keycloak-setup.sh:ro
+      - ./deploy/keycloak/setup.sh:/opt/governedcode/keycloak-setup.sh:ro
     networks: [app]
     depends_on:
       keycloak: { condition: service_healthy }
@@ -332,7 +332,7 @@ services:
       KC_DB_URL: jdbc:postgresql://postgres:5432/keycloak
       KC_DB_USERNAME: keycloak
       KC_DB_PASSWORD: ${KEYCLOAK_DB_PASSWORD}
-      KC_HOSTNAME: ${PATHOS_PUBLIC_URL:-https://localhost}/auth
+      KC_HOSTNAME: ${GOVERNED_CODE_PUBLIC_URL:-https://localhost}/auth
       KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
       KC_HTTP_ENABLED: "true"
       KC_HTTP_RELATIVE_PATH: /auth
@@ -341,18 +341,18 @@ services:
       KC_LOG_CONSOLE_OUTPUT: json
       KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN_USER:-kcadmin}
       KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?run deploy/scripts/install.sh}
-      # Placeholders substituted into deploy/keycloak/pathos-realm.json on import.
-      PATHOS_PUBLIC_URL: ${PATHOS_PUBLIC_URL:-https://localhost}
-      PATHOS_OIDC_CLIENT_SECRET: ${PATHOS_OIDC_CLIENT_SECRET}
-      PATHOS_KEYCLOAK_PROVISIONER_CLIENT_SECRET: ${PATHOS_KEYCLOAK_PROVISIONER_CLIENT_SECRET}
-      PATHOS_BOOTSTRAP_ADMIN_EMAIL: ${PATHOS_BOOTSTRAP_ADMIN_EMAIL}
-      PATHOS_BOOTSTRAP_ADMIN_PASSWORD: ${PATHOS_BOOTSTRAP_ADMIN_PASSWORD:?run deploy/scripts/install.sh}
-      PATHOS_SMTP_HOST: ${PATHOS_SMTP_HOST:-mailpit}
-      PATHOS_SMTP_PORT: ${PATHOS_SMTP_PORT:-1025}
-      PATHOS_SMTP_FROM: ${PATHOS_SMTP_FROM:-pathos@localhost}
+      # Placeholders substituted into deploy/keycloak/governedcode-realm.json on import.
+      GOVERNED_CODE_PUBLIC_URL: ${GOVERNED_CODE_PUBLIC_URL:-https://localhost}
+      GOVERNED_CODE_OIDC_CLIENT_SECRET: ${GOVERNED_CODE_OIDC_CLIENT_SECRET}
+      GOVERNED_CODE_KEYCLOAK_PROVISIONER_CLIENT_SECRET: ${GOVERNED_CODE_KEYCLOAK_PROVISIONER_CLIENT_SECRET}
+      GOVERNED_CODE_BOOTSTRAP_ADMIN_EMAIL: ${GOVERNED_CODE_BOOTSTRAP_ADMIN_EMAIL}
+      GOVERNED_CODE_BOOTSTRAP_ADMIN_PASSWORD: ${GOVERNED_CODE_BOOTSTRAP_ADMIN_PASSWORD:?run deploy/scripts/install.sh}
+      GOVERNED_CODE_SMTP_HOST: ${GOVERNED_CODE_SMTP_HOST:-mailpit}
+      GOVERNED_CODE_SMTP_PORT: ${GOVERNED_CODE_SMTP_PORT:-1025}
+      GOVERNED_CODE_SMTP_FROM: ${GOVERNED_CODE_SMTP_FROM:-governedcode@localhost}
     volumes:
-      - ./deploy/keycloak/pathos-realm.json:/opt/keycloak/data/import/pathos-realm.json:ro
-      - ./deploy/keycloak/themes/pathos:/opt/keycloak/themes/pathos:ro
+      - ./deploy/keycloak/governedcode-realm.json:/opt/keycloak/data/import/governedcode-realm.json:ro
+      - ./deploy/keycloak/themes/governedcode:/opt/keycloak/themes/governedcode:ro
     # edge: outbound access for identity federation (Entra ID, SAML IdPs).
     networks: [app, data, edge]
     depends_on:
@@ -386,11 +386,11 @@ services:
     build:
       context: .
       dockerfile: workers/core/Dockerfile
-      args: { VERSION: "${PATHOS_VERSION:-dev}", COMMIT: "${PATHOS_COMMIT:-unknown}", BUILD_DATE: "${PATHOS_BUILD_DATE:-unknown}" }
-    image: ${PATHOS_IMAGE_PREFIX:-}pathos-worker-core:${PATHOS_VERSION:-dev}
+      args: { VERSION: "${GOVERNED_CODE_VERSION:-dev}", COMMIT: "${GOVERNED_CODE_COMMIT:-unknown}", BUILD_DATE: "${GOVERNED_CODE_BUILD_DATE:-unknown}" }
+    image: ${GOVERNED_CODE_IMAGE_PREFIX:-}governedcode-worker-core:${GOVERNED_CODE_VERSION:-dev}
     environment:
       <<: *worker-env
-      PATHOS_WORKER_FAMILY: core
+      GOVERNED_CODE_WORKER_FAMILY: core
 
   # Family workers (opt-in): the core image plus a family of tools defined by
   # manifests (docs/OPERATIONS.md, "Family worker images"). Jobs that use a
@@ -406,10 +406,10 @@ services:
       additional_contexts:
         core: service:worker-core
       args: { CORE_IMAGE: core }
-    image: ${PATHOS_IMAGE_PREFIX:-}pathos-worker-sast:${PATHOS_VERSION:-dev}
+    image: ${GOVERNED_CODE_IMAGE_PREFIX:-}governedcode-worker-sast:${GOVERNED_CODE_VERSION:-dev}
     environment:
       <<: *worker-env
-      PATHOS_WORKER_FAMILY: sast
+      GOVERNED_CODE_WORKER_FAMILY: sast
 
   #   COMPOSE_PROFILES=iac  ->  KICS, KubeLinter, Kubescape, TFLint, Conftest,
   #   Hadolint, cfn-lint, cfn_nag, Polaris, kube-score, Trivy (config),
@@ -423,10 +423,10 @@ services:
       additional_contexts:
         core: service:worker-core
       args: { CORE_IMAGE: core }
-    image: ${PATHOS_IMAGE_PREFIX:-}pathos-worker-iac:${PATHOS_VERSION:-dev}
+    image: ${GOVERNED_CODE_IMAGE_PREFIX:-}governedcode-worker-iac:${GOVERNED_CODE_VERSION:-dev}
     environment:
       <<: *worker-env
-      PATHOS_WORKER_FAMILY: iac
+      GOVERNED_CODE_WORKER_FAMILY: iac
 
   #   COMPOSE_PROFILES=sca  ->  language-specific dependency auditors,
   #   GuardDog, dependency confusion checks, cdxgen (docs/OPERATIONS.md)
@@ -438,11 +438,11 @@ services:
       dockerfile: workers/sca/Dockerfile
       additional_contexts:
         core: service:worker-core
-      args: { CORE_IMAGE: core, VERSION: "${PATHOS_VERSION:-dev}" }
-    image: ${PATHOS_IMAGE_PREFIX:-}pathos-worker-sca:${PATHOS_VERSION:-dev}
+      args: { CORE_IMAGE: core, VERSION: "${GOVERNED_CODE_VERSION:-dev}" }
+    image: ${GOVERNED_CODE_IMAGE_PREFIX:-}governedcode-worker-sca:${GOVERNED_CODE_VERSION:-dev}
     environment:
       <<: *worker-env
-      PATHOS_WORKER_FAMILY: sca
+      GOVERNED_CODE_WORKER_FAMILY: sca
 
   #   COMPOSE_PROFILES=dast  ->  OWASP ZAP (baseline, full and API scans), Wapiti,
   #   Dalfox, ffuf, testssl.sh, SSLyze, Schemathesis, Arjun for authorized web
@@ -459,12 +459,12 @@ services:
         core: service:worker-core
       args:
         CORE_IMAGE: core
-        WITH_SQLMAP: ${PATHOS_DAST_WITH_SQLMAP:-false}
-        WITH_NIKTO: ${PATHOS_DAST_WITH_NIKTO:-false}
-    image: ${PATHOS_IMAGE_PREFIX:-}pathos-worker-dast:${PATHOS_VERSION:-dev}
+        WITH_SQLMAP: ${GOVERNED_CODE_DAST_WITH_SQLMAP:-false}
+        WITH_NIKTO: ${GOVERNED_CODE_DAST_WITH_NIKTO:-false}
+    image: ${GOVERNED_CODE_IMAGE_PREFIX:-}governedcode-worker-dast:${GOVERNED_CODE_VERSION:-dev}
     environment:
       <<: *worker-env
-      PATHOS_WORKER_FAMILY: dast
+      GOVERNED_CODE_WORKER_FAMILY: dast
 
   #   COMPOSE_PROFILES=mobile  ->  mobsfscan, APKLeaks, Quark-Engine, mobile app checks (mobile app targets)
   worker-mobile:
@@ -476,17 +476,17 @@ services:
       additional_contexts:
         core: service:worker-core
       args: { CORE_IMAGE: core }
-    image: ${PATHOS_IMAGE_PREFIX:-}pathos-worker-mobile:${PATHOS_VERSION:-dev}
+    image: ${GOVERNED_CODE_IMAGE_PREFIX:-}governedcode-worker-mobile:${GOVERNED_CODE_VERSION:-dev}
     environment:
       <<: *worker-env
-      PATHOS_WORKER_FAMILY: mobile
+      GOVERNED_CODE_WORKER_FAMILY: mobile
     volumes:
       - scanner_cache:/cache
-      - ./deploy/scanners.d:/etc/pathos/scanners.d:ro
+      - ./deploy/scanners.d:/etc/governedcode/scanners.d:ro
       - ./workers/rules-extra:/rules:ro
       # Optional: Quark-Engine rules the operator may use (the community set
       # has no licence and is not bundled).
-      - ${PATHOS_QUARK_RULES_DIR:-./workers/mobile/quark-rules-extra}:/opt/pathos/mobile/quark-rules-extra:ro
+      - ${GOVERNED_CODE_QUARK_RULES_DIR:-./workers/mobile/quark-rules-extra}:/opt/governedcode/mobile/quark-rules-extra:ro
 
   #   COMPOSE_PROFILES=binary  ->  CVE Binary Tool, capa, YARA-X (build artifacts, firmware)
   worker-binary:
@@ -498,16 +498,16 @@ services:
       additional_contexts:
         core: service:worker-core
       args: { CORE_IMAGE: core }
-    image: ${PATHOS_IMAGE_PREFIX:-}pathos-worker-binary:${PATHOS_VERSION:-dev}
+    image: ${GOVERNED_CODE_IMAGE_PREFIX:-}governedcode-worker-binary:${GOVERNED_CODE_VERSION:-dev}
     environment:
       <<: *worker-env
-      PATHOS_WORKER_FAMILY: binary
+      GOVERNED_CODE_WORKER_FAMILY: binary
     volumes:
       - scanner_cache:/cache
-      - ./deploy/scanners.d:/etc/pathos/scanners.d:ro
+      - ./deploy/scanners.d:/etc/governedcode/scanners.d:ro
       - ./workers/rules-extra:/rules:ro
       # Optional: more YARA rules (*.yar, *.yara), compiled at scan time.
-      - ${PATHOS_YARA_RULES_DIR:-./workers/binary/yara-extra}:/opt/pathos/binary/yara-extra:ro
+      - ${GOVERNED_CODE_YARA_RULES_DIR:-./workers/binary/yara-extra}:/opt/governedcode/binary/yara-extra:ro
 
   #   COMPOSE_PROFILES=ai  ->  ModelScan, garak, promptfoo (LLM endpoint targets)
   worker-ai:
@@ -519,14 +519,14 @@ services:
       additional_contexts:
         core: service:worker-core
       args: { CORE_IMAGE: core }
-    image: ${PATHOS_IMAGE_PREFIX:-}pathos-worker-ai:${PATHOS_VERSION:-dev}
+    image: ${GOVERNED_CODE_IMAGE_PREFIX:-}governedcode-worker-ai:${GOVERNED_CODE_VERSION:-dev}
     environment:
       <<: *worker-env
-      PATHOS_WORKER_FAMILY: ai
+      GOVERNED_CODE_WORKER_FAMILY: ai
 
   #   COMPOSE_PROFILES=graph  ->  CodeGraph discovery (pathos-graph: code
   #   structure, calls, imports, routes, data access, deployment and SBOM
-  #   graph of a repository; docs/aspm/PATHOS_CODEGRAPH_ARCHITECTURE.md).
+  #   graph of a repository; docs/aspm/GOVERNED_CODE_CODEGRAPH_ARCHITECTURE.md).
   #   Reads source files only; the graph build needs no network.
   worker-graph:
     <<: *worker
@@ -536,11 +536,11 @@ services:
       dockerfile: workers/graph/Dockerfile
       additional_contexts:
         core: service:worker-core
-      args: { CORE_IMAGE: core, VERSION: "${PATHOS_VERSION:-dev}" }
-    image: ${PATHOS_IMAGE_PREFIX:-}pathos-worker-graph:${PATHOS_VERSION:-dev}
+      args: { CORE_IMAGE: core, VERSION: "${GOVERNED_CODE_VERSION:-dev}" }
+    image: ${GOVERNED_CODE_IMAGE_PREFIX:-}governedcode-worker-graph:${GOVERNED_CODE_VERSION:-dev}
     environment:
       <<: *worker-env
-      PATHOS_WORKER_FAMILY: graph
+      GOVERNED_CODE_WORKER_FAMILY: graph
 
   #   COMPOSE_PROFILES=fuzz  ->  Go native fuzzing, Atheris. These build and
   #   run repository code, which never runs in worker-fuzz itself (it is on
@@ -555,18 +555,18 @@ services:
       additional_contexts:
         core: service:worker-core
       args: { CORE_IMAGE: core }
-    image: ${PATHOS_IMAGE_PREFIX:-}pathos-worker-fuzz:${PATHOS_VERSION:-dev}
+    image: ${GOVERNED_CODE_IMAGE_PREFIX:-}governedcode-worker-fuzz:${GOVERNED_CODE_VERSION:-dev}
     environment:
       <<: *worker-env
-      PATHOS_WORKER_FAMILY: fuzz
-      PATHOS_SANDBOX_DIR: /sandbox
+      GOVERNED_CODE_WORKER_FAMILY: fuzz
+      GOVERNED_CODE_SANDBOX_DIR: /sandbox
     volumes:
       - scanner_cache:/cache
-      - ./deploy/scanners.d:/etc/pathos/scanners.d:ro
+      - ./deploy/scanners.d:/etc/governedcode/scanners.d:ro
       - ./workers/rules-extra:/rules:ro
       - fuzz_sandbox:/sandbox
 
-  # The sandbox runner for worker-fuzz: same image, `pathos-worker
+  # The sandbox runner for worker-fuzz: same image, `governedcode-worker
   # sandbox-runner`. It runs the repository code the worker hands it, with
   # no network at all (network_mode: none: only a loopback interface, no
   # DNS), its own UID (10002; group 10001 to share the job directories),
@@ -580,7 +580,7 @@ services:
   worker-fuzz-sandbox:
     profiles: [fuzz]
     build: *fuzz-build
-    image: ${PATHOS_IMAGE_PREFIX:-}pathos-worker-fuzz:${PATHOS_VERSION:-dev}
+    image: ${GOVERNED_CODE_IMAGE_PREFIX:-}governedcode-worker-fuzz:${GOVERNED_CODE_VERSION:-dev}
     command: ["sandbox-runner"]
     restart: unless-stopped
     read_only: true
@@ -590,19 +590,19 @@ services:
     network_mode: none
     ipc: none
     environment:
-      PATHOS_SANDBOX_DIR: /sandbox
-      PATHOS_LOG_LEVEL: ${PATHOS_LOG_LEVEL:-info}
+      GOVERNED_CODE_SANDBOX_DIR: /sandbox
+      GOVERNED_CODE_LOG_LEVEL: ${GOVERNED_CODE_LOG_LEVEL:-info}
     volumes:
       - fuzz_sandbox:/sandbox
-    mem_limit: ${PATHOS_FUZZ_MEMORY:-4g}
-    memswap_limit: ${PATHOS_FUZZ_MEMORY:-4g}
-    cpus: ${PATHOS_FUZZ_CPUS:-2}
-    pids_limit: ${PATHOS_FUZZ_PIDS:-256}
+    mem_limit: ${GOVERNED_CODE_FUZZ_MEMORY:-4g}
+    memswap_limit: ${GOVERNED_CODE_FUZZ_MEMORY:-4g}
+    cpus: ${GOVERNED_CODE_FUZZ_CPUS:-2}
+    pids_limit: ${GOVERNED_CODE_FUZZ_PIDS:-256}
     ulimits:
       nofile: { soft: 4096, hard: 4096 }
 
   #   COMPOSE_PROFILES=rea  ->  reverse engineering, static tier (feature flag
-  #   reverse_engineering; docs/aspm/PATHOS_REVERSE_ENGINEERING.md):
+  #   reverse_engineering; docs/aspm/GOVERNED_CODE_REVERSE_ENGINEERING.md):
   #   pathos-rea with radare2, binwalk and ILSpy (Ghidra and Jadx with the
   #   build arguments WITH_GHIDRA / WITH_JADX). The worker leases only
   #   reverse-engineering jobs (their own queue lane) and is on the internal
@@ -618,44 +618,44 @@ services:
       context: .
       dockerfile: workers/rea/Dockerfile
       args:
-        VERSION: "${PATHOS_VERSION:-dev}"
-        COMMIT: "${PATHOS_COMMIT:-unknown}"
-        BUILD_DATE: "${PATHOS_BUILD_DATE:-unknown}"
-        WITH_GHIDRA: "${PATHOS_REA_WITH_GHIDRA:-false}"
-        WITH_JADX: "${PATHOS_REA_WITH_JADX:-false}"
-        WITH_ILSPY: "${PATHOS_REA_WITH_ILSPY:-true}"
-    image: ${PATHOS_IMAGE_PREFIX:-}pathos-worker-rea:${PATHOS_VERSION:-dev}
+        VERSION: "${GOVERNED_CODE_VERSION:-dev}"
+        COMMIT: "${GOVERNED_CODE_COMMIT:-unknown}"
+        BUILD_DATE: "${GOVERNED_CODE_BUILD_DATE:-unknown}"
+        WITH_GHIDRA: "${GOVERNED_CODE_REA_WITH_GHIDRA:-false}"
+        WITH_JADX: "${GOVERNED_CODE_REA_WITH_JADX:-false}"
+        WITH_ILSPY: "${GOVERNED_CODE_REA_WITH_ILSPY:-true}"
+    image: ${GOVERNED_CODE_IMAGE_PREFIX:-}governedcode-worker-rea:${GOVERNED_CODE_VERSION:-dev}
     environment:
-      PATHOS_API_URL: http://api:8081
-      PATHOS_WORKER_BOOTSTRAP_TOKEN: ${PATHOS_WORKER_BOOTSTRAP_TOKEN}
-      PATHOS_WORKER_ORGANIZATION: ${PATHOS_WORKER_ORGANIZATION:-}
-      PATHOS_OFFLINE: ${PATHOS_OFFLINE:-false}
-      PATHOS_LOG_LEVEL: ${PATHOS_LOG_LEVEL:-info}
-      PATHOS_WORKER_FAMILY: rea
-      PATHOS_SANDBOX_DIR: /sandbox
+      GOVERNED_CODE_API_URL: http://api:8081
+      GOVERNED_CODE_WORKER_BOOTSTRAP_TOKEN: ${GOVERNED_CODE_WORKER_BOOTSTRAP_TOKEN}
+      GOVERNED_CODE_WORKER_ORGANIZATION: ${GOVERNED_CODE_WORKER_ORGANIZATION:-}
+      GOVERNED_CODE_OFFLINE: ${GOVERNED_CODE_OFFLINE:-false}
+      GOVERNED_CODE_LOG_LEVEL: ${GOVERNED_CODE_LOG_LEVEL:-info}
+      GOVERNED_CODE_WORKER_FAMILY: rea
+      GOVERNED_CODE_SANDBOX_DIR: /sandbox
     volumes:
       - rea_sandbox:/sandbox
     # worker-api only: it leases jobs and uploads results, nothing else.
     networks: [worker-api]
-    mem_limit: ${PATHOS_REA_WORKER_MEMORY:-1g}
+    mem_limit: ${GOVERNED_CODE_REA_WORKER_MEMORY:-1g}
     depends_on:
       api: { condition: service_healthy }
 
-  # The sandbox runner for worker-rea: same image, `pathos-worker
+  # The sandbox runner for worker-rea: same image, `governedcode-worker
   # sandbox-runner`. It runs pathos-rea (radare2, binwalk, ILSpy, the
   # optional Ghidra and Jadx) on the artifact the worker hands it, with no
   # network at all (network_mode: none: only a loopback interface, no DNS),
   # its own UID (10002; group 10001 to share the job directories), PID and
   # IPC namespaces, no worker token or proxy settings, a read-only root
   # filesystem, no capabilities and its own cgroup limits
-  # (PATHOS_REA_MEMORY must be at least the memory limit set in
+  # (GOVERNED_CODE_REA_MEMORY must be at least the memory limit set in
   # Configurations > Reverse engineering tools). It shares only the
   # rea_sandbox volume with worker-rea. It must be the container's PID 1
   # (no `init: true`). Run one worker-rea replica per runner.
   worker-rea-sandbox:
     profiles: [rea]
     build: *rea-build
-    image: ${PATHOS_IMAGE_PREFIX:-}pathos-worker-rea:${PATHOS_VERSION:-dev}
+    image: ${GOVERNED_CODE_IMAGE_PREFIX:-}governedcode-worker-rea:${GOVERNED_CODE_VERSION:-dev}
     command: ["sandbox-runner"]
     restart: unless-stopped
     read_only: true
@@ -665,14 +665,14 @@ services:
     network_mode: none
     ipc: none
     environment:
-      PATHOS_SANDBOX_DIR: /sandbox
-      PATHOS_LOG_LEVEL: ${PATHOS_LOG_LEVEL:-info}
+      GOVERNED_CODE_SANDBOX_DIR: /sandbox
+      GOVERNED_CODE_LOG_LEVEL: ${GOVERNED_CODE_LOG_LEVEL:-info}
     volumes:
       - rea_sandbox:/sandbox
-    mem_limit: ${PATHOS_REA_MEMORY:-4g}
-    memswap_limit: ${PATHOS_REA_MEMORY:-4g}
-    cpus: ${PATHOS_REA_CPUS:-2}
-    pids_limit: ${PATHOS_REA_PIDS:-256}
+    mem_limit: ${GOVERNED_CODE_REA_MEMORY:-4g}
+    memswap_limit: ${GOVERNED_CODE_REA_MEMORY:-4g}
+    cpus: ${GOVERNED_CODE_REA_CPUS:-2}
+    pids_limit: ${GOVERNED_CODE_REA_PIDS:-256}
     ulimits:
       nofile: { soft: 4096, hard: 4096 }
 
@@ -701,13 +701,13 @@ services:
     entrypoint: ["sh", "-c"]
     command:
       - >-
-        printf '{"identities":[{"name":"pathos","credentials":[{"accessKey":"%s","secretKey":"%s"}],"actions":["Admin","Read","Write","List","Tagging"]}]}'
+        printf '{"identities":[{"name":"governedcode","credentials":[{"accessKey":"%s","secretKey":"%s"}],"actions":["Admin","Read","Write","List","Tagging"]}]}'
         "$$S3_ACCESS_KEY" "$$S3_SECRET_KEY" > /tmp/s3.json &&
         exec weed server -dir=/data -ip=objectstore -ip.bind=0.0.0.0 -volume.max=0 -master.volumeSizeLimitMB=1024
         -s3 -s3.port=8333 -s3.config=/tmp/s3.json
     environment:
-      S3_ACCESS_KEY: ${PATHOS_S3_ACCESS_KEY:-}
-      S3_SECRET_KEY: ${PATHOS_S3_SECRET_KEY:-}
+      S3_ACCESS_KEY: ${GOVERNED_CODE_S3_ACCESS_KEY:-}
+      S3_SECRET_KEY: ${GOVERNED_CODE_S3_SECRET_KEY:-}
     volumes:
       - s3_data:/data
     networks: [data]
@@ -721,16 +721,16 @@ services:
       start_period: 10s
 
   # Malware scanning of uploaded archives and build artifacts (opt-in). Set
-  # PATHOS_CLAMAV_ADDRESS=clamav:3310; signatures update via freshclam
+  # GOVERNED_CODE_CLAMAV_ADDRESS=clamav:3310; signatures update via freshclam
   # through the egress network. Needs about 2 GB of RAM.
   clamav:
     profiles: [clamav]
     image: clamav/clamav:1.5@sha256:7054e3f34308c384ea43cd786ea17abf899bd44af40af9f1b099853d7a5c214e
     restart: unless-stopped
     environment:
-      CLAMD_CONF_StreamMaxLength: ${PATHOS_CLAMAV_STREAM_MAX:-4000M}
-      CLAMD_CONF_MaxScanSize: ${PATHOS_CLAMAV_STREAM_MAX:-4000M}
-      CLAMD_CONF_MaxFileSize: ${PATHOS_CLAMAV_MAX_FILE:-1000M}
+      CLAMD_CONF_StreamMaxLength: ${GOVERNED_CODE_CLAMAV_STREAM_MAX:-4000M}
+      CLAMD_CONF_MaxScanSize: ${GOVERNED_CODE_CLAMAV_STREAM_MAX:-4000M}
+      CLAMD_CONF_MaxFileSize: ${GOVERNED_CODE_CLAMAV_MAX_FILE:-1000M}
     volumes:
       - clamav_db:/var/lib/clamav
     # data: reachable by api (build artifacts) and jobs (source archives).
@@ -799,14 +799,14 @@ volumes:
     driver_opts:
       type: tmpfs
       device: tmpfs
-      o: size=${PATHOS_FUZZ_SANDBOX_TMPFS:-4g},uid=10001,gid=10001,mode=0750
+      o: size=${GOVERNED_CODE_FUZZ_SANDBOX_TMPFS:-4g},uid=10001,gid=10001,mode=0750
   # Shared by worker-rea (owner) and worker-rea-sandbox: a size-limited
   # tmpfs (the artifact, the extracted firmware, the analysis output).
   rea_sandbox:
     driver_opts:
       type: tmpfs
       device: tmpfs
-      o: size=${PATHOS_REA_SANDBOX_TMPFS:-4g},uid=10001,gid=10001,mode=0750
+      o: size=${GOVERNED_CODE_REA_SANDBOX_TMPFS:-4g},uid=10001,gid=10001,mode=0750
   import_work:
   clamav_db:
   ollama_models:

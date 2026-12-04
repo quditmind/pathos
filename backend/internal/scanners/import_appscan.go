@@ -5,7 +5,7 @@ import (
 	"regexp"
 	"strings"
 
-	"pathos/internal/platform/logging"
+	"governedcode/internal/platform/logging"
 )
 
 // HCL AppScan (Standard, Enterprise, on Cloud) XML report (<xml-report>):

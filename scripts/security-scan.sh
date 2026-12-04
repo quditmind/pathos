@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
-# PATHOS security self-tests. Everything runs in containers.
+# Governed Code security self-tests. Everything runs in containers.
 #
 #   scripts/security-scan.sh [--no-code] [--no-images] [--no-zap] [--target https://localhost/]
 #
 #   gosec        static analysis of the Go code (justified #nosec only)
 #   govulncheck  known vulnerabilities in reachable Go dependencies
 #   npm audit    frontend dependencies (production and development)
-#   trivy        our images (pathos, proxy, worker-core) and the family
+#   trivy        our images (governedcode, proxy, worker-core) and the family
 #                worker images (worker-<family>) that are built locally;
-#                PATHOS_REQUIRE_FAMILY_IMAGES=1 (CI) makes a missing one fail
+#                GOVERNED_CODE_REQUIRE_FAMILY_IMAGES=1 (CI) makes a missing one fail
 #   zap          OWASP ZAP baseline (passive) against the running stack
 #
 # Gate: exits 1 on any gosec issue, govulncheck finding, npm advisory of
@@ -22,13 +22,13 @@ cd "$ROOT"
 GOSEC=v2.30.0
 GOVULNCHECK=v1.9.0
 ZAP_IMAGE="zaproxy/zap-stable@sha256:9624669db72f54d86c4b46a7064518bd9bf79d8c61a4c31befa9923489f328af"
-P="${PATHOS_IMAGE_PREFIX:-}"
-IMAGES=("${P}pathos:${PATHOS_VERSION:-dev}" "${P}pathos-proxy:${PATHOS_VERSION:-dev}" "${P}pathos-worker-core:${PATHOS_VERSION:-dev}")
+P="${GOVERNED_CODE_IMAGE_PREFIX:-}"
+IMAGES=("${P}governedcode:${GOVERNED_CODE_VERSION:-dev}" "${P}governedcode-proxy:${GOVERNED_CODE_VERSION:-dev}" "${P}governedcode-worker-core:${GOVERNED_CODE_VERSION:-dev}")
 # Family worker images: one per workers/<family>/Dockerfile.
 FAMILY_IMAGES=()
 for d in workers/*/Dockerfile; do
   f="$(basename "$(dirname "$d")")"
-  [ "$f" = core ] || FAMILY_IMAGES+=("${P}pathos-worker-${f}:${PATHOS_VERSION:-dev}")
+  [ "$f" = core ] || FAMILY_IMAGES+=("${P}governedcode-worker-${f}:${GOVERNED_CODE_VERSION:-dev}")
 done
 
 code=1 images=1 zap=1 target="https://localhost/"
@@ -90,19 +90,19 @@ if [ "$images" = 1 ]; then
   for img in "${FAMILY_IMAGES[@]}"; do
     if docker image inspect "$img" >/dev/null 2>&1; then
       IMAGES+=("$img")
-    elif [ "${PATHOS_REQUIRE_FAMILY_IMAGES:-0}" = 1 ]; then
+    elif [ "${GOVERNED_CODE_REQUIRE_FAMILY_IMAGES:-0}" = 1 ]; then
       gate "trivy $img" "image not built" fail
     else
       echo "== trivy $img: not built locally, skipped"
     fi
   done
   tmp="$(mktemp -d)"; chmod 755 "$tmp"
-  docker volume create pathos_security_cache >/dev/null
+  docker volume create governedcode_security_cache >/dev/null
   for img in "${IMAGES[@]}"; do
     name="$(echo "$img" | tr ':/' '__')"
     echo "== trivy $img"
     docker save "$img" -o "$tmp/$name.tar" && chmod 644 "$tmp/$name.tar"
-    docker run --rm --entrypoint trivy -v "$tmp:/scan:ro" -v pathos_security_cache:/cache "${P}pathos-worker-core:${PATHOS_VERSION:-dev}" \
+    docker run --rm --entrypoint trivy -v "$tmp:/scan:ro" -v governedcode_security_cache:/cache "${P}governedcode-worker-core:${GOVERNED_CODE_VERSION:-dev}" \
       image --cache-dir /cache --input "/scan/$name.tar" --severity HIGH,CRITICAL --scanners vuln --format json --quiet > "$out/trivy-$name.json" 2>/dev/null
     rm -f "$tmp/$name.tar"
     summary="$(python3 - "$out/trivy-$name.json" <<'PY'

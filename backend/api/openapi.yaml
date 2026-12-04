@@ -1,9 +1,9 @@
 openapi: 3.1.0
 info:
-  title: PATHOS API
+  title: Governed Code API
   version: 0.8.0
   description: |
-    PATHOS REST API: identity, RBAC, organization, audit, dashboard, search, SCM connections, repositories,
+    Governed Code REST API: identity, RBAC, organization, audit, dashboard, search, SCM connections, repositories,
     applications, tags, webhooks, scanning, findings and vulnerability management, AI review and MCP,
     scheduling and notifications.
 
@@ -18,7 +18,7 @@ info:
 
     **CSRF.** Every `POST`/`PUT`/`PATCH`/`DELETE` must send `X-CSRF-Token`
     (from `GET /api/v1/me`). If an `Origin` header is present, it must match the
-    PATHOS public URL.
+    Governed Code public URL.
 
     **Errors.** Every error body is `{"error": {"code", "message"}, "request_id"}`.
     Unknown JSON fields are rejected with 400.
@@ -34,7 +34,7 @@ components:
     session:
       type: apiKey
       in: cookie
-      name: __Host-pathos_session
+      name: __Host-governedcode_session
   parameters:
     Id:
       name: id
@@ -154,7 +154,7 @@ paths:
         "302": { description: "Redirect to return_to, or to /login?error=... on failure" }
   /api/auth/logout:
     post:
-      summary: End the PATHOS session
+      summary: End the Governed Code session
       parameters: [{ $ref: "#/components/parameters/CSRF" }]
       responses:
         "200":
@@ -205,7 +205,7 @@ paths:
       description: |
         Creates the user (status `invited`) and the requested role assignments in one
         transaction, then creates the Keycloak account and sends a set-password email.
-        Identity-provider failures do not roll back the PATHOS user; they are reported in `provisioning`.
+        Identity-provider failures do not roll back the Governed Code user; they are reported in `provisioning`.
       parameters: [{ $ref: "#/components/parameters/CSRF" }]
       requestBody:
         required: true
@@ -597,7 +597,7 @@ paths:
     get: { summary: Reviews of one finding, parameters: [{ $ref: "#/components/parameters/Id" }], responses: { "200": { description: OK } } }
   /api/v1/me/tokens:
     get: { summary: Caller's personal API tokens, responses: { "200": { description: OK } } }
-    post: { summary: "Create a token (pathos_pat_…, 1–90 days, secret shown once)", parameters: [{ $ref: "#/components/parameters/CSRF" }], responses: { "201": { description: Created } } }
+    post: { summary: "Create a token (governedcode_pat_…, 1–90 days, secret shown once)", parameters: [{ $ref: "#/components/parameters/CSRF" }], responses: { "201": { description: Created } } }
   /api/v1/me/tokens/{id}:
     delete: { summary: Revoke a token, parameters: [{ $ref: "#/components/parameters/Id" }, { $ref: "#/components/parameters/CSRF" }], responses: { "204": { description: Revoked } } }
   /api/v1/mcp-servers:
@@ -610,7 +610,7 @@ paths:
   /api/v1/mcp-servers/{id}:
     delete: { summary: Delete a requested server, parameters: [{ $ref: "#/components/parameters/Id" }, { $ref: "#/components/parameters/CSRF" }], responses: { "204": { description: OK } } }
   /mcp:
-    post: { summary: "PATHOS MCP server (JSON-RPC 2.0, Streamable HTTP). Authorization: Bearer pathos_pat_…", responses: { "200": { description: JSON-RPC response }, "401": { description: Invalid token } } }
+    post: { summary: "Governed Code MCP server (JSON-RPC 2.0, Streamable HTTP). Authorization: Bearer governedcode_pat_…", responses: { "200": { description: JSON-RPC response }, "401": { description: Invalid token } } }
   # Phase 6: Vulnerability management
   /api/v1/findings/{id}/status:
     post: { summary: "Change status {status, reason}; accepted_risk only through the risk-acceptance workflow; reason required for false_positive and fixed; Critical false positives need findings.accept_risk", parameters: [{ $ref: "#/components/parameters/Id" }, { $ref: "#/components/parameters/CSRF" }], responses: { "204": { description: Changed }, "400": { description: Reason missing }, "409": { description: Transition not allowed } } }

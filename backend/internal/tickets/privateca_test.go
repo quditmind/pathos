@@ -29,7 +29,7 @@ func TestTicketPrivateCA(t *testing.T) {
 	c := Conn{Kind: "jira", BaseURL: srv.URL, AuthType: "bearer", Secret: "t", Config: Config{ProjectKey: "SEC"}}
 
 	c.HTTP = loopbackOnly(connClient(false, ""))
-	if _, err := c.Check(context.Background()); err == nil || !strings.Contains(err.Error(), "PTH-CONN-1702") {
+	if _, err := c.Check(context.Background()); err == nil || !strings.Contains(err.Error(), "GC-CONN-1702") {
 		t.Fatalf("untrusted private CA: %v", err)
 	}
 	c.HTTP = loopbackOnly(connClient(false, caPEM))

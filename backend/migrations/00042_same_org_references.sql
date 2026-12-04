@@ -57,7 +57,7 @@ END $$;
 -- organization only (system roles have no organization, so this is a
 -- trigger rather than a foreign key).
 -- +goose StatementBegin
-CREATE FUNCTION pathos_check_role_org() RETURNS trigger
+CREATE FUNCTION governedcode_check_role_org() RETURNS trigger
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
 BEGIN
     IF NOT EXISTS (SELECT 1 FROM roles WHERE id = NEW.role_id AND (organization_id IS NULL OR organization_id = NEW.organization_id)) THEN
@@ -68,13 +68,13 @@ END;
 $$;
 -- +goose StatementEnd
 CREATE TRIGGER role_assignments_same_org BEFORE INSERT OR UPDATE OF role_id, organization_id ON role_assignments
-    FOR EACH ROW EXECUTE FUNCTION pathos_check_role_org();
+    FOR EACH ROW EXECUTE FUNCTION governedcode_check_role_org();
 
-SELECT pathos_apply_app_grants();
+SELECT governedcode_apply_app_grants();
 
 -- +goose Down
 DROP TRIGGER IF EXISTS role_assignments_same_org ON role_assignments;
-DROP FUNCTION IF EXISTS pathos_check_role_org();
+DROP FUNCTION IF EXISTS governedcode_check_role_org();
 -- +goose StatementBegin
 DO $$
 DECLARE

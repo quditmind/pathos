@@ -63,7 +63,7 @@ func TestParseCABundle(t *testing.T) {
 }
 
 // A GitHub Enterprise Server behind a private CA: without the bundle the
-// connection fails with an untrusted certificate (PTH-CONN-1004); with it,
+// connection fails with an untrusted certificate (GC-CONN-1004); with it,
 // the check succeeds and requests go to /api/v3.
 func TestPrivateCAGitHubEnterprise(t *testing.T) {
 	var paths []string
@@ -90,8 +90,8 @@ func TestPrivateCAGitHubEnterprise(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := c.Check(ctx); DiagCode(err) != "PTH-CONN-1004" {
-		t.Fatalf("without CA: want PTH-CONN-1004, got %q (%v)", DiagCode(err), err)
+	if _, err := c.Check(ctx); DiagCode(err) != "GC-CONN-1004" {
+		t.Fatalf("without CA: want GC-CONN-1004, got %q (%v)", DiagCode(err), err)
 	}
 
 	withCA, err := NetPolicy{}.ClientWithCA(caPEM)
@@ -104,7 +104,7 @@ func TestPrivateCAGitHubEnterprise(t *testing.T) {
 		t.Fatalf("with CA: %q %v", msg, err)
 	}
 	vi, err := c.(VersionChecker).ServerVersion(ctx)
-	if !errors.Is(err, ErrVersionUnsupported) || vi.Supported || DiagCode(err) != "PTH-CONN-1105" {
+	if !errors.Is(err, ErrVersionUnsupported) || vi.Supported || DiagCode(err) != "GC-CONN-1105" {
 		t.Fatalf("3.17 must be out of support: %+v %v %s", vi, err, DiagCode(err))
 	}
 	if paths[0] != "/api/v3/user" {

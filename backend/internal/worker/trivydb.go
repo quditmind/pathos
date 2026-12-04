@@ -30,7 +30,7 @@ import (
 // whole run, so with a file cache on the shared volume every Trivy process
 // that started while another worker's Trivy was running failed after 5 s
 // with "unable to initialize fs cache: cache may be in use by another
-// process". Nothing in PATHOS reuses that cache between scans.
+// process". Nothing in Governed Code reuses that cache between scans.
 func trivyCacheArgs(dir string) []string {
 	return []string{"--cache-dir", dir, "--cache-backend", "memory"}
 }
@@ -88,7 +88,7 @@ func withTrivyDB(ctx context.Context, bin, cacheDir string, offline bool, scan f
 		return fmt.Errorf("trivy cache: %w", err)
 	}
 	// #nosec G304 -- fixed name in the worker's own cache directory
-	f, err := os.OpenFile(filepath.Join(cacheDir, ".pathos-db.lock"), os.O_CREATE|os.O_RDWR|syscall.O_NOFOLLOW, 0o600)
+	f, err := os.OpenFile(filepath.Join(cacheDir, ".governedcode-db.lock"), os.O_CREATE|os.O_RDWR|syscall.O_NOFOLLOW, 0o600)
 	if err != nil {
 		return fmt.Errorf("trivy cache lock: %w", err)
 	}

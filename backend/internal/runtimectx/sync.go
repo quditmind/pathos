@@ -16,10 +16,10 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"pathos/internal/authz"
-	"pathos/internal/platform/logging"
-	"pathos/internal/scm"
-	"pathos/internal/secrets"
+	"governedcode/internal/authz"
+	"governedcode/internal/platform/logging"
+	"governedcode/internal/scm"
+	"governedcode/internal/secrets"
 )
 
 // Service serves the runtime API and runs synchronisations (jobs role).
@@ -30,7 +30,7 @@ type Service struct {
 	Log       *slog.Logger
 	Principal func(context.Context) *authz.Principal
 	// AllowHTTP accepts http:// registry URLs (development only,
-	// PATHOS_SCM_ALLOW_HTTP).
+	// GOVERNED_CODE_SCM_ALLOW_HTTP).
 	AllowHTTP bool
 	// NewHTTP builds the HTTP client of a connection. The default applies
 	// the outbound network policy (no loopback, link-local or metadata
@@ -515,7 +515,7 @@ func (s *Service) runDue(ctx context.Context) {
 			}
 			status, err := x.sync(ctx, id)
 			if err != nil {
-				s.Log.Warn("runtime sync failed", "table", x.table, "id", id, "err", err, "error_code", "PTH-MON-1001")
+				s.Log.Warn("runtime sync failed", "table", x.table, "id", id, "err", err, "error_code", "GC-MON-1001")
 			} else if status != "" {
 				s.Log.Info("runtime sync finished", "table", x.table, "id", id, "status", status)
 			}

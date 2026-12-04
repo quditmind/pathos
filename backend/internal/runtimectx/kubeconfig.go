@@ -43,7 +43,7 @@ func (c Credentials) TLSConfig() (*tls.Config, error) {
 	return cfg, nil
 }
 
-// kubeconfig is the subset of the kubeconfig format PATHOS reads.
+// kubeconfig is the subset of the kubeconfig format Governed Code reads.
 type kubeconfig struct {
 	CurrentContext string `yaml:"current-context"`
 	Clusters       []struct {
@@ -80,7 +80,7 @@ type kubeconfig struct {
 }
 
 // ParseKubeconfig reads the current context (or the named one) of a
-// kubeconfig. Only inline credentials are accepted: PATHOS never reads
+// kubeconfig. Only inline credentials are accepted: Governed Code never reads
 // files named in a kubeconfig and never runs exec or auth-provider
 // plugins, and insecure-skip-tls-verify is refused.
 func ParseKubeconfig(raw []byte, contextName string) (Credentials, error) {
@@ -126,7 +126,7 @@ func ParseKubeconfig(raw []byte, contextName string) (Credentials, error) {
 			return Credentials{}, errors.New("kubeconfig: certificate-authority refers to a file; inline it as certificate-authority-data")
 		}
 		if cl.ProxyURL != "" {
-			return Credentials{}, errors.New("kubeconfig: proxy-url is not supported (PATHOS uses PATHOS_HTTPS_PROXY)")
+			return Credentials{}, errors.New("kubeconfig: proxy-url is not supported (Governed Code uses GOVERNED_CODE_HTTPS_PROXY)")
 		}
 		out.Server = strings.TrimRight(strings.TrimSpace(cl.Server), "/")
 		if cl.CertificateAuthorityData != "" {

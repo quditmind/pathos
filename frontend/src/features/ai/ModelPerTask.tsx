@@ -19,7 +19,7 @@ const sourceLabel: Record<string, string> = {
 };
 
 /**
- * AI settings → Model per task and AI evidence retention (PATHOS 3.0 M7,
+ * AI settings → Model per task and AI evidence retention (Governed Code 3.0 M7,
  * flag ai_intelligence, ai.configure). Tasks that carry code use a local
  * model by default; a cloud model only receives code when its configuration
  * allows it.

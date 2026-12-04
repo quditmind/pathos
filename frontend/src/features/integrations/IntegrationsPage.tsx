@@ -45,11 +45,11 @@ export const useTicketConnections = () =>
 function ConnectionDialog({ open, onClose, conn }: { open: boolean; onClose: () => void; conn: TicketConnection | null }) {
   const qc = useQueryClient();
   const [f, setF] = useState({ kind: "jira" as TicketConnection["kind"], name: "", base_url: "", auth_type: "basic" as "basic" | "bearer", username: "", secret: "",
-    project_key: "", issue_type: "Bug", labels: "pathos", table: "incident", assignment_group: "", caller_id: "", allow_private: false, ca_bundle_pem: "" });
+    project_key: "", issue_type: "Bug", labels: "governedcode", table: "incident", assignment_group: "", caller_id: "", allow_private: false, ca_bundle_pem: "" });
   useEffect(() => {
     if (!open) return;
     setF({ kind: conn?.kind ?? "jira", name: conn?.name ?? "", base_url: conn?.base_url ?? "", auth_type: conn?.auth_type ?? "basic", username: conn?.username ?? "", secret: "",
-      project_key: conn?.config?.project_key ?? "", issue_type: conn?.config?.issue_type ?? "Bug", labels: (conn?.config?.labels ?? ["pathos"]).join(", "),
+      project_key: conn?.config?.project_key ?? "", issue_type: conn?.config?.issue_type ?? "Bug", labels: (conn?.config?.labels ?? ["governedcode"]).join(", "),
       table: conn?.config?.table ?? "incident", assignment_group: conn?.config?.assignment_group ?? "", caller_id: conn?.config?.caller_id ?? "", allow_private: conn?.allow_private ?? false,
       ca_bundle_pem: conn?.ca_bundle_pem ?? "" });
   }, [open, conn]);
@@ -73,7 +73,7 @@ function ConnectionDialog({ open, onClose, conn }: { open: boolean; onClose: () 
   const jira = f.kind === "jira";
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onClose()} size="lg" title={conn ? `Edit ${conn.name}` : "New ticketing connection"}
-      description="People who triage findings can open a ticket for a finding; PATHOS keeps the link and follows the ticket's status. Only the finding's facts and a link are sent, never code."
+      description="People who triage findings can open a ticket for a finding; Governed Code keeps the link and follows the ticket's status. Only the finding's facts and a link are sent, never code."
       footer={<><Button variant="secondary" onClick={onClose}>Cancel</Button><Button disabled={!f.name.trim() || !f.base_url.trim() || (!conn && !f.secret) || (jira && !f.project_key.trim()) || save.isPending} onClick={() => save.mutate()}>{save.isPending ? "Saving…" : "Save"}</Button></>}>
       <div className="space-y-3 text-[13px]">
         {save.error && <ErrorPanel error={save.error} />}

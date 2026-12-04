@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	"pathos/internal/scm"
+	"governedcode/internal/scm"
 )
 
 // A registry behind a private CA (VALIDATION_REPORT O3: registry:2 with a
@@ -33,7 +33,7 @@ func TestRegistryPrivateCA(t *testing.T) {
 	}
 	base, _ := url.Parse(srv.URL)
 	rc := &RegistryClient{Base: base, HTTP: loop(s.client(false, nil)), Auth: "none"}
-	if _, _, err := rc.Tags(context.Background(), "team/app", 10); err == nil || !strings.Contains(scm.WithCAHint(err).Error(), "PTH-CONN-1702") {
+	if _, _, err := rc.Tags(context.Background(), "team/app", 10); err == nil || !strings.Contains(scm.WithCAHint(err).Error(), "GC-CONN-1702") {
 		t.Fatalf("untrusted private CA: %v", err)
 	}
 	cfg, err := registryTLS(caPEM)

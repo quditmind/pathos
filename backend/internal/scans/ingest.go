@@ -8,21 +8,21 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
-	"pathos/internal/platform/objstore"
+	"governedcode/internal/platform/objstore"
 	"slices"
 	"strings"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"pathos/internal/platform/db"
-	"pathos/internal/platform/httpx"
-	"pathos/internal/platform/logging"
-	"pathos/internal/policy"
-	"pathos/internal/reach"
-	"pathos/internal/runtimectx"
-	"pathos/internal/scanners"
-	"pathos/internal/vuln"
+	"governedcode/internal/platform/db"
+	"governedcode/internal/platform/httpx"
+	"governedcode/internal/platform/logging"
+	"governedcode/internal/policy"
+	"governedcode/internal/reach"
+	"governedcode/internal/runtimectx"
+	"governedcode/internal/scanners"
+	"governedcode/internal/vuln"
 )
 
 // maxRawReport caps a decompressed report.
@@ -163,7 +163,7 @@ func (s *Service) Ingest(ctx context.Context, orgID, jobID uuid.UUID, up ResultU
 			switch up.Scanner {
 			case scanners.Grype:
 				ct = "application/json"
-			case scanners.ClamAV, scanners.LicenseCheck, scanners.BinaryHardening, scanners.Actionlint, scanners.PathosReach:
+			case scanners.ClamAV, scanners.LicenseCheck, scanners.BinaryHardening, scanners.Actionlint, scanners.GovernedCodeReach:
 				ct = "application/json"
 			}
 			if graphTool || reaTool {
@@ -292,14 +292,14 @@ func (s *Service) Ingest(ctx context.Context, orgID, jobID uuid.UUID, up ResultU
 	if err == nil && graphTool && s.OnGraphResult != nil && targetID == nil && pr == nil {
 		// The graph is loaded after the result row is stored, in its own
 		// transaction: a graph that cannot be loaded fails its snapshot
-		// (PTH-GRAPH codes), not the result upload.
+		// (GC-GRAPH codes), not the result upload.
 		s.OnGraphResult(context.WithoutCancel(ctx), orgID, jobID, GraphResult{Status: up.Status, Error: errText,
 			Version: up.Version, Commit: commit, Raw: raw})
 	}
 	if err == nil && reaTool && s.OnREAResult != nil && targetID != nil {
 		// Like the graph: stored in its own transaction after the result
 		// row; a document that cannot be stored fails the analysis
-		// (PTH-REA codes), not the upload.
+		// (GC-REA codes), not the upload.
 		s.OnREAResult(context.WithoutCancel(ctx), orgID, jobID, REAResult{Status: up.Status, Error: errText,
 			Version: up.Version, Raw: raw})
 	}
@@ -638,7 +638,7 @@ func (s *Service) FinalizeWith(ctx context.Context, jobID uuid.UUID, workerFaile
 // tool it does not have (worker.Agent).
 const ToolUnavailable = "scanner not available in this worker image"
 
-// MissingToolsMessage explains tools that no worker could run (PTH-SCAN-1101).
+// MissingToolsMessage explains tools that no worker could run (GC-SCAN-1101).
 func MissingToolsMessage(keys []string) string {
 	// Rule 3: execution errors name kinds of check, not tools; Scan profiles
 	// and Scanners & workers name the tools.
@@ -654,7 +654,7 @@ func MissingToolsMessage(keys []string) string {
 	for name, n := range byKind {
 		parts = append(parts, fmt.Sprintf("%s (%d)", name, n))
 	}
-	return fmt.Sprintf("PTH-SCAN-1101: %d check(s) of the profile did not run because no online worker provides them: %s. "+
+	return fmt.Sprintf("GC-SCAN-1101: %d check(s) of the profile did not run because no online worker provides them: %s. "+
 		"Start the worker family image that provides them (Administration > Scanners & workers shows which) or remove them from the profile (Scan profiles)",
 		len(keys), joinSorted(parts))
 }
@@ -666,7 +666,7 @@ func MissingToolsMessage(keys []string) string {
 // auto-resolution, reachability and policy evaluation then never
 // interleave or deadlock.
 func lockRepositoryFindings(ctx context.Context, tx pgx.Tx, repoID uuid.UUID) error {
-	_, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtext('pathos-repo-findings'), hashtext($1::text))`, repoID)
+	_, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtext('governedcode-repo-findings'), hashtext($1::text))`, repoID)
 	return err
 }
 
@@ -734,13 +734,13 @@ func targetFingerprint(targetID uuid.UUID, fp string) string {
 // read is logged and skipped: the result itself is stored either way.
 func (s *Service) storeReachReport(ctx context.Context, tx pgx.Tx, orgID, repoID, jobID uuid.UUID, up ResultUpload, raw []byte) error {
 	switch {
-	case up.Scanner == scanners.PathosReach:
+	case up.Scanner == scanners.GovernedCodeReach:
 		r, err := reach.ParseReachReport(raw)
 		if err != nil {
 			s.Log.Warn("pathos-reach report not stored", "job_id", jobID, "err", err)
 			return nil
 		}
-		return reach.StoreReport(ctx, tx, orgID, repoID, jobID, reach.ToolPathosReach, r)
+		return reach.StoreReport(ctx, tx, orgID, repoID, jobID, reach.ToolGovernedCodeReach, r)
 	case up.Scanner == "govulncheck" || scanners.IsImportKey(up.Scanner) && firstNonEmpty(up.Format, scanners.DetectImportFormat(raw)) == "govulncheck":
 		res, err := scanners.GovulncheckResults(raw)
 		if err != nil {

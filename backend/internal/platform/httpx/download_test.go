@@ -14,7 +14,7 @@ func TestDownloadStamps(t *testing.T) {
 	rec := httptest.NewRecorder()
 	Download(rec, "text/csv", "a\"b/c.csv")
 	h := rec.Header()
-	if !strings.HasPrefix(h.Get(HeaderGeneratedBy), "Quditmind PATHOS v") || !strings.Contains(h.Get(HeaderGeneratedBy), " · build ") ||
+	if !strings.HasPrefix(h.Get(HeaderGeneratedBy), "Quditmind Governed Code v") || !strings.Contains(h.Get(HeaderGeneratedBy), " · build ") ||
 		h.Get(HeaderVersion) == "" || h.Get("X-Content-Type-Options") != "nosniff" {
 		t.Errorf("headers: %v", h)
 	}
@@ -30,7 +30,7 @@ func TestDownloadStamps(t *testing.T) {
 
 // TestDownloadsAreStamped: every server download (a handler that sets
 // Content-Disposition) goes through Download or StampHeaders, so every
-// export carries the PATHOS version and build (prompt §2.2).
+// export carries the Governed Code version and build (prompt §2.2).
 func TestDownloadsAreStamped(t *testing.T) {
 	root := filepath.Join("..", "..")
 	err := filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {

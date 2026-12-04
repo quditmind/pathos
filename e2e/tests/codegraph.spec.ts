@@ -1,10 +1,10 @@
 import { test, expect } from "./fixtures";
 import type { APIRequestContext, Page } from "@playwright/test";
 
-// PATHOS 3.0 M4 CodeGraph (flag `codegraph`): sidebar items behind the flag,
+// Governed Code 3.0 M4 CodeGraph (flag `codegraph`): sidebar items behind the flag,
 // the CodeGraph of an application built by the real graph worker, every edge
 // with evidence, the 15 views, inspector, list view, and light and dark
-// screenshots (screenshots/out/codegraph, copied to ~/.cache/pathos-m4-screens).
+// screenshots (screenshots/out/codegraph, copied to ~/.cache/governedcode-m4-screens).
 //
 // The application: E2E_CODEGRAPH_APP (id or name), else the first one with
 // a repository. A build is requested when no snapshot is ready yet and the
@@ -52,7 +52,7 @@ async function readySnapshot(request: APIRequestContext, appId: string): Promise
       // Without a graph worker (the stack runs without the graph profile)
       // the real build cannot run: skip with the reason, unless a seeded
       // application was named explicitly (then the stack must have one).
-      test.skip(r.status() !== 202 && !process.env.E2E_CODEGRAPH_APP && body.includes("PTH-DISC-1001"),
+      test.skip(r.status() !== 202 && !process.env.E2E_CODEGRAPH_APP && body.includes("GC-DISC-1001"),
         "no CodeGraph worker online: start the graph profile and set E2E_CODEGRAPH_APP to run the real build");
       expect(r.status(), body).toBe(202);
     }
@@ -125,7 +125,7 @@ test("the CodeGraph of an application renders with evidence on every edge, in al
   await expect(canvas.locator(".react-flow__node").first()).toBeVisible({ timeout: 30_000 });
   await expect(page.getByRole("group", { name: "Legend" })).toContainText("Static: verified from code");
   // Every drawn edge is evidence-styled and named.
-  const drawn = canvas.locator(".pathos-evidence-edge");
+  const drawn = canvas.locator(".governedcode-evidence-edge");
   if (arch.edges.length) {
     await expect(drawn.first()).toBeAttached();
     const evidence = await drawn.evaluateAll((els) => els.map((e) => e.getAttribute("data-evidence")));

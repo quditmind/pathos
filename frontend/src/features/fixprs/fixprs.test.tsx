@@ -13,7 +13,7 @@ const eligible: FixEligibility = {
 };
 const opened: FixPR = {
   id: "x1", repository_id: "r1", repository_name: "acme/api", ecosystem: "pypi", package_name: "django", current_version: "4.2.1",
-  target_version: "4.2.11", grouping: "package", status: "open", error: "", base_branch: "main", branch: "pathos/fix/pypi-django-4.2.11-abcd1234",
+  target_version: "4.2.11", grouping: "package", status: "open", error: "", base_branch: "main", branch: "governedcode/fix/pypi-django-4.2.11-abcd1234",
   changed_files: ["requirements.txt"], pr_number: "12", pr_url: "https://github.com/acme/api/pull/12", finding_ids: ["f1", "f2"],
   requested_by: "ada@example.com", created_at: "2026-11-19T10:00:00Z", updated_at: "2026-11-19T10:01:00Z", state_checked_at: null,
 };

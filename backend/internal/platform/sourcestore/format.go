@@ -10,7 +10,7 @@ import (
 	"fmt"
 	"io"
 
-	"pathos/internal/platform/crypto"
+	"governedcode/internal/platform/crypto"
 )
 
 // On-disk / in-bucket format (all integers big-endian):
@@ -23,12 +23,12 @@ import (
 //	chunks (at least one; the last one carries the final flag):
 //	  AES-256-GCM(DEK, nonce, plaintext[<=64 KiB], aad) = ciphertext || 16-byte tag
 //
-// The object DEK is sealed with Keyring.Seal(dek, "pathos/sourcestore/v1\x00"+key),
+// The object DEK is sealed with Keyring.Seal(dek, "governedcode/sourcestore/v1\x00"+key),
 // so the header only opens for the object key it was written for. Every
 // chunk except the last holds exactly 64 KiB of plaintext; the last holds
 // 0..64 KiB and is the only one sealed with the final flag, so truncation at
 // a chunk boundary is detected. Chunk nonce = 4 zero bytes || uint64 chunk
-// index; chunk AAD = "pathos/sourcestore/chunk\x00" || key || 0x00 ||
+// index; chunk AAD = "governedcode/sourcestore/chunk\x00" || key || 0x00 ||
 // uint64 index || final (0 or 1).
 const (
 	magic     = "PSRC1"
@@ -37,11 +37,11 @@ const (
 	maxField  = 1024
 )
 
-func headerAAD(key string) []byte { return []byte("pathos/sourcestore/v1\x00" + key) }
+func headerAAD(key string) []byte { return []byte("governedcode/sourcestore/v1\x00" + key) }
 
 func chunkAAD(key string, index uint64, final bool) []byte {
 	aad := make([]byte, 0, 32+len(key))
-	aad = append(aad, "pathos/sourcestore/chunk\x00"...)
+	aad = append(aad, "governedcode/sourcestore/chunk\x00"...)
 	aad = append(aad, key...)
 	aad = append(aad, 0)
 	aad = binary.BigEndian.AppendUint64(aad, index)

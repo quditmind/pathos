@@ -4,33 +4,33 @@ section: troubleshooting
 order: 113
 version: "1.0"
 updated: 2026-11-20
-summary: Policy gates in CI, pull requests and releases (10 codes, PTH-GATE-*)
+summary: Policy gates in CI, pull requests and releases (10 codes, GC-GATE-*)
 ---
 
 # Troubleshooting: Security gates
 
-Quditmind PATHOS · status: Production-ready
+Quditmind Governed Code · status: Production-ready
 
-> Generated from the PATHOS error catalogue (`backend/internal/platform/diag`) by `make docs-errors`. Do not edit by hand; change the catalogue and regenerate.
+> Generated from the Governed Code error catalogue (`backend/internal/platform/diag`) by `make docs-errors`. Do not edit by hand; change the catalogue and regenerate.
 
 Policy gates in CI, pull requests and releases.
 
 | Code | Title | Severity |
 |---|---|---|
-| [PTH-GATE-1001](#PTH-GATE-1001) | Security gate failed | warning |
-| [PTH-GATE-1002](#PTH-GATE-1002) | Gate not evaluated: the scan did not succeed | warning |
-| [PTH-GATE-1101](#PTH-GATE-1101) | A gate needs a security policy | info |
-| [PTH-GATE-1102](#PTH-GATE-1102) | No exception possible for this decision | info |
-| [PTH-GATE-1103](#PTH-GATE-1103) | The requester cannot decide their own exception | info |
-| [PTH-GATE-1104](#PTH-GATE-1104) | Exception not pending | info |
-| [PTH-GATE-1105](#PTH-GATE-1105) | Managed by the repository's pull request settings | info |
-| [PTH-GATE-1106](#PTH-GATE-1106) | Choose block or warn for pull request checks | info |
-| [PTH-GATE-1107](#PTH-GATE-1107) | Gate evidence incomplete | warning |
-| [PTH-GATE-1108](#PTH-GATE-1108) | Policy used by security gates | info |
+| [GC-GATE-1001](#GC-GATE-1001) | Security gate failed | warning |
+| [GC-GATE-1002](#GC-GATE-1002) | Gate not evaluated: the scan did not succeed | warning |
+| [GC-GATE-1101](#GC-GATE-1101) | A gate needs a security policy | info |
+| [GC-GATE-1102](#GC-GATE-1102) | No exception possible for this decision | info |
+| [GC-GATE-1103](#GC-GATE-1103) | The requester cannot decide their own exception | info |
+| [GC-GATE-1104](#GC-GATE-1104) | Exception not pending | info |
+| [GC-GATE-1105](#GC-GATE-1105) | Managed by the repository's pull request settings | info |
+| [GC-GATE-1106](#GC-GATE-1106) | Choose block or warn for pull request checks | info |
+| [GC-GATE-1107](#GC-GATE-1107) | Gate evidence incomplete | warning |
+| [GC-GATE-1108](#GC-GATE-1108) | Policy used by security gates | info |
 
-<a id="PTH-GATE-1001"></a>
+<a id="GC-GATE-1001"></a>
 
-## PTH-GATE-1001: Security gate failed
+## GC-GATE-1001: Security gate failed
 
 | | |
 |---|---|
@@ -38,7 +38,7 @@ Policy gates in CI, pull requests and releases.
 | Category | policy |
 | HTTP status | none (background work and logs) |
 | AI help | not offered |
-| Raised in | internal/scans/gate.go, cmd/pathos-cli (gate) |
+| Raised in | internal/scans/gate.go, cmd/governedcode-cli (gate) |
 
 **What it means.** The execution's gate failed: findings at or above the fail_on threshold, a blocking security policy, or the execution's own gate.
 
@@ -61,9 +61,9 @@ Policy gates in CI, pull requests and releases.
 1. A new scan's gate passes.
 
 
-<a id="PTH-GATE-1002"></a>
+<a id="GC-GATE-1002"></a>
 
-## PTH-GATE-1002: Gate not evaluated: the scan did not succeed
+## GC-GATE-1002: Gate not evaluated: the scan did not succeed
 
 | | |
 |---|---|
@@ -80,7 +80,7 @@ Policy gates in CI, pull requests and releases.
 **Probable causes**
 
 1. The scan is still running
-2. The scan failed (see its PTH-SCAN or PTH-WORK code)
+2. The scan failed (see its GC-SCAN or GC-WORK code)
 
 **Impact.** The CI step does not pass until a successful scan exists.
 
@@ -93,9 +93,9 @@ Policy gates in CI, pull requests and releases.
 1. The gate shows finished = true and passed = true.
 
 
-<a id="PTH-GATE-1101"></a>
+<a id="GC-GATE-1101"></a>
 
-## PTH-GATE-1101: A gate needs a security policy
+## GC-GATE-1101: A gate needs a security policy
 
 | | |
 |---|---|
@@ -126,9 +126,9 @@ Policy gates in CI, pull requests and releases.
 1. The gate appears in the list with its policy.
 
 
-<a id="PTH-GATE-1102"></a>
+<a id="GC-GATE-1102"></a>
 
-## PTH-GATE-1102: No exception possible for this decision
+## GC-GATE-1102: No exception possible for this decision
 
 | | |
 |---|---|
@@ -161,9 +161,9 @@ Policy gates in CI, pull requests and releases.
 1. A new evaluation passes.
 
 
-<a id="PTH-GATE-1103"></a>
+<a id="GC-GATE-1103"></a>
 
-## PTH-GATE-1103: The requester cannot decide their own exception
+## GC-GATE-1103: The requester cannot decide their own exception
 
 | | |
 |---|---|
@@ -193,9 +193,9 @@ Policy gates in CI, pull requests and releases.
 1. The exception shows approved or rejected by someone else.
 
 
-<a id="PTH-GATE-1104"></a>
+<a id="GC-GATE-1104"></a>
 
-## PTH-GATE-1104: Exception not pending
+## GC-GATE-1104: Exception not pending
 
 | | |
 |---|---|
@@ -226,9 +226,9 @@ Policy gates in CI, pull requests and releases.
 1. The list shows the current status.
 
 
-<a id="PTH-GATE-1105"></a>
+<a id="GC-GATE-1105"></a>
 
-## PTH-GATE-1105: Managed by the repository's pull request settings
+## GC-GATE-1105: Managed by the repository's pull request settings
 
 | | |
 |---|---|
@@ -258,9 +258,9 @@ Policy gates in CI, pull requests and releases.
 1. The generated policy shows the new threshold.
 
 
-<a id="PTH-GATE-1106"></a>
+<a id="GC-GATE-1106"></a>
 
-## PTH-GATE-1106: Choose block or warn for pull request checks
+## GC-GATE-1106: Choose block or warn for pull request checks
 
 | | |
 |---|---|
@@ -277,7 +277,7 @@ Policy gates in CI, pull requests and releases.
 
 **Probable causes**
 
-1. An API client from before PATHOS 3.0 enabled pull request checks without gate_mode
+1. An API client from before Governed Code 3.0 enabled pull request checks without gate_mode
 
 **Impact.** Pull request checks stay as they were.
 
@@ -290,9 +290,9 @@ Policy gates in CI, pull requests and releases.
 1. The settings show the mode and a generated policy link.
 
 
-<a id="PTH-GATE-1107"></a>
+<a id="GC-GATE-1107"></a>
 
-## PTH-GATE-1107: Gate evidence incomplete
+## GC-GATE-1107: Gate evidence incomplete
 
 | | |
 |---|---|
@@ -310,13 +310,13 @@ Policy gates in CI, pull requests and releases.
 **Probable causes**
 
 1. The pipeline evaluated the gate before the scan finished
-2. The scan failed (see its PTH-SCAN or PTH-WORK code)
+2. The scan failed (see its GC-SCAN or GC-WORK code)
 
 **Impact.** The calling step gets an error; nothing is recorded.
 
 **How to fix**
 
-1. Wait for the scan (pathos scan --wait) and evaluate again.
+1. Wait for the scan (governedcode scan --wait) and evaluate again.
 2. Evaluate without scan_id to use the repository's open findings.
 
 **Verify**
@@ -324,9 +324,9 @@ Policy gates in CI, pull requests and releases.
 1. POST /api/v1/gates/evaluate returns a decision.
 
 
-<a id="PTH-GATE-1108"></a>
+<a id="GC-GATE-1108"></a>
 
-## PTH-GATE-1108: Policy used by security gates
+## GC-GATE-1108: Policy used by security gates
 
 | | |
 |---|---|

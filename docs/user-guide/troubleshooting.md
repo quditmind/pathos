@@ -10,13 +10,13 @@ summary: Answers to common questions and problems with sign-in, repository impor
 
 # Troubleshooting and FAQ
 
-When you contact your PATHOS administrator, include the **Repository ID** (for example `QD-REPO-000042`), the **import job ID** (last part of the Import progress address) and the exact **error code** shown. Never include tokens or secrets.
+When you contact your Governed Code administrator, include the **Repository ID** (for example `QD-REPO-000042`), the **import job ID** (last part of the Import progress address) and the exact **error code** shown. Never include tokens or secrets.
 
-## Error codes (PTH-…)
+## Error codes (GC-…)
 
-Every error PATHOS reports has a code of the form `PTH-<AREA>-<NNNN>` (for example `PTH-CONN-1007`, "Provider rejected the credential") and a **request ID**. The code leads to a page that explains the cause, the impact, the fix and how to check it; the pages are listed in [Troubleshooting codes](../troubleshooting/index.md) and are part of the in-app help, so they work without internet access. Quote both the code and the request ID when you ask for help: an administrator finds the matching server log lines by them (`request_id` and `error_code`).
+Every error Governed Code reports has a code of the form `GC-<AREA>-<NNNN>` (for example `GC-CONN-1007`, "Provider rejected the credential") and a **request ID**. The code leads to a page that explains the cause, the impact, the fix and how to check it; the pages are listed in [Troubleshooting codes](../troubleshooting/index.md) and are part of the in-app help, so they work without internet access. Quote both the code and the request ID when you ask for help: an administrator finds the matching server log lines by them (`request_id` and `error_code`).
 
-When the cause is proven by the check that failed (for example an expired API token), PATHOS shows it as **confirmed**; otherwise it lists **probable causes**, most likely first. For codes that offer it, **Troubleshoot with AI** asks the organization's AI model (a local model when one is configured) for steps; it sends only the code, the redacted message and non-secret context, never secrets or source code, and the catalogue steps remain available when AI is off. AI answers are suggestions, never confirmed causes.
+When the cause is proven by the check that failed (for example an expired API token), Governed Code shows it as **confirmed**; otherwise it lists **probable causes**, most likely first. For codes that offer it, **Troubleshoot with AI** asks the organization's AI model (a local model when one is configured) for steps; it sends only the code, the redacted message and non-secret context, never secrets or source code, and the catalogue steps remain available when AI is off. AI answers are suggestions, never confirmed causes.
 
 ## A repository does not appear in the list
 
@@ -54,7 +54,7 @@ The same repository through the same connection completes as *already imported* 
 
 ## The production URL is missing
 
-The Production URL is optional unless your administrator made it required. Add it with **Edit metadata → General → Production URL**. Use the **Missing production URL** card or checkbox to find all repositories without one. The URL is metadata only; PATHOS never contacts it.
+The Production URL is optional unless your administrator made it required. Add it with **Edit metadata → General → Production URL**. Use the **Missing production URL** card or checkbox to find all repositories without one. The URL is metadata only; Governed Code never contacts it.
 
 ## What does "Unknown" exposure mean?
 
@@ -111,12 +111,12 @@ The full list of roles is in [Users and roles](administration.md#users-and-roles
 
 ## "Too many requests" (HTTP 429)
 
-- `rate_limited` (*too many requests; retry later*): PATHOS limits requests per user. Wait a moment and try again.
+- `rate_limited` (*too many requests; retry later*): Governed Code limits requests per user. Wait a moment and try again.
 - *scm: rate limited by the provider, try again later*: the provider's API limit was reached. Import items retry automatically; GitHub search within an organization has a lower limit and returns at most 1,000 results, so narrow the search.
 
 ## Sync status shows "Sync failed", "Missing upstream" or "No access"
 
-The latest sync could not read the repository: *Missing upstream* means it was deleted, renamed or moved at the provider; *No access* means the credential lost permission; *Sync failed* covers other errors (the **Source** tab shows *Last sync: `<error>`*). Fix access, then select **Sync now**. *Archived upstream* means the repository is archived at the provider; consider archiving it in PATHOS.
+The latest sync could not read the repository: *Missing upstream* means it was deleted, renamed or moved at the provider; *No access* means the credential lost permission; *Sync failed* covers other errors (the **Source** tab shows *Last sync: `<error>`*). Fix access, then select **Sync now**. *Archived upstream* means the repository is archived at the provider; consider archiving it in Governed Code.
 
 ## Can I change a Repository ID?
 

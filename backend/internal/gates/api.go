@@ -16,12 +16,12 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"pathos/internal/audit"
-	"pathos/internal/authz"
-	"pathos/internal/featureflags"
-	"pathos/internal/org"
-	"pathos/internal/platform/db"
-	"pathos/internal/platform/httpx"
+	"governedcode/internal/audit"
+	"governedcode/internal/authz"
+	"governedcode/internal/featureflags"
+	"governedcode/internal/org"
+	"governedcode/internal/platform/db"
+	"governedcode/internal/platform/httpx"
 )
 
 // Flag is the feature flag of the gates and remediation API.
@@ -55,12 +55,12 @@ func (s *Service) Register(mux *http.ServeMux) {
 // Errors of the gates API.
 var (
 	errNotFound          = httpx.ErrNotFound
-	ErrPolicyRequired    = httpx.E(http.StatusUnprocessableEntity, "gate_policy_required", "a gate needs an existing security policy of this organization (policy_id)").WithDiag("PTH-GATE-1101")
-	ErrNoExceptions      = httpx.E(http.StatusConflict, "gate_exceptions_not_allowed", "this gate does not allow exceptions").WithDiag("PTH-GATE-1102")
-	ErrSelfApproval      = httpx.E(http.StatusConflict, "self_approval", "the person who requested an exception or approval cannot decide it").WithDiag("PTH-GATE-1103")
-	ErrNotPending        = httpx.E(http.StatusConflict, "exception_not_pending", "the exception is not in a state that allows this action").WithDiag("PTH-GATE-1104")
-	ErrManagedGate       = httpx.E(http.StatusConflict, "managed_gate", "this gate is generated from a repository's pull request settings; change it there").WithDiag("PTH-GATE-1105")
-	errNothingToExcept   = httpx.E(http.StatusUnprocessableEntity, "nothing_to_except", "the decision has no blocking gate an exception or approval could apply to").WithDiag("PTH-GATE-1102")
+	ErrPolicyRequired    = httpx.E(http.StatusUnprocessableEntity, "gate_policy_required", "a gate needs an existing security policy of this organization (policy_id)").WithDiag("GC-GATE-1101")
+	ErrNoExceptions      = httpx.E(http.StatusConflict, "gate_exceptions_not_allowed", "this gate does not allow exceptions").WithDiag("GC-GATE-1102")
+	ErrSelfApproval      = httpx.E(http.StatusConflict, "self_approval", "the person who requested an exception or approval cannot decide it").WithDiag("GC-GATE-1103")
+	ErrNotPending        = httpx.E(http.StatusConflict, "exception_not_pending", "the exception is not in a state that allows this action").WithDiag("GC-GATE-1104")
+	ErrManagedGate       = httpx.E(http.StatusConflict, "managed_gate", "this gate is generated from a repository's pull request settings; change it there").WithDiag("GC-GATE-1105")
+	errNothingToExcept   = httpx.E(http.StatusUnprocessableEntity, "nothing_to_except", "the decision has no blocking gate an exception or approval could apply to").WithDiag("GC-GATE-1102")
 	maxExceptionLifetime = 365 * 24 * time.Hour
 )
 
@@ -522,7 +522,7 @@ func (s *Service) evaluate(w http.ResponseWriter, r *http.Request) {
 	}
 	d.RequestedByEmail = p.Email
 	if d.Blocks() {
-		s.Log.Info("gate decision", "decision_id", d.ID, "stage", d.Stage, "outcome", d.Outcome, "error_code", "PTH-GATE-1001")
+		s.Log.Info("gate decision", "decision_id", d.ID, "stage", d.Stage, "outcome", d.Outcome, "error_code", "GC-GATE-1001")
 	}
 	httpx.WriteJSON(w, http.StatusOK, d)
 }

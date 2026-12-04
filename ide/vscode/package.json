@@ -1,7 +1,7 @@
 {
-  "name": "pathos-vscode",
-  "displayName": "PATHOS Security",
-  "description": "Shows open PATHOS ASPM findings of your repository in VS Code: Problems panel, findings tree, details and triage.",
+  "name": "governedcode-vscode",
+  "displayName": "Governed Code Security",
+  "description": "Shows open Governed Code ASPM findings of your repository in VS Code: Problems panel, findings tree, details and triage.",
   "version": "0.1.0",
   "publisher": "quditmind",
   "license": "Apache-2.0",
@@ -26,7 +26,7 @@
     "aspm",
     "sast",
     "vulnerabilities",
-    "pathos"
+    "governedcode"
   ],
   "main": "./out/extension.js",
   "activationEvents": [
@@ -40,22 +40,22 @@
   },
   "contributes": {
     "configuration": {
-      "title": "PATHOS",
+      "title": "Governed Code",
       "properties": {
-        "pathos.url": {
+        "governedcode.url": {
           "type": "string",
           "default": "",
           "scope": "application",
-          "markdownDescription": "Base URL of your PATHOS server, for example `https://pathos.example.com`. Must use `https://` (plain `http://` only for `localhost`). User setting only: a workspace cannot change where your API token is sent. The API token itself is stored with **PATHOS: Set API token** in the OS keychain, never in settings."
+          "markdownDescription": "Base URL of your Governed Code server, for example `https://governedcode.example.com`. Must use `https://` (plain `http://` only for `localhost`). User setting only: a workspace cannot change where your API token is sent. The API token itself is stored with **Governed Code: Set API token** in the OS keychain, never in settings."
         },
-        "pathos.refreshIntervalMinutes": {
+        "governedcode.refreshIntervalMinutes": {
           "type": "number",
           "default": 0,
           "minimum": 0,
           "maximum": 1440,
           "markdownDescription": "Reload findings every N minutes. `0` turns automatic refresh off (findings still load when VS Code starts)."
         },
-        "pathos.maxFindings": {
+        "governedcode.maxFindings": {
           "type": "number",
           "default": 5000,
           "minimum": 1,
@@ -66,155 +66,155 @@
     },
     "commands": [
       {
-        "command": "pathos.setToken",
+        "command": "governedcode.setToken",
         "title": "Set API token",
-        "category": "PATHOS",
+        "category": "Governed Code",
         "icon": "$(key)"
       },
       {
-        "command": "pathos.clearToken",
+        "command": "governedcode.clearToken",
         "title": "Clear API token",
-        "category": "PATHOS"
+        "category": "Governed Code"
       },
       {
-        "command": "pathos.selectRepository",
+        "command": "governedcode.selectRepository",
         "title": "Select repository",
-        "category": "PATHOS",
+        "category": "Governed Code",
         "icon": "$(repo)"
       },
       {
-        "command": "pathos.refresh",
+        "command": "governedcode.refresh",
         "title": "Refresh findings",
-        "category": "PATHOS",
+        "category": "Governed Code",
         "icon": "$(refresh)"
       },
       {
-        "command": "pathos.toggleGrouping",
+        "command": "governedcode.toggleGrouping",
         "title": "Toggle grouping (severity / file)",
-        "category": "PATHOS",
+        "category": "Governed Code",
         "icon": "$(list-tree)"
       },
       {
-        "command": "pathos.openInPathos",
-        "title": "Open finding in PATHOS",
-        "category": "PATHOS",
+        "command": "governedcode.openInGovernedCode",
+        "title": "Open finding in Governed Code",
+        "category": "Governed Code",
         "icon": "$(link-external)"
       },
       {
-        "command": "pathos.showDetails",
+        "command": "governedcode.showDetails",
         "title": "Show finding details",
-        "category": "PATHOS",
+        "category": "Governed Code",
         "icon": "$(info)"
       },
       {
-        "command": "pathos.requestReview",
+        "command": "governedcode.requestReview",
         "title": "Request Human Eye review",
-        "category": "PATHOS"
+        "category": "Governed Code"
       },
       {
-        "command": "pathos.changeStatus",
+        "command": "governedcode.changeStatus",
         "title": "Change finding status",
-        "category": "PATHOS"
+        "category": "Governed Code"
       },
       {
-        "command": "pathos.openFinding",
+        "command": "governedcode.openFinding",
         "title": "Open finding location",
-        "category": "PATHOS"
+        "category": "Governed Code"
       }
     ],
     "viewsContainers": {
       "activitybar": [
         {
-          "id": "pathos",
-          "title": "PATHOS",
-          "icon": "media/pathos.svg"
+          "id": "governedcode",
+          "title": "Governed Code",
+          "icon": "media/governedcode.svg"
         }
       ]
     },
     "views": {
-      "pathos": [
+      "governedcode": [
         {
-          "id": "pathos.findings",
+          "id": "governedcode.findings",
           "name": "Findings",
-          "contextualTitle": "PATHOS"
+          "contextualTitle": "Governed Code"
         }
       ]
     },
     "viewsWelcome": [
       {
-        "view": "pathos.findings",
-        "contents": "Connect to your PATHOS server to see the open findings of this repository.\n[Set PATHOS URL](command:workbench.action.openSettings?%5B%22pathos.url%22%5D)\n[Set API token](command:pathos.setToken)",
-        "when": "!pathos.configured"
+        "view": "governedcode.findings",
+        "contents": "Connect to your Governed Code server to see the open findings of this repository.\n[Set Governed Code URL](command:workbench.action.openSettings?%5B%22governedcode.url%22%5D)\n[Set API token](command:governedcode.setToken)",
+        "when": "!governedcode.configured"
       },
       {
-        "view": "pathos.findings",
-        "contents": "No PATHOS repository is selected for this workspace.\n[Select repository](command:pathos.selectRepository)",
-        "when": "pathos.configured && !pathos.hasRepository"
+        "view": "governedcode.findings",
+        "contents": "No Governed Code repository is selected for this workspace.\n[Select repository](command:governedcode.selectRepository)",
+        "when": "governedcode.configured && !governedcode.hasRepository"
       }
     ],
     "menus": {
       "view/title": [
         {
-          "command": "pathos.refresh",
-          "when": "view == pathos.findings",
+          "command": "governedcode.refresh",
+          "when": "view == governedcode.findings",
           "group": "navigation@1"
         },
         {
-          "command": "pathos.toggleGrouping",
-          "when": "view == pathos.findings",
+          "command": "governedcode.toggleGrouping",
+          "when": "view == governedcode.findings",
           "group": "navigation@2"
         },
         {
-          "command": "pathos.selectRepository",
-          "when": "view == pathos.findings",
+          "command": "governedcode.selectRepository",
+          "when": "view == governedcode.findings",
           "group": "navigation@3"
         },
         {
-          "command": "pathos.setToken",
-          "when": "view == pathos.findings",
+          "command": "governedcode.setToken",
+          "when": "view == governedcode.findings",
           "group": "settings@1"
         },
         {
-          "command": "pathos.clearToken",
-          "when": "view == pathos.findings",
+          "command": "governedcode.clearToken",
+          "when": "view == governedcode.findings",
           "group": "settings@2"
         }
       ],
       "view/item/context": [
         {
-          "command": "pathos.showDetails",
-          "when": "view == pathos.findings && viewItem == pathosFinding",
+          "command": "governedcode.showDetails",
+          "when": "view == governedcode.findings && viewItem == governedCodeFinding",
           "group": "inline@1"
         },
         {
-          "command": "pathos.openInPathos",
-          "when": "view == pathos.findings && viewItem == pathosFinding",
+          "command": "governedcode.openInGovernedCode",
+          "when": "view == governedcode.findings && viewItem == governedCodeFinding",
           "group": "inline@2"
         },
         {
-          "command": "pathos.showDetails",
-          "when": "view == pathos.findings && viewItem == pathosFinding",
+          "command": "governedcode.showDetails",
+          "when": "view == governedcode.findings && viewItem == governedCodeFinding",
           "group": "1_view@1"
         },
         {
-          "command": "pathos.openInPathos",
-          "when": "view == pathos.findings && viewItem == pathosFinding",
+          "command": "governedcode.openInGovernedCode",
+          "when": "view == governedcode.findings && viewItem == governedCodeFinding",
           "group": "1_view@2"
         },
         {
-          "command": "pathos.changeStatus",
-          "when": "view == pathos.findings && viewItem == pathosFinding",
+          "command": "governedcode.changeStatus",
+          "when": "view == governedcode.findings && viewItem == governedCodeFinding",
           "group": "2_triage@1"
         },
         {
-          "command": "pathos.requestReview",
-          "when": "view == pathos.findings && viewItem == pathosFinding",
+          "command": "governedcode.requestReview",
+          "when": "view == governedcode.findings && viewItem == governedCodeFinding",
           "group": "2_triage@2"
         }
       ],
       "commandPalette": [
         {
-          "command": "pathos.openFinding",
+          "command": "governedcode.openFinding",
           "when": "false"
         }
       ]

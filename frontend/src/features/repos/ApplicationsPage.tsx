@@ -127,7 +127,7 @@ export function ApplicationsPage() {
       <Card>
         <DataTable
           tableId="applications"
-          exportName="pathos-applications"
+          exportName="governedcode-applications"
           columns={columns}
           rows={apps.data ?? []}
           rowKey={(a) => a.id}

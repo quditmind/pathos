@@ -1,21 +1,21 @@
-# PATHOS — open-source Application Security Posture Management (ASPM)
+# Governed Code — open-source Application Security Posture Management (ASPM)
 
 [![Latest release](https://img.shields.io/github/v/release/quditmind/pathos?label=release&color=14B8A6)](https://github.com/quditmind/pathos/releases/latest) [![CI](https://github.com/quditmind/pathos/actions/workflows/ci.yml/badge.svg)](https://github.com/quditmind/pathos/actions/workflows/ci.yml) [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE) [![Signed images: cosign](https://img.shields.io/badge/images-cosign%20signed-2b6cb0)](docs/OPERATIONS.md#installing-a-release-signed-images)
 
-**PATHOS is a self-hosted, open-source ASPM platform.** It runs SAST, SCA, secret scanning, IaC, container, DAST, mobile, binary and AI/LLM security checks in isolated workers, de-duplicates the findings, scores risk with EPSS, CISA KEV and reachability, and carries every application through a nine-phase security lifecycle: inventory, discovery, threat modelling, testing, remediation and continuous monitoring. It installs with Docker Compose, works fully air-gapped, and keeps AI optional, including local models through Ollama.
+**Governed Code is a self-hosted, open-source ASPM platform.** It runs SAST, SCA, secret scanning, IaC, container, DAST, mobile, binary and AI/LLM security checks in isolated workers, de-duplicates the findings, scores risk with EPSS, CISA KEV and reachability, and carries every application through a nine-phase security lifecycle: inventory, discovery, threat modelling, testing, remediation and continuous monitoring. It installs with Docker Compose, works fully air-gapped, and keeps AI optional, including local models through Ollama.
 
 <p align="center">
-  <img src="docs/user-guide/images/dashboard.png" alt="PATHOS application security posture dashboard with risk score, open findings by severity and SLA status" width="49%">
-  <img src="docs/user-guide/images/findings.png" alt="PATHOS findings list with severity, kind of check, risk score and de-duplication across scanners" width="49%">
+  <img src="docs/user-guide/images/dashboard.png" alt="Governed Code application security posture dashboard with risk score, open findings by severity and SLA status" width="49%">
+  <img src="docs/user-guide/images/findings.png" alt="Governed Code findings list with severity, kind of check, risk score and de-duplication across scanners" width="49%">
 </p>
 
-> **Status: 3.0.2 (stable).** 3.0 adds the nine-phase application security lifecycle. The new modules are behind feature flags, off by default; an administrator turns them on under Administration › Feature flags. The platform phases P1–P8, the ten ASPM phases, the 1.1 gap closure and the 2.0–2.2 work are implemented and tested, all 100 [register](docs/aspm/PATHOS_FEATURE_GAP_ANALYSIS.md) capabilities included.
+> **Status: 3.0.2 (stable).** 3.0 adds the nine-phase application security lifecycle. The new modules are behind feature flags, off by default; an administrator turns them on under Administration › Feature flags. The platform phases P1–P8, the ten ASPM phases, the 1.1 gap closure and the 2.0–2.2 work are implemented and tested, all 100 [register](docs/aspm/GOVERNED_CODE_FEATURE_GAP_ANALYSIS.md) capabilities included.
 
 ## Features
 
 ### Application security lifecycle (new in 3.0)
 
-| Phase | What PATHOS does | Guide |
+| Phase | What Governed Code does | Guide |
 |---|---|---|
 | Connect and inventory | Connectors hub for every integration with health checks; one onboarding flow that connects, registers, classifies and inventories an application | [Connectors](docs/user-guide/connectors.md), [Application onboarding](docs/user-guide/application-onboarding.md) |
 | Discover | CodeGraph: services, API endpoints, data stores and data flows extracted from the code into a queryable graph | [CodeGraph](docs/user-guide/codegraph.md) |
@@ -29,7 +29,7 @@
 ### Scanning and findings
 
 - **25 scan types**, from SAST, SCA and secrets to IaC, containers, API security, DAST, mobile (Android and iOS), fuzzing, licences, malware, binaries, AI/LLM and supply chain, with a live [coverage view](docs/user-guide/scan-coverage.md).
-- **100 catalogued scanner integrations, 83 of them run in PATHOS worker images**: a core image plus ten opt-in family images (SAST, IaC, SCA, DAST, mobile, binary, AI, fuzzing, CodeGraph discovery, reverse engineering). Attack tools run only on targets authorised for intrusive testing. See the [scanner catalog](docs/SCANNER_CATALOG.md).
+- **100 catalogued scanner integrations, 83 of them run in Governed Code worker images**: a core image plus ten opt-in family images (SAST, IaC, SCA, DAST, mobile, binary, AI, fuzzing, CodeGraph discovery, reverse engineering). Attack tools run only on targets authorised for intrusive testing. See the [scanner catalog](docs/SCANNER_CATALOG.md).
 - **232 import formats from 207 tools**, SARIF included, de-duplicated with native results ([import history](docs/user-guide/import-history.md)).
 - **Proof, not just findings**: function-level reachability with call paths, AI-proposed fixes verified by re-scanning (and optional sandboxed tests) before a pull request, opt-in live secret validation, and Kubernetes and registry runtime context.
 
@@ -42,7 +42,7 @@
 
 ### Developer workflow and integrations
 
-- The `pathos` CLI, CI templates (GitHub Actions, GitLab CI, Azure Pipelines, Jenkins, pre-commit), [VS Code](docs/user-guide/ide-integration-vscode.md) and [JetBrains](docs/user-guide/ide-integration-jetbrains.md) plugins, pull request checks and secret push protection.
+- The `governedcode` CLI, CI templates (GitHub Actions, GitLab CI, Azure Pipelines, Jenkins, pre-commit), [VS Code](docs/user-guide/ide-integration-vscode.md) and [JetBrains](docs/user-guide/ide-integration-jetbrains.md) plugins, pull request checks and secret push protection.
 - GitHub, GitLab, Bitbucket Cloud and Azure DevOps; REST API, webhooks (Slack, Microsoft Teams), Jira, ServiceNow and an MCP server for AI assistants.
 - AI review and the AI Security Analyst with Anthropic, OpenAI, xAI or a local model (Ollama). AI never decides on its own.
 
@@ -52,12 +52,12 @@
 - Fully **air-gapped** installs with offline vulnerability data ([AIRGAP](docs/AIRGAP.md)).
 - Every release image is signed with Sigstore cosign (keyless) and ships an SBOM and SLSA provenance. Published [benchmarks](docs/BENCHMARKS.md) and [performance measurements](docs/PERFORMANCE.md).
 
-See [docs/DEVELOPMENT_ROADMAP.md](docs/DEVELOPMENT_ROADMAP.md) and [docs/aspm/PATHOS_IMPLEMENTATION_ROADMAP.md](docs/aspm/PATHOS_IMPLEMENTATION_ROADMAP.md) for the milestone reports.
+See [docs/DEVELOPMENT_ROADMAP.md](docs/DEVELOPMENT_ROADMAP.md) and [docs/aspm/GOVERNED_CODE_IMPLEMENTATION_ROADMAP.md](docs/aspm/GOVERNED_CODE_IMPLEMENTATION_ROADMAP.md) for the milestone reports.
 
 ## Installation
 
 ```bash
-git clone https://github.com/quditmind/pathos.git && cd pathos
+git clone https://github.com/quditmind/pathos.git && cd governedcode
 ./deploy/scripts/install.sh    # generates .env with secrets and prints the admin login
 docker compose up -d --wait
 ```
@@ -81,7 +81,7 @@ CI (`.github/workflows/ci.yml`) runs all of the above on every pull request. It 
 
 ## Documentation
 
-**Using PATHOS** (also in the in-app Help Center):
+**Using Governed Code** (also in the in-app Help Center):
 
 | Document | Contents |
 |---|---|
@@ -130,8 +130,8 @@ CI (`.github/workflows/ci.yml`) runs all of the above on every pull request. It 
 
 | Document | Contents |
 |---|---|
-| [ASPM roadmap](docs/aspm/PATHOS_IMPLEMENTATION_ROADMAP.md) | ASPM phases 1–10 and their completion reports |
-| [ASPM register](docs/aspm/PATHOS_FEATURE_GAP_ANALYSIS.md) | The 100 target capabilities and their status |
+| [ASPM roadmap](docs/aspm/GOVERNED_CODE_IMPLEMENTATION_ROADMAP.md) | ASPM phases 1–10 and their completion reports |
+| [ASPM register](docs/aspm/GOVERNED_CODE_FEATURE_GAP_ANALYSIS.md) | The 100 target capabilities and their status |
 | [DEVELOPMENT_ROADMAP](docs/DEVELOPMENT_ROADMAP.md) | Original platform build (phases P1–P8) and milestone reports |
 | [CHANGELOG](CHANGELOG.md) | Changes per release |
 
@@ -141,4 +141,4 @@ Contributions are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md) and the [Code 
 
 ## License
 
-PATHOS is licensed under the [Apache License 2.0](LICENSE). Third-party scanners and images keep their own licenses; see [DEPENDENCIES](docs/DEPENDENCIES.md) and [SCANNER_CATALOG](docs/SCANNER_CATALOG.md).
+Governed Code is licensed under the [Apache License 2.0](LICENSE). Third-party scanners and images keep their own licenses; see [DEPENDENCIES](docs/DEPENDENCIES.md) and [SCANNER_CATALOG](docs/SCANNER_CATALOG.md).

@@ -9,7 +9,7 @@ import pkg from "./package.json" with { type: "json" };
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
-  define: { __PATHOS_BUNDLE_VERSION__: JSON.stringify(pkg.version) },
+  define: { __GOVERNED_CODE_BUNDLE_VERSION__: JSON.stringify(pkg.version) },
   resolve: { alias: { "@": "/src" } },
   build: { sourcemap: false, target: "es2022" },
   // The graph layout worker (ELK) is an ES module worker.

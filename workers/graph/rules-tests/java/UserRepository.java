@@ -1,4 +1,4 @@
-// Test fixture for the PATHOS graph rules (example code, not executed).
+// Test fixture for the Governed Code graph rules (example code, not executed).
 package com.example.data;
 
 import org.springframework.data.jpa.repository.JpaRepository;

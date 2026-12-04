@@ -56,13 +56,13 @@ export function SecretValidationPage() {
             <ul className="list-disc space-y-1 pl-5 text-[12.5px] text-muted-foreground">
               <li>
                 After a repository scan, the worker reads each detected secret from its checkout and sends it once, through the egress proxy, to that
-                provider's read-only “who am I” endpoint. Only the verdict, the HTTP status and a non-secret identity reach PATHOS.
+                provider's read-only “who am I” endpoint. Only the verdict, the HTTP status and a non-secret identity reach Governed Code.
               </li>
               <li>Active secrets become critical findings. Pull request scans, scan targets and offline installations are never validated.</li>
               <li>A provider also needs its host on the egress allowlist (deploy/egress/allowlist.txt); until then its checks fail closed with an error.</li>
               <li>Every validation batch and every change here is recorded in the audit log.</li>
             </ul>
-            {s.offline && <Alert tone="warning">This installation runs offline (PATHOS_OFFLINE=true): no secret is validated.</Alert>}
+            {s.offline && <Alert tone="warning">This installation runs offline (GOVERNED_CODE_OFFLINE=true): no secret is validated.</Alert>}
           </Card>
           <Card className="p-0">
             <Table>

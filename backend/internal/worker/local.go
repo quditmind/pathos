@@ -10,14 +10,14 @@ import (
 	"regexp"
 	"time"
 
-	"pathos/internal/scanners"
+	"governedcode/internal/scanners"
 )
 
-// Local runs (`pathos-worker run-local`) execute scanners of this image on
+// Local runs (`governedcode-worker run-local`) execute scanners of this image on
 // a directory without an API: the same tool table, manifests, arguments and
 // timeouts as a job, but the reports are written to an output directory
 // instead of being uploaded. The benchmark harness (benchmarks/) uses them
-// so that its numbers are those of the PATHOS worker images, not of the
+// so that its numbers are those of the Governed Code worker images, not of the
 // tools run by hand. Reports and results.json are readable by other UIDs
 // (the operator reads them outside the container). A local run never
 // clones, never validates secrets live and never contacts the API.

@@ -361,7 +361,7 @@ CREATE INDEX scan_jobs_snapshot_idx ON scan_jobs (snapshot_id) WHERE snapshot_id
 -- Notifications and permissions
 -- ---------------------------------------------------------------------------
 
--- New permissions. pathosctl migrate re-synchronizes descriptions from the
+-- New permissions. governedcodectl migrate re-synchronizes descriptions from the
 -- Go catalog; the rows must exist here so existing custom roles that could
 -- manage tags (repos.manage) keep that ability.
 INSERT INTO permissions (key, category, description, org_only, sort_order) VALUES
@@ -374,7 +374,7 @@ JOIN roles r ON r.id = rp.role_id
 WHERE rp.permission_key = 'repos.manage' AND NOT r.is_system
 ON CONFLICT DO NOTHING;
 
-SELECT pathos_apply_app_grants();
+SELECT governedcode_apply_app_grants();
 
 -- +goose Down
 DELETE FROM role_permissions WHERE permission_key IN ('tags.manage', 'assets.configure');

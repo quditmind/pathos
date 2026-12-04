@@ -34,7 +34,7 @@ All endpoints are under `/api/v1`, need a browser session, and mutations need `X
 | `scan_target_id`, `scan_target_kind`, `scan_target_name` | The [scan target](scan-targets.md) the finding belongs to; `null` for the repository's source code |
 | `category` | `secrets`, `sast`, `sca`, `iac`, `container`, `license`, `dast`, `api`, `iast`, `mobile`, `fuzz`, `malware`, `misconfiguration`, `binary`, `crypto`, `cicd`, `ai`, `runtime`, `compliance`, `database`, `code-quality`, `eol` ([end of life](supply-chain.md#end-of-life)), `supply-chain` ([required signatures](scan-targets.md#signature-verification)), `other`. Which [scan type](scan-types-and-tools.md) uses which category is listed by `GET /api/v1/scan-types` |
 | `scanner_keys` | Every scanner that reported it (kept for audit; the web app shows the kind of check and the engine count instead, outside the configuration pages) |
-| `kind_of_check`, `kind_of_check_name` | The finding's [kind of check](../user-guide/security-scanning.md#tool-names-and-kinds-of-check) (PATHOS 3.0 M6): the kind of its category, unless every engine that reported it belongs to a more specific kind (SAST language checks such as Bandit and Gosec → `sast-language`; TLS and web scanners' configuration findings → `web-api`). Ids: `discovery`, `sbom`, `threat-modelling`, `reverse-engineering`, `sast-deep`, `sast-language`, `secrets`, `dependencies`, `vulnerability-intelligence`, `iac`, `cloud-kubernetes`, `cicd`, `container`, `license`, `supply-chain`, `malware`, `binary`, `mobile`, `web-api`, `fuzzing`, and outside the 20 kinds `ai`, `manual`, `other` |
+| `kind_of_check`, `kind_of_check_name` | The finding's [kind of check](../user-guide/security-scanning.md#tool-names-and-kinds-of-check) (Governed Code 3.0 M6): the kind of its category, unless every engine that reported it belongs to a more specific kind (SAST language checks such as Bandit and Gosec → `sast-language`; TLS and web scanners' configuration findings → `web-api`). Ids: `discovery`, `sbom`, `threat-modelling`, `reverse-engineering`, `sast-deep`, `sast-language`, `secrets`, `dependencies`, `vulnerability-intelligence`, `iac`, `cloud-kubernetes`, `cicd`, `container`, `license`, `supply-chain`, `malware`, `binary`, `mobile`, `web-api`, `fuzzing`, and outside the 20 kinds `ai`, `manual`, `other` |
 | `engines_count` | Distinct engines that confirmed the finding after de-duplication ("confirmed by N engines"): a tool run by a worker and imported from a report, its SARIF variant and its modes (Trivy filesystem, image, config, licence; ZAP baseline, full, API) count once |
 | `rule_id`, `title`, `description` | As reported |
 | `severity` | `critical`, `high`, `medium`, `low`, `info` (scanner severity) |
@@ -94,7 +94,7 @@ All endpoints are under `/api/v1`, need a browser session, and mutations need `X
 | `severity` | Comma-separated severities |
 | `category` | One category |
 | `scanner` | Reported by this scanner key |
-| `kind` | Findings of this kind of check (`kind_of_check`); `400` (`PTH-PLAT-0002`) for an unknown kind |
+| `kind` | Findings of this kind of check (`kind_of_check`); `400` (`GC-PLAT-0002`) for an unknown kind |
 | `repository_id`, `application_id` | UUIDs |
 | `assignee` | `me`, `none` or a user ID |
 | `sla` | `breached` or `due_soon` (due within 7 days); open findings only |
@@ -263,7 +263,7 @@ The defaults are the values above. A change recomputes the deadline of every fin
 
 ## Fix pull requests
 
-PATHOS can open a pull (merge) request that upgrades a vulnerable dependency to its fixed version, on GitHub, GitLab, Bitbucket Cloud and Azure DevOps. It is opt-in per repository. A [worker](worker-protocol.md#fix-jobs) clones the scan branch and edits the manifest as text (no package manager, build tool, hook or repository code runs); the API then creates a branch under `pathos/fix/`, commits the edited files and opens the pull request with the repository connection's credential. PATHOS never writes to any other branch. The pull request's state is tracked, but the finding keeps its status: only a later scan of the branch that no longer detects the vulnerability marks it fixed.
+Governed Code can open a pull (merge) request that upgrades a vulnerable dependency to its fixed version, on GitHub, GitLab, Bitbucket Cloud and Azure DevOps. It is opt-in per repository. A [worker](worker-protocol.md#fix-jobs) clones the scan branch and edits the manifest as text (no package manager, build tool, hook or repository code runs); the API then creates a branch under `governedcode/fix/`, commits the edited files and opens the pull request with the repository connection's credential. Governed Code never writes to any other branch. The pull request's state is tracked, but the finding keeps its status: only a later scan of the branch that no longer detects the vulnerability marks it fixed.
 
 | Method | Path | Permission | Description |
 |---|---|---|---|
@@ -283,7 +283,7 @@ Requesting needs both permissions because a fix pull request changes how a findi
 | PyPI | `requirements*.txt` / `constraints*.txt`: the package is pinned to `==<target>` (extras, markers and comments kept) | Files with `--hash` entries (hashes need pip-compile); Pipfile, Poetry and uv lockfiles |
 | Maven / Gradle | `pom.xml` dependency or `dependencyManagement` version, literal or `${property}` (also a property in another `pom.xml` of the repository); Gradle `group:artifact:version` strings, map notation and `libs.versions.toml` (literal or `version.ref`) | Versions defined outside the repository (parent POM, BOM); projects whose `gradle.lockfile` pins the package |
 | NuGet | `PackageReference` / `PackageVersion` / `packages.config` versions (attribute or child element) | Projects with `packages.lock.json` |
-| npm | `package.json` dependency ranges, only when the project has **no** lockfile | Any `package-lock.json`, `npm-shrinkwrap.json`, `yarn.lock`, `pnpm-lock.yaml` or `bun.lock`: the lockfile must be regenerated with npm, yarn or pnpm, which are not in the worker image, and PATHOS does not hand-edit lockfiles |
+| npm | `package.json` dependency ranges, only when the project has **no** lockfile | Any `package-lock.json`, `npm-shrinkwrap.json`, `yarn.lock`, `pnpm-lock.yaml` or `bun.lock`: the lockfile must be regenerated with npm, yarn or pnpm, which are not in the worker image, and Governed Code does not hand-edit lockfiles |
 | Go, Cargo, Composer, Bundler | — | Not supported: `go.sum`, `Cargo.lock`, `composer.lock` and `Gemfile.lock` need the ecosystem's tool |
 
 A transitive dependency (not declared in an editable manifest) ends as `not_supported` with an explanation.
@@ -342,7 +342,7 @@ An `active` verdict sets `severity` to `critical` and the risk score's exploit l
 
 ### Re-check
 
-`POST /api/v1/findings/{id}/secret-validation/recheck` — permission `scans.run` on the finding's repository (and `findings.read`). PATHOS does not keep secrets, so this queues a scan of the repository (`manual` trigger, coalesced with a queued one); the verdict is updated when it finishes. Response `202 { "job_id": "…", "coalesced": false }`. `400` for findings that are not `secrets`; `409` for scan target findings, while validation is off (no provider enabled), offline, or when the repository cannot be scanned. Audited as `secret_validation.recheck`.
+`POST /api/v1/findings/{id}/secret-validation/recheck` — permission `scans.run` on the finding's repository (and `findings.read`). Governed Code does not keep secrets, so this queues a scan of the repository (`manual` trigger, coalesced with a queued one); the verdict is updated when it finishes. Response `202 { "job_id": "…", "coalesced": false }`. `400` for findings that are not `secrets`; `409` for scan target findings, while validation is off (no provider enabled), offline, or when the repository cannot be scanned. Audited as `secret_validation.recheck`.
 
 ## Other finding endpoints
 

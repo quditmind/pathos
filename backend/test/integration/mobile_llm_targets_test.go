@@ -7,26 +7,26 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"governedcode/internal/vuln"
 	"mime/multipart"
 	"net/http"
 	"net/http/httptest"
 	"os"
-	"pathos/internal/vuln"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/google/uuid"
 
-	"pathos/internal/auth"
-	"pathos/internal/authz"
-	"pathos/internal/org"
-	"pathos/internal/platform/crypto"
-	"pathos/internal/scans"
-	"pathos/internal/secrets"
+	"governedcode/internal/auth"
+	"governedcode/internal/authz"
+	"governedcode/internal/org"
+	"governedcode/internal/platform/crypto"
+	"governedcode/internal/scans"
+	"governedcode/internal/secrets"
 )
 
-// PATHOS 2.0 worker-mobile and worker-ai targets: mobile app targets
+// Governed Code 2.0 worker-mobile and worker-ai targets: mobile app targets
 // (uploaded APK, AAB or IPA), LLM endpoint targets (credential stored
 // encrypted, authorization and intrusive testing flag, model name), manifest
 // results on them, and the AI-BOM in the component inventory.
@@ -155,7 +155,7 @@ func TestMobileAndLLMTargets(t *testing.T) {
 		_ = json.Unmarshal(rec.Body.Bytes(), &out)
 		return rec.Code, out
 	}
-	apk, err := os.ReadFile("../../../workers/mobile/test/apk/pathos-test.apk")
+	apk, err := os.ReadFile("../../../workers/mobile/test/apk/governedcode-test.apk")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -169,8 +169,8 @@ func TestMobileAndLLMTargets(t *testing.T) {
 		!strings.Contains(errMsg(out), "upload") {
 		t.Errorf("mobile apps are uploaded: %d %v", code, out)
 	}
-	code, mt := upload("pathos-test.apk", apk)
-	if code != 201 || mt["kind"] != "mobile-app" || !strings.HasPrefix(mt["reference"].(string), "pathos-test.apk (") {
+	code, mt := upload("governedcode-test.apk", apk)
+	if code != 201 || mt["kind"] != "mobile-app" || !strings.HasPrefix(mt["reference"].(string), "governedcode-test.apk (") {
 		t.Fatalf("mobile app target: %d %v", code, mt)
 	}
 	mobID := mt["id"].(string)
@@ -183,7 +183,7 @@ func TestMobileAndLLMTargets(t *testing.T) {
 	_, mq := h.user(admin, "POST", "/api/v1/scan-targets/"+mobID+"/scan", nil)
 	mjob := h.leaseJob(token, mq["job_id"].(string))
 	mtg := mjob["target"].(map[string]any)
-	if mtg["kind"] != "mobile-app" || mtg["file_name"] != "pathos-test.apk" {
+	if mtg["kind"] != "mobile-app" || mtg["file_name"] != "governedcode-test.apk" {
 		t.Errorf("leased mobile target: %v", mtg)
 	}
 	keys = nil

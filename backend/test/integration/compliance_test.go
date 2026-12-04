@@ -9,9 +9,9 @@ import (
 
 	"github.com/google/uuid"
 
-	"pathos/internal/auth"
-	"pathos/internal/authz"
-	"pathos/internal/compliance"
+	"governedcode/internal/auth"
+	"governedcode/internal/authz"
+	"governedcode/internal/compliance"
 )
 
 func TestComplianceViews(t *testing.T) {

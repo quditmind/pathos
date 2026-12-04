@@ -13,12 +13,12 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"pathos/internal/platform/crypto"
-	"pathos/internal/platform/db"
-	"pathos/internal/platform/logging"
+	"governedcode/internal/platform/crypto"
+	"governedcode/internal/platform/db"
+	"governedcode/internal/platform/logging"
 )
 
-// AI evidence records (PATHOS 3.0 M7, ADR-008). Every call PATHOS makes to
+// AI evidence records (Governed Code 3.0 M7, ADR-008). Every call Governed Code makes to
 // a model goes through Service.invoke, which writes one
 // ai_evidence_records row whatever the outcome: the subject, the task and
 // template, the model and provider, the parameters, the SHA-256 of exactly
@@ -54,7 +54,7 @@ type TaskInfo struct {
 var Tasks = []TaskInfo{
 	{TaskFindingValidation, "Triage and review", true, "AI review of findings (automatic and on request) and Human Eye assistance"},
 	{TaskFixProposal, "Fix proposals", true, "AI-proposed code fixes, verified by a worker before a pull request"},
-	{TaskTroubleshooting, "Troubleshooting", true, "AI help on PATHOS error codes"},
+	{TaskTroubleshooting, "Troubleshooting", true, "AI help on Governed Code error codes"},
 	{TaskThreatSuggestion, "Threat suggestions", true, "AI-suggested threats for a threat model draft"},
 	{TaskCorrelation, "Correlation", true, "AI explanation and priority of a finding's cross-phase correlation"},
 	{TaskAnalyst, "Analyst chat", false, "AI Security Analyst answers"},
@@ -96,7 +96,7 @@ func Determinism(kind string) (bool, string) {
 	case LocationLocal:
 		return true, "Self-hosted model called with temperature 0 and a fixed seed: the same model file and server return the same answer for the same prompt (servers that ignore the seed may still vary)."
 	case LocationUser:
-		return false, "Produced by a person's own assistant outside PATHOS: PATHOS holds the conclusion but not the prompt, so it cannot be replayed."
+		return false, "Produced by a person's own assistant outside Governed Code: Governed Code holds the conclusion but not the prompt, so it cannot be replayed."
 	}
 	return false, "Hosted model: the provider samples and can change the model behind the same name, so a replay can differ; the replay is compared, never assumed equal."
 }
@@ -188,7 +188,7 @@ type payload struct {
 	} `json:"request"`
 }
 
-func payloadAAD(id uuid.UUID) []byte { return append([]byte("pathos:ai-evidence:"), id[:]...) }
+func payloadAAD(id uuid.UUID) []byte { return append([]byte("governedcode:ai-evidence:"), id[:]...) }
 
 func shaHex(b []byte) string {
 	h := sha256.Sum256(b)
@@ -277,10 +277,10 @@ func interpretGeneric(raw []byte) (interpretation, error) {
 	return in, nil
 }
 
-// errorCode returns the PTH code recorded for a failed call.
+// errorCode returns the GC code recorded for a failed call.
 func errorCode(err error) string {
 	if errors.Is(err, ErrCodeNotAllowed) {
-		return "PTH-AI-1101"
+		return "GC-AI-1101"
 	}
 	return DiagCode(err)
 }
@@ -313,7 +313,7 @@ func (s *Service) invoke(ctx context.Context, orgID uuid.UUID, rc resolved, spec
 	// leave code out when it is not allowed; a call that needs code is
 	// refused and recorded.
 	if spec.SentCode && !rc.CV.SendCodeContext {
-		rec.Status, rec.ErrorCode, rec.Error = "disabled", "PTH-AI-1101", "source code may not be sent with this AI configuration ("+rc.Location+" model; send code context is off)"
+		rec.Status, rec.ErrorCode, rec.Error = "disabled", "GC-AI-1101", "source code may not be sent with this AI configuration ("+rc.Location+" model; send code context is off)"
 		if err := s.writeRecord(ctx, rec, nil); err != nil {
 			return Response{}, interpretation{}, uuid.Nil, err
 		}
@@ -336,7 +336,7 @@ func (s *Service) invoke(ctx context.Context, orgID uuid.UUID, rc resolved, spec
 		rec.Spec.Comparison = spec.compare(resp, in)
 	}
 	if verr != nil {
-		rec.Status, rec.ErrorCode, rec.Error = "invalid_output", "PTH-AI-1006", logging.RedactString(verr.Error())
+		rec.Status, rec.ErrorCode, rec.Error = "invalid_output", "GC-AI-1006", logging.RedactString(verr.Error())
 		if werr := s.writeRecord(ctx, rec, pl); werr != nil {
 			return resp, in, uuid.Nil, werr
 		}

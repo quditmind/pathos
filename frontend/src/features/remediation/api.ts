@@ -5,7 +5,7 @@ import type { Severity } from "@/api/types";
 /**
  * Typed client for the remediation workspace and security gates
  * (/api/v1/remediation/*, /api/v1/gates/*, /api/v1/gate-exceptions/*;
- * PATHOS 3.0 M8, behind the `remediation_workspace` flag).
+ * Governed Code 3.0 M8, behind the `remediation_workspace` flag).
  */
 
 export const itemStatuses = ["open", "planned", "in_progress", "fix_submitted", "verifying", "closed", "wont_fix"] as const;
@@ -49,7 +49,7 @@ export interface VerificationRef {
   created_at: string;
 }
 
-/** The threat a threat-mitigation item addresses (PATHOS 3.0 M9). */
+/** The threat a threat-mitigation item addresses (Governed Code 3.0 M9). */
 export interface ThreatRef {
   id: string;
   title: string;
@@ -295,9 +295,9 @@ export interface GateException {
 
 // --- helpers --------------------------------------------------------------------
 
-/** True when the API answered that the module is switched off (PTH-PLAT-1007). */
+/** True when the API answered that the module is switched off (GC-PLAT-1007). */
 export function isFeatureDisabled(err: unknown): boolean {
-  return err instanceof ApiError && (err.code === "feature_disabled" || err.errorCode === "PTH-PLAT-1007");
+  return err instanceof ApiError && (err.code === "feature_disabled" || err.errorCode === "GC-PLAT-1007");
 }
 
 function itemsOf<T>(r: unknown): T[] {
@@ -533,7 +533,7 @@ export function usePolicies(enabled = true) {
   return useQuery({
     queryKey: ["security-policies", "picker"],
     // Policies generated from a repository's pull request settings belong
-    // to that repository's managed gate (the API refuses them, PTH-GATE-1105).
+    // to that repository's managed gate (the API refuses them, GC-GATE-1105).
     queryFn: () =>
       api<unknown>("/api/v1/security-policies").then((r) =>
         itemsOf<{ id: string; name: string; enabled: boolean; version: number; managed_by?: string }>(r).filter((p) => !p.managed_by),

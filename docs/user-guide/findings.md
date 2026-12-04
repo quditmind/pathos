@@ -9,7 +9,7 @@ summary: The findings list and details, status and lifecycle, assignment, bulk a
 ---
 # Working with findings
 
-A **finding** is one security problem that a scanner, an imported report or a scan target reported. PATHOS normalizes and de-duplicates the results of every tool: the same vulnerability reported by several scanners is one finding. The finding names its **kind of check** (for example *Infrastructure as code*) and how many engines confirmed it (**confirmed by N engines**), not the tools: tool names appear only on the configuration pages ([why](security-scanning.md#tool-names-and-kinds-of-check)).
+A **finding** is one security problem that a scanner, an imported report or a scan target reported. Governed Code normalizes and de-duplicates the results of every tool: the same vulnerability reported by several scanners is one finding. The finding names its **kind of check** (for example *Infrastructure as code*) and how many engines confirmed it (**confirmed by N engines**), not the tools: tool names appear only on the configuration pages ([why](security-scanning.md#tool-names-and-kinds-of-check)).
 
 Open **Vulnerabilities → Findings** (permission `findings.read`). You see the findings of the repositories in your scope.
 
@@ -26,7 +26,7 @@ Filters are kept in the page address, so a filtered view can be bookmarked or sh
 
 | Concept | Values |
 |---|---|
-| Severity | Critical, High, Medium, Low, Info. PATHOS never changes it; a Human Eye reviewer records an *assessed* severity separately |
+| Severity | Critical, High, Medium, Low, Info. Governed Code never changes it; a Human Eye reviewer records an *assessed* severity separately |
 | Type | Secrets, Code (SAST), Dependencies (SCA), Infrastructure as code, Container, License, Web and API (DAST), Malware, Framework configuration, Binary hardening, Other |
 | Risk | Contextual risk score 0–100, see [Contextual risk](vulnerability-intelligence.md#contextual-risk) |
 
@@ -60,20 +60,20 @@ With the **ai_intelligence** feature flag on, the finding drawer has two more se
 
 ## AI-proposed fixes
 
-For SAST, secrets and IaC findings, **Propose fix** in the finding's details asks the organization's AI provider for a code change. Nothing an AI model writes is offered as ready until PATHOS has checked it.
+For SAST, secrets and IaC findings, **Propose fix** in the finding's details asks the organization's AI provider for a code change. Nothing an AI model writes is offered as ready until Governed Code has checked it.
 
 **Before you start.** An administrator must add an AI provider and a default AI configuration that allows sending code (**AI settings**; a self-hosted model such as Ollama works). Without one, the panel says that AI fixes are off. You need the `ai.fix` permission on the repository ([RBAC](https://github.com/quditmind/pathos/blob/main/docs/RBAC_MATRIX.md#ai-proposed-fixes-aifix)).
 
 **What happens:**
 
-1. PATHOS reads the finding's file at the scanned commit and sends the finding and the code around it to the provider. Secrets are redacted first (built-in and organization patterns; for secrets findings, the value itself and every copy of it). The hash of what was sent is stored.
-2. The provider returns a unified diff. PATHOS **rejects** it when it changes anything but the finding's file and at most two files next to it, touches a CI pipeline, build script, dependency manifest or lockfile (unless the finding is in that file), creates, deletes or renames files, is larger than the limits, or writes the redaction marker into the code.
+1. Governed Code reads the finding's file at the scanned commit and sends the finding and the code around it to the provider. Secrets are redacted first (built-in and organization patterns; for secrets findings, the value itself and every copy of it). The hash of what was sent is stored.
+2. The provider returns a unified diff. Governed Code **rejects** it when it changes anything but the finding's file and at most two files next to it, touches a CI pipeline, build script, dependency manifest or lockfile (unless the finding is in that file), creates, deletes or renames files, is larger than the limits, or writes the redaction marker into the code.
 3. A worker **applies** the diff to a fresh checkout of the scanned commit and **re-runs the scanner** that reported the finding on the changed file, once without and once with the change. The finding must have been reported before and be gone after, and no new result may appear in the changed files.
 4. If an administrator chose a **test runner** for the repository (repository details, Security tab, **AI fix verification**: `go test ./...` or `python -m unittest discover`), the repository's tests run without and with the change in the sandboxed fuzz worker, with no network access and CPU, memory and time limits. They must pass both times. This runs the repository's code, which is why it is off by default. Go modules must vendor their dependencies, and Python tests run with the standard library only.
 
 The panel shows the diff, each step with its status and detail, the scanner's results before and after (with the raw reports to download) and the test log. A fix that fails shows the reason, for example *the scanner still reports rule … after the fix* or *the tests pass without the fix and fail with it*.
 
-**Open pull request** appears only on a **verified** fix, for people who also have `findings.triage` and `repos.manage` on the repository, and only when the repository allows [fix pull requests](supply-chain.md#fix-pull-requests). PATHOS creates a `pathos/fix/ai-…` branch from the verified commit, commits the verified files and opens the pull request; it never merges. The finding stays open until a later scan no longer detects it.
+**Open pull request** appears only on a **verified** fix, for people who also have `findings.triage` and `repos.manage` on the repository, and only when the repository allows [fix pull requests](supply-chain.md#fix-pull-requests). Governed Code creates a `governedcode/fix/ai-…` branch from the verified commit, commits the verified files and opens the pull request; it never merges. The finding stays open until a later scan no longer detects it.
 
 Limits: 10 requests per person per hour and 200 per organization per day. Every request, proposal, verdict and pull request is in the audit log (`ai_fix.*`).
 
@@ -81,7 +81,7 @@ Verification shows that the scanner no longer reports the finding in the changed
 
 ## Status and lifecycle
 
-Every finding has a **status**, which people change, and a **lifecycle**, which PATHOS derives from the status, scans and reviews. The **Status** column of the list shows the lifecycle.
+Every finding has a **status**, which people change, and a **lifecycle**, which Governed Code derives from the status, scans and reviews. The **Status** column of the list shows the lifecycle.
 
 | Status | Meaning |
 |---|---|
@@ -113,7 +113,7 @@ Every finding has a **status**, which people change, and a **lifecycle**, which 
 
 Closing a **Critical** finding as a false positive also needs `findings.accept_risk`. Every change is recorded in the finding's history and the audit log (`finding.status`).
 
-PATHOS changes statuses too: a finding that a successful scan no longer reports becomes **Fixed**, and it is reopened when a later scan finds it again. Failed or cancelled scans never close findings.
+Governed Code changes statuses too: a finding that a successful scan no longer reports becomes **Fixed**, and it is reopened when a later scan finds it again. Failed or cancelled scans never close findings.
 
 ### Assign
 
@@ -187,6 +187,6 @@ The rule's safeguards:
 
 | Code | Where | Fix |
 |---|---|---|
-| `PTH-PLAT-0002` | The list does not load after choosing a filter (an invalid status, severity, category or kind of check in the link) | Reset the filters; the message names the invalid value. |
-| `PTH-AUTH-1002` | The list or a finding answers *forbidden* | You need `findings.read` on the repository; ask an administrator for a role on its business unit or organization. |
+| `GC-PLAT-0002` | The list does not load after choosing a filter (an invalid status, severity, category or kind of check in the link) | Reset the filters; the message names the invalid value. |
+| `GC-AUTH-1002` | The list or a finding answers *forbidden* | You need `findings.read` on the repository; ask an administrator for a role on its business unit or organization. |
 | — | A finding shows *confirmed by 1 engine* although several tools ran | Only the engines that reported this finding count; tools that did not report it, or the same tool run twice, do not. |

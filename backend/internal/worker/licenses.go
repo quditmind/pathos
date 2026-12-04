@@ -11,7 +11,7 @@ import (
 
 	"github.com/google/licensecheck"
 
-	"pathos/internal/scanners"
+	"governedcode/internal/scanners"
 )
 
 const (

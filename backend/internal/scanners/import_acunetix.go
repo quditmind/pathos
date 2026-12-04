@@ -6,7 +6,7 @@ import (
 	"regexp"
 	"strings"
 
-	"pathos/internal/platform/logging"
+	"governedcode/internal/platform/logging"
 )
 
 // Acunetix reports: the XML export of Acunetix (on-premises; <ScanGroup> of

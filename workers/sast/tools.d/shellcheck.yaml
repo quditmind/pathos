@@ -10,7 +10,7 @@ license_spdx: GPL-3.0-only
 homepage: https://github.com/koalaman/shellcheck
 family: sast
 targets: [repository]
-command: /opt/pathos/sast/bin/shellcheck-tree
+command: /opt/governedcode/sast/bin/shellcheck-tree
 version_args: ["--version"]
 args: ["{source}"]
 # 123: ShellCheck reported issues (exit status of xargs).

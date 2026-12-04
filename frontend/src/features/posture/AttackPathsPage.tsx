@@ -27,7 +27,7 @@ interface AttackPath {
 }
 
 function target(link: string) {
-  const u = new URL(link, "https://pathos.invalid");
+  const u = new URL(link, "https://governedcode.invalid");
   return { to: u.pathname, search: Object.fromEntries(u.searchParams) };
 }
 

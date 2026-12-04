@@ -200,7 +200,7 @@ export function DecisionDialog({ d, open, onOpenChange, onGoto }: { d: ReviewDet
             />
             <label className="flex items-center gap-1.5 text-[12.5px]">
               <input type="checkbox" className="accent-[var(--primary)]" checked={dupUnavailable} onChange={(e) => setDupUnavailable(e.target.checked)} />
-              The primary finding is not in PATHOS (explain where in the reason)
+              The primary finding is not in Governed Code (explain where in the reason)
             </label>
           </div>
         )}

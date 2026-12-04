@@ -16,7 +16,7 @@ A version (release) records what an application consisted of when it shipped: fo
 1. Open **Assets → Applications** and select **Versions** on the application's row.
 2. Select **New version**, enter the version (for example `2.3.1`), an optional description and release date, and select **Create version**.
 
-PATHOS uses each repository's latest successful scan of its scan branch. A repository that was never scanned successfully is included without components or findings, and PATHOS shows a warning. Scan the repositories before you create the version.
+Governed Code uses each repository's latest successful scan of its scan branch. A repository that was never scanned successfully is included without components or findings, and Governed Code shows a warning. Scan the repositories before you create the version.
 
 Select a version to see its repositories (branch and commit), the findings at release with their status then and now, and its components. You need **repos.manage** on the application to create or delete versions.
 
@@ -28,9 +28,9 @@ Use it when a new vulnerability is announced: search the CVE or the package, and
 
 ## Export VEX
 
-VEX (Vulnerability Exploitability eXchange) tells customers which known vulnerabilities affect your product. PATHOS writes VEX from your decisions:
+VEX (Vulnerability Exploitability eXchange) tells customers which known vulnerabilities affect your product. Governed Code writes VEX from your decisions:
 
-| Your decision in PATHOS | VEX statement |
+| Your decision in Governed Code | VEX statement |
 |---|---|
 | False positive | Not affected (with the reason you gave; "vulnerable code not in execute path" when reachability analysis found it unreachable) |
 | Accepted risk | Affected, no fix planned (with the expiry and justification) |
@@ -44,10 +44,10 @@ Download **OpenVEX** or **CycloneDX VEX** from a version's page (statements for 
 
 Suppliers publish VEX for components you use. On a version's page, or on **VEX statements** for a repository, select **Import VEX** and choose an OpenVEX or CycloneDX VEX file (JSON, at most 10 MB). You need **findings.triage**.
 
-Importing never changes a finding. PATHOS matches each statement to findings by vulnerability and component, and:
+Importing never changes a finding. Governed Code matches each statement to findings by vulnerability and component, and:
 
 - **not affected** and **fixed** statements become suggestions on the **VEX statements** page;
-- **affected** and **under investigation** statements are counted only (PATHOS already tracks those findings as open);
+- **affected** and **under investigation** statements are counted only (Governed Code already tracks those findings as open);
 - statements that match no finding are counted as unmatched.
 
 ## Review VEX suggestions

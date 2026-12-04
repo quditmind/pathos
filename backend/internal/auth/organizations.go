@@ -6,11 +6,11 @@ import (
 
 	"github.com/google/uuid"
 
-	"pathos/internal/audit"
-	"pathos/internal/identity"
-	"pathos/internal/platform/httpx"
-	"pathos/internal/platform/tenant"
-	"pathos/internal/tenancy"
+	"governedcode/internal/audit"
+	"governedcode/internal/identity"
+	"governedcode/internal/platform/httpx"
+	"governedcode/internal/platform/tenant"
+	"governedcode/internal/tenancy"
 )
 
 // subjectOf returns the signed-in person's OIDC subject: from the

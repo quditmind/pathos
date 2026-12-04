@@ -16,20 +16,20 @@ import (
 
 	"github.com/google/uuid"
 
-	"pathos/internal/auth"
-	"pathos/internal/authz"
-	"pathos/internal/org"
-	"pathos/internal/platform/crypto"
-	"pathos/internal/posture"
-	"pathos/internal/risk"
-	"pathos/internal/runtimectx"
-	"pathos/internal/scans"
-	"pathos/internal/secrets"
+	"governedcode/internal/auth"
+	"governedcode/internal/authz"
+	"governedcode/internal/org"
+	"governedcode/internal/platform/crypto"
+	"governedcode/internal/posture"
+	"governedcode/internal/risk"
+	"governedcode/internal/runtimectx"
+	"governedcode/internal/scans"
+	"governedcode/internal/secrets"
 )
 
 // The Kubernetes API is a fake (httptest TLS server answering list
 // requests); the registry is a real registry:2 container when
-// PATHOS_TEST_REGISTRY_URL is set (see docs/OPERATIONS.md), otherwise its
+// GOVERNED_CODE_TEST_REGISTRY_URL is set (see docs/OPERATIONS.md), otherwise its
 // inventory row is inserted directly. No real cluster is contacted.
 
 const (
@@ -92,10 +92,10 @@ func TestRuntimeContext(t *testing.T) {
 	defer srv.Close()
 	caPEM := string(pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: srv.Certificate().Raw}))
 
-	registryURL := os.Getenv("PATHOS_TEST_REGISTRY_URL")
+	registryURL := os.Getenv("GOVERNED_CODE_TEST_REGISTRY_URL")
 	svc := &runtimectx.Service{DB: appPool, Authz: az, Secrets: store, Log: log, Principal: auth.PrincipalFrom, AllowHTTP: true,
 		// Tests reach loopback servers; the TLS configuration (the
-		// cluster's CA) is the one PATHOS built.
+		// cluster's CA) is the one Governed Code built.
 		NewHTTP: func(_ bool, tlsCfg *tls.Config) *http.Client {
 			return &http.Client{Transport: &http.Transport{TLSClientConfig: tlsCfg}}
 		}}
@@ -256,7 +256,7 @@ func TestRuntimeContext(t *testing.T) {
 			t.Fatalf("registry image labels: %s %s", src, dig)
 		}
 	} else {
-		t.Log("PATHOS_TEST_REGISTRY_URL not set: registry inventory row inserted directly")
+		t.Log("GOVERNED_CODE_TEST_REGISTRY_URL not set: registry inventory row inserted directly")
 		regID := uuid.Must(uuid.NewV7())
 		if _, err := appPool.Exec(ctx, `INSERT INTO registry_connections (id, organization_id, name, base_url, repositories) VALUES ($1, $2, $3, 'https://c4-registry.example', '{acme/shop}')`,
 			regID, orgID, "reg-"+tag); err != nil {

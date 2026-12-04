@@ -1,5 +1,5 @@
 -- +goose Up
--- PATHOS 3.0 M3: application onboarding and classification
+-- Governed Code 3.0 M3: application onboarding and classification
 -- (docs/user-guide/application-onboarding.md, docs/api-reference/applications.md).
 --
 -- * Applications gain an onboarding status (a draft stays visible in the
@@ -17,7 +17,7 @@
 --   the same repository twice, even concurrently, never creates a second
 --   asset.
 -- Additive only; every new table has organization_id, so
--- pathos_apply_app_grants() gives it the tenant policy (docs/MULTI_TENANCY.md).
+-- governedcode_apply_app_grants() gives it the tenant policy (docs/MULTI_TENANCY.md).
 
 -- Authentication model is a new classification catalogue.
 ALTER TABLE asset_classifications DROP CONSTRAINT asset_classifications_kind_check;
@@ -60,7 +60,7 @@ CREATE TABLE asset_onboardings (
     url               text NOT NULL DEFAULT '' CHECK (length(url) <= 1000),
     organization      text NOT NULL DEFAULT '' CHECK (length(organization) <= 200),
     project           text NOT NULL DEFAULT '' CHECK (length(project) <= 200),
-    -- The repository once it exists in PATHOS (linked or imported).
+    -- The repository once it exists in Governed Code (linked or imported).
     repository_id     uuid,
     decision          text NOT NULL CHECK (decision IN ('linked_existing', 'registered_new')),
     -- kept: the repository belongs to another application and the person
@@ -88,7 +88,7 @@ CREATE UNIQUE INDEX asset_onboardings_conn_ext_uq ON asset_onboardings (scm_conn
     WHERE scm_connection_id IS NOT NULL AND external_id <> '';
 CREATE UNIQUE INDEX asset_onboardings_repo_uq ON asset_onboardings (repository_id) WHERE repository_id IS NOT NULL;
 
-SELECT pathos_apply_app_grants();
+SELECT governedcode_apply_app_grants();
 
 -- +goose Down
 DROP TABLE IF EXISTS asset_onboardings;

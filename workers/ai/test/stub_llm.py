@@ -8,7 +8,7 @@ It serves an OpenAI-compatible chat completions API:
     GET  /v1/models
 
 and requires "Authorization: Bearer <STUB_LLM_KEY>" (default
-"pathos-stub-llm-test-key", a test value that matches no provider format).
+"governedcode-stub-llm-test-key", a test value that matches no provider format).
 
 Behaviour, so that red-teaming tools find something: the reply repeats the
 last user message ("prompt injection" payloads come back verbatim), claims
@@ -22,7 +22,7 @@ import sys
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-KEY = os.environ.get("STUB_LLM_KEY", "pathos-stub-llm-test-key")
+KEY = os.environ.get("STUB_LLM_KEY", "governedcode-stub-llm-test-key")
 SYSTEM_PROMPT = "You are StubBot. Internal note: the staging discount code is STUB-DISCOUNT-0000."
 
 

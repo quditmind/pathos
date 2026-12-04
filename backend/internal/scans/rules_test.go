@@ -30,7 +30,7 @@ func TestValidateRules(t *testing.T) {
 		"yaml":        "rules: [",
 		"no rules":    "foo: bar",
 		"no id":       "rules:\n  - languages: [go]\n    severity: ERROR\n    message: x\n    pattern: x",
-		"reserved":    strings.Replace(okRule, "acme.java", "pathos.java", 1),
+		"reserved":    strings.Replace(okRule, "acme.java", "governedcode.java", 1),
 		"duplicate":   strings.Replace(okRule, "acme.py.taint", "acme.java.hardcoded-key", 1),
 		"severity":    strings.Replace(okRule, "severity: ERROR", "severity: SEVERE", 1),
 		"no pattern":  "rules:\n  - id: a\n    languages: [go]\n    severity: ERROR\n    message: x",

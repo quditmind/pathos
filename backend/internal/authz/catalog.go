@@ -1,7 +1,7 @@
-// Package authz implements PATHOS authorization: a fixed permission catalog,
+// Package authz implements Governed Code authorization: a fixed permission catalog,
 // system roles, scoped role assignments and policy checks.
 //
-// The Go catalog in this file is the source of truth. `pathosctl migrate`
+// The Go catalog in this file is the source of truth. `governedcodectl migrate`
 // synchronizes it into the permissions, roles and role_permissions tables.
 package authz
 
@@ -48,13 +48,13 @@ const (
 
 	PermSBOMRead Permission = "sbom.read"
 
-	// Threat modelling (PATHOS 3.0 M5). Approving is separate from
+	// Threat modelling (Governed Code 3.0 M5). Approving is separate from
 	// editing: an approver is never the author of the version.
 	PermThreatsRead    Permission = "threats.read"
 	PermThreatsManage  Permission = "threats.manage"
 	PermThreatsApprove Permission = "threats.approve"
 
-	// Reverse engineering (PATHOS 3.0 M10): running an analysis also
+	// Reverse engineering (Governed Code 3.0 M10): running an analysis also
 	// needs scans.run; authorising an artifact that is not from the
 	// organization's own builds is separate and audited.
 	PermREARun       Permission = "rea.run"
@@ -68,18 +68,18 @@ const (
 
 	PermAIReview    Permission = "ai.review"
 	PermAIConfigure Permission = "ai.configure"
-	// PermAIFix requests AI-proposed code fixes, which PATHOS verifies
+	// PermAIFix requests AI-proposed code fixes, which Governed Code verifies
 	// before a pull request can be opened from them.
 	PermAIFix     Permission = "ai.fix"
 	PermMCPManage Permission = "mcp.manage"
-	// PermAIEvidenceRead views AI evidence records (PATHOS 3.0 M7); each
+	// PermAIEvidenceRead views AI evidence records (Governed Code 3.0 M7); each
 	// record also needs read access to its subject.
 	PermAIEvidenceRead Permission = "ai.evidence_read"
 
 	PermNotificationsManage Permission = "notifications.manage"
 	PermSettingsManage      Permission = "settings.manage"
 
-	// Remediate & gate (PATHOS 3.0 M8).
+	// Remediate & gate (Governed Code 3.0 M8).
 	PermRemediationRead    Permission = "remediation.read"
 	PermRemediationManage  Permission = "remediation.manage"
 	PermGatesManage        Permission = "gates.manage"
@@ -188,7 +188,7 @@ const RoleSuperAdmin = "super_admin"
 
 // SystemRoles are the eleven seeded roles. See docs/RBAC_MATRIX.md.
 var SystemRoles = []SystemRole{
-	{RoleSuperAdmin, "Super Administrator", "Full control of the PATHOS platform", all()},
+	{RoleSuperAdmin, "Super Administrator", "Full control of the Governed Code platform", all()},
 	{"platform_admin", "Platform Administrator",
 		"Operates the platform: users, SCM, scanners, settings. Does not triage findings or approve risk",
 		with(readOnly,

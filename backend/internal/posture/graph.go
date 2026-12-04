@@ -11,8 +11,8 @@ import (
 
 	"github.com/google/uuid"
 
-	"pathos/internal/authz"
-	"pathos/internal/platform/httpx"
+	"governedcode/internal/authz"
+	"governedcode/internal/platform/httpx"
 )
 
 // --- dependency graph ------------------------------------------------------
@@ -522,7 +522,7 @@ type Node struct {
 	Risk  *float64 `json:"risk,omitempty"`
 	// Severity for findings, exposure for repositories.
 	Severity string `json:"severity,omitempty"`
-	// Link is the PATHOS page of the node.
+	// Link is the Governed Code page of the node.
 	Link string `json:"link,omitempty"`
 }
 

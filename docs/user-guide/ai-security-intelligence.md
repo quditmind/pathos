@@ -5,13 +5,13 @@ group: validate
 order: 35
 version: "3.0"
 updated: 2026-11-20
-summary: Every AI decision PATHOS stores has an evidence record you can read and reproduce; choose a model per task (local by default for code); see a finding's cross-phase correlation; accept or reject AI-suggested threats. AI conclusions are AI-inferred proposals until a person decides.
+summary: Every AI decision Governed Code stores has an evidence record you can read and reproduce; choose a model per task (local by default for code); see a finding's cross-phase correlation; accept or reject AI-suggested threats. AI conclusions are AI-inferred proposals until a person decides.
 ---
 # AI security intelligence
 
-PATHOS uses AI in several places: AI review of findings, Human Eye assistance, AI-proposed fixes, AI troubleshooting of error codes, the AI Security Analyst and AI report narratives. This page covers what PATHOS 3.0 adds around them:
+Governed Code uses AI in several places: AI review of findings, Human Eye assistance, AI-proposed fixes, AI troubleshooting of error codes, the AI Security Analyst and AI report narratives. This page covers what Governed Code 3.0 adds around them:
 
-- an **AI evidence record** for every AI answer PATHOS stores, so you can see exactly what was asked, which model answered, what it concluded, how confident it was and who confirmed it, and **reproduce** it;
+- an **AI evidence record** for every AI answer Governed Code stores, so you can see exactly what was asked, which model answered, what it concluded, how confident it was and who confirmed it, and **reproduce** it;
 - a **model per task**, with a self-hosted (local) model by default for the tasks that carry code;
 - a finding's **cross-phase correlation** (CodeGraph, threat model, SBOM, runtime) with an optional AI explanation;
 - **AI threat suggestions** for a threat model draft.
@@ -35,9 +35,9 @@ A record shows:
 | Steps and conclusion | The reasoning steps the model returned, its conclusion and verdict (for example *false positive*, *not exploitable*, *suggested*), and its confidence |
 | Code sent | Whether source code was part of the prompt |
 | Review | Pending, accepted or rejected, by whom, when and with which note; *not required* for answers that propose nothing (a chat answer, a failed call, a replay) |
-| Status | Succeeded, invalid output (the answer did not match the schema), failed (with its `PTH-AI` code), or disabled (refused before sending, for example code not allowed) |
+| Status | Succeeded, invalid output (the answer did not match the schema), failed (with its `GC-AI` code), or disabled (refused before sending, for example code not allowed) |
 
-Failed and refused calls have records too, so you can see every time PATHOS called a model.
+Failed and refused calls have records too, so you can see every time Governed Code called a model.
 
 ## AI evidence on a finding or threat
 
@@ -58,8 +58,8 @@ The finding drawer and the threat detail have an **AI evidence** panel with the 
 The replay is a record of its own (*replay of* the original); it never changes the finding or threat. Whether the same answer can be expected is stated on every record:
 
 - **Local (self-hosted) models** are called with temperature 0 and a fixed seed: the same model file on the same server returns the same answer (servers that ignore the seed may still vary).
-- **Hosted (cloud) models** sample and can change behind the same model name: a replay can differ. PATHOS compares the answers and never assumes they are equal.
-- **Reviews submitted through MCP** were produced by a person's own assistant: PATHOS never saw the prompt and cannot replay them.
+- **Hosted (cloud) models** sample and can change behind the same model name: a replay can differ. Governed Code compares the answers and never assumes they are equal.
+- **Reviews submitted through MCP** were produced by a person's own assistant: Governed Code never saw the prompt and cannot replay them.
 
 An organization can replay at most 30 records per hour. Records whose prompt was deleted by retention keep their hashes, model, steps, conclusion and review, but cannot be replayed.
 
@@ -79,9 +79,9 @@ The finding drawer's **Correlation** section joins the finding to the other phas
 
 ## AI threat suggestions
 
-On a threat model draft, **Suggest threats with AI** (needs `threats.manage` and `ai.review`) sends the draft's data-flow diagram (element names, kinds, CodeGraph node types, flows and trust boundaries, and the titles of the threats already there; never source code) to the threat-suggestion model. PATHOS keeps only suggestions that name elements of the diagram, use a STRIDE or LINDDUN category and are not already in the model. Each one is added to the draft as an **AI-inferred** threat (*awaiting decision*), with its own evidence record (reasoning steps, confidence, affected elements) linked to the record of the call (prompt and response).
+On a threat model draft, **Suggest threats with AI** (needs `threats.manage` and `ai.review`) sends the draft's data-flow diagram (element names, kinds, CodeGraph node types, flows and trust boundaries, and the titles of the threats already there; never source code) to the threat-suggestion model. Governed Code keeps only suggestions that name elements of the diagram, use a STRIDE or LINDDUN category and are not already in the model. Each one is added to the draft as an **AI-inferred** threat (*awaiting decision*), with its own evidence record (reasoning steps, confidence, affected elements) linked to the record of the call (prompt and response).
 
-Decide each suggestion in its AI evidence panel: **Accept** keeps it in the draft (edit it like any threat); **Reject** removes it from the draft (the record keeps the decision). The draft cannot be submitted for review while a suggestion awaits a decision (`PTH-AI-1302`).
+Decide each suggestion in its AI evidence panel: **Accept** keeps it in the draft (edit it like any threat); **Reject** removes it from the draft (the record keeps the decision). The draft cannot be submitted for review while a suggestion awaits a decision (`GC-AI-1302`).
 
 ## Model per task
 
@@ -99,7 +99,7 @@ Decide each suggestion in its AI evidence panel: **Accept** keeps it in the draf
 
 The page shows the configuration each task uses now, where it runs, and a warning when a code-bearing task uses a cloud model.
 
-**Source code is only sent where the configuration allows it** (its *Send code context* setting). For a cloud model this is the administrator's explicit permission: without it, code is left out of reviews and assistance, and requests that cannot work without code (fix proposals) are refused (`PTH-AI-1101`) and recorded. Secrets are always redacted, whatever the model.
+**Source code is only sent where the configuration allows it** (its *Send code context* setting). For a cloud model this is the administrator's explicit permission: without it, code is left out of reviews and assistance, and requests that cannot work without code (fix proposals) are refused (`GC-AI-1101`) and recorded. Secrets are always redacted, whatever the model.
 
 ## Retention
 
@@ -120,17 +120,17 @@ All built-in roles have `ai.evidence_read` (it is part of the read-only set).
 
 | Code | What happened | What to do |
 |---|---|---|
-| `PTH-AI-1101` | The request needs source code and the task's AI configuration does not allow sending it (a cloud model without permission) | Assign a self-hosted configuration to the task (Model per task), or, if policy allows, turn *Send code context* on in that configuration |
-| `PTH-AI-1102` | A task assignment names an unknown task or an archived configuration, the retention is out of range, or the decision is not accepted or rejected | Reload AI settings and choose an existing configuration; use 1 to 3650 days |
-| `PTH-AI-1103` | The record was already decided, or proposes nothing to decide | Reload it to see who decided; decide threat suggestions one by one |
-| `PTH-AI-1201` | Reproduce: the record's AI provider or configuration no longer exists | Request a new AI answer for the subject; it gets its own record |
-| `PTH-AI-1202` | Reproduce: the prompt was deleted by retention or never stored | Lengthen the retention or turn prompt storage on for future records |
-| `PTH-AI-1203` | 30 replays were made in the last hour | Wait and try again |
-| `PTH-AI-1204` | Reproduce: the review was submitted through MCP by a person's own assistant | Request an AI review in PATHOS, or decide manually |
-| `PTH-AI-1205` | The retention job failed (jobs log) | Check the jobs container log and the database |
-| `PTH-AI-1301` | Threat suggestions: the draft has no diagram elements | Generate the model from CodeGraph, then ask again |
-| `PTH-AI-1302` | Submit refused: AI-suggested threats await a decision | Accept or reject each AI-inferred threat |
-| `PTH-AI-1001` | No AI configuration | An administrator adds a provider and a configuration (a self-hosted one is recommended) |
-| `PTH-PLAT-1007` | The **ai_intelligence** feature flag is off | An administrator turns it on |
+| `GC-AI-1101` | The request needs source code and the task's AI configuration does not allow sending it (a cloud model without permission) | Assign a self-hosted configuration to the task (Model per task), or, if policy allows, turn *Send code context* on in that configuration |
+| `GC-AI-1102` | A task assignment names an unknown task or an archived configuration, the retention is out of range, or the decision is not accepted or rejected | Reload AI settings and choose an existing configuration; use 1 to 3650 days |
+| `GC-AI-1103` | The record was already decided, or proposes nothing to decide | Reload it to see who decided; decide threat suggestions one by one |
+| `GC-AI-1201` | Reproduce: the record's AI provider or configuration no longer exists | Request a new AI answer for the subject; it gets its own record |
+| `GC-AI-1202` | Reproduce: the prompt was deleted by retention or never stored | Lengthen the retention or turn prompt storage on for future records |
+| `GC-AI-1203` | 30 replays were made in the last hour | Wait and try again |
+| `GC-AI-1204` | Reproduce: the review was submitted through MCP by a person's own assistant | Request an AI review in Governed Code, or decide manually |
+| `GC-AI-1205` | The retention job failed (jobs log) | Check the jobs container log and the database |
+| `GC-AI-1301` | Threat suggestions: the draft has no diagram elements | Generate the model from CodeGraph, then ask again |
+| `GC-AI-1302` | Submit refused: AI-suggested threats await a decision | Accept or reject each AI-inferred threat |
+| `GC-AI-1001` | No AI configuration | An administrator adds a provider and a configuration (a self-hosted one is recommended) |
+| `GC-PLAT-1007` | The **ai_intelligence** feature flag is off | An administrator turns it on |
 
 More detail for each code: [Troubleshooting: AI](../troubleshooting/ai.md).

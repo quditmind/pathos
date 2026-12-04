@@ -15,14 +15,14 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"pathos/internal/audit"
-	"pathos/internal/authz"
-	"pathos/internal/featureflags"
-	"pathos/internal/platform/buildinfo"
-	"pathos/internal/platform/db"
-	"pathos/internal/platform/diag"
-	"pathos/internal/platform/httpx"
-	"pathos/internal/secrets"
+	"governedcode/internal/audit"
+	"governedcode/internal/authz"
+	"governedcode/internal/featureflags"
+	"governedcode/internal/platform/buildinfo"
+	"governedcode/internal/platform/db"
+	"governedcode/internal/platform/diag"
+	"governedcode/internal/platform/httpx"
+	"governedcode/internal/secrets"
 )
 
 // Flag is the feature flag of the module.
@@ -66,7 +66,7 @@ func (s *Service) fail(w http.ResponseWriter, r *http.Request, err error) {
 }
 
 // principal returns the caller once the module is enabled for the
-// organization (feature_disabled, PTH-PLAT-1007, otherwise).
+// organization (feature_disabled, GC-PLAT-1007, otherwise).
 func (s *Service) principal(r *http.Request) (*authz.Principal, error) {
 	p := s.Principal(r.Context())
 	if p == nil {
@@ -84,7 +84,7 @@ func forbidden(perms ...authz.Permission) error {
 	for i, p := range perms {
 		names[i] = string(p)
 	}
-	return httpx.E(http.StatusForbidden, "forbidden", "you need one of these permissions: "+strings.Join(names, ", ")).WithDiag("PTH-AUTH-1002")
+	return httpx.E(http.StatusForbidden, "forbidden", "you need one of these permissions: "+strings.Join(names, ", ")).WithDiag("GC-AUTH-1002")
 }
 
 // anyReadable reports whether p can read at least one kind.
@@ -311,7 +311,7 @@ func (s *Service) check(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if !k.canManage(p) {
-		s.fail(w, r, httpx.E(http.StatusForbidden, "forbidden", "running a check needs the permission that manages this connection").WithDiag("PTH-AUTH-1002"))
+		s.fail(w, r, httpx.E(http.StatusForbidden, "forbidden", "running a check needs the permission that manages this connection").WithDiag("GC-AUTH-1002"))
 		return
 	}
 	if k.Checker == nil {
@@ -477,7 +477,7 @@ func (s *Service) create(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, r, httpx.BadRequest("this kind cannot be created yet ("+k.Status+")"))
 		return
 	case !k.canManage(p):
-		s.fail(w, r, httpx.E(http.StatusForbidden, "forbidden", "creating this kind needs the permission that manages it").WithDiag("PTH-AUTH-1002"))
+		s.fail(w, r, httpx.E(http.StatusForbidden, "forbidden", "creating this kind needs the permission that manages it").WithDiag("GC-AUTH-1002"))
 		return
 	}
 	if k.Create != nil {
@@ -622,7 +622,7 @@ func (s *Service) update(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if !k.canManage(p) {
-		s.fail(w, r, httpx.E(http.StatusForbidden, "forbidden", "editing this kind needs the permission that manages it").WithDiag("PTH-AUTH-1002"))
+		s.fail(w, r, httpx.E(http.StatusForbidden, "forbidden", "editing this kind needs the permission that manages it").WithDiag("GC-AUTH-1002"))
 		return
 	}
 	var in input
@@ -709,7 +709,7 @@ func (s *Service) remove(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if !k.canManage(p) {
-		s.fail(w, r, httpx.E(http.StatusForbidden, "forbidden", "deleting this kind needs the permission that manages it").WithDiag("PTH-AUTH-1002"))
+		s.fail(w, r, httpx.E(http.StatusForbidden, "forbidden", "deleting this kind needs the permission that manages it").WithDiag("GC-AUTH-1002"))
 		return
 	}
 	err = db.InTx(ctx, s.Env.DB, func(tx pgx.Tx) error {
@@ -758,7 +758,7 @@ func (s *Service) TroubleshootContext(ctx context.Context, p *authz.Principal, i
 	st, code := EffectiveStatus(c, s.Env)
 	out := map[string]string{
 		"connector.kind": c.Kind, "connector.category": k.Category, "connector.status": st, "connector.checked_by": k.CheckedBy,
-		"pathos.version": buildinfo.Version, "offline_mode": yesNo(s.Env.Offline),
+		"governedcode.version": buildinfo.Version, "offline_mode": yesNo(s.Env.Offline),
 	}
 	for key, v := range c.Meta {
 		if key == "host" {

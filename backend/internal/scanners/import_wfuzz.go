@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"strings"
 
-	"pathos/internal/platform/logging"
+	"governedcode/internal/platform/logging"
 )
 
 // Wfuzz JSON output (`wfuzz -f out.json,json`): an array of the responses

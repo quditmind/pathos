@@ -258,7 +258,7 @@ function CsvImport({ connId, onResult }: { connId: string; onResult: (r: ImportR
       <p className="text-[13px] text-muted-foreground">
         Columns: <code>repository</code> (required, as <code>owner/name</code> or <code>project/name</code>), <code>application</code>,{" "}
         <code>business_unit</code>, <code>country</code> (ISO code), <code>environment</code>, <code>criticality</code>, <code>tags</code>{" "}
-        (<code>Category:Tag</code> separated by <code>;</code>), <code>scan_branch</code>. Names must already exist in PATHOS.
+        (<code>Category:Tag</code> separated by <code>;</code>), <code>scan_branch</code>. Names must already exist in Governed Code.
       </p>
       <div className="flex items-center gap-2">
         <input type="file" accept=".csv,text/csv" aria-label="Upload CSV file" className="text-[13px]"

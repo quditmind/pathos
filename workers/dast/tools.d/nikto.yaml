@@ -11,7 +11,7 @@ license_spdx: LicenseRef-Nikto
 homepage: https://github.com/sullo/nikto
 family: dast
 targets: [url]
-command: /opt/pathos/dast/bin/dast-run
+command: /opt/governedcode/dast/bin/dast-run
 version_args: ["nikto", "--version"]
 args: ["nikto", "{target_url}", "{output}", "{tmp}"]
 ok_exit_codes: [0]

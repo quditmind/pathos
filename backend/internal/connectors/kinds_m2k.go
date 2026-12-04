@@ -23,11 +23,11 @@ import (
 
 	"github.com/google/uuid"
 
-	"pathos/internal/authz"
-	"pathos/internal/platform/db"
-	"pathos/internal/platform/tenant"
-	"pathos/internal/secrets"
-	"pathos/internal/vault"
+	"governedcode/internal/authz"
+	"governedcode/internal/platform/db"
+	"governedcode/internal/platform/tenant"
+	"governedcode/internal/secrets"
+	"governedcode/internal/vault"
 )
 
 // ConfigField is one input of a creatable kind's form. Type is text, url,
@@ -102,7 +102,7 @@ func init() {
 			{Key: "kubernetes_role", Label: "Kubernetes auth role", Type: "text"},
 			{Key: "auth_mount", Label: "Auth mount (optional)", Type: "text"},
 			{Key: "namespace", Label: "Namespace (Vault Enterprise/HCP)", Type: "text"},
-			{Key: "path_prefix", Label: "Allowed path prefix", Type: "text", Help: "e.g. secret/pathos; references outside it are refused."},
+			{Key: "path_prefix", Label: "Allowed path prefix", Type: "text", Help: "e.g. secret/governedcode; references outside it are refused."},
 			{Key: "canary_ref", Label: "Canary reference for the health check", Type: "secret_ref"},
 			{Key: "allow_private", Label: "Allow private network", Type: "boolean"},
 			caField,
@@ -144,7 +144,7 @@ func validateVault(cfg map[string]any) (map[string]any, error) {
 		in[k] = v
 	}
 	if s, _ := in["proxy_url"].(string); strings.TrimSpace(s) != "" {
-		return nil, errors.New("proxy_url: a per-connection proxy is not supported; PATHOS uses the installation's egress proxy")
+		return nil, errors.New("proxy_url: a per-connection proxy is not supported; Governed Code uses the installation's egress proxy")
 	}
 	if s, _ := in["credential_ref"].(string); strings.TrimSpace(s) != "" {
 		return nil, errors.New("credential_ref: the Vault secret ID cannot itself be a vault: reference")

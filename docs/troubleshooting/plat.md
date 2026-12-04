@@ -4,46 +4,46 @@ section: troubleshooting
 order: 101
 version: "1.0"
 updated: 2026-11-20
-summary: Database, queue, object storage, uploads, request handling and the generic API errors (23 codes, PTH-PLAT-*)
+summary: Database, queue, object storage, uploads, request handling and the generic API errors (23 codes, GC-PLAT-*)
 ---
 
 # Troubleshooting: Platform
 
-Quditmind PATHOS · status: Production-ready
+Quditmind Governed Code · status: Production-ready
 
-> Generated from the PATHOS error catalogue (`backend/internal/platform/diag`) by `make docs-errors`. Do not edit by hand; change the catalogue and regenerate.
+> Generated from the Governed Code error catalogue (`backend/internal/platform/diag`) by `make docs-errors`. Do not edit by hand; change the catalogue and regenerate.
 
 Database, queue, object storage, uploads, request handling and the generic API errors.
 
 | Code | Title | Severity |
 |---|---|---|
-| [PTH-PLAT-0001](#PTH-PLAT-0001) | Unexpected internal error | error |
-| [PTH-PLAT-0002](#PTH-PLAT-0002) | Invalid request | warning |
-| [PTH-PLAT-0003](#PTH-PLAT-0003) | Validation failed | warning |
-| [PTH-PLAT-0004](#PTH-PLAT-0004) | Resource not found | info |
-| [PTH-PLAT-0005](#PTH-PLAT-0005) | Conflict with the current state | warning |
-| [PTH-PLAT-0006](#PTH-PLAT-0006) | Unsupported content type | warning |
-| [PTH-PLAT-0007](#PTH-PLAT-0007) | Request or file too large | warning |
-| [PTH-PLAT-0008](#PTH-PLAT-0008) | Too many requests | warning |
-| [PTH-PLAT-0009](#PTH-PLAT-0009) | Service temporarily unavailable | error |
-| [PTH-PLAT-0010](#PTH-PLAT-0010) | Item no longer available | info |
-| [PTH-PLAT-1001](#PTH-PLAT-1001) | Database unreachable | critical |
-| [PTH-PLAT-1002](#PTH-PLAT-1002) | Database migrations pending | critical |
-| [PTH-PLAT-1003](#PTH-PLAT-1003) | Queue and session store unreachable | critical |
-| [PTH-PLAT-1004](#PTH-PLAT-1004) | Object storage error | error |
-| [PTH-PLAT-1005](#PTH-PLAT-1005) | Uploads are not configured | warning |
-| [PTH-PLAT-1006](#PTH-PLAT-1006) | Secret storage unavailable | error |
-| [PTH-PLAT-1007](#PTH-PLAT-1007) | Feature not enabled | info |
-| [PTH-PLAT-1008](#PTH-PLAT-1008) | Multi-tenancy is not enabled | info |
-| [PTH-PLAT-1009](#PTH-PLAT-1009) | The default organization cannot be changed this way | warning |
-| [PTH-PLAT-1010](#PTH-PLAT-1010) | Organization must be suspended first | warning |
-| [PTH-PLAT-1011](#PTH-PLAT-1011) | Too many uploads in progress | warning |
-| [PTH-PLAT-1012](#PTH-PLAT-1012) | Upload checksum mismatch | error |
-| [PTH-PLAT-1013](#PTH-PLAT-1013) | Stored credential could not be decrypted | critical |
+| [GC-PLAT-0001](#GC-PLAT-0001) | Unexpected internal error | error |
+| [GC-PLAT-0002](#GC-PLAT-0002) | Invalid request | warning |
+| [GC-PLAT-0003](#GC-PLAT-0003) | Validation failed | warning |
+| [GC-PLAT-0004](#GC-PLAT-0004) | Resource not found | info |
+| [GC-PLAT-0005](#GC-PLAT-0005) | Conflict with the current state | warning |
+| [GC-PLAT-0006](#GC-PLAT-0006) | Unsupported content type | warning |
+| [GC-PLAT-0007](#GC-PLAT-0007) | Request or file too large | warning |
+| [GC-PLAT-0008](#GC-PLAT-0008) | Too many requests | warning |
+| [GC-PLAT-0009](#GC-PLAT-0009) | Service temporarily unavailable | error |
+| [GC-PLAT-0010](#GC-PLAT-0010) | Item no longer available | info |
+| [GC-PLAT-1001](#GC-PLAT-1001) | Database unreachable | critical |
+| [GC-PLAT-1002](#GC-PLAT-1002) | Database migrations pending | critical |
+| [GC-PLAT-1003](#GC-PLAT-1003) | Queue and session store unreachable | critical |
+| [GC-PLAT-1004](#GC-PLAT-1004) | Object storage error | error |
+| [GC-PLAT-1005](#GC-PLAT-1005) | Uploads are not configured | warning |
+| [GC-PLAT-1006](#GC-PLAT-1006) | Secret storage unavailable | error |
+| [GC-PLAT-1007](#GC-PLAT-1007) | Feature not enabled | info |
+| [GC-PLAT-1008](#GC-PLAT-1008) | Multi-tenancy is not enabled | info |
+| [GC-PLAT-1009](#GC-PLAT-1009) | The default organization cannot be changed this way | warning |
+| [GC-PLAT-1010](#GC-PLAT-1010) | Organization must be suspended first | warning |
+| [GC-PLAT-1011](#GC-PLAT-1011) | Too many uploads in progress | warning |
+| [GC-PLAT-1012](#GC-PLAT-1012) | Upload checksum mismatch | error |
+| [GC-PLAT-1013](#GC-PLAT-1013) | Stored credential could not be decrypted | critical |
 
-<a id="PTH-PLAT-0001"></a>
+<a id="GC-PLAT-0001"></a>
 
-## PTH-PLAT-0001: Unexpected internal error
+## GC-PLAT-0001: Unexpected internal error
 
 | | |
 |---|---|
@@ -61,7 +61,7 @@ Database, queue, object storage, uploads, request handling and the generic API e
 **Probable causes**
 
 1. A database or storage call failed transiently
-2. A defect in PATHOS for this request
+2. A defect in Governed Code for this request
 
 **Impact.** The request did not complete. Nothing was changed unless the response said otherwise.
 
@@ -76,9 +76,9 @@ Database, queue, object storage, uploads, request handling and the generic API e
 1. Repeat the action; it completes without an error.
 
 
-<a id="PTH-PLAT-0002"></a>
+<a id="GC-PLAT-0002"></a>
 
-## PTH-PLAT-0002: Invalid request
+## GC-PLAT-0002: Invalid request
 
 | | |
 |---|---|
@@ -96,7 +96,7 @@ Database, queue, object storage, uploads, request handling and the generic API e
 **Probable causes**
 
 1. A required field is missing or has the wrong type
-2. A client or script built for another PATHOS version
+2. A client or script built for another Governed Code version
 
 **Impact.** Nothing was changed.
 
@@ -110,9 +110,9 @@ Database, queue, object storage, uploads, request handling and the generic API e
 1. Send the corrected request; it succeeds.
 
 
-<a id="PTH-PLAT-0003"></a>
+<a id="GC-PLAT-0003"></a>
 
-## PTH-PLAT-0003: Validation failed
+## GC-PLAT-0003: Validation failed
 
 | | |
 |---|---|
@@ -144,9 +144,9 @@ Database, queue, object storage, uploads, request handling and the generic API e
 1. Save again; the form is accepted.
 
 
-<a id="PTH-PLAT-0004"></a>
+<a id="GC-PLAT-0004"></a>
 
-## PTH-PLAT-0004: Resource not found
+## GC-PLAT-0004: Resource not found
 
 | | |
 |---|---|
@@ -157,7 +157,7 @@ Database, queue, object storage, uploads, request handling and the generic API e
 | Short codes | `not_found`, `no_target_file` |
 | Raised in | internal/platform/httpx/httpx.go (ErrNotFound) and every service's fail() |
 
-**What it means.** The item does not exist, was deleted, or is outside what the caller may see (PATHOS answers 404 instead of 403 so it does not reveal other teams' or organizations' items).
+**What it means.** The item does not exist, was deleted, or is outside what the caller may see (Governed Code answers 404 instead of 403 so it does not reveal other teams' or organizations' items).
 
 **Confirmed cause.** No item with this identifier is visible to you. Confirmed automatically when this code is raised.
 
@@ -180,9 +180,9 @@ Database, queue, object storage, uploads, request handling and the generic API e
 1. The item opens from its list page.
 
 
-<a id="PTH-PLAT-0005"></a>
+<a id="GC-PLAT-0005"></a>
 
-## PTH-PLAT-0005: Conflict with the current state
+## GC-PLAT-0005: Conflict with the current state
 
 | | |
 |---|---|
@@ -215,9 +215,9 @@ Database, queue, object storage, uploads, request handling and the generic API e
 1. Retry after reloading; the change is accepted.
 
 
-<a id="PTH-PLAT-0006"></a>
+<a id="GC-PLAT-0006"></a>
 
-## PTH-PLAT-0006: Unsupported content type
+## GC-PLAT-0006: Unsupported content type
 
 | | |
 |---|---|
@@ -248,9 +248,9 @@ Database, queue, object storage, uploads, request handling and the generic API e
 1. Repeat the request with the right header; it is accepted.
 
 
-<a id="PTH-PLAT-0007"></a>
+<a id="GC-PLAT-0007"></a>
 
-## PTH-PLAT-0007: Request or file too large
+## GC-PLAT-0007: Request or file too large
 
 | | |
 |---|---|
@@ -275,16 +275,16 @@ Database, queue, object storage, uploads, request handling and the generic API e
 **How to fix**
 
 1. Split the upload or compress it where the endpoint accepts gzip.
-2. An administrator can raise the limit (PATHOS_UPLOAD_MAX_BYTES and related settings in docs/OPERATIONS.md).
+2. An administrator can raise the limit (GOVERNED_CODE_UPLOAD_MAX_BYTES and related settings in docs/OPERATIONS.md).
 
 **Verify**
 
 1. Upload again; the request succeeds.
 
 
-<a id="PTH-PLAT-0008"></a>
+<a id="GC-PLAT-0008"></a>
 
-## PTH-PLAT-0008: Too many requests
+## GC-PLAT-0008: Too many requests
 
 | | |
 |---|---|
@@ -295,7 +295,7 @@ Database, queue, object storage, uploads, request handling and the generic API e
 | Short codes | `rate_limited` |
 | Raised in | internal/platform/ratelimit/middleware.go |
 
-**What it means.** The API rate limiter refused the request (per user, token or address, configured by PATHOS_RATE_LIMIT_*).
+**What it means.** The API rate limiter refused the request (per user, token or address, configured by GOVERNED_CODE_RATE_LIMIT_*).
 
 **Confirmed cause.** Your requests exceeded the API rate limit. Confirmed automatically when this code is raised.
 
@@ -310,16 +310,16 @@ Database, queue, object storage, uploads, request handling and the generic API e
 
 1. Wait for the Retry-After delay, then retry.
 2. Reduce polling in scripts (the CLI already backs off).
-3. An administrator can tune PATHOS_RATE_LIMIT_SCALE.
+3. An administrator can tune GOVERNED_CODE_RATE_LIMIT_SCALE.
 
 **Verify**
 
 1. The next request after the delay succeeds.
 
 
-<a id="PTH-PLAT-0009"></a>
+<a id="GC-PLAT-0009"></a>
 
-## PTH-PLAT-0009: Service temporarily unavailable
+## GC-PLAT-0009: Service temporarily unavailable
 
 | | |
 |---|---|
@@ -352,9 +352,9 @@ Database, queue, object storage, uploads, request handling and the generic API e
 1. Retry; the request succeeds and System status is healthy.
 
 
-<a id="PTH-PLAT-0010"></a>
+<a id="GC-PLAT-0010"></a>
 
-## PTH-PLAT-0010: Item no longer available
+## GC-PLAT-0010: Item no longer available
 
 | | |
 |---|---|
@@ -385,9 +385,9 @@ Database, queue, object storage, uploads, request handling and the generic API e
 1. The new item downloads.
 
 
-<a id="PTH-PLAT-1001"></a>
+<a id="GC-PLAT-1001"></a>
 
-## PTH-PLAT-1001: Database unreachable
+## GC-PLAT-1001: Database unreachable
 
 | | |
 |---|---|
@@ -395,7 +395,7 @@ Database, queue, object storage, uploads, request handling and the generic API e
 | Category | availability |
 | HTTP status | 503 |
 | AI help | offered |
-| Raised in | internal/server/server.go (readiness), cmd/pathos/main.go (healthcheck) |
+| Raised in | internal/server/server.go (readiness), cmd/governedcode/main.go (healthcheck) |
 
 **What it means.** PostgreSQL did not answer the readiness ping (GET /readyz) or a health check.
 
@@ -404,7 +404,7 @@ Database, queue, object storage, uploads, request handling and the generic API e
 **Probable causes**
 
 1. The postgres container is stopped or restarting
-2. Wrong PATHOS_DATABASE_URL credentials or host
+2. Wrong GOVERNED_CODE_DATABASE_URL credentials or host
 3. The database ran out of disk or connections
 
 **Impact.** No page or API call that reads data works; scans and jobs stop.
@@ -413,16 +413,16 @@ Database, queue, object storage, uploads, request handling and the generic API e
 
 1. Check `docker compose ps postgres` and `docker compose logs postgres`.
 2. Check free disk space on the database volume.
-3. Check PATHOS_DATABASE_URL in .env and restart api, jobs and scheduler.
+3. Check GOVERNED_CODE_DATABASE_URL in .env and restart api, jobs and scheduler.
 
 **Verify**
 
 1. `curl -s https://<host>/readyz` shows postgres "ok".
 
 
-<a id="PTH-PLAT-1002"></a>
+<a id="GC-PLAT-1002"></a>
 
-## PTH-PLAT-1002: Database migrations pending
+## GC-PLAT-1002: Database migrations pending
 
 | | |
 |---|---|
@@ -450,12 +450,12 @@ Database, queue, object storage, uploads, request handling and the generic API e
 
 **Verify**
 
-1. `pathosctl migrate-status` shows current = latest and /readyz is ready.
+1. `governedcodectl migrate-status` shows current = latest and /readyz is ready.
 
 
-<a id="PTH-PLAT-1003"></a>
+<a id="GC-PLAT-1003"></a>
 
-## PTH-PLAT-1003: Queue and session store unreachable
+## GC-PLAT-1003: Queue and session store unreachable
 
 | | |
 |---|---|
@@ -472,23 +472,23 @@ Database, queue, object storage, uploads, request handling and the generic API e
 **Probable causes**
 
 1. The redis container is stopped or restarting
-2. Wrong PATHOS_REDIS_URL or password
+2. Wrong GOVERNED_CODE_REDIS_URL or password
 
 **Impact.** Sign-in and sessions fail; rate limiting is unavailable.
 
 **How to fix**
 
 1. Check `docker compose ps redis` and its log.
-2. Check PATHOS_REDIS_URL in .env and restart the API.
+2. Check GOVERNED_CODE_REDIS_URL in .env and restart the API.
 
 **Verify**
 
 1. /readyz shows redis "ok" and sign-in works.
 
 
-<a id="PTH-PLAT-1004"></a>
+<a id="GC-PLAT-1004"></a>
 
-## PTH-PLAT-1004: Object storage error
+## GC-PLAT-1004: Object storage error
 
 | | |
 |---|---|
@@ -507,13 +507,13 @@ Database, queue, object storage, uploads, request handling and the generic API e
 
 1. The bucket is unreachable or the endpoint changed
 2. The access key was rotated or lacks permission
-3. The object was removed outside PATHOS
+3. The object was removed outside Governed Code
 
 **Impact.** Artifacts cannot be downloaded or deleted; organization deletion stops before removing data.
 
 **How to fix**
 
-1. Check PATHOS_S3_* settings and that the bucket exists.
+1. Check GOVERNED_CODE_S3_* settings and that the bucket exists.
 2. Check the store's own log for denied requests.
 3. Retry the operation.
 
@@ -522,9 +522,9 @@ Database, queue, object storage, uploads, request handling and the generic API e
 1. Download a scan artifact; it succeeds.
 
 
-<a id="PTH-PLAT-1005"></a>
+<a id="GC-PLAT-1005"></a>
 
-## PTH-PLAT-1005: Uploads are not configured
+## GC-PLAT-1005: Uploads are not configured
 
 | | |
 |---|---|
@@ -541,7 +541,7 @@ Database, queue, object storage, uploads, request handling and the generic API e
 
 **Probable causes**
 
-1. PATHOS_SOURCE_STORE_DIR (or its volume) is not set
+1. GOVERNED_CODE_SOURCE_STORE_DIR (or its volume) is not set
 
 **Impact.** Archive and folder uploads are unavailable; SCM imports still work.
 
@@ -554,9 +554,9 @@ Database, queue, object storage, uploads, request handling and the generic API e
 1. Start an upload; it is accepted.
 
 
-<a id="PTH-PLAT-1006"></a>
+<a id="GC-PLAT-1006"></a>
 
-## PTH-PLAT-1006: Secret storage unavailable
+## GC-PLAT-1006: Secret storage unavailable
 
 | | |
 |---|---|
@@ -567,28 +567,28 @@ Database, queue, object storage, uploads, request handling and the generic API e
 | Short codes | `secrets_unavailable` |
 | Raised in | internal/notify/webhooks.go |
 
-**What it means.** Saving a credential needs the master key (PATHOS_MASTER_KEY); the secret store is not available.
+**What it means.** Saving a credential needs the master key (GOVERNED_CODE_MASTER_KEY); the secret store is not available.
 
 **Confirmed cause.** The encrypted secret store is not configured on this server. Confirmed automatically when this code is raised.
 
 **Probable causes**
 
-1. PATHOS_MASTER_KEY is missing from the environment of this service
+1. GOVERNED_CODE_MASTER_KEY is missing from the environment of this service
 
 **Impact.** Webhook signing secrets and other credentials cannot be stored.
 
 **How to fix**
 
-1. Set PATHOS_MASTER_KEY (generate with `pathosctl gen-key`) and restart.
+1. Set GOVERNED_CODE_MASTER_KEY (generate with `governedcodectl gen-key`) and restart.
 
 **Verify**
 
 1. Save the webhook again; it is accepted.
 
 
-<a id="PTH-PLAT-1007"></a>
+<a id="GC-PLAT-1007"></a>
 
-## PTH-PLAT-1007: Feature not enabled
+## GC-PLAT-1007: Feature not enabled
 
 | | |
 |---|---|
@@ -618,9 +618,9 @@ Database, queue, object storage, uploads, request handling and the generic API e
 1. GET /api/v1/meta lists the flag as true and the page opens.
 
 
-<a id="PTH-PLAT-1008"></a>
+<a id="GC-PLAT-1008"></a>
 
-## PTH-PLAT-1008: Multi-tenancy is not enabled
+## GC-PLAT-1008: Multi-tenancy is not enabled
 
 | | |
 |---|---|
@@ -637,22 +637,22 @@ Database, queue, object storage, uploads, request handling and the generic API e
 
 **Probable causes**
 
-1. `pathosctl multi-tenancy enable` was not run
+1. `governedcodectl multi-tenancy enable` was not run
 
 **Impact.** Organizations cannot be created or managed.
 
 **How to fix**
 
-1. Follow docs/MULTI_TENANCY.md: run `pathosctl multi-tenancy enable` and restart api, jobs and scheduler.
+1. Follow docs/MULTI_TENANCY.md: run `governedcodectl multi-tenancy enable` and restart api, jobs and scheduler.
 
 **Verify**
 
-1. `pathosctl multi-tenancy status` reports enabled.
+1. `governedcodectl multi-tenancy status` reports enabled.
 
 
-<a id="PTH-PLAT-1009"></a>
+<a id="GC-PLAT-1009"></a>
 
-## PTH-PLAT-1009: The default organization cannot be changed this way
+## GC-PLAT-1009: The default organization cannot be changed this way
 
 | | |
 |---|---|
@@ -663,7 +663,7 @@ Database, queue, object storage, uploads, request handling and the generic API e
 | Short codes | `default_organization` |
 | Raised in | internal/tenancy/http.go |
 
-**What it means.** The default organization (PATHOS_ORG_SLUG) cannot be suspended or deleted.
+**What it means.** The default organization (GOVERNED_CODE_ORG_SLUG) cannot be suspended or deleted.
 
 **Confirmed cause.** The target is the installation's default organization. Confirmed automatically when this code is raised.
 
@@ -675,16 +675,16 @@ Database, queue, object storage, uploads, request handling and the generic API e
 
 **How to fix**
 
-1. Select another organization, or change PATHOS_ORG_SLUG first.
+1. Select another organization, or change GOVERNED_CODE_ORG_SLUG first.
 
 **Verify**
 
 1. The intended organization shows the new status.
 
 
-<a id="PTH-PLAT-1010"></a>
+<a id="GC-PLAT-1010"></a>
 
-## PTH-PLAT-1010: Organization must be suspended first
+## GC-PLAT-1010: Organization must be suspended first
 
 | | |
 |---|---|
@@ -714,9 +714,9 @@ Database, queue, object storage, uploads, request handling and the generic API e
 1. The organization is listed as deleted in the installation audit log.
 
 
-<a id="PTH-PLAT-1011"></a>
+<a id="GC-PLAT-1011"></a>
 
-## PTH-PLAT-1011: Too many uploads in progress
+## GC-PLAT-1011: Too many uploads in progress
 
 | | |
 |---|---|
@@ -746,9 +746,9 @@ Database, queue, object storage, uploads, request handling and the generic API e
 1. Start the upload again; it is accepted.
 
 
-<a id="PTH-PLAT-1012"></a>
+<a id="GC-PLAT-1012"></a>
 
-## PTH-PLAT-1012: Upload checksum mismatch
+## GC-PLAT-1012: Upload checksum mismatch
 
 | | |
 |---|---|
@@ -780,9 +780,9 @@ Database, queue, object storage, uploads, request handling and the generic API e
 1. The upload completes and the import starts.
 
 
-<a id="PTH-PLAT-1013"></a>
+<a id="GC-PLAT-1013"></a>
 
-## PTH-PLAT-1013: Stored credential could not be decrypted
+## GC-PLAT-1013: Stored credential could not be decrypted
 
 | | |
 |---|---|
@@ -798,14 +798,14 @@ Database, queue, object storage, uploads, request handling and the generic API e
 
 **Probable causes**
 
-1. PATHOS_MASTER_KEY changed without `pathosctl rotate-master-key`
+1. GOVERNED_CODE_MASTER_KEY changed without `governedcodectl rotate-master-key`
 2. The database was restored with another installation's key
 
 **Impact.** Every connection that uses the credential fails until it is re-entered or the right key is restored.
 
 **How to fix**
 
-1. Restore the previous PATHOS_MASTER_KEY (keep both keys during rotation).
+1. Restore the previous GOVERNED_CODE_MASTER_KEY (keep both keys during rotation).
 2. Otherwise re-enter the credential on the connection.
 
 **Verify**

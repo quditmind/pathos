@@ -22,7 +22,7 @@ import (
 	"sync"
 	"testing"
 
-	"pathos/internal/ingest"
+	"governedcode/internal/ingest"
 )
 
 // fakeAPI plays the worker API for one job.

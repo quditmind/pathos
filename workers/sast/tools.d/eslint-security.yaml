@@ -2,7 +2,7 @@
 # rules (eval, child_process, non-literal file names and regular
 # expressions, timing attacks, unsafe object access). The image's
 # eslint-tree helper runs ESLint with the image's configuration only. JSON
-# report parsed with the PATHOS ESLint import parser.
+# report parsed with the Governed Code ESLint import parser.
 name: eslint-security
 display_name: ESLint + eslint-plugin-security
 category: sast
@@ -11,7 +11,7 @@ license_spdx: MIT
 homepage: https://github.com/eslint-community/eslint-plugin-security
 family: sast
 targets: [repository]
-command: /opt/pathos/sast/bin/eslint-tree
+command: /opt/governedcode/sast/bin/eslint-tree
 version_args: ["--version"]
 args: ["{source}", "{output}"]
 ok_exit_codes: [0, 1]

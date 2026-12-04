@@ -15,17 +15,17 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"pathos/internal/audit"
-	"pathos/internal/authz"
-	"pathos/internal/org"
-	"pathos/internal/platform/db"
-	"pathos/internal/platform/httpx"
-	"pathos/internal/scanners"
+	"governedcode/internal/audit"
+	"governedcode/internal/authz"
+	"governedcode/internal/org"
+	"governedcode/internal/platform/db"
+	"governedcode/internal/platform/httpx"
+	"governedcode/internal/scanners"
 )
 
 // HistoryDays is the supported scan history window (comparison, search).
 // Executions are never deleted; logs and events older than the retention
-// configured by PATHOS_SCAN_LOG_RETENTION_DAYS are pruned.
+// configured by GOVERNED_CODE_SCAN_LOG_RETENTION_DAYS are pruned.
 const HistoryDays = 360
 
 func (s *Service) registerExecutions(mux *http.ServeMux) {

@@ -1,5 +1,5 @@
 -- +goose Up
--- PATHOS 3.0 M5: the review trail of threat models. Approval decisions are
+-- Governed Code 3.0 M5: the review trail of threat models. Approval decisions are
 -- append-only (submitted, approved, rejected, changes requested; the
 -- approver is never the version's author or submitter, enforced by the
 -- service and by the check on threat_models.approved_by). Threat events
@@ -53,7 +53,7 @@ CREATE TABLE threat_events (
 );
 CREATE INDEX threat_events_threat_idx ON threat_events (threat_id, created_at);
 
-SELECT pathos_apply_app_grants();
+SELECT governedcode_apply_app_grants();
 
 -- +goose Down
 DROP TABLE IF EXISTS threat_events;

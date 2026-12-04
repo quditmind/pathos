@@ -31,10 +31,10 @@ func TestWebhookPrivateCA(t *testing.T) {
 	defer srv.Close()
 	caPEM := string(pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: srv.Certificate().Raw}))
 	ep := endpoint{id: uuid.New(), format: "slack", url: srv.URL}
-	d := &Data{BaseURL: "https://pathos.test", Event: "webhook.test"}
+	d := &Data{BaseURL: "https://governedcode.test", Event: "webhook.test"}
 
 	_, err := sendWebhook(context.Background(), loopbackOnly(endpointClient(ep)), ep, uuid.New(), "webhook.test", time.Now(), d)
-	if err == nil || !strings.Contains(err.Error(), "PTH-CONN-1702") || !strings.Contains(err.Error(), "ca_bundle_pem") {
+	if err == nil || !strings.Contains(err.Error(), "GC-CONN-1702") || !strings.Contains(err.Error(), "ca_bundle_pem") {
 		t.Fatalf("untrusted private CA: %v", err)
 	}
 	ep.caBundle = caPEM

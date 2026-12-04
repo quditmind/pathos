@@ -14,7 +14,7 @@ tell you whether the credential still works. Live secret validation asks the
 credential's own provider, with one read-only "who am I" request, so a secret
 finding can say:
 
-| Verdict | Meaning | What PATHOS does |
+| Verdict | Meaning | What Governed Code does |
 |---|---|---|
 | **Active** | The provider accepted the credential. | The finding becomes **critical** (the previous severity is kept as evidence), its risk likelihood is set to the maximum, and the drawer asks you to rotate the key now. |
 | **Revoked or invalid** (`inactive`) | The provider rejected it: revoked, expired or never valid. | A severity raised by an earlier *Active* verdict goes back to the scanner's severity. Remove the value from the code and history anyway. |
@@ -38,7 +38,7 @@ administrator enables it provider by provider (see
 3. The worker uploads only the verdict, the request it made, the HTTP status,
    a short explanation and, for active credentials, a non-secret identity
    (account ID, user name or organization ID). The secret itself is never
-   sent to PATHOS, never stored and never logged.
+   sent to Governed Code, never stored and never logged.
 
 Checks are spaced at the configured rate (1 per second by default) and
 limited per scan (50 by default); each request times out after 10 seconds,
@@ -46,7 +46,7 @@ redirects are not followed, and the worker refuses any host that is not the
 provider's own.
 
 Pull request scans, scan targets and installations running with
-`PATHOS_OFFLINE=true` are never validated.
+`GOVERNED_CODE_OFFLINE=true` are never validated.
 
 ## Providers
 
@@ -71,7 +71,7 @@ Not checked, with the reason shown on the finding:
   uploads use it).
 - **AWS temporary keys** (`ASIA…`): they need a session token.
 - **Slack webhook URLs**: the only test is posting a message.
-- Tokens of self-managed GitLab instances, and any credential PATHOS does not
+- Tokens of self-managed GitLab instances, and any credential Governed Code does not
   recognize on the finding's line.
 
 How a provider's answer maps to a verdict:
@@ -96,7 +96,7 @@ against the live services in this release.
   it was checked, the request and HTTP status, the explanation, the last
   inconclusive attempt and, for active keys, the identity and the severity
   before it was raised.
-- **Re-check** (permission `scans.run`): PATHOS keeps no secret, so it queues a
+- **Re-check** (permission `scans.run`): Governed Code keeps no secret, so it queues a
   scan of the repository; the verdict is updated when that scan finishes. It
   is refused while validation is off.
 - **Findings → Secret check** filter: active, revoked or invalid, check

@@ -1,4 +1,4 @@
-// Package inventory is the PATHOS 3.0 M3 module: application onboarding
+// Package inventory is the Governed Code 3.0 M3 module: application onboarding
 // (connect → discover → find existing asset → register → tag and classify
 // → save to inventory → start discovery), application classification, the
 // tag framework (category colours, mandatory categories per application
@@ -26,11 +26,11 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"pathos/internal/authz"
-	"pathos/internal/featureflags"
-	"pathos/internal/org"
-	"pathos/internal/platform/db"
-	"pathos/internal/platform/httpx"
+	"governedcode/internal/authz"
+	"governedcode/internal/featureflags"
+	"governedcode/internal/org"
+	"governedcode/internal/platform/db"
+	"governedcode/internal/platform/httpx"
 )
 
 // Feature flags of the module.
@@ -80,7 +80,7 @@ func (s *Service) Register(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/v1/lifecycle/overview", s.flagged(FlagLifecycle, s.lifecycleOverview))
 }
 
-// flagged answers PTH-PLAT-1007 (404) unless the organization has the flag on.
+// flagged answers GC-PLAT-1007 (404) unless the organization has the flag on.
 func (s *Service) flagged(flag string, h http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		p := s.Principal(r.Context())

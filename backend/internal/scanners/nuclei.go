@@ -8,7 +8,7 @@ import (
 	"fmt"
 	"strings"
 
-	"pathos/internal/platform/logging"
+	"governedcode/internal/platform/logging"
 )
 
 // nucleiResult is one line of Nuclei's -jsonl output (with -or -ot: no raw

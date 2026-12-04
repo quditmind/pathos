@@ -11,8 +11,8 @@ import shutil
 import subprocess
 import sys
 
-KICS = "/opt/pathos/iac/bin/kics"
-ASSETS = "/opt/pathos/iac/kics/assets"
+KICS = "/opt/governedcode/iac/bin/kics"
+ASSETS = "/opt/governedcode/iac/kics/assets"
 
 if sys.argv[1:] == ["--version"]:
     os.execv(KICS, [KICS, "version"])

@@ -1,0 +1,116 @@
+{
+  "realm": "governedcode",
+  "displayName": "Governed Code",
+  "enabled": true,
+  "sslRequired": "external",
+  "registrationAllowed": false,
+  "loginWithEmailAllowed": true,
+  "registrationEmailAsUsername": true,
+  "duplicateEmailsAllowed": false,
+  "resetPasswordAllowed": true,
+  "rememberMe": false,
+  "verifyEmail": false,
+  "editUsernameAllowed": false,
+  "bruteForceProtected": true,
+  "permanentLockout": false,
+  "failureFactor": 5,
+  "waitIncrementSeconds": 60,
+  "maxFailureWaitSeconds": 900,
+  "maxDeltaTimeSeconds": 43200,
+  "passwordPolicy": "length(12) and notUsername and notEmail and passwordHistory(5)",
+  "accessTokenLifespan": 300,
+  "ssoSessionIdleTimeout": 28800,
+  "ssoSessionMaxLifespan": 86400,
+  "internationalizationEnabled": false,
+  "loginTheme": "governedcode",
+  "emailTheme": "keycloak",
+  "smtpServer": {
+    "host": "${GOVERNED_CODE_SMTP_HOST:mailpit}",
+    "port": "${GOVERNED_CODE_SMTP_PORT:1025}",
+    "from": "${GOVERNED_CODE_SMTP_FROM:governedcode@localhost}",
+    "fromDisplayName": "Governed Code",
+    "ssl": "false",
+    "starttls": "${GOVERNED_CODE_SMTP_STARTTLS:false}",
+    "auth": "${GOVERNED_CODE_SMTP_AUTH:false}",
+    "user": "${GOVERNED_CODE_SMTP_USER:}",
+    "password": "${GOVERNED_CODE_SMTP_PASSWORD:}"
+  },
+  "clients": [
+    {
+      "clientId": "governedcode-web",
+      "name": "Governed Code Web (BFF)",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "${GOVERNED_CODE_OIDC_CLIENT_SECRET}",
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "frontchannelLogout": true,
+      "redirectUris": ["${GOVERNED_CODE_PUBLIC_URL}/api/auth/callback", "${GOVERNED_CODE_PUBLIC_URL}/login"],
+      "webOrigins": ["${GOVERNED_CODE_PUBLIC_URL}"],
+      "rootUrl": "${GOVERNED_CODE_PUBLIC_URL}",
+      "baseUrl": "/",
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "${GOVERNED_CODE_PUBLIC_URL}/login*",
+        "oauth2.device.authorization.grant.enabled": "false"
+      },
+      "defaultClientScopes": ["web-origins", "acr", "profile", "roles", "email", "basic"],
+      "optionalClientScopes": ["offline_access"],
+      "protocolMappers": [
+        {
+          "name": "groups",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-group-membership-mapper",
+          "consentRequired": false,
+          "config": {
+            "claim.name": "groups",
+            "full.path": "true",
+            "id.token.claim": "true",
+            "access.token.claim": "false",
+            "userinfo.token.claim": "false"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "governedcode-provisioner",
+      "name": "Governed Code user provisioning (service account)",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "${GOVERNED_CODE_KEYCLOAK_PROVISIONER_CLIENT_SECRET}",
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true,
+      "defaultClientScopes": ["basic", "roles", "kc-admin-api"]
+    }
+  ],
+  "users": [
+    {
+      "username": "${GOVERNED_CODE_BOOTSTRAP_ADMIN_EMAIL}",
+      "email": "${GOVERNED_CODE_BOOTSTRAP_ADMIN_EMAIL}",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Governed Code",
+      "lastName": "Administrator",
+      "credentials": [
+        { "type": "password", "value": "${GOVERNED_CODE_BOOTSTRAP_ADMIN_PASSWORD}", "temporary": true }
+      ],
+      "requiredActions": ["UPDATE_PASSWORD"]
+    },
+    {
+      "username": "service-account-governedcode-provisioner",
+      "enabled": true,
+      "serviceAccountClientId": "governedcode-provisioner",
+      "clientRoles": {
+        "realm-management": ["manage-users", "view-users", "query-users"]
+      }
+    }
+  ]
+}

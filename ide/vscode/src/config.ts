@@ -1,14 +1,14 @@
 // Settings and the API token. The token lives only in VS Code SecretStorage
-// (the OS keychain), keyed by the PATHOS origin so a token is never sent to
-// a different server after pathos.url changes.
+// (the OS keychain), keyed by the Governed Code origin so a token is never sent to
+// a different server after governedcode.url changes.
 
 import * as vscode from "vscode";
 import { validateBaseUrl } from "./api";
 
-export const SECTION = "pathos";
+export const SECTION = "governedcode";
 
 export interface Settings {
-  /** Raw pathos.url (validated later). */
+  /** Raw governedcode.url (validated later). */
   url: string;
   refreshIntervalMinutes: number;
   maxFindings: number;
@@ -26,7 +26,7 @@ export function readSettings(): Settings {
 }
 
 function secretKey(baseUrl: string): string {
-  return `pathos.apiToken:${baseUrl}`;
+  return `governedcode.apiToken:${baseUrl}`;
 }
 
 export class TokenStore {

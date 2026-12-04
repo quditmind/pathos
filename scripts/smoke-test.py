@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""End-to-end smoke test against a running PATHOS stack (docker compose up -d).
+"""End-to-end smoke test against a running Governed Code stack (docker compose up -d).
 
 Drives a real browser-style OIDC login through Keycloak (including the forced
 password change on first login), then exercises the user-management API,
@@ -7,9 +7,9 @@ RBAC, CSRF protection, session revocation and the audit log.
 
 Usage:
   scripts/smoke-test.py                      # reads .env for URL and admin creds
-  PATHOS_ADMIN_NEW_PASSWORD=... scripts/smoke-test.py
+  GOVERNED_CODE_ADMIN_NEW_PASSWORD=... scripts/smoke-test.py
 
-Standard library only. TLS certificates are verified: against PATHOS_CA_CERT,
+Standard library only. TLS certificates are verified: against GOVERNED_CODE_CA_CERT,
 else the local CA of the bundled Caddy proxy (the default deployment), else
 the system trust store.
 """
@@ -39,25 +39,25 @@ def load_env():
             if line and not line.startswith("#") and "=" in line:
                 k, v = line.split("=", 1)
                 env[k] = v
-    env.update({k: v for k, v in os.environ.items() if k.startswith("PATHOS_")})
+    env.update({k: v for k, v in os.environ.items() if k.startswith("GOVERNED_CODE_")})
     return env
 
 
 ENV = load_env()
-BASE = ENV.get("PATHOS_PUBLIC_URL", "https://localhost").rstrip("/")
-ADMIN = ENV.get("PATHOS_BOOTSTRAP_ADMIN_EMAIL", "admin@example.com")
-TEMP_PW = ENV.get("PATHOS_BOOTSTRAP_ADMIN_PASSWORD", "")
-NEW_PW = ENV.get("PATHOS_ADMIN_NEW_PASSWORD") or "Smoke-" + TEMP_PW[::-1] + "!9"
-# Mailpit (dev profile): PATHOS_MAILPIT_URL (environment or .env) wins, else
+BASE = ENV.get("GOVERNED_CODE_PUBLIC_URL", "https://localhost").rstrip("/")
+ADMIN = ENV.get("GOVERNED_CODE_BOOTSTRAP_ADMIN_EMAIL", "admin@example.com")
+TEMP_PW = ENV.get("GOVERNED_CODE_BOOTSTRAP_ADMIN_PASSWORD", "")
+NEW_PW = ENV.get("GOVERNED_CODE_ADMIN_NEW_PASSWORD") or "Smoke-" + TEMP_PW[::-1] + "!9"
+# Mailpit (dev profile): GOVERNED_CODE_MAILPIT_URL (environment or .env) wins, else
 # the published UI port.
-MAILPIT = (ENV.get("PATHOS_MAILPIT_URL") or f"http://127.0.0.1:{ENV.get('MAILPIT_UI_PORT', '8025')}").rstrip("/")
+MAILPIT = (ENV.get("GOVERNED_CODE_MAILPIT_URL") or f"http://127.0.0.1:{ENV.get('MAILPIT_UI_PORT', '8025')}").rstrip("/")
 
 def tls_context():
-    """Verify the server certificate. PATHOS_CA_CERT (environment or .env)
+    """Verify the server certificate. GOVERNED_CODE_CA_CERT (environment or .env)
     names a CA file; otherwise the local CA of the bundled Caddy proxy is
     read with `docker compose exec`; without either, the system trust store
     is used (a public certificate)."""
-    ca = ENV.get("PATHOS_CA_CERT", "")
+    ca = ENV.get("GOVERNED_CODE_CA_CERT", "")
     if ca:
         return ssl.create_default_context(cafile=ca)
     ctx = ssl.create_default_context()
@@ -134,7 +134,7 @@ def form_action(page):
 
 def login(c, email, passwords):
     status, url, page = c.req("GET", "/api/auth/login?return_to=/admin/users")
-    if status != 200 or "/auth/realms/pathos/" not in url:
+    if status != 200 or "/auth/realms/governedcode/" not in url:
         return False, f"login redirect failed: {status} {url}"
     for pw in passwords:
         action = form_action(page)
@@ -151,7 +151,7 @@ def login(c, email, passwords):
 
 
 def main():
-    print(f"PATHOS smoke test against {BASE}\n")
+    print(f"Governed Code smoke test against {BASE}\n")
 
     print("Unauthenticated access")
     anon = Client()
@@ -167,9 +167,9 @@ def main():
     if not ok:
         return
     cookies = {ck.name: ck for ck in admin.jar}
-    sess = cookies.get("__Host-pathos_session") or cookies.get("pathos_session")
+    sess = cookies.get("__Host-governedcode_session") or cookies.get("governedcode_session")
     check("session cookie is HttpOnly + Secure", sess is not None and sess.has_nonstandard_attr("HttpOnly") and sess.secure)
-    check("no OIDC tokens in PATHOS cookies", not any(ck.value.startswith("eyJ") for ck in admin.jar if not ck.path.startswith("/auth")))
+    check("no OIDC tokens in Governed Code cookies", not any(ck.value.startswith("eyJ") for ck in admin.jar if not ck.path.startswith("/auth")))
 
     s, me = admin.api("GET", "/api/v1/me")
     check("GET /api/v1/me -> 200", s == 200, s)
@@ -317,7 +317,7 @@ def main():
     if online:
         # The core worker (family images such as worker-graph or worker-rea
         # report their own tools): at least its 15 tools, plus ClamAV when
-        # PATHOS_CLAMAV_ADDRESS is set and clamd answers. A lower bound, like
+        # GOVERNED_CODE_CLAMAV_ADDRESS is set and clamd answers. A lower bound, like
         # the catalogue counts above.
         cores = [w for w in online if "licensecheck" in w["scanners"]]
         sc = cores[0]["scanners"] if cores else []
@@ -349,22 +349,22 @@ def main():
         check("API key never returned", "sk-ant-invalid" not in json.dumps(pv))
         admin.api("DELETE", f"/api/v1/ai/providers/{pv['id']}")
     s, tok = admin.api("POST", "/api/v1/me/tokens", {"name": "smoke", "days": 1})
-    check("create personal API token -> 201", s == 201 and tok["secret"].startswith("pathos_pat_"), s)
+    check("create personal API token -> 201", s == 201 and tok["secret"].startswith("governedcode_pat_"), s)
     if s == 201:
         def rpc(method, params=None, token=tok["secret"]):
             return anon.req("POST", "/mcp", {"jsonrpc": "2.0", "id": 1, "method": method, "params": params or {}},
                             {"Authorization": f"Bearer {token}"})
         st, _, body = rpc("initialize", {"protocolVersion": "2025-06-18"})
-        check("MCP initialize through the proxy", st == 200 and '"pathos"' in body, st)
+        check("MCP initialize through the proxy", st == 200 and '"governedcode"' in body, st)
         st, _, body = rpc("tools/list")
         check("MCP lists 3 tools", st == 200 and body.count('"name"') == 3, body[:200])
-        st, _, _ = rpc("tools/list", token="pathos_pat_bogus")
+        st, _, _ = rpc("tools/list", token="governedcode_pat_bogus")
         check("MCP rejects an unknown token -> 401", st == 401, st)
         admin.api("DELETE", f"/api/v1/me/tokens/{tok['token']['id']}")
         st, _, _ = rpc("tools/list")
         check("revoked token stops working -> 401", st == 401, st)
     s, reg = admin.api("GET", "/api/v1/mcp-servers")
-    check("MCP registry has the built-in PATHOS server", s == 200 and any(x["built_in"] and x["status"] == "approved" for x in reg["items"]), s)
+    check("MCP registry has the built-in Governed Code server", s == 200 and any(x["built_in"] and x["status"] == "approved" for x in reg["items"]), s)
 
     print("\nVulnerability management (Phase 6)")
     s, sla = admin.api("GET", "/api/v1/sla-policies")
@@ -428,7 +428,7 @@ def main():
             time.sleep(3)
         check("jobs service delivered the test email over SMTP", status == "sent", d.get("last_error") or status)
         try:
-            with urllib.request.urlopen(MAILPIT + "/api/v1/search?query=" + urllib.parse.quote('subject:"[PATHOS] Test email"'), timeout=5) as r:
+            with urllib.request.urlopen(MAILPIT + "/api/v1/search?query=" + urllib.parse.quote('subject:"[Governed Code] Test email"'), timeout=5) as r:
                 found = json.loads(r.read().decode()).get("messages_count", 0)
             check("test email arrived in Mailpit", found >= 1, found)
         except Exception as e:  # Mailpit only runs with the dev profile

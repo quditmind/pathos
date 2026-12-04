@@ -11,20 +11,20 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"pathos/internal/audit"
-	"pathos/internal/authz"
-	"pathos/internal/platform/db"
-	"pathos/internal/platform/httpx"
+	"governedcode/internal/audit"
+	"governedcode/internal/authz"
+	"governedcode/internal/platform/db"
+	"governedcode/internal/platform/httpx"
 )
 
-// The registry records which MCP servers may be used with PATHOS data and
-// which of their tools are allowed. The built-in PATHOS server is seeded
+// The registry records which MCP servers may be used with Governed Code data and
+// which of their tools are allowed. The built-in Governed Code server is seeded
 // approved, with its tools allowed; administrators can disable it or any
 // tool. Requests for other servers start as pending.
 
-const builtInName = "PATHOS"
+const builtInName = "Governed Code"
 
-// EnsureBuiltIn seeds the PATHOS MCP server entry.
+// EnsureBuiltIn seeds the Governed Code MCP server entry.
 func EnsureBuiltIn(ctx context.Context, pool *pgxpool.Pool, orgID uuid.UUID, publicURL string) error {
 	return db.InTx(ctx, pool, func(tx pgx.Tx) error {
 		var id uuid.UUID
@@ -305,7 +305,7 @@ func (s *Service) deleteServer(w http.ResponseWriter, r *http.Request) {
 	s.adminAction(w, r, func(ctx context.Context, tx pgx.Tx, p *authz.Principal, id uuid.UUID) (string, map[string]any, error) {
 		tag, err := tx.Exec(ctx, `DELETE FROM mcp_servers WHERE id = $1 AND NOT built_in`, id)
 		if err == nil && tag.RowsAffected() == 0 {
-			err = httpx.Conflict("the built-in PATHOS server can be disabled but not deleted")
+			err = httpx.Conflict("the built-in Governed Code server can be disabled but not deleted")
 		}
 		return "mcp_server.delete", nil, err
 	})

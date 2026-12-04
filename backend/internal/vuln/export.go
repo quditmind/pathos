@@ -11,8 +11,8 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"pathos/internal/platform/buildinfo"
-	"pathos/internal/platform/db"
+	"governedcode/internal/platform/buildinfo"
+	"governedcode/internal/platform/db"
 )
 
 // SBOM export from a repository's component inventory and dependency graph
@@ -173,7 +173,7 @@ func CycloneDXDocument(name string, comps []invComponent, edges map[string][]str
 	for i, c := range comps {
 		ref := c.Ref
 		if ref == "" {
-			ref = fmt.Sprintf("pathos-%d", i+1)
+			ref = fmt.Sprintf("governedcode-%d", i+1)
 		}
 		typ := c.Type
 		switch typ {
@@ -203,7 +203,7 @@ func CycloneDXDocument(name string, comps []invComponent, edges map[string][]str
 		"metadata": map[string]any{"timestamp": now.UTC().Format(time.RFC3339),
 			"tools":      []map[string]string{{"vendor": buildinfo.Vendor, "name": buildinfo.Product, "version": buildinfo.Version}},
 			"component":  map[string]string{"type": "application", "name": name},
-			"properties": []map[string]string{{"name": "pathos:generated-by", "value": buildinfo.Stamp(now)}, {"name": "pathos:build", "value": buildinfo.Commit}}},
+			"properties": []map[string]string{{"name": "governedcode:generated-by", "value": buildinfo.Stamp(now)}, {"name": "governedcode:build", "value": buildinfo.Commit}}},
 		"components": cs, "dependencies": deps,
 	}
 	return json.MarshalIndent(doc, "", "  ")

@@ -1,6 +1,6 @@
-# PATHOS CodeGraph rules: Go. These rules do not produce findings: the
+# Governed Code CodeGraph rules: Go. These rules do not produce findings: the
 # graph worker (pathos-graph) turns each match into a route, data access,
-# queue or outbound call of the code graph. metadata.pathos_graph says what
+# queue or outbound call of the code graph. metadata.governedcode_graph says what
 # a match means; the message carries the values separated by "|".
 rules:
   # --------------------------------------------------------------- routes
@@ -8,7 +8,7 @@ rules:
     languages: [go]
     severity: INFO
     message: "route|ANY|$PATH|$HANDLER"
-    metadata: {pathos_graph: {kind: route, framework: "net/http|gorilla/mux|chi"}}
+    metadata: {governedcode_graph: {kind: route, framework: "net/http|gorilla/mux|chi"}}
     pattern-either:
       - pattern: http.HandleFunc("$PATH", $HANDLER)
       - pattern: http.Handle("$PATH", $HANDLER)
@@ -18,7 +18,7 @@ rules:
     languages: [go]
     severity: INFO
     message: "route|$METHOD|$PATH|$HANDLER"
-    metadata: {pathos_graph: {kind: route, framework: chi, requires_import: "go-chi/chi"}}
+    metadata: {governedcode_graph: {kind: route, framework: chi, requires_import: "go-chi/chi"}}
     patterns:
       - pattern: $R.$METHOD("$PATH", $HANDLER)
       - metavariable-regex: {metavariable: $METHOD, regex: ^(Get|Post|Put|Delete|Patch|Head|Options|Connect|Trace)$}
@@ -26,7 +26,7 @@ rules:
     languages: [go]
     severity: INFO
     message: "route|$METHOD|$PATH|$HANDLER"
-    metadata: {pathos_graph: {kind: route, framework: "echo|fiber|gin", requires_import: "gin-gonic/gin|labstack/echo|gofiber/fiber"}}
+    metadata: {governedcode_graph: {kind: route, framework: "echo|fiber|gin", requires_import: "gin-gonic/gin|labstack/echo|gofiber/fiber"}}
     patterns:
       - pattern-either:
           - pattern: $R.$METHOD("$PATH", ..., $HANDLER)
@@ -36,7 +36,7 @@ rules:
     languages: [go]
     severity: INFO
     message: "db|$M"
-    metadata: {pathos_graph: {kind: db, technology: sql, operation: read}}
+    metadata: {governedcode_graph: {kind: db, technology: sql, operation: read}}
     patterns:
       - pattern-either:
           - pattern: $DB.$M("$SQL", ...)
@@ -48,7 +48,7 @@ rules:
     languages: [go]
     severity: INFO
     message: "db|$M"
-    metadata: {pathos_graph: {kind: db, technology: sql, operation: write}}
+    metadata: {governedcode_graph: {kind: db, technology: sql, operation: write}}
     patterns:
       - pattern-either:
           - pattern: $DB.$M("$SQL", ...)
@@ -60,7 +60,7 @@ rules:
     languages: [go]
     severity: INFO
     message: "db|$M"
-    metadata: {pathos_graph: {kind: db, technology: sql, requires_import: "gorm.io/gorm"}}
+    metadata: {governedcode_graph: {kind: db, technology: sql, requires_import: "gorm.io/gorm"}}
     patterns:
       - pattern: $DB.$M(...)
       - metavariable-regex: {metavariable: $M, regex: ^(Find|First|Last|Take|Create|CreateInBatches|Save|Updates|Update|UpdateColumn|Delete|Pluck|Count|Scan|FirstOrCreate|FirstOrInit)$}
@@ -68,7 +68,7 @@ rules:
     languages: [go]
     severity: INFO
     message: "db|$M"
-    metadata: {pathos_graph: {kind: db, technology: redis, requires_import: "redis/go-redis|go-redis/redis|valkey-io/valkey-go"}}
+    metadata: {governedcode_graph: {kind: db, technology: redis, requires_import: "redis/go-redis|go-redis/redis|valkey-io/valkey-go"}}
     patterns:
       - pattern: $C.$M($CTX, ...)
       - pattern-not: $C.$M("...", ...)
@@ -78,7 +78,7 @@ rules:
     languages: [go]
     severity: INFO
     message: "db|$M"
-    metadata: {pathos_graph: {kind: db, technology: mongodb, requires_import: "go.mongodb.org/mongo-driver"}}
+    metadata: {governedcode_graph: {kind: db, technology: mongodb, requires_import: "go.mongodb.org/mongo-driver"}}
     patterns:
       - pattern: $C.$M($CTX, ...)
       - pattern-not: $C.$M("...", ...)
@@ -88,7 +88,7 @@ rules:
     languages: [go]
     severity: INFO
     message: "queue|$TOPIC"
-    metadata: {pathos_graph: {kind: queue_publish, technology: nats, requires_import: "nats-io/nats.go"}}
+    metadata: {governedcode_graph: {kind: queue_publish, technology: nats, requires_import: "nats-io/nats.go"}}
     patterns:
       - pattern-either:
           - pattern: $NC.Publish("$TOPIC", ...)
@@ -97,7 +97,7 @@ rules:
     languages: [go]
     severity: INFO
     message: "queue|$TOPIC"
-    metadata: {pathos_graph: {kind: queue_consume, technology: nats, requires_import: "nats-io/nats.go"}}
+    metadata: {governedcode_graph: {kind: queue_consume, technology: nats, requires_import: "nats-io/nats.go"}}
     patterns:
       - pattern-either:
           - pattern: $NC.Subscribe("$TOPIC", ...)
@@ -106,7 +106,7 @@ rules:
     languages: [go]
     severity: INFO
     message: "queue|$TOPIC"
-    metadata: {pathos_graph: {kind: queue_publish, technology: kafka, requires_import: "segmentio/kafka-go|confluent-kafka-go|IBM/sarama|Shopify/sarama"}}
+    metadata: {governedcode_graph: {kind: queue_publish, technology: kafka, requires_import: "segmentio/kafka-go|confluent-kafka-go|IBM/sarama|Shopify/sarama"}}
     pattern-either:
       - pattern: '$W.WriteMessages(...)'
       - pattern: '$P.Produce(...)'
@@ -116,7 +116,7 @@ rules:
     languages: [go]
     severity: INFO
     message: "queue|$TOPIC"
-    metadata: {pathos_graph: {kind: queue_consume, technology: kafka, requires_import: "segmentio/kafka-go|confluent-kafka-go|IBM/sarama|Shopify/sarama"}}
+    metadata: {governedcode_graph: {kind: queue_consume, technology: kafka, requires_import: "segmentio/kafka-go|confluent-kafka-go|IBM/sarama|Shopify/sarama"}}
     pattern-either:
       - pattern: '$R.ReadMessage(...)'
       - pattern: '$R.FetchMessage(...)'
@@ -126,7 +126,7 @@ rules:
     languages: [go]
     severity: INFO
     message: "queue|$Q"
-    metadata: {pathos_graph: {kind: queue_publish, technology: rabbitmq, requires_import: "amqp091-go|streadway/amqp"}}
+    metadata: {governedcode_graph: {kind: queue_publish, technology: rabbitmq, requires_import: "amqp091-go|streadway/amqp"}}
     pattern-either:
       - pattern: $CH.Publish($EX, "$Q", ...)
       - pattern: $CH.PublishWithContext($CTX, $EX, "$Q", ...)
@@ -134,26 +134,26 @@ rules:
     languages: [go]
     severity: INFO
     message: "queue|$Q"
-    metadata: {pathos_graph: {kind: queue_consume, technology: rabbitmq, requires_import: "amqp091-go|streadway/amqp"}}
+    metadata: {governedcode_graph: {kind: queue_consume, technology: rabbitmq, requires_import: "amqp091-go|streadway/amqp"}}
     pattern: $CH.Consume("$Q", ...)
   - id: pathos-graph-go-queue-sqs
     languages: [go]
     severity: INFO
     message: "queue|$M"
-    metadata: {pathos_graph: {kind: queue_publish, technology: sqs, requires_import: "service/sqs"}}
+    metadata: {governedcode_graph: {kind: queue_publish, technology: sqs, requires_import: "service/sqs"}}
     pattern: $C.SendMessage($CTX, ...)
   - id: pathos-graph-go-queue-sqs-consume
     languages: [go]
     severity: INFO
     message: "queue|$M"
-    metadata: {pathos_graph: {kind: queue_consume, technology: sqs, requires_import: "service/sqs"}}
+    metadata: {governedcode_graph: {kind: queue_consume, technology: sqs, requires_import: "service/sqs"}}
     pattern: $C.ReceiveMessage($CTX, ...)
   # ------------------------------------------------------- outbound HTTP
   - id: pathos-graph-go-http-call
     languages: [go]
     severity: INFO
     message: "http|$URL"
-    metadata: {pathos_graph: {kind: external_call}}
+    metadata: {governedcode_graph: {kind: external_call}}
     patterns:
       - pattern-either:
           - pattern: http.Get("$URL")
