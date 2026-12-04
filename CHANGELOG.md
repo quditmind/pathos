@@ -4,6 +4,24 @@ All notable changes are listed here. Versions follow [Semantic Versioning](https
 
 ## [Unreleased]
 
+To be released as **4.0.0**.
+
+### Changed
+- **PATHOS is now Governed Code.** The release renames the product: images (`ghcr.io/quditmind/governedcode*`), binaries (`governedcode`, `governedcodectl`, `governedcode-worker`, `governedcode-cli`), environment variables (`GOVERNED_CODE_*`), database roles and database (`governedcode_owner`, `governedcode_app`, `governedcode`), API token prefix (`governedcode_pat_`), error codes (`GC-...`, was `PTH-...`), built-in rule IDs and the Keycloak realm of new installations. Nothing else changes.
+- **Existing 3.x installations upgrade in place; see [docs/UPGRADING-4.0.md](docs/UPGRADING-4.0.md).** Take a backup with 3.x first, then run `deploy/scripts/upgrade.sh`.
+  - The script moves `.env` to the new names (the old file is kept) and pins the names the installation keeps: Compose project, volumes, Keycloak realm, clients and organization groups. No volume is copied.
+  - On the first start, the migrate service renames the database roles, the database and the audit functions and policies (dry run: `docker compose run --rm migrate --dry-run`). The step is idempotent and resumable.
+  - Data encrypted by 3.x stays readable. A resumable, audited background job re-encrypts it (`governedcodectl upgrade status`).
+  - Finding fingerprints and triage are kept.
+  - `deploy/scripts/rollback-to-3.sh` prepares a rollback to the 3.x backup.
+
+### Deprecated (removed in 5.0)
+- `PATHOS_*` environment variables are still read when the `GOVERNED_CODE_*` name is unset. One warning lists them (`GC-PLAT-1401`).
+- `pathos_pat_` API tokens stay valid until they expire. They are logged once (`GC-PLAT-1402`) and marked "old prefix" in the API tokens page, which can **rotate** them (`POST /api/v1/me/tokens/{id}/rotate`, new for every token).
+- Outbound webhooks also send their headers as `X-PATHOS-*`.
+- Fix branches `pathos/fix/...` opened by 3.x can still be updated.
+- Images are also published under the old names `ghcr.io/quditmind/pathos*` for 4.0.x only.
+
 ### Fixed
 - **Container image scans of Docker Hub images failed with "the egress proxy denied access to index.docker.io".** Docker Hub (its registry, token service and layer CDNs) is now in the default egress allowlist, like `ghcr.io`. Installations that must not pull from Docker Hub can remove those lines from `deploy/egress/allowlist.txt`.
 - **An image that does not exist was reported as a raw Trivy error.** The scan now says that the registry has no such image or that it is private (Docker Hub answers both the same way), names the reference, and tells you to check the name and tag or add credentials; with credentials, it says the registry refused them.
