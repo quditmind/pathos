@@ -17,7 +17,7 @@ Every error Governed Code reports carries a code of the form `GC-<AREA>-<NNNN>` 
 
 | Area | Page | Codes |
 |---|---|---|
-| `PLAT` | [Platform](plat.md) | 23 |
+| `PLAT` | [Platform](plat.md) | 28 |
 | `AUTH` | [Authentication and access](auth.md) | 19 |
 | `CONN` | [Connections](conn.md) | 62 |
 | `SYNC` | [Synchronisation](sync.md) | 7 |

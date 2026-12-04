@@ -409,7 +409,7 @@ func (s *Service) openPayload(ctx context.Context, orgID uuid.UUID, e EvidenceRe
 	if err != nil {
 		return pl, err
 	}
-	body, err := s.Secrets.Keys.Open(sealed, payloadAAD(rid))
+	body, _, err := s.Secrets.Keys.OpenAny(sealed, payloadAAD(rid), legacyPayloadAAD(rid))
 	if err != nil {
 		return pl, err
 	}

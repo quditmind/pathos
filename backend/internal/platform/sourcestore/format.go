@@ -37,11 +37,28 @@ const (
 	maxField  = 1024
 )
 
-func headerAAD(key string) []byte { return []byte("governedcode/sourcestore/v1\x00" + key) }
+// Labels of objects written by PATHOS 3.x. Objects are written once and
+// never rewritten, so 3.x objects keep their labels: the header is opened
+// with the current label first, then the legacy one, and the chunks use
+// the label family the header opened with.
+const (
+	headerLabel       = "governedcode/sourcestore/v1\x00"
+	chunkLabel        = "governedcode/sourcestore/chunk\x00"
+	legacyHeaderLabel = "pathos/sourcestore/v1\x00"
+	legacyChunkLabel  = "pathos/sourcestore/chunk\x00"
+)
+
+func headerAAD(key string) []byte { return []byte(headerLabel + key) }
+
+func legacyHeaderAAD(key string) []byte { return []byte(legacyHeaderLabel + key) }
 
 func chunkAAD(key string, index uint64, final bool) []byte {
+	return chunkAADWith(chunkLabel, key, index, final)
+}
+
+func chunkAADWith(label, key string, index uint64, final bool) []byte {
 	aad := make([]byte, 0, 32+len(key))
-	aad = append(aad, "governedcode/sourcestore/chunk\x00"...)
+	aad = append(aad, label...)
 	aad = append(aad, key...)
 	aad = append(aad, 0)
 	aad = binary.BigEndian.AppendUint64(aad, index)
@@ -68,12 +85,18 @@ func newGCM(dek []byte) (cipher.AEAD, error) {
 // encrypt streams r into w in the store format and returns the number of
 // plaintext bytes consumed.
 func encrypt(w io.Writer, key string, r io.Reader, keys *crypto.Keyring) (int64, error) {
+	return encryptLabels(w, key, r, keys, headerLabel, chunkLabel)
+}
+
+// encryptLabels is encrypt with explicit labels (tests write PATHOS 3.x
+// objects with the legacy labels).
+func encryptLabels(w io.Writer, key string, r io.Reader, keys *crypto.Keyring, hdrLabel, chkLabel string) (int64, error) {
 	dek := make([]byte, 32)
 	if _, err := rand.Read(dek); err != nil {
 		return 0, err
 	}
 	defer clear(dek)
-	sealed, err := keys.Seal(dek, headerAAD(key))
+	sealed, err := keys.Seal(dek, []byte(hdrLabel+key))
 	if err != nil {
 		return 0, err
 	}
@@ -116,7 +139,7 @@ func encrypt(w io.Writer, key string, r io.Reader, keys *crypto.Keyring) (int64,
 				final = true
 			}
 		}
-		out = gcm.Seal(out[:0], chunkNonce(index), cur[:n], chunkAAD(key, index, final))
+		out = gcm.Seal(out[:0], chunkNonce(index), cur[:n], chunkAADWith(chkLabel, key, index, final))
 		if _, err := w.Write(out); err != nil {
 			return total, err
 		}
@@ -132,6 +155,7 @@ func encrypt(w io.Writer, key string, r io.Reader, keys *crypto.Keyring) (int64,
 // decrypter streams plaintext out of a store-format reader.
 type decrypter struct {
 	key   string
+	label string // chunk label: current or PATHOS 3.x
 	r     *bufio.Reader
 	gcm   cipher.AEAD
 	index uint64
@@ -163,16 +187,20 @@ func newDecrypter(key string, r io.Reader, keys *crypto.Keyring) (io.Reader, err
 	if version > 1<<30 {
 		return nil, fmt.Errorf("%w: bad key version", ErrCorrupt)
 	}
-	dek, err := keys.Open(crypto.Sealed{Ciphertext: sealedDEK, WrappedDEK: wrapped, KeyVersion: int(version)}, headerAAD(key))
+	dek, which, err := keys.OpenAny(crypto.Sealed{Ciphertext: sealedDEK, WrappedDEK: wrapped, KeyVersion: int(version)}, headerAAD(key), legacyHeaderAAD(key))
 	if err != nil {
 		return nil, fmt.Errorf("%w: %v", ErrCorrupt, err)
+	}
+	label := chunkLabel
+	if which == 1 {
+		label = legacyChunkLabel
 	}
 	defer clear(dek)
 	gcm, err := newGCM(dek)
 	if err != nil {
 		return nil, err
 	}
-	return &decrypter{key: key, r: br, gcm: gcm, buf: make([]byte, chunkSize+tagSize)}, nil
+	return &decrypter{key: key, label: label, r: br, gcm: gcm, buf: make([]byte, chunkSize+tagSize)}, nil
 }
 
 func readField(r io.Reader) ([]byte, error) {
@@ -234,7 +262,7 @@ func (d *decrypter) nextChunk() error {
 	if n < tagSize {
 		return fmt.Errorf("%w: truncated chunk", ErrCorrupt)
 	}
-	pt, oerr := d.gcm.Open(d.buf[:0], chunkNonce(d.index), d.buf[:n], chunkAAD(d.key, d.index, final))
+	pt, oerr := d.gcm.Open(d.buf[:0], chunkNonce(d.index), d.buf[:n], chunkAADWith(d.label, d.key, d.index, final))
 	if oerr != nil {
 		return fmt.Errorf("%w: chunk %d", ErrCorrupt, d.index)
 	}

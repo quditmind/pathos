@@ -190,6 +190,11 @@ type payload struct {
 
 func payloadAAD(id uuid.UUID) []byte { return append([]byte("governedcode:ai-evidence:"), id[:]...) }
 
+// legacyPayloadAAD is the PATHOS 3.x label (ai_evidence_payloads.aad_version
+// = 1); such payloads are read with a fallback and re-encrypted by
+// ReencryptLegacyPayloads.
+func legacyPayloadAAD(id uuid.UUID) []byte { return append([]byte("pathos:ai-evidence:"), id[:]...) }
+
 func shaHex(b []byte) string {
 	h := sha256.Sum256(b)
 	return hex.EncodeToString(h[:])

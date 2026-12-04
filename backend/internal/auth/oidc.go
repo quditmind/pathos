@@ -600,7 +600,14 @@ const (
 	TokenScopeRead  = "api:read"
 	TokenScopeWrite = "api:write"
 	tokenPrefix     = "governedcode_pat_"
+	// legacyTokenPrefix: tokens created by PATHOS 3.x stay valid
+	// (GC-PLAT-1402; rotate them with POST /api/v1/me/tokens/{id}/rotate).
+	legacyTokenPrefix = "pathos_pat_"
 )
+
+// legacyTokensLogged: legacy-prefix tokens already reported (once per
+// token and process).
+var legacyTokensLogged sync.Map
 
 // tokenDenied lists API areas a token can never use: a token must not be
 // able to mint tokens, change sign-in or MFA, or end sessions.
@@ -612,7 +619,7 @@ var tokenDenied = []string{"/api/v1/me/tokens", "/api/auth/", "/api/v1/me/recove
 // working at once.
 func (s *Service) tokenPrincipal(ctx context.Context, tok string, r *http.Request) (*authz.Principal, uuid.UUID, error) {
 	bad := httpx.E(http.StatusUnauthorized, "invalid_token", "invalid, expired or revoked API token")
-	if !strings.HasPrefix(tok, tokenPrefix) || len(tok) > 200 {
+	if !(strings.HasPrefix(tok, tokenPrefix) || strings.HasPrefix(tok, legacyTokenPrefix)) || len(tok) > 200 {
 		return nil, uuid.Nil, bad
 	}
 	for _, p := range tokenDenied {
@@ -632,6 +639,11 @@ func (s *Service) tokenPrincipal(ctx context.Context, tok string, r *http.Reques
 		Scan(&tokenID, &userID, &orgID, &scopes)
 	if err != nil {
 		return nil, uuid.Nil, bad
+	}
+	if strings.HasPrefix(tok, legacyTokenPrefix) {
+		if _, seen := legacyTokensLogged.LoadOrStore(tokenID, true); !seen && s.Log != nil {
+			s.Log.Info("API token with the PATHOS 3.x prefix used; rotate it", "error_code", "GC-PLAT-1402", "token_id", tokenID)
+		}
 	}
 	if !safeMethod(r.Method) && !slices.Contains(scopes, TokenScopeWrite) {
 		return nil, uuid.Nil, httpx.E(http.StatusForbidden, "token_read_only", "this API token is read-only")

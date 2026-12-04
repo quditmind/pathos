@@ -382,7 +382,7 @@ func RewrapPayloads(ctx context.Context, tx pgx.Tx, keys *crypto.Keyring) (int, 
 		return 0, err
 	}
 	for _, r := range all {
-		ns, err := keys.Rewrap(r.s, payloadAAD(r.id))
+		ns, _, err := keys.RewrapAny(r.s, payloadAAD(r.id), legacyPayloadAAD(r.id))
 		if err != nil {
 			return 0, errors.Join(errors.New("AI evidence payload "+r.id.String()+": is its key version listed in GOVERNED_CODE_MASTER_KEYS_PREVIOUS?"), err)
 		}
@@ -391,6 +391,62 @@ func RewrapPayloads(ctx context.Context, tx pgx.Tx, keys *crypto.Keyring) (int, 
 		}
 	}
 	return len(all), nil
+}
+
+// ReencryptLegacyPayloads re-encrypts up to limit AI evidence payloads still
+// sealed with the PATHOS 3.x label (aad_version = 1) whose record id is
+// greater than after, in id order. It returns the counts (re-encrypted,
+// relabeled), the ids that open under neither label, and the last id seen.
+func ReencryptLegacyPayloads(ctx context.Context, tx pgx.Tx, keys *crypto.Keyring, after uuid.UUID, limit int, dryRun bool) (done, relabeled int, failed []uuid.UUID, last uuid.UUID, err error) {
+	last = after
+	rows, err := tx.Query(ctx, `SELECT record_id, ciphertext, wrapped_dek, key_version FROM ai_evidence_payloads
+		WHERE aad_version = 1 AND record_id > $1 ORDER BY record_id LIMIT $2 FOR UPDATE SKIP LOCKED`, after, limit)
+	if err != nil {
+		return 0, 0, nil, last, err
+	}
+	type row struct {
+		id uuid.UUID
+		s  crypto.Sealed
+	}
+	all, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (row, error) {
+		var x row
+		err := r.Scan(&x.id, &x.s.Ciphertext, &x.s.WrappedDEK, &x.s.KeyVersion)
+		return x, err
+	})
+	if err != nil {
+		return 0, 0, nil, last, err
+	}
+	for _, r := range all {
+		last = r.id
+		body, idx, oerr := keys.OpenAny(r.s, payloadAAD(r.id), legacyPayloadAAD(r.id))
+		if oerr != nil {
+			failed = append(failed, r.id)
+			continue
+		}
+		switch {
+		case dryRun && idx == 0:
+			relabeled++
+		case dryRun:
+			done++
+		case idx == 0:
+			if _, err = tx.Exec(ctx, `UPDATE ai_evidence_payloads SET aad_version = 2 WHERE record_id = $1`, r.id); err != nil {
+				return done, relabeled, failed, last, err
+			}
+			relabeled++
+		default:
+			ns, serr := keys.Seal(body, payloadAAD(r.id))
+			if serr != nil {
+				return done, relabeled, failed, last, serr
+			}
+			if _, err = tx.Exec(ctx, `UPDATE ai_evidence_payloads SET ciphertext = $2, wrapped_dek = $3, key_version = $4, aad_version = 2 WHERE record_id = $1`,
+				r.id, ns.Ciphertext, ns.WrappedDEK, ns.KeyVersion); err != nil {
+				return done, relabeled, failed, last, err
+			}
+			done++
+		}
+		clear(body)
+	}
+	return done, relabeled, failed, last, nil
 }
 
 // ExternalDataControls returns the organization's AI data controls for data
