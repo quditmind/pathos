@@ -776,7 +776,7 @@ Its output (`pathos.rea.dynamic/v1`) is a trace and behaviour proposals, not fin
 - Image size 253 MB (default). Trivy gate passed on 2026-11-20 (0 fixable high or critical vulnerabilities).
 - With `WITH_GHIDRA=true`: 1.43 GB (Ghidra 12.2 needs JDK 25). The Ghidra Server service wrapper (an outdated Netty) is removed and Ghidra's Guava 32.1.3 is replaced by 33.7.2 (Maven Central, SHA-256 pinned); Trivy gate passed on 2026-11-20. Measured in a 4 GB, 2-CPU sandbox runner with a 3 GB analysis memory limit: 7 s for a 16 KB C program, 177 s for a 10 MB Go service (7,264 functions, decompiled pseudo-C of the application's functions). It therefore stays optional.
 - With `WITH_JADX=true`: Jadx 1.5.7 bundles Guava 31.1 inside its single `jadx-*-all.jar` (CVE-2026-102554, fixable only upstream), so that image fails the Trivy gate; Jadx stays optional and off until a fixed release.
-- Not included: angr (Python, several GB of dependencies and high memory use) and Joern (a 1.8 GB distribution; ADR-006 left it out of CodeGraph too). The sandbox tier (Frida, Tracee, Qiling) arrives after 3.0.
+- Not included: angr (Python, several GB of dependencies and high memory use) and Joern (a 1.8 GB distribution; ADR-006 left it out of CodeGraph too). The sandbox tier (3.1, M11) adds strace, Frida and Qiling in a throwaway KVM virtual machine; Tracee is not included.
 
 ## Import-only integrations: DAST, API, infrastructure, cloud, container, mobile, runtime, AI, pentest and fuzzing
 
