@@ -977,14 +977,25 @@ func (s *Service) storeDynamic(ctx context.Context, orgID, id uuid.UUID, staticI
 		if _, err := tx.Exec(ctx, `DELETE FROM rea_dynamic_behaviours WHERE run_id = $1 AND status = 'proposed'`, id); err != nil {
 			return err
 		}
-		rows := make([][]any, 0, len(g.Events))
-		for _, e := range g.Events {
-			rows = append(rows, []any{orgID, id, e.Seq, e.TMS, e.Tool, e.PID, e.Name, e.Path, e.Path2, e.Flags, e.Family, e.Addr, e.Ret, e.Errno,
-				e.Args, e.Category})
-		}
-		if _, err := tx.CopyFrom(ctx, pgx.Identifier{"rea_dynamic_events"}, []string{"organization_id", "run_id", "seq", "t_ms", "tool", "pid",
-			"name", "path", "path2", "flags", "family", "addr", "ret", "errno", "args", "category"}, pgx.CopyFromRows(rows)); err != nil {
-			return err
+		// Batched multi-row inserts (COPY is not allowed under row-level
+		// security).
+		for start := 0; start < len(g.Events); start += 2000 {
+			chunk := g.Events[start:min(start+2000, len(g.Events))]
+			seqs, tms, pids := make([]int32, len(chunk)), make([]int64, len(chunk)), make([]int32, len(chunk))
+			txt := make([][]string, 11)
+			for i, e := range chunk {
+				seqs[i], tms[i], pids[i] = int32(e.Seq), e.TMS, int32(e.PID)
+				for j, v := range []string{e.Tool, e.Name, e.Path, e.Path2, e.Flags, e.Family, e.Addr, e.Ret, e.Errno, e.Args, e.Category} {
+					txt[j] = append(txt[j], v)
+				}
+			}
+			if _, err := tx.Exec(ctx, `INSERT INTO rea_dynamic_events (organization_id, run_id, seq, t_ms, tool, pid, name, path, path2, flags,
+				family, addr, ret, errno, args, category)
+				SELECT $1, $2, u.* FROM unnest($3::int[], $4::bigint[], $5::text[], $6::int[], $7::text[], $8::text[], $9::text[], $10::text[],
+				$11::text[], $12::text[], $13::text[], $14::text[], $15::text[], $16::text[]) AS u`,
+				orgID, id, seqs, tms, txt[0], pids, txt[1], txt[2], txt[3], txt[4], txt[5], txt[6], txt[7], txt[8], txt[9], txt[10]); err != nil {
+				return err
+			}
 		}
 		for _, b := range behaviours {
 			ev, _ := json.Marshal(b.Evidence)

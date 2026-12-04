@@ -167,6 +167,8 @@ var paramTables = map[string]string{
 	// are binary graph nodes.
 	"artifacts": "scan_targets", "authorizations": "rea_authorizations", "analyses": "rea_analyses",
 	"drafts": "rea_finding_drafts", "functions": "codegraph_nodes",
+	// Reverse engineering, sandbox tier (M11).
+	"dynamic-runs": "rea_dynamic_runs", "dynamic-behaviours": "rea_dynamic_behaviours",
 	// PATHOS 3.0 M9: architecture drift.
 	"drift": "architecture_drifts",
 }
@@ -1373,7 +1375,7 @@ func isoInstallation(t *testing.T, ctx context.Context, iso *pgxpool.Pool, api h
 
 // isolationFlags are the feature flags switched on for the isolation run.
 var isolationFlags = []string{"onboarding", "lifecycle_overview", "scan_profile_tiers", "codegraph", "threat_models", "remediation_workspace", "ai_intelligence",
-	"reverse_engineering", "continuous_monitoring"}
+	"reverse_engineering", "reverse_engineering_sandbox", "continuous_monitoring"}
 
 // seedVictim adds B rows for resource types the earlier tests do not leave
 // behind, so that every parameterised route addresses a real B resource.
@@ -1412,6 +1414,7 @@ func seedVictim(t *testing.T, ctx context.Context, org uuid.UUID) {
 	// authorisation, a diff item and a finding draft.
 	reaTarget := one(`SELECT id FROM scan_targets WHERE organization_id = $1 ORDER BY (kind = 'artifact') DESC, created_at LIMIT 1`)
 	reaAuth, reaAnalysis, reaItem := uuid.Must(uuid.NewV7()), uuid.Must(uuid.NewV7()), uuid.Must(uuid.NewV7())
+	reaRun := uuid.Must(uuid.NewV7())
 	reaSHA := strings.Repeat("b", 64)
 	// Remediation and gates (M8) rows of B.
 	remItem, gatePolicy, gate, decision := uuid.Must(uuid.NewV7()), uuid.Must(uuid.NewV7()), uuid.Must(uuid.NewV7()), uuid.Must(uuid.NewV7())
@@ -1475,6 +1478,19 @@ func seedVictim(t *testing.T, ctx context.Context, org uuid.UUID) {
 		{"rea_finding_drafts", `INSERT INTO rea_finding_drafts (id, organization_id, analysis_id, diff_item_id, title, severity, rule_id)
 			SELECT $1, $2, d.analysis_id, d.id, 'B draft', 'medium', 'rea/go-pprof' FROM rea_diff_items d WHERE d.organization_id = $2 ORDER BY d.id LIMIT 1`,
 			[]any{uuid.Must(uuid.NewV7()), org}},
+		// Reverse engineering, sandbox tier (M11).
+		{"rea_dynamic_runs", `INSERT INTO rea_dynamic_runs (id, organization_id, target_id, repository_id, artifact_name, artifact_sha256, trust_basis,
+			authorization_id, status, tools, memory_mb, vcpus, sample_seconds, output, finished_at)
+			SELECT $1, $2, $3, $4, 'b-artifact.bin', $5, 'authorization', a.id, 'ready', '{strace}', 2048, 1, 60, 'B output', now()
+			FROM rea_authorizations a WHERE a.organization_id = $2 ORDER BY a.created_at LIMIT 1`,
+			[]any{reaRun, org, reaTarget, repo, reaSHA}},
+		{"rea_dynamic_events", `INSERT INTO rea_dynamic_events (organization_id, run_id, seq, t_ms, tool, pid, name, path, flags, category)
+			SELECT $1, r.id, 1, 5, 'strace', 42, 'openat', '/etc/cron.d/b', 'O_WRONLY|O_CREAT', 'persistence' FROM rea_dynamic_runs r
+			WHERE r.organization_id = $1 ORDER BY r.created_at LIMIT 1`, []any{org}},
+		{"rea_dynamic_behaviours", `INSERT INTO rea_dynamic_behaviours (id, organization_id, run_id, category, rule_id, title, severity, event_seqs, evidence)
+			SELECT $1, $2, r.id, 'persistence', 'rea.dynamic.persistence', 'B behaviour', 'high', '{1}',
+			'[{"evidence":"observed","kind":"runtime","ref":"trace:1","detail":"B"}]' FROM rea_dynamic_runs r
+			WHERE r.organization_id = $2 ORDER BY r.created_at LIMIT 1`, []any{uuid.Must(uuid.NewV7()), org}},
 		// An AI evidence record about one of B's findings (M7).
 		{"ai_evidence_records", `INSERT INTO ai_evidence_records (id, organization_id, task, operation, subject_kind, subject_id, finding_id, provider,
 			provider_location, model, prompt_template, status, conclusion, verdict, steps, requested_by) VALUES ($1, $2, 'finding_validation', 'ai_review',

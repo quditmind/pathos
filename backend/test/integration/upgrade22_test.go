@@ -211,7 +211,8 @@ func TestUpgradeFrom223(t *testing.T) {
 		t.Errorf("a second migrate changed the versions of a 3.0 install: %v %v", a, b)
 	}
 	c, latest, err := db.MigrationStatus(ctx, old)
-	if err != nil || c != latest || latest != 67 {
+	// At least 3.0.2 (00067); later releases add migrations.
+	if err != nil || c != latest || latest < 67 {
 		t.Fatalf("upgraded install at %d of %d (%v)", c, latest, err)
 	}
 }
@@ -219,7 +220,8 @@ func TestUpgradeFrom223(t *testing.T) {
 // Migration 00066 combines the 2.2.x concurrency indexes with the
 // reverse-engineering lane of 00061: one running repository scan per
 // repository, pull request and lane (imports and target scans excluded),
-// one running scan per target and lane. concurrency_test.go and the
+// one running scan per target and lane. Migration 00075 (M11) splits the
+// lane into static (rea) and dynamic (rea_dynamic) reverse engineering. concurrency_test.go and the
 // reverse-engineering tests exercise the behaviour through the API.
 func TestScanConcurrencyLanes(t *testing.T) {
 	ctx := t.Context()
@@ -231,7 +233,8 @@ func TestScanConcurrencyLanes(t *testing.T) {
 	if err := pool.QueryRow(ctx, `SELECT indexdef FROM pg_indexes WHERE indexname = 'scan_jobs_running_uq'`).Scan(&def); err != nil {
 		t.Fatal(err)
 	}
-	for _, part := range []string{"COALESCE(pull_request, 0)", "(trigger = 'rea'::text)", "target_id IS NULL", "<> 'import'::text"} {
+	lane := "WHEN (trigger = ANY (ARRAY['rea'::text, 'rea_dynamic'::text])) THEN trigger"
+	for _, part := range []string{"COALESCE(pull_request, 0)", lane, "target_id IS NULL", "<> 'import'::text"} {
 		if !strings.Contains(def, part) {
 			t.Errorf("scan_jobs_running_uq %q lacks %q", def, part)
 		}
@@ -239,7 +242,7 @@ func TestScanConcurrencyLanes(t *testing.T) {
 	if err := pool.QueryRow(ctx, `SELECT indexdef FROM pg_indexes WHERE indexname = 'scan_jobs_running_target_uq'`).Scan(&def); err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(def, "target_id, ((trigger = 'rea'::text))") && !strings.Contains(def, "target_id, (trigger = 'rea'::text)") {
+	if !strings.Contains(def, "target_id, (") || !strings.Contains(def, lane) {
 		t.Errorf("scan_jobs_running_target_uq %q", def)
 	}
 }

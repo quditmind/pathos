@@ -43,4 +43,5 @@ e2e/test-results/
 e2e/playwright-report/
 /.sandbox-e2e-*/
 /.rea-e2e-*/
+/.revm-e2e-*/
 e2e/.rea-build/
