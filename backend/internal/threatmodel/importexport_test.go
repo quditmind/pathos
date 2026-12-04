@@ -223,3 +223,12 @@ func TestPytmAndMarkdown(t *testing.T) {
 		t.Errorf("file name %s", fileName("Orders | threat model", 2, "md"))
 	}
 }
+
+func TestNativeFormatAliasAndLegacySchema(t *testing.T) {
+	if nativeFormat("governedcode") != FormatNative || nativeFormat("pathos") != FormatNative || nativeFormat("pytm") != "pytm" {
+		t.Fatal("format alias")
+	}
+	if _, err := ParseGovernedCode([]byte(`{"schema": "pathos.threatmodel/v1", "model": {"title": "m"}}`)); err != nil {
+		t.Fatalf("a PATHOS 3.x export must import: %v", err)
+	}
+}
