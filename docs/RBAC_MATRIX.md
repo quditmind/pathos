@@ -76,6 +76,7 @@ Generated from `backend/internal/authz/catalog.go` with `make rbac-matrix` (`scr
 | `threats.approve` |  | ✓ |  | ✓ |  |  | ✓ |  |  |  |  |  |
 | `rea.run` |  | ✓ |  | ✓ | ✓ | ✓ |  |  |  |  |  |  |
 | `rea.authorize` |  | ✓ |  | ✓ |  |  |  |  |  |  |  |  |
+| `rea.execute` |  | ✓ |  | ✓ |  |  |  |  |  |  |  |  |
 | `reviews.read` |  | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `reviews.assess` |  | ✓ |  | ✓ | ✓ | ✓ |  |  |  |  |  |  |
 | `reviews.assign` |  | ✓ | ✓ | ✓ |  |  |  |  |  |  |  |  |

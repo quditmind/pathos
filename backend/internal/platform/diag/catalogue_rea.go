@@ -2,7 +2,8 @@ package diag
 
 // Reverse engineering, static tier (PATHOS 3.0 M10): input policy,
 // analyses in the worker-rea sandbox, binary graphs, source ↔ binary diff
-// and finding drafts (REA).
+// and finding drafts (REA). Sandbox tier (PATHOS 3.1 M11): dynamic
+// analysis in a throwaway KVM virtual machine (PTH-REA-1013 … 1017).
 
 const reaSource = "internal/rea/service.go"
 
@@ -160,5 +161,69 @@ var reaEntries = []Entry{
 		Verify:         []string{"The artifact shows as Trusted or Authorised."},
 		Legacy:         []string{"rea_artifact_mismatch"},
 		Source:         reaSource,
+	},
+	{
+		Code: "PTH-REA-1013", Area: "REA", Category: "dependency", Severity: SevError, HTTPStatus: 409,
+		Title:          "KVM is not available for the dynamic-analysis sandbox",
+		Description:    "Dynamic analyses (sandbox tier) execute an artifact only inside a throwaway KVM virtual machine. The sandbox runner has no usable /dev/kvm, so nothing was executed. PATHOS never falls back to running the artifact on the host, in a plain container or under software emulation.",
+		ConfirmedCause: "The sandbox runner's KVM check (pathos-revm kvm-check: open /dev/kvm and KVM_GET_API_VERSION) failed, or the worker reported kvm no / no-runner.",
+		Proven:         true,
+		ProbableCauses: []string{"The host has no hardware virtualisation (VT-x/AMD-V disabled in the firmware, or a cloud VM without nested virtualisation)", "worker-rea-vm-sandbox was started without the /dev/kvm device", "The runner's user is not in the host's kvm group (PATHOS_KVM_GID does not match the group of /dev/kvm)", "worker-rea-vm runs without its sandbox runner"},
+		Impact:         "No dynamic analysis can run; static analyses are not affected.",
+		Actions:        []string{"Check the host: ls -l /dev/kvm (it must exist) and getent group kvm; set PATHOS_KVM_GID to that group id.", "Start the runner with the device: COMPOSE_PROFILES=rea-vm docker compose up -d worker-rea-vm worker-rea-vm-sandbox (docker-compose.yml passes /dev/kvm).", "On a cloud VM enable nested virtualisation or use a bare-metal or KVM-capable instance type.", "Restart worker-rea-vm after fixing the runner: it re-checks KVM when it registers."},
+		Verify:         []string{"Configurations → Reverse engineering tools → Sandbox health shows KVM: available, and GET /api/v1/rea/sandbox/health answers kvm_available: true."},
+		Legacy:         []string{"rea_no_kvm"},
+		Source:         "internal/worker/readynamic.go",
+	},
+	{
+		Code: "PTH-REA-1014", Area: "REA", Category: "integrity", Severity: SevError,
+		Title:          "The sandbox guest image failed its integrity check",
+		Description:    "Before every VM boot pathos-revm compares the guest kernel and root file system with the SHA-256 recorded in the image's manifest. They did not match (or the manifest is missing), so the VM was not started.",
+		ConfirmedCause: "pathos-revm exited with code 4: the manifest is missing or a checksum differs.",
+		Proven:         true,
+		ProbableCauses: []string{"The worker-rea-vm image was modified or only partly pulled", "A volume or bind mount replaced /opt/pathos/revm/guest"},
+		Impact:         "No dynamic analysis runs on this worker until the image is replaced.",
+		Actions:        []string{"Pull the signed worker-rea-vm image of your release again and recreate worker-rea-vm and worker-rea-vm-sandbox.", "Do not mount anything over /opt/pathos/revm."},
+		Verify:         []string{"A new dynamic analysis reaches ready or partial."},
+		Source:         "internal/worker/readynamic.go",
+	},
+	{
+		Code: "PTH-REA-1015", Area: "REA", Category: "dependency", Severity: SevError,
+		Title:          "The analysis VM failed or produced no result",
+		Description:    "The throwaway VM did not boot, crashed, was killed at its deadline, or ended without writing its result disk. Nothing of the VM is kept.",
+		ConfirmedCause: "pathos-revm reported no guest result (exit code 5) or exited with an error; the run's error names the VM exit (timeout, error) and the last console line.",
+		Proven:         false,
+		ProbableCauses: []string{"The sample exhausted the VM's memory or kept it busy until the deadline", "The memory set for dynamic analyses is above the runner container's limit (PATHOS_REVM_MEMORY)", "QEMU could not start (see the execution log)"},
+		Impact:         "No trace was stored for this run; earlier runs are unchanged.",
+		Actions:        []string{"Open the run's execution log from History: the console tail shows how far the guest got.", "Raise the VM memory in Configurations → Reverse engineering tools (and PATHOS_REVM_MEMORY at least 1 GiB above it).", "Lower the per-tool time limit for samples that never exit, or disable a tool that does not apply."},
+		Verify:         []string{"A new dynamic analysis reaches ready or partial."},
+		AIHelp:         true,
+		Source:         "internal/worker/readynamic.go",
+	},
+	{
+		Code: "PTH-REA-1016", Area: "REA", Category: "permission", Severity: SevWarning, HTTPStatus: 409,
+		Title:          "Network egress for the dynamic analysis was refused",
+		Description:    "The analysis VM has no network device by default. A single run may reach the egress proxy only when an administrator allowed egress for dynamic analyses, the person starting it has rea.authorize, and gives a reason (audited).",
+		ConfirmedCause: "Egress was requested but not allowed in the settings, the reason was missing or too short, or the caller lacks rea.authorize.",
+		Proven:         true,
+		ProbableCauses: []string{"Egress is off in Configurations → Reverse engineering tools (the default)", "No reason (10 to 1000 characters) was given", "The caller has rea.execute but not rea.authorize"},
+		Impact:         "Nothing was queued. A run without egress can still be started.",
+		Actions:        []string{"Start the run without egress (recommended), or ask an administrator to allow egress and a user with rea.authorize to start it with a reason.", "The operator must also set PATHOS_REVM_EGRESS_PROXY and connect worker-rea-vm-sandbox to the egress network; otherwise the VM still gets no network device."},
+		Verify:         []string{"The run starts; with egress its details show Network: egress proxy."},
+		Legacy:         []string{"rea_egress_refused"},
+		Source:         "internal/rea/dynamic.go",
+	},
+	{
+		Code: "PTH-REA-1017", Area: "REA", Category: "dependency", Severity: SevWarning, HTTPStatus: 409,
+		Title:          "No dynamic-analysis (sandbox) worker online",
+		Description:    "Dynamic analyses run only on worker-rea-vm workers (their own queue lane, a KVM sandbox runner). No such worker of the organization reported in recently.",
+		ConfirmedCause: "No registered worker that advertises pathos-revm was seen within the online window.",
+		Proven:         true,
+		ProbableCauses: []string{"The rea-vm Compose profile is not enabled (COMPOSE_PROFILES=rea-vm)", "worker-rea-vm or worker-rea-vm-sandbox is stopped or restarting", "The worker cannot reach the API's worker listener"},
+		Impact:         "Nothing was queued: an artifact is never executed by another worker.",
+		Actions:        []string{"Start the sandbox workers: COMPOSE_PROFILES=rea-vm docker compose up -d worker-rea-vm worker-rea-vm-sandbox.", "Check docker compose logs worker-rea-vm for registration errors (PTH-WORK codes)."},
+		Verify:         []string{"GET /api/v1/rea/sandbox/health answers worker_online: true."},
+		Legacy:         []string{"rea_no_sandbox_worker"},
+		Source:         "internal/rea/dynamic.go",
 	},
 }

@@ -278,6 +278,7 @@ func Build(d Deps) Handlers {
 	postureSvc.Register(protected)
 	graphSvc.Register(protected)
 	reaSvc.Register(protected)
+	reaSvc.RegisterSandbox(protected)
 	threatSvc.Register(protected)
 	// Cross-phase correlation (M7, ai_intelligence flag).
 	(&correlation.Service{DB: d.DB, Authz: az, Log: d.Log, Principal: auth.PrincipalFrom, AI: aiSvc, ThreatAccess: threatSvc.EvidenceAccess}).Register(protected)
