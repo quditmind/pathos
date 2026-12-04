@@ -1,3 +1,5 @@
+<p align="center"><img src="docs/brand/governed-code-logo.svg" alt="Governed Code" width="470"></p>
+
 # Governed Code — open-source Application Security Posture Management (ASPM)
 
 [![Latest release](https://img.shields.io/github/v/release/quditmind/pathos?label=release&color=14B8A6)](https://github.com/quditmind/pathos/releases/latest) [![CI](https://github.com/quditmind/pathos/actions/workflows/ci.yml/badge.svg)](https://github.com/quditmind/pathos/actions/workflows/ci.yml) [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE) [![Signed images: cosign](https://img.shields.io/badge/images-cosign%20signed-2b6cb0)](docs/OPERATIONS.md#installing-a-release-signed-images)

@@ -28,7 +28,10 @@ var (
 // Product and Vendor name the software in banners and exports.
 const (
 	Product = "Governed Code"
-	Vendor  = "Quditmind"
+	// ProductID is Product without spaces, for identifiers such as the
+	// SPDX "Tool: <name>-<version>" creator.
+	ProductID = "GovernedCode"
+	Vendor    = "Quditmind"
 	// APIVersion is the version of the public REST API.
 	APIVersion = "v1"
 )
