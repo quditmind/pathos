@@ -7,7 +7,7 @@
 # Every downloaded binary and Python package is pinned by version and
 # SHA-256. Repository code is never built or executed by this image.
 
-FROM golang:1.27.4-alpine@sha256:0a5f7fe796599ff487605987432e7619ae45beeb2fba4c2ce0b907879932aebf AS agent
+FROM golang:1.27.4-alpine@sha256:70bd7ddea8b6cbe5d6943cde279d6b67feb10cc924fb9100d1d8757c1575b280 AS agent
 WORKDIR /src
 COPY backend/go.mod backend/go.sum ./
 RUN --mount=type=cache,target=/go/pkg/mod go mod download
@@ -25,7 +25,7 @@ RUN --mount=type=cache,target=/go/pkg/mod --mount=type=cache,target=/root/.cache
 # the current toolchain and patched dependencies, because the upstream
 # v8.30.1 binary was built with Go 1.24.11 and carries fixable CVEs in
 # x/crypto, x/text and klauspost/compress.
-FROM golang:1.27.4-alpine@sha256:0a5f7fe796599ff487605987432e7619ae45beeb2fba4c2ce0b907879932aebf AS gitleaks
+FROM golang:1.27.4-alpine@sha256:70bd7ddea8b6cbe5d6943cde279d6b67feb10cc924fb9100d1d8757c1575b280 AS gitleaks
 ARG GITLEAKS=8.30.1
 RUN --mount=type=cache,target=/go/pkg/mod set -eux; \
     dir="$(go mod download -json "github.com/zricethezav/gitleaks/v8@v${GITLEAKS}" | sed -n 's/^[[:space:]]*"Dir": "\(.*\)",$/\1/p')"; \
@@ -38,7 +38,7 @@ RUN --mount=type=cache,target=/go/pkg/mod set -eux; \
 # the current toolchain and patched dependencies, because the upstream
 # v3.11.1 binary was built with Go 1.26.5 and carries fixable CVEs
 # (kin-openapi, go-git, go-jose, grpc, x/crypto, x/mod, x/net, x/text).
-FROM golang:1.27.4-alpine@sha256:0a5f7fe796599ff487605987432e7619ae45beeb2fba4c2ce0b907879932aebf AS nuclei
+FROM golang:1.27.4-alpine@sha256:70bd7ddea8b6cbe5d6943cde279d6b67feb10cc924fb9100d1d8757c1575b280 AS nuclei
 ARG NUCLEI=3.11.1
 RUN --mount=type=cache,target=/go/pkg/mod --mount=type=cache,target=/root/.cache/go-build set -eux; \
     dir="$(go mod download -json "github.com/projectdiscovery/nuclei/v3@v${NUCLEI}" | sed -n 's/^[[:space:]]*"Dir": "\(.*\)",$/\1/p')"; \
@@ -53,7 +53,7 @@ RUN --mount=type=cache,target=/go/pkg/mod --mount=type=cache,target=/root/.cache
 # (h1 sum, as recorded in the Go checksum database) and checked before building.
 # Patched dependencies (Go checksum database): cosign v3.1.4 requires
 # golang.org/x/net v0.61.0 (CVE-2026-78661, fixed in v0.62.0).
-FROM golang:1.27.4-alpine@sha256:0a5f7fe796599ff487605987432e7619ae45beeb2fba4c2ce0b907879932aebf AS cosign
+FROM golang:1.27.4-alpine@sha256:70bd7ddea8b6cbe5d6943cde279d6b67feb10cc924fb9100d1d8757c1575b280 AS cosign
 ARG COSIGN=3.1.4 COSIGN_SUM=h1:d3UHS8oJebMf6XUhPtWv9weU1ZYRyXq9HJ7QPccmqvY=
 RUN --mount=type=cache,target=/go/pkg/mod --mount=type=cache,target=/root/.cache/go-build set -eux; \
     json="$(go mod download -json "github.com/sigstore/cosign/v3@v${COSIGN}")"; \
@@ -68,7 +68,7 @@ RUN --mount=type=cache,target=/go/pkg/mod --mount=type=cache,target=/root/.cache
 
 # actionlint (GitHub Actions workflow checks), built from its Go module
 # (integrity: Go checksum database) with the current toolchain.
-FROM golang:1.27.4-alpine@sha256:0a5f7fe796599ff487605987432e7619ae45beeb2fba4c2ce0b907879932aebf AS actionlint
+FROM golang:1.27.4-alpine@sha256:70bd7ddea8b6cbe5d6943cde279d6b67feb10cc924fb9100d1d8757c1575b280 AS actionlint
 ARG ACTIONLINT=1.7.12
 RUN --mount=type=cache,target=/go/pkg/mod --mount=type=cache,target=/root/.cache/go-build set -eux; \
     GOBIN=/out CGO_ENABLED=0 go install -trimpath -ldflags "-s -w" "github.com/rhysd/actionlint/cmd/actionlint@v${ACTIONLINT}"; \
@@ -78,7 +78,7 @@ RUN --mount=type=cache,target=/go/pkg/mod --mount=type=cache,target=/root/.cache
 # (integrity: Go checksum database) with the current toolchain, because the
 # upstream release binaries were built with Go 1.27.3 (CVE-2026-97054 in the
 # standard library, fixed in Go 1.27.4).
-FROM golang:1.27.4-alpine@sha256:0a5f7fe796599ff487605987432e7619ae45beeb2fba4c2ce0b907879932aebf AS gotools
+FROM golang:1.27.4-alpine@sha256:70bd7ddea8b6cbe5d6943cde279d6b67feb10cc924fb9100d1d8757c1575b280 AS gotools
 ARG TRIVY=0.76.2 SYFT=1.57.1 GRYPE=0.121.3 OSV=2.7.1
 RUN --mount=type=cache,target=/go/pkg/mod --mount=type=cache,target=/root/.cache/go-build set -eux; \
     build() { \
