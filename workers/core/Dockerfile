@@ -120,7 +120,7 @@ RUN set -eux; \
       "$t/http/takeovers" "$t/http/miscellaneous" "$t/ssl" "$t/dast" "$t/helpers" "$t/LICENSE.md"; \
     find /templates -type d -exec chmod 0755 {} +; find /templates -type f -exec chmod 0644 {} +
 
-FROM python:3.13-slim-trixie@sha256:e48f59cdba69a3cbd9ed2cf0f348d90d45a8d350d98134cf1070bc106ee9ed90
+FROM python:3.13-slim-trixie@sha256:168d3a5d10f2152f8e8d77b6843ac82c22a846cfefeef7afdf9aa630404e82a7
 # openssh-client: Generic Git over SSH (pinned known_hosts, StrictHostKeyChecking=yes).
 RUN apt-get update && apt-get upgrade -y && apt-get install -y --no-install-recommends git openssh-client ca-certificates \
     && rm -rf /var/lib/apt/lists/*
